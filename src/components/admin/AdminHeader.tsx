@@ -8,12 +8,7 @@ import {
   ChevronDown,
   Check,
   Globe,
-  X,
-  Send,
   Building2,
-  CalendarCheck,
-  TrendingUp,
-  GraduationCap,
 } from 'lucide-react';
 import { NotificationsPopover } from '../common/NotificationsPopover';
 import { UserProfileDropdown } from '../common/UserProfileDropdown';
@@ -40,27 +35,22 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     toggleTheme,
     language,
     setLanguage,
-    aiMessages,
-    sendAIMessage,
-    isAiThinking,
     isMultiVenue,
     venues,
     selectedVenueId,
     selectedVenue,
     setSelectedVenueId,
     isConsolidatedView,
-    t,
+    adminTab,
+    setAdminTab,
     switchDemoAccount,
     activeDemoAccount,
   } = useApp();
 
-  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
-  const [aiInputText, setAiInputText] = useState('');
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [venueDropdownOpen, setVenueDropdownOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
   const venueRef = useRef<HTMLDivElement>(null);
-  const chatBottomRef = useRef<HTMLDivElement>(null);
 
   const isProAthleteAdmin =
     currentTenant.type === 'PRO_PLAYER' || currentUser.role === 'PROFESSIONAL_PLAYER';
@@ -83,23 +73,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [langDropdownOpen, venueDropdownOpen]);
-
-  useEffect(() => {
-    if (aiDrawerOpen) {
-      chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [aiMessages, aiDrawerOpen]);
-
-  const handleSendAi = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!aiInputText.trim()) return;
-    sendAIMessage(aiInputText);
-    setAiInputText('');
-  };
-
-  const handleQuickPrompt = (prompt: string) => {
-    sendAIMessage(prompt);
-  };
 
   const currentLangOption =
     SUPPORTED_LANGUAGES.find((l) => l.code === language) || SUPPORTED_LANGUAGES[0];
@@ -346,18 +319,27 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             {/* 1. Centro Global de Notificaciones (Campanita con badge dinámico) */}
             <NotificationsPopover variant="admin" />
 
-            {/* 2. Asistente IA Copiloto (Paleta Oficial #0B1A2D + #B7F229) */}
+            {/* 2. Acceso directo a la sección Agente IA (Paleta Oficial #0B1A2D + #B7F229) */}
             <button
               type="button"
-              onClick={() => setAiDrawerOpen(!aiDrawerOpen)}
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', '/gestion/agente-ia');
+                }
+                if (onSelectTab) {
+                  onSelectTab('ai_agent');
+                } else {
+                  setAdminTab('ai_agent');
+                }
+              }}
               className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer relative ${
-                aiDrawerOpen
+                adminTab === 'ai_agent'
                   ? 'bg-[#B7F229] text-[#0B1A2D] shadow-sm ring-2 ring-[#B7F229]/30'
                   : 'text-[#0B1A2D] dark:text-[#B7F229] hover:bg-[#0B1A2D]/8 dark:hover:bg-white/10'
               }`}
-              title="Copiloto y Asistente IA Setmio"
-              aria-label="Abrir Asistente IA"
-              aria-expanded={aiDrawerOpen}
+              title="Agente IA"
+              aria-label="Abrir Agente IA"
+              aria-current={adminTab === 'ai_agent' ? 'page' : undefined}
             >
               <Sparkles className="w-4 h-4" />
             </button>
@@ -371,129 +353,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           </div>
         </div>
       </header>
-
-      {/* PANEL FLOTANTE DEL COPILOTO IA */}
-      {aiDrawerOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Copiloto IA"
-          className="fixed inset-0 z-50 flex flex-col justify-end px-3 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-8 bg-[#040B15]/55 backdrop-blur-[2px] transition-opacity animate-in fade-in duration-200"
-        >
-          {/* Backdrop Click Handler */}
-          <div
-            className="flex-1 w-full"
-            onClick={() => setAiDrawerOpen(false)}
-            aria-hidden="true"
-          />
-
-          {/* Floating Chat Container */}
-          <div className="w-full max-w-xl mx-auto bg-[#0B1A2D] border border-white/12 rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden max-h-[calc(100dvh-8.5rem)] sm:max-h-[600px] text-white animate-in fade-in slide-in-from-bottom-4 duration-200">
-            {/* Cabecera Minimalista */}
-            <div className="px-5 pt-5 pb-3 flex items-center justify-between gap-3 shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Sparkles className="w-4 h-4 text-[#B7F229] shrink-0" />
-                <div className="flex items-baseline gap-2 min-w-0">
-                  <h2 className="text-[15px] font-bold tracking-tight text-white shrink-0">
-                    Copiloto IA
-                  </h2>
-                  <span className="text-xs font-medium text-slate-300/75 truncate">
-                    {selectedVenue?.name || currentTenant.name}
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setAiDrawerOpen(false)}
-                className="w-10 h-10 -mr-1.5 rounded-full text-slate-300 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition cursor-pointer shrink-0"
-                title="Cerrar Copiloto IA"
-                aria-label="Cerrar Copiloto IA"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Mensajes del Asistente */}
-            <div className="flex-1 overflow-y-auto px-5 py-2.5 space-y-3.5 text-[13px] min-h-[200px] tabular-nums">
-              {aiMessages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex items-start gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div
-                    className={`max-w-[88%] rounded-2xl leading-relaxed ${
-                      msg.sender === 'user'
-                        ? 'bg-[#B7F229] text-[#0B1A2D] font-medium px-4 py-2.5 rounded-br-sm shadow-xs'
-                        : 'bg-white/[0.06] text-slate-100 border border-white/[0.08] px-4 py-3.5 rounded-bl-sm'
-                    }`}
-                  >
-                    <p className="whitespace-pre-wrap">{msg.text}</p>
-                  </div>
-                </div>
-              ))}
-
-              {isAiThinking && (
-                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/[0.05] border border-white/[0.08] text-slate-300 text-xs">
-                  <Sparkles className="w-3.5 h-3.5 text-[#B7F229] animate-pulse shrink-0" />
-                  <span>Consultando datos de {currentTenant.shortName}...</span>
-                </div>
-              )}
-              <div ref={chatBottomRef} />
-            </div>
-
-            {/* Píldoras de sugerencia rápida */}
-            <div className="px-5 pt-2 pb-1 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
-              <button
-                type="button"
-                onClick={() => handleQuickPrompt('¿Cuál es el estado de ocupación y pistas libres hoy?')}
-                className="whitespace-nowrap min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-xs font-medium text-slate-100 hover:text-white inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.98] cursor-pointer"
-              >
-                <CalendarCheck className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
-                <span>Pistas libres hoy</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickPrompt('Resume los ingresos totales de hoy entre online y cafetería.')}
-                className="whitespace-nowrap min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-xs font-medium text-slate-100 hover:text-white inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.98] cursor-pointer"
-              >
-                <TrendingUp className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
-                <span>Resumen de ingresos</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickPrompt('¿Cuántas clases de escuela tenemos programadas esta tarde?')}
-                className="whitespace-nowrap min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-xs font-medium text-slate-100 hover:text-white inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.98] cursor-pointer"
-              >
-                <GraduationCap className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
-                <span>Clases de escuela</span>
-              </button>
-            </div>
-
-            {/* Barra de entrada flotante */}
-            <form onSubmit={handleSendAi} className="px-4 pt-2 pb-4 shrink-0">
-              <div className="flex items-center gap-2 rounded-full bg-[#071220] border border-white/15 focus-within:border-[#B7F229] pl-4 pr-1.5 py-1.5 transition-colors">
-                <input
-                  type="text"
-                  value={aiInputText}
-                  onChange={(e) => setAiInputText(e.target.value)}
-                  placeholder={`Pregunta a la IA sobre pistas, agenda o socios de ${currentTenant.shortName}...`}
-                  className="flex-1 min-w-0 bg-transparent py-1.5 text-[13px] text-white placeholder-slate-400 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={!aiInputText.trim() || isAiThinking}
-                  className="w-9 h-9 rounded-full bg-[#B7F229] hover:bg-[#a6de1f] disabled:opacity-35 disabled:hover:bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center transition active:scale-95 shrink-0 cursor-pointer disabled:cursor-not-allowed"
-                  title="Enviar mensaje"
-                  aria-label="Enviar mensaje"
-                >
-                  <Send className="w-4 h-4" />
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </>
   );
 };

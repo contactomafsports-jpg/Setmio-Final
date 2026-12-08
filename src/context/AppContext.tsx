@@ -263,6 +263,7 @@ const routeForAdminTab: Record<AdminTab, string> = {
   domains: '/gestion/dominios',
   subscription: '/gestion/suscripcion',
   settings: '/gestion/ajustes',
+  ai_agent: '/gestion/agente-ia',
   invoicing: '/gestion/facturacion',
   new_match: '/gestion/partidas/nueva',
   new_booking: '/gestion/reservas/nueva',
@@ -556,6 +557,8 @@ const readRoute = () => {
       admin = 'pos_cafe';
     } else if (remainingPath === '/admin/ajustes' || remainingPath.startsWith('/admin/ajustes/')) {
       admin = 'settings';
+    } else if (remainingPath === '/admin/agente-ia' || remainingPath.startsWith('/admin/agente-ia/') || remainingPath === '/gestion/agente-ia') {
+      admin = 'ai_agent';
     }
     return {
       view: 'admin' as MainView,
@@ -678,6 +681,7 @@ export type AdminTab =
   | 'domains'
   | 'subscription'
   | 'settings'
+  | 'ai_agent'
   | 'new_match'
   | 'new_booking';
 

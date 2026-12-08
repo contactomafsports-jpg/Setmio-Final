@@ -15,6 +15,8 @@ export type PermissionAction =
   | 'manage_domains'
   | 'manage_billing'
   | 'manage_settings'
+  | 'view_ai_conversations'
+  | 'manage_ai_agent'
   | 'manage_tenants_hq'
   | 'alter_demo_structural'
   | 'book_court'
@@ -75,11 +77,29 @@ export function checkPermission(
     case 'manage_domains':
     case 'manage_web_builder':
     case 'manage_settings':
+    case 'manage_ai_agent':
       if (!ownerOrAdmin) {
         return {
           allowed: false,
           reason: 'role_forbidden',
-          message: 'Se requieren permisos de Propietario o Administrador para configurar la marca y dominios.',
+          message: 'Se requieren permisos de Propietario o Administrador para configurar este módulo.',
+        };
+      }
+      return { allowed: true };
+
+    case 'view_ai_conversations':
+      if (
+        !ownerOrAdmin &&
+        role !== 'RECEPTION' &&
+        role !== 'ACADEMY_MANAGER' &&
+        role !== 'COACH' &&
+        role !== 'TOURNAMENT_ORGANIZER' &&
+        role !== 'PROFESSIONAL_PLAYER'
+      ) {
+        return {
+          allowed: false,
+          reason: 'role_forbidden',
+          message: 'Solo los roles autorizados del club pueden ver las conversaciones del Agente IA.',
         };
       }
       return { allowed: true };

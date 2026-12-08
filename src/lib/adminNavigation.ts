@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   Building2,
   UserCheck,
+  Sparkles,
   LucideIcon,
 } from 'lucide-react';
 import { AdminTab, ClubVenue, UserSession } from '../context/AppContext';
@@ -154,6 +155,14 @@ export function getAdminNavConfig(
         desc: 'Venta de pelotas, grips y bebidas en recepción',
         isPrimary: false,
       },
+      {
+        id: 'ai_agent',
+        label: 'Agente IA',
+        icon: Sparkles,
+        desc: 'Bandeja multicanal y atención asistida por IA',
+        badge: 'Demo',
+        isPrimary: false,
+      },
     ];
   } else if (isOrganizer) {
     // -------------------------------------------------------------
@@ -228,6 +237,14 @@ export function getAdminNavConfig(
         label: 'Dominio Oficial & SSL',
         icon: Globe,
         desc: 'Dominio propio del circuito con SSL activo',
+        isPrimary: false,
+      },
+      {
+        id: 'ai_agent',
+        label: 'Agente IA',
+        icon: Sparkles,
+        desc: 'Atención multicanal en WhatsApp, redes y web',
+        badge: 'Demo',
         isPrimary: false,
       },
       {
@@ -308,6 +325,14 @@ export function getAdminNavConfig(
         isPrimary: false,
       },
       {
+        id: 'ai_agent',
+        label: 'Agente IA',
+        icon: Sparkles,
+        desc: 'Atención automática a alumnos por canales',
+        badge: 'Demo',
+        isPrimary: false,
+      },
+      {
         id: 'subscription',
         label: 'Plan Profesor Pro',
         icon: Briefcase,
@@ -382,6 +407,14 @@ export function getAdminNavConfig(
         icon: Briefcase,
         desc: 'Suscripción Setmio Pro Escuela activa',
         badge: 'PRO',
+        isPrimary: false,
+      },
+      {
+        id: 'ai_agent',
+        label: 'Agente IA',
+        icon: Sparkles,
+        desc: 'Consultas de escuela por WhatsApp, redes y web',
+        badge: 'Demo',
         isPrimary: false,
       },
       {
@@ -466,6 +499,14 @@ export function getAdminNavConfig(
         icon: Briefcase,
         desc: 'Suscripción Setmio Pro Athlete activa',
         badge: 'PRO',
+        isPrimary: false,
+      },
+      {
+        id: 'ai_agent',
+        label: 'Agente IA',
+        icon: Sparkles,
+        desc: 'Asistente multicanal para consultas de marca y clinics',
+        badge: 'Demo',
         isPrimary: false,
       },
       {
@@ -592,6 +633,14 @@ export function getAdminNavConfig(
         icon: Briefcase,
         desc: 'Plan Pro 360 activo de Setmio',
         badge: 'Pro 360',
+        isPrimary: false,
+      },
+      {
+        id: 'ai_agent',
+        label: 'Agente IA',
+        icon: Sparkles,
+        desc: 'Atención multicanal con IA en WhatsApp, redes y web',
+        badge: 'Demo',
         isPrimary: false,
       },
       {

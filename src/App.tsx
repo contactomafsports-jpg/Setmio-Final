@@ -58,6 +58,7 @@ import { AdminSubscription } from './components/admin/AdminSubscription';
 import { AdminSettings } from './components/admin/AdminSettings';
 import { AdminInvoices } from './components/admin/AdminInvoices';
 import { AdminStaff } from './components/admin/AdminStaff';
+import { AdminAIAgent } from './components/admin/AdminAIAgent';
 
 // Player & HQ views
 import { PlayerPortal } from './components/player/PlayerPortal';
@@ -202,6 +203,7 @@ export function App() {
           else if (remaining.includes('/editor-web') || remaining.includes('/marca-blanca')) setAdminTab('web_editor');
           else if (remaining.includes('/dominios')) setAdminTab('domains');
           else if (remaining.includes('/suscripcion')) setAdminTab('subscription');
+          else if (remaining.includes('/agente-ia')) setAdminTab('ai_agent');
           else if (remaining.includes('/ajustes') || remaining.includes('/configuracion')) setAdminTab('settings');
           else setAdminTab('dashboard');
           return;
@@ -408,6 +410,16 @@ export function App() {
       if (pathname === '/gestion/equipos' || pathname === '/admin/equipos') {
         setCurrentView('admin');
         setAdminTab('teams');
+        return;
+      }
+      if (
+        pathname === '/gestion/agente-ia' ||
+        pathname === '/admin/agente-ia' ||
+        pathname.startsWith('/gestion/agente-ia/') ||
+        pathname.startsWith('/admin/agente-ia/')
+      ) {
+        setCurrentView('admin');
+        setAdminTab('ai_agent');
         return;
       }
       if (
@@ -698,6 +710,8 @@ export function App() {
         return <AdminSubscription />;
       case 'settings':
         return <AdminSettings />;
+      case 'ai_agent':
+        return <AdminAIAgent />;
       default:
         return <ContextualDashboard />;
     }
