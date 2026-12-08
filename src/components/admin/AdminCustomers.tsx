@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { PlayerGroup, PlayerGroupConvocatoria } from '../../types/database';
+import { CustomerItem, PlayerGroup, PlayerGroupConvocatoria } from '../../types/database';
+import { formatEuro } from '../../lib/format';
+import { PlayerAvatar } from './modalShared';
 import {
   Users,
   Search,
@@ -25,6 +27,7 @@ import {
   Trash2,
   Edit3,
   ArrowRight,
+  ChevronRight,
   Share2,
   Layers,
   Megaphone,
@@ -32,207 +35,10 @@ import {
   Lock,
   Crown,
 } from 'lucide-react';
-import { AdminMemberProfile, AdminMemberData } from './AdminMemberProfile';
+import { AdminMemberProfile } from './AdminMemberProfile';
 import { AdminSectionHeader } from './AdminSectionHeader';
 
-export interface CustomerItem {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  memberNum: string;
-  level: number;
-  balance: number;
-  isMember: boolean;
-  matches: number;
-  avatarUrl?: string;
-  hand?: string;
-  position?: string;
-  status?: string;
-}
-
-const INITIAL_CUSTOMERS: CustomerItem[] = [
-  {
-    id: 'c-1',
-    name: 'Carlos Méndez',
-    email: 'carlos.mendez@galiciapadel.com',
-    phone: '+34 611 22 33 44',
-    memberNum: 'SM-408',
-    level: 3.85,
-    balance: 24.5,
-    isMember: true,
-    matches: 34,
-    avatarUrl: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80',
-    hand: 'Diestro',
-    position: 'Revés',
-    status: 'Activo (Al día)',
-  },
-  {
-    id: 'c-2',
-    name: 'Diego Soto',
-    email: 'diego.soto@email.es',
-    phone: '+34 622 33 44 55',
-    memberNum: 'SM-409',
-    level: 3.9,
-    balance: 12.0,
-    isMember: true,
-    matches: 28,
-    avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
-    hand: 'Zurdo',
-    position: 'Drive',
-    status: 'Activo (Al día)',
-  },
-  {
-    id: 'c-3',
-    name: 'Ana Belén Vázquez',
-    email: 'anabelen.vazquez@email.es',
-    phone: '+34 633 44 55 66',
-    memberNum: 'SM-412',
-    level: 3.2,
-    balance: 45.0,
-    isMember: true,
-    matches: 19,
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-    hand: 'Diestro',
-    position: 'Drive',
-    status: 'Activo (Al día)',
-  },
-  {
-    id: 'c-4',
-    name: 'Javier Fraga',
-    email: 'javi.fraga@email.es',
-    phone: '+34 644 55 66 77',
-    memberNum: 'Casual',
-    level: 4.1,
-    balance: 0.0,
-    isMember: false,
-    matches: 8,
-    avatarUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80',
-    hand: 'Diestro',
-    position: 'Ambas',
-    status: 'Esporádico',
-  },
-  {
-    id: 'c-5',
-    name: 'Elena Permuy',
-    email: 'elena.permuy@email.es',
-    phone: '+34 655 66 77 88',
-    memberNum: 'SM-390',
-    level: 2.75,
-    balance: 60.0,
-    isMember: true,
-    matches: 42,
-    avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
-    hand: 'Zurdo',
-    position: 'Drive',
-    status: 'Activo (Al día)',
-  },
-  {
-    id: 'c-6',
-    name: 'Rubén Loureiro',
-    email: 'ruben.loureiro@email.es',
-    phone: '+34 666 77 88 99',
-    memberNum: 'Casual',
-    level: 4.5,
-    balance: 5.0,
-    isMember: false,
-    matches: 15,
-    avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80',
-    hand: 'Diestro',
-    position: 'Revés',
-    status: 'Esporádico',
-  },
-  {
-    id: 'c-7',
-    name: 'Mateo Varela',
-    email: 'mateo.varela@padelsanmateo.es',
-    phone: '+34 600 11 22 33',
-    memberNum: 'SM-055',
-    level: 4.15,
-    balance: 35.0,
-    isMember: true,
-    matches: 52,
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-    hand: 'Diestro',
-    position: 'Revés',
-    status: 'Activo (Socio)',
-  },
-  {
-    id: 'c-8',
-    name: 'Lucas Piñeiro',
-    email: 'lucas.pineiro@email.es',
-    phone: '+34 677 88 99 00',
-    memberNum: 'Casual',
-    level: 3.85,
-    balance: 15.0,
-    isMember: false,
-    matches: 22,
-    avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
-    hand: 'Diestro',
-    position: 'Drive',
-    status: 'Esporádico',
-  },
-  {
-    id: 'c-9',
-    name: 'David Castro',
-    email: 'david.castro@email.es',
-    phone: '+34 688 99 00 11',
-    memberNum: 'SM-420',
-    level: 4.10,
-    balance: 40.0,
-    isMember: true,
-    matches: 31,
-    avatarUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80',
-    hand: 'Diestro',
-    position: 'Revés',
-    status: 'Activo (Al día)',
-  },
-  {
-    id: 'c-10',
-    name: 'Pablo Vello',
-    email: 'pablo.vello@email.es',
-    phone: '+34 699 00 11 22',
-    memberNum: 'SM-019',
-    level: 4.80,
-    balance: 55.0,
-    isMember: true,
-    matches: 64,
-    avatarUrl: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80',
-    hand: 'Zurdo',
-    position: 'Drive',
-    status: 'Activo (Al día)',
-  },
-  {
-    id: 'c-11',
-    name: 'Laura Senra',
-    email: 'laura.senra@padelsanmateo.es',
-    phone: '+34 655 44 33 22',
-    memberNum: 'SM-PRO',
-    level: 5.00,
-    balance: 80.0,
-    isMember: true,
-    matches: 90,
-    avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
-    hand: 'Diestro',
-    position: 'Revés',
-    status: 'Socia Pro',
-  },
-  {
-    id: 'c-12',
-    name: 'Rosa Carballo',
-    email: 'rosa.carballo@email.es',
-    phone: '+34 611 99 88 77',
-    memberNum: 'SM-042',
-    level: 3.90,
-    balance: 22.0,
-    isMember: true,
-    matches: 27,
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-    hand: 'Diestro',
-    position: 'Drive',
-    status: 'Activo (Al día)',
-  },
-];
+export type { CustomerItem };
 
 export const AdminCustomers: React.FC = () => {
   const {
@@ -243,6 +49,10 @@ export const AdminCustomers: React.FC = () => {
     playerOriginTab,
     setPlayerOriginTab,
     setAdminTab,
+    customers: customerList,
+    addCustomer,
+    updateCustomer,
+    deleteCustomer,
     playerGroups,
     createPlayerGroup,
     updatePlayerGroup,
@@ -251,15 +61,6 @@ export const AdminCustomers: React.FC = () => {
     sendGroupConvocatoria,
     t,
   } = useApp();
-
-  const [customerList, setCustomerList] = useState<CustomerItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('setmio_demo_customers');
-      return saved ? JSON.parse(saved) : INITIAL_CUSTOMERS;
-    } catch {
-      return INITIAL_CUSTOMERS;
-    }
-  });
 
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'members' | 'non_members'>('all');
@@ -396,22 +197,21 @@ export const AdminCustomers: React.FC = () => {
           return;
         }
 
-        // Si no está registrado en la demo, autogenerar la ficha para garantizar 100% navegación fluida
+        // Fallback limpio usando datos base coherentes sin inventar números aleatorios
         const fallbackPlayerName = selectedCustomerId || lookupKey.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
         const dynamicPlayer: CustomerItem = {
           id: `c-${cleanKey || 'temp'}`,
           name: fallbackPlayerName,
           email: `${cleanKey || 'jugador'}@galiciapadel.com`,
-          phone: '+34 611 22 33 44',
-          memberNum: `SM-${Math.floor(400 + Math.random() * 50)}`,
-          level: 3.90,
-          balance: 25.0,
-          isMember: true,
-          matches: 18,
-          avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+          phone: '+34 600 00 00 00',
+          memberNum: 'No socio',
+          level: 3.5,
+          balance: 0,
+          isMember: false,
+          matches: 0,
           hand: 'Diestro',
-          position: 'Drive',
-          status: 'Activo (Al día)',
+          position: 'Ambas',
+          status: 'Esporádico',
         };
         setSelectedCustomer(dynamicPlayer);
         return;
@@ -490,29 +290,18 @@ export const AdminCustomers: React.FC = () => {
         : `Activo (${newPlayerForm.feeAmount}€/${newPlayerForm.recurringInterval === 'monthly' ? 'mes' : newPlayerForm.recurringInterval === 'quarterly' ? 'trim' : 'año'})`
       : 'Esporádico';
 
-    const newPlayer: CustomerItem = {
-      id: `c-${Date.now()}`,
+    const newPlayer = addCustomer({
       name: newPlayerForm.name.trim(),
       email: newPlayerForm.email.trim().toLowerCase(),
       phone: newPlayerForm.phone.trim(),
-      memberNum: newPlayerForm.isMember ? (newPlayerForm.memberNum || `SM-${420 + customerList.length}`) : 'Casual',
+      memberNum: newPlayerForm.isMember ? (newPlayerForm.memberNum || `SM-${420 + customerList.length}`) : 'No socio',
       level: Number(newPlayerForm.level),
       balance: Number(newPlayerForm.initialBalance) || 0,
       isMember: newPlayerForm.isMember,
-      matches: 0,
-      avatarUrl: `https://images.unsplash.com/photo-${1530000000000 + Math.floor(Math.random() * 10000000)}?auto=format&fit=crop&w=200&q=80`,
       hand: newPlayerForm.hand,
       position: newPlayerForm.position,
       status: feeText,
-    };
-
-    const updated = [newPlayer, ...customerList];
-    setCustomerList(updated);
-    try {
-      localStorage.setItem('setmio_demo_customers', JSON.stringify(updated));
-    } catch {
-      // Ignore
-    }
+    });
 
     setIsNewPlayerModalOpen(false);
     setNewPlayerForm({
@@ -521,7 +310,7 @@ export const AdminCustomers: React.FC = () => {
       phone: '',
       level: 3.5,
       isMember: true,
-      memberNum: `SM-${416 + updated.length}`,
+      memberNum: `SM-${416 + customerList.length + 1}`,
       position: 'Revés',
       hand: 'Diestro',
       initialBalance: 0,
@@ -537,9 +326,9 @@ export const AdminCustomers: React.FC = () => {
 
     const feeChargedNotice = newPlayerForm.isMember
       ? newPlayerForm.isZeroFee
-        ? 'Socio registrado con Cuota 0€ (Convenio/Cortesía).'
+        ? 'Socio registrado con Cuota 0 € (Convenio/Cortesía).'
         : newPlayerForm.chargeInitialFeeInPOS
-        ? `Cuota inicial (${newPlayerForm.feeAmount}€) cobrada vía ${newPlayerForm.initialFeePaymentMethod === 'cash' ? 'Efectivo' : newPlayerForm.initialFeePaymentMethod === 'card' ? 'Tarjeta/Datáfono' : 'App Push'} en TPV.`
+        ? `Cuota inicial (${formatEuro(newPlayerForm.feeAmount)}) cobrada vía ${newPlayerForm.initialFeePaymentMethod === 'cash' ? 'Efectivo' : newPlayerForm.initialFeePaymentMethod === 'card' ? 'Tarjeta/Datáfono' : 'App Push'} en TPV.`
         : 'Cuota pendiente de abono.'
       : '';
 
@@ -571,30 +360,18 @@ export const AdminCustomers: React.FC = () => {
     e.preventDefault();
     if (!editingCustomer) return;
 
-    const updatedList = customerList.map((c) =>
-      c.id === editingCustomer.id
-        ? {
-            ...c,
-            name: editCustomerForm.name.trim(),
-            email: editCustomerForm.email.trim().toLowerCase(),
-            phone: editCustomerForm.phone.trim(),
-            memberNum: editCustomerForm.isMember ? (editCustomerForm.memberNum || c.memberNum) : 'Casual',
-            level: Number(editCustomerForm.level),
-            balance: Number(editCustomerForm.balance),
-            isMember: editCustomerForm.isMember,
-            position: editCustomerForm.position,
-            hand: editCustomerForm.hand,
-            status: editCustomerForm.isMember ? (c.status?.includes('Activo') ? c.status : 'Activo (Socio)') : 'No socio',
-          }
-        : c
-    );
-
-    setCustomerList(updatedList);
-    try {
-      localStorage.setItem('setmio_demo_customers', JSON.stringify(updatedList));
-    } catch {
-      // ignore
-    }
+    updateCustomer(editingCustomer.id, {
+      name: editCustomerForm.name.trim(),
+      email: editCustomerForm.email.trim().toLowerCase(),
+      phone: editCustomerForm.phone.trim(),
+      memberNum: editCustomerForm.isMember ? (editCustomerForm.memberNum || editingCustomer.memberNum) : 'No socio',
+      level: Number(editCustomerForm.level),
+      balance: Number(editCustomerForm.balance),
+      isMember: editCustomerForm.isMember,
+      position: editCustomerForm.position,
+      hand: editCustomerForm.hand,
+      status: editCustomerForm.isMember ? (editingCustomer.status?.includes('Activo') ? editingCustomer.status : 'Activo (Socio)') : 'No socio',
+    });
 
     setEditingCustomer(null);
     triggerDemoToast(
@@ -606,13 +383,7 @@ export const AdminCustomers: React.FC = () => {
 
   const handleConfirmDeleteCustomer = () => {
     if (!customerToDelete) return;
-    const updatedList = customerList.filter((c) => c.id !== customerToDelete.id);
-    setCustomerList(updatedList);
-    try {
-      localStorage.setItem('setmio_demo_customers', JSON.stringify(updatedList));
-    } catch {
-      // ignore
-    }
+    deleteCustomer(customerToDelete.id);
 
     triggerDemoToast(
       'Socio Eliminado',
@@ -877,10 +648,14 @@ export const AdminCustomers: React.FC = () => {
     return matchSearch && matchType;
   });
 
-  if (selectedCustomer) {
+  const activeCustomer = selectedCustomer
+    ? customerList.find((c) => c.id === selectedCustomer.id) || selectedCustomer
+    : null;
+
+  if (activeCustomer) {
     return (
       <AdminMemberProfile
-        member={selectedCustomer}
+        member={activeCustomer}
         onBack={() => {
           setSelectedCustomer(null);
           setSelectedCustomerId(null);
@@ -1035,123 +810,67 @@ export const AdminCustomers: React.FC = () => {
             </div>
           </div>
 
-          {/* Tabla de Clientes con Scroll Horizontal Fluido y Filas Espaciosas */}
-          <div className="mb-8 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-left text-xs sm:text-[13px]">
-                <thead className="bg-slate-50/90 dark:bg-[#071220]/70 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200/80 dark:border-[#1A314D]">
-                  <tr>
-                    <th className="py-3.5 px-5 whitespace-nowrap">Jugador</th>
-                    <th className="py-3.5 px-5 whitespace-nowrap">Nivel Oficial</th>
-                    <th className="py-3.5 px-5 whitespace-nowrap">Posición / Mano</th>
-                    <th className="py-3.5 px-5 whitespace-nowrap">Estado Socio</th>
-                    <th className="py-3.5 px-5 whitespace-nowrap text-right">Saldo Monedero</th>
-                    <th className="py-3.5 px-5 whitespace-nowrap text-right">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                  {filtered.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-12 px-5 text-center text-slate-500 dark:text-slate-400">
-                        <div className="max-w-sm mx-auto space-y-2">
-                          <Users className="w-7 h-7 mx-auto text-slate-400 dark:text-slate-500" />
-                          <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                            No hay clientes que coincidan
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Prueba con otro término de búsqueda o cambia el filtro activo.
-                          </p>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    filtered.map((customer) => (
-                      <tr
-                        key={customer.id}
-                        className="hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition group"
-                      >
-                        <td className="py-4 px-5">
-                          <div className="flex items-center gap-3.5 min-w-[220px]">
-                            <img
-                              src={customer.avatarUrl || 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80'}
-                              alt={customer.name}
-                              referrerPolicy="no-referrer"
-                              className="w-10 h-10 rounded-full object-cover flex-shrink-0 ring-1 ring-slate-200/80 dark:ring-[#1A314D]"
-                            />
-                            <div className="min-w-0">
-                              <button
-                                type="button"
-                                onClick={() => handleSelectCustomer(customer)}
-                                className="font-bold text-sm text-[#0B1A2D] dark:text-white hover:text-[#8B5CF6] dark:hover:text-[#B7F229] transition cursor-pointer text-left truncate block"
-                              >
-                                {customer.name}
-                              </button>
-                              <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                {customer.email} · {customer.phone}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-4 px-5 whitespace-nowrap">
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono tabular-nums font-bold bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/40">
-                            Nivel {customer.level.toFixed(2)}
+          {/* Listado Responsivo Minimalista: Nombre + Nivel + Estado */}
+          <div className="mb-8 divide-y divide-slate-200/70 dark:divide-white/10 border-y border-slate-200/70 dark:border-white/10">
+            {filtered.length === 0 ? (
+              <div className="py-12 px-4 text-center space-y-3">
+                <Users className="w-7 h-7 mx-auto text-slate-400 dark:text-slate-500" />
+                <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                  No hay clientes que coincidan
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Prueba con otro término de búsqueda o cambia el filtro activo.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setFilterType('all');
+                  }}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer"
+                >
+                  Limpiar filtros
+                </button>
+              </div>
+            ) : (
+              filtered.map((customer) => (
+                <button
+                  key={customer.id}
+                  type="button"
+                  onClick={() => handleSelectCustomer(customer)}
+                  className="w-full min-h-[60px] py-3.5 px-1 sm:px-3 flex items-center justify-between gap-3 text-left hover:bg-slate-100/70 dark:hover:bg-white/[0.03] transition cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <PlayerAvatar
+                      name={customer.name}
+                      avatar={customer.avatarUrl}
+                      customers={customerList}
+                      size="md"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
+                        {customer.name}
+                      </div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5 flex items-center gap-2">
+                        <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">
+                          Nivel {customer.level.toFixed(2)}
+                        </span>
+                        <span className="text-slate-300 dark:text-slate-700">·</span>
+                        {customer.isMember ? (
+                          <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] truncate">
+                            Socio {customer.memberNum}
                           </span>
-                        </td>
-                        <td className="py-4 px-5 text-slate-600 dark:text-slate-300 whitespace-nowrap font-medium">
-                          {customer.position || 'Revés'} · {customer.hand || 'Diestro'}
-                        </td>
-                        <td className="py-4 px-5 whitespace-nowrap">
-                          {customer.isMember ? (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
-                              <CheckCircle2 className="w-4 h-4 text-[#82b805] dark:text-[#B7F229] shrink-0" />
-                              <span>Socio #{customer.memberNum}</span>
-                            </span>
-                          ) : (
-                            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                              No socio
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-4 px-5 whitespace-nowrap text-right">
-                          <span className="font-mono tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">
-                            {customer.balance.toFixed(2)} €
-                          </span>
-                        </td>
-                        <td className="py-4 px-5 text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleSelectCustomer(customer)}
-                              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] hover:bg-[#0B1A2D] hover:text-white dark:hover:bg-white dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold transition cursor-pointer border border-slate-200/80 dark:border-[#1A314D] whitespace-nowrap shrink-0"
-                            >
-                              Ver Ficha
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditCustomer(customer)}
-                              className="min-h-[40px] min-w-[40px] p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer flex items-center justify-center shrink-0"
-                              title="Editar cliente"
-                              aria-label={`Editar ${customer.name}`}
-                            >
-                              <Edit3 className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setCustomerToDelete(customer)}
-                              className="min-h-[40px] min-w-[40px] p-2 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer flex items-center justify-center shrink-0"
-                              title="Eliminar cliente"
-                              aria-label={`Eliminar ${customer.name}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                        ) : (
+                          <span className="truncate">No socio</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] shrink-0 transition-transform group-hover:translate-x-0.5" />
+                </button>
+              ))
+            )}
           </div>
         </div>
       )}
@@ -1160,7 +879,7 @@ export const AdminCustomers: React.FC = () => {
       {crmSubTab === 'groups' && (
         <div className="space-y-6 mb-8 animate-in fade-in duration-150">
           {!isProOrEnterprise ? (
-            /* CONDICIONAMIENTO POR SUSCRIPCIÓN (Planes Pro/Enterprise) */
+            /* CONDICIONAMIENTO POR SUSCRIPCIÓN (Planes Pro / Pro 360) */
             <div className="p-8 sm:p-10 rounded-3xl bg-[#0B1A2D] text-white border border-[#1A314D] shadow-2xl relative overflow-hidden">
               <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
                 <MessageCircle className="w-64 h-64 text-[#B7F229]" />
@@ -1169,7 +888,7 @@ export const AdminCustomers: React.FC = () => {
               <div className="max-w-2xl space-y-4 relative z-10">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B7F229]/15 text-[#B7F229] border border-[#B7F229]/30 text-xs font-extrabold uppercase tracking-wider">
                   <Crown className="w-3.5 h-3.5" />
-                  <span>Exclusivo para Planes Setmio Pro y Enterprise</span>
+                  <span>Exclusivo para Planes Setmio Pro y Pro 360</span>
                 </div>
 
                 <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
@@ -2675,7 +2394,7 @@ export const AdminCustomers: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Saldo pendiente:</span>
-                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">{customerToDelete.balance.toFixed(2)} €</span>
+                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">{formatEuro(customerToDelete.balance)}</span>
               </div>
             </div>
 

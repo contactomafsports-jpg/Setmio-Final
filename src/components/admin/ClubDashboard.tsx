@@ -28,24 +28,22 @@ import {
 import { ReservationDrawer, ReservationDrawerData } from './ReservationDrawer';
 import { NewBookingModal } from './NewBookingModal';
 import { NewMatchModal } from './NewMatchModal';
-import { AllBookingsPage } from './AllBookingsPage';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { formatEuro, getTodayIso } from '../../lib/format';
 
 export const ClubDashboard: React.FC = () => {
   const {
-    currentTenant,
     currentUser,
+    courts,
+    bookings,
+    customers,
     setAdminTab,
     setSelectedCustomerId,
-    isClubOpen,
-    toggleClubOpenState,
-    enterWhiteLabelPlayerPreview,
+    navigateToPlayerProfile,
     venues,
     selectedVenueId,
     selectedVenue,
-    setSelectedVenueId,
     isConsolidatedView,
-    t,
   } = useApp();
 
   const [selectedReservation, setSelectedReservation] = useState<ReservationDrawerData | null>(null);
@@ -54,121 +52,122 @@ export const ClubDashboard: React.FC = () => {
   const [showNewBookingModal, setShowNewBookingModal] = useState(false);
   const [showNewMatchModal, setShowNewMatchModal] = useState(false);
 
-  // Financial Metrics: Online + TPV Bar (Dynamic based on selected venue or consolidated view)
-  const totalRevenueToday = selectedVenue.revenueToday;
+  const nonConsolidatedVenues = venues.filter((v) => v.id !== 'all');
+  const todayIso = getTodayIso();
+
+  // Dynamic court & financial metrics: "Todas las sedes" sums all venues strictly
+  const venueCourts = isConsolidatedView
+    ? courts
+    : courts.filter((c) => (c.venueId || 'venue-san-mateo') === selectedVenueId);
+
+  const totalCourtsCount =
+    venueCourts.length ||
+    (isConsolidatedView
+      ? nonConsolidatedVenues.reduce((acc, v) => acc + v.courtsCount, 0)
+      : selectedVenue.courtsCount) ||
+    24;
+
+  const occupiedCourtsCount = Math.min(
+    totalCourtsCount,
+    isConsolidatedView
+      ? nonConsolidatedVenues.reduce((acc, v) => acc + v.occupiedCourtsNow, 0)
+      : selectedVenue.occupiedCourtsNow || 0
+  );
+  const occupancyPercentage = totalCourtsCount > 0 ? Math.round((occupiedCourtsCount / totalCourtsCount) * 100) : 0;
+
+  const totalRevenueToday = isConsolidatedView
+    ? nonConsolidatedVenues.reduce((acc, v) => acc + v.revenueToday, 0)
+    : selectedVenue.revenueToday;
   const onlineRevenueToday = Math.round(totalRevenueToday * 0.61 * 100) / 100;
   const tpvRevenueToday = Math.round((totalRevenueToday - onlineRevenueToday) * 100) / 100;
-  const totalRevenueMonth = selectedVenue.revenueMonth;
-
-  // Occupancy metrics
-  const totalCourtsCount = selectedVenue.courtsCount || 24;
-  const occupiedCourtsCount = selectedVenue.occupiedCourtsNow || 17;
-  const occupancyPercentage = Math.round((occupiedCourtsCount / totalCourtsCount) * 100);
+  const totalRevenueMonth = isConsolidatedView
+    ? nonConsolidatedVenues.reduce((acc, v) => acc + v.revenueMonth, 0)
+    : selectedVenue.revenueMonth;
 
   // User Greeting
-  const firstName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Marcos';
-  const userRoleSubtitle =
-    currentUser?.role === 'SUPERADMIN'
-      ? 'Director General · Red Multisede'
-      : currentUser?.role === 'RECEPTION'
-      ? 'Recepción & Atención · Mostrador'
-      : isConsolidatedView
-      ? 'Director General · Red Multisede'
-      : `Director General · ${selectedVenue.shortName || selectedVenue.name || 'Sede Central'}`;
+  const firstName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Mateo';
 
-  // 3 Ejemplos Reales del Turno Actual según especificación exacta de diseño
-  const upcomingTurnBookings: ReservationDrawerData[] = [
-    {
-      id: 'res-1',
-      venueId: 'venue-san-mateo',
-      venueName: 'Sede Narón · San Mateo',
-      venueShortName: 'Narón',
-      timeSlot: '18:00 - 19:30',
-      startTime: '18:00',
-      endTime: '19:30',
-      courtName: 'Pista 1 (Panorámica)',
-      courtType: 'Indoor Panorámica WPT',
-      sport: 'Pádel Indoor WPT',
-      title: 'Pádel Abierto Level 4.0',
-      creatorName: 'Carlos Méndez',
-      creatorPhone: '+34 611 22 33 44',
-      creatorMemberNum: 'Socio #SM-408',
-      category: 'match',
-      accessPin: '4821#',
-      status: 'Pagado',
-      paymentStatus: 'paid',
-      totalPrice: '28.00 €',
-      lightsStatus: 'on',
-      participants: [
-        { name: 'Carlos Méndez', level: 4.15, paid: true, amount: 7.0, paymentMethod: 'Tarjeta Online', statusText: 'Pagado 1/4' },
-        { name: 'Mateo Varela', level: 4.0, paid: true, amount: 7.0, paymentMethod: 'Monedero Club', statusText: 'Pagado 2/4' },
-        { name: 'Lucas Piñeiro', level: 3.85, paid: true, amount: 7.0, paymentMethod: 'Monedero Club', statusText: 'Pagado 3/4' },
-        { name: 'David Castro', level: 4.1, paid: true, amount: 7.0, paymentMethod: 'Bizum', statusText: 'Pagado 4/4' },
-      ],
-    },
-    {
-      id: 'res-2',
-      venueId: 'venue-coruna',
-      venueName: 'Sede A Coruña · Matogrande',
-      venueShortName: 'Sede A Coruña',
-      timeSlot: '18:30 - 20:00',
-      startTime: '18:30',
-      endTime: '20:00',
-      courtName: 'Pista 3',
-      courtType: 'Indoor Cristal Pro',
-      sport: 'Escuela Oficial de Pádel',
-      title: 'Clase Escuela Adultos',
-      creatorName: 'Carlos M. (Entrenador)',
-      creatorPhone: '+34 622 33 44 55',
-      creatorMemberNum: 'Coach Setmio',
-      category: 'academy',
-      accessPin: '7192#',
-      status: 'Confirmada',
-      paymentStatus: 'paid',
-      totalPrice: '28.00 €',
-      lightsStatus: 'auto',
-      participants: [
-        { name: 'Ana Belén Vázquez', level: 3.2, paid: true, statusText: 'Cuota Mensual' },
-        { name: 'Javier Fraga', level: 3.4, paid: true, statusText: 'Cuota Mensual' },
-        { name: 'Lucía Domínguez', level: 3.1, paid: true, statusText: 'Cuota Mensual' },
-        { name: 'Marcos Soto', level: 3.3, paid: true, statusText: 'Cuota Mensual' },
-      ],
-    },
-    {
-      id: 'res-3',
-      venueId: 'venue-santiago',
-      venueName: 'Sede Santiago · Compostela',
-      venueShortName: 'Sede Santiago',
-      timeSlot: '19:30 - 21:00',
-      startTime: '19:30',
-      endTime: '21:00',
-      courtName: 'Pista 2',
-      courtType: 'Indoor Cristal Pro',
-      sport: 'Pádel Indoor',
-      title: 'Partido Privado (Socio: Juan P.)',
-      creatorName: 'Juan Pérez',
-      creatorPhone: '+34 633 44 55 66',
-      creatorMemberNum: 'Socio #SM-319',
-      category: 'private',
-      accessPin: '8304#',
-      status: 'Pendiente TPV',
-      paymentStatus: 'pending',
-      totalPrice: '32.00 €',
-      lightsStatus: 'auto',
-      participants: [
-        { name: 'Juan Pérez', level: 3.9, paid: false, amount: 8.0, paymentMethod: 'Pendiente', statusText: 'Pendiente TPV' },
-        { name: 'Roberto Díaz', level: 3.8, paid: false, amount: 8.0, paymentMethod: 'Pendiente', statusText: 'Pendiente TPV' },
-        { name: 'Fernando Gómez', level: 4.0, paid: false, amount: 8.0, paymentMethod: 'Pendiente', statusText: 'Pendiente TPV' },
-        { name: 'Daniel Silva', level: 3.75, paid: false, amount: 8.0, paymentMethod: 'Pendiente', statusText: 'Pendiente TPV' },
-      ],
-    },
-  ];
+  // Derive Próximas Reservas de Hoy directly from coherent context bookings
+  const displayedBookings: ReservationDrawerData[] = React.useMemo(() => {
+    const nowHm = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
 
-  const displayedBookings = isConsolidatedView
-    ? upcomingTurnBookings
-    : upcomingTurnBookings.some((b) => b.venueId === selectedVenueId)
-    ? upcomingTurnBookings.filter((b) => b.venueId === selectedVenueId)
-    : upcomingTurnBookings;
+    const todayFiltered = bookings
+      .filter((b) => {
+        if (b.status === 'canceled') return false;
+        const bDate = b.startTime.includes('T') ? b.startTime.split('T')[0] : b.startTime.slice(0, 10);
+        if (bDate !== todayIso) return false;
+        if (!isConsolidatedView) {
+          const court = courts.find((c) => c.id === b.courtId);
+          const vId = b.venueId || court?.venueId || 'venue-san-mateo';
+          if (vId !== selectedVenueId) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+    const upcoming = todayFiltered.filter((b) => {
+      const endHm = b.endTime?.split('T')[1]?.slice(0, 5) || b.startTime.split('T')[1]?.slice(0, 5) || '23:59';
+      return endHm >= nowHm;
+    });
+
+    const chosen = (upcoming.length >= 3 ? upcoming : todayFiltered).slice(0, 3);
+
+    return chosen.map((b) => {
+      const court = courts.find((c) => c.id === b.courtId);
+      const resolvedVenueId = b.venueId || court?.venueId || 'venue-san-mateo';
+      const venueObj = venues.find((v) => v.id === resolvedVenueId);
+      const customer = customers.find(
+        (c) => c.id === b.creatorId || c.name.toLowerCase() === b.creatorName.toLowerCase()
+      );
+      const startHm = b.startTime.split('T')[1]?.slice(0, 5) || '18:00';
+      const endHm = b.endTime?.split('T')[1]?.slice(0, 5) || '19:30';
+      const statusLabel =
+        b.paymentStatus === 'paid'
+          ? 'Pagado'
+          : b.paymentStatus === 'partially_paid'
+          ? 'Pago parcial'
+          : 'Pendiente TPV';
+
+      return {
+        id: b.id,
+        venueId: resolvedVenueId,
+        venueName: b.venueName || venueObj?.name,
+        venueShortName: b.venueShortName || venueObj?.shortName,
+        courtId: b.courtId,
+        courtName: (b.courtName || court?.name || 'Pista').split('—')[0].trim(),
+        courtType: court?.courtType || 'Indoor Cristal Pro',
+        sport: 'Pádel Indoor WPT',
+        timeSlot: `${startHm} - ${endHm}`,
+        startTime: b.startTime,
+        endTime: b.endTime,
+        creatorName: b.creatorName,
+        creatorPhone: customer?.phone || '+34 611 22 33 44',
+        creatorMemberNum: customer?.isMember ? `Socio #${customer.memberNum}` : 'Cliente',
+        category: b.category || (b.isSplitPayment ? 'match' : 'private'),
+        mode: b.mode || 'friendly',
+        gender: b.gender || 'mixed',
+        title: b.title || (b.category === 'academy' ? 'Clase de Escuela' : b.isSplitPayment ? 'Pádel Abierto' : 'Reserva Privada'),
+        accessPin: b.accessPin || court?.accessPin || '4821#',
+        status: statusLabel,
+        paymentStatus: b.paymentStatus,
+        totalPrice: b.totalPrice,
+        lightsStatus: court?.isLightOn ? 'on' : 'auto',
+        matchScore: b.matchScore,
+        notes: b.notes,
+        participants: b.participants?.map((p) => {
+          const pCustomer = customers.find((c) => c.name.toLowerCase() === p.name.toLowerCase());
+          return {
+            name: p.name,
+            level: p.level ?? pCustomer?.level ?? 4.0,
+            paid: p.paid,
+            amount: p.amount,
+            paymentMethod: p.paid ? 'Online / Monedero' : 'Pendiente TPV',
+            statusText: p.paid ? 'Pagado' : 'Pendiente TPV',
+          };
+        }),
+      };
+    });
+  }, [bookings, courts, customers, venues, selectedVenueId, isConsolidatedView, todayIso]);
 
   const calculateDurationMinutes = (startStr?: string, endStr?: string, slotStr?: string): number => {
     let s = startStr || '';
@@ -508,16 +507,15 @@ export const ClubDashboard: React.FC = () => {
           </div>
 
           <div className="flex items-baseline justify-between gap-2 mt-1">
-            <div className="text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono whitespace-nowrap">
-              {totalRevenueToday.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
-              <span className="text-lg font-bold text-slate-500 dark:text-slate-400">€</span>
+            <div className="text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono tabular-nums whitespace-nowrap">
+              {formatEuro(totalRevenueToday)}
             </div>
             <div className="text-right shrink-0">
               <span className="text-xs sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 block whitespace-nowrap">
                 Mes acumulado
               </span>
-              <span className="text-sm font-bold text-[#0B1A2D] dark:text-white font-mono whitespace-nowrap">
-                {totalRevenueMonth.toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} €
+              <span className="text-sm font-bold text-[#0B1A2D] dark:text-white font-mono tabular-nums whitespace-nowrap">
+                {formatEuro(totalRevenueMonth, 0)}
               </span>
             </div>
           </div>
@@ -526,14 +524,14 @@ export const ClubDashboard: React.FC = () => {
           <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-4 pt-4 border-t border-slate-100 dark:border-[#1A314D]">
             <div className="flex items-center justify-between gap-1.5 min-w-0">
               <span className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">App Online:</span>
-              <span className="text-xs sm:text-sm font-bold text-[#0B1A2D] dark:text-white font-mono whitespace-nowrap shrink-0">
-                {onlineRevenueToday.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+              <span className="text-xs sm:text-sm font-bold text-[#0B1A2D] dark:text-white font-mono tabular-nums whitespace-nowrap shrink-0">
+                {formatEuro(onlineRevenueToday)}
               </span>
             </div>
             <div className="flex items-center justify-between gap-1.5 pl-3 border-l border-slate-100 dark:border-[#1A314D] min-w-0">
               <span className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">TPV Club:</span>
-              <span className="text-xs sm:text-sm font-bold text-[#0B1A2D] dark:text-white font-mono whitespace-nowrap shrink-0">
-                {tpvRevenueToday.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+              <span className="text-xs sm:text-sm font-bold text-[#0B1A2D] dark:text-white font-mono tabular-nums whitespace-nowrap shrink-0">
+                {formatEuro(tpvRevenueToday)}
               </span>
             </div>
           </div>
@@ -600,8 +598,10 @@ export const ClubDashboard: React.FC = () => {
                     {item.title} • {item.sport}
                   </p>
                 </div>
-                <span className="text-base sm:text-lg font-extrabold text-[#0B1A2D] dark:text-white font-mono shrink-0 whitespace-nowrap">
-                  {item.totalPrice}
+                <span className="text-base sm:text-lg font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums shrink-0 whitespace-nowrap">
+                  {typeof item.totalPrice === 'number'
+                    ? formatEuro(item.totalPrice)
+                    : item.totalPrice}
                 </span>
               </div>
 
@@ -614,7 +614,7 @@ export const ClubDashboard: React.FC = () => {
                 ) : (
                   <span className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2.5 sm:px-3 py-1 rounded-full border border-slate-200/80 dark:border-slate-700 whitespace-nowrap shrink-0">
                     <AlertCircle className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300 shrink-0" />
-                    <span>PENDIENTE TPV</span>
+                    <span>{item.paymentStatus === 'partially_paid' ? 'PAGO PARCIAL' : 'PENDIENTE TPV'}</span>
                   </span>
                 )}
 
@@ -636,6 +636,10 @@ export const ClubDashboard: React.FC = () => {
         isOpen={!!selectedReservation}
         reservation={selectedReservation}
         onClose={() => setSelectedReservation(null)}
+        onOpenPlayerProfile={(playerName) => {
+          setSelectedReservation(null);
+          navigateToPlayerProfile(playerName, 'dashboard');
+        }}
       />
 
       {/* ======================================================================

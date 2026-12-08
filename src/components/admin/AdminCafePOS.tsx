@@ -43,6 +43,12 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { formatEuro } from '../../lib/format';
+import {
+  SETMIO_COURT_INDOOR_SVG,
+  SETMIO_TPV_PLACEHOLDERS,
+  getSetmioProductPlaceholder,
+} from './SetmioMediaSlot';
 
 interface LinkedChargeMeta {
   bookingId?: string;
@@ -105,6 +111,7 @@ export const AdminCafePOS: React.FC = () => {
     isClubOpen,
     toggleClubOpenState,
     currentUser,
+    customers,
     t,
   } = useApp();
 
@@ -121,19 +128,19 @@ export const AdminCafePOS: React.FC = () => {
     if (configuredMethods ? configuredMethods.cash !== false : true) {
       list.push({ id: 'cash', label: 'Efectivo', icon: Banknote });
     }
-    // 2. Datáfono
-    if (configuredMethods ? configuredMethods.manualPos !== false : true) {
+    // 2. Datáfono (unificado TPV físico / Stripe Terminal)
+    if (
+      configuredMethods
+        ? configuredMethods.manualPos !== false || configuredMethods.stripeTerminal !== false
+        : true
+    ) {
       list.push({ id: 'card', label: 'Datáfono', icon: CreditCard });
     }
-    // 3. Terminal Stripe
-    if (configuredMethods ? configuredMethods.stripeTerminal !== false : true) {
-      list.push({ id: 'stripe_terminal', label: 'Terminal', icon: CreditCard });
-    }
-    // 4. Cobro App
+    // 3. Cobro App
     if (configuredMethods ? configuredMethods.pushCharge !== false : true) {
       list.push({ id: 'push_charge', label: 'Cobro App', icon: Smartphone });
     }
-    // 5. Monedero
+    // 4. Monedero
     if (configuredMethods ? configuredMethods.wallet !== false : true) {
       list.push({ id: 'member_wallet', label: 'Monedero', icon: Wallet });
     }
@@ -526,7 +533,10 @@ export const AdminCafePOS: React.FC = () => {
 
   const arqueoCardTotal = useMemo(() => {
     return arqueoTransactions
-      .filter((t) => t.paymentMethod.toLowerCase().includes('tarjeta') || t.paymentMethod.toLowerCase().includes('terminal'))
+      .filter((t) => {
+        const pm = t.paymentMethod.toLowerCase();
+        return pm.includes('tarjeta') || pm.includes('datáfono') || pm.includes('terminal');
+      })
       .reduce((a, b) => a + b.amount, 0);
   }, [arqueoTransactions]);
 
@@ -538,7 +548,15 @@ export const AdminCafePOS: React.FC = () => {
 
   const arqueoWalletTotal = useMemo(() => {
     return arqueoTransactions
-      .filter((t) => !t.paymentMethod.toLowerCase().includes('tarjeta') && !t.paymentMethod.toLowerCase().includes('terminal') && !t.paymentMethod.toLowerCase().includes('efectivo'))
+      .filter((t) => {
+        const pm = t.paymentMethod.toLowerCase();
+        return (
+          !pm.includes('tarjeta') &&
+          !pm.includes('datáfono') &&
+          !pm.includes('terminal') &&
+          !pm.includes('efectivo')
+        );
+      })
       .reduce((a, b) => a + b.amount, 0);
   }, [arqueoTransactions]);
 
@@ -561,38 +579,15 @@ export const AdminCafePOS: React.FC = () => {
   });
 
   const PRESET_PRODUCT_IMAGES = [
-    { label: 'Agua Mineral', url: 'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?auto=format&fit=crop&w=400&q=80' },
-    { label: 'Isotónico / Powerade', url: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=400&q=80' },
-    { label: 'Estrella Galicia 0,0', url: 'https://images.unsplash.com/photo-1608270546103-979c3d4e0e5a?auto=format&fit=crop&w=400&q=80' },
-    { label: 'Café Espresso', url: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=400&q=80' },
-    { label: 'Bocadillo Jamón Ibérico', url: 'https://images.unsplash.com/photo-1509722747041-616f39b57569?auto=format&fit=crop&w=400&q=80' },
-    { label: 'Barrita Proteica', url: 'https://images.unsplash.com/photo-1622484216805-4c0734cba8f0?auto=format&fit=crop&w=400&q=80' },
-    { label: 'Bote Bolas Head Pro S', url: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=400&q=80' },
-    { label: 'Overgrip Wilson Pro', url: 'https://images.unsplash.com/photo-1622163642998-1ea32b0bbc67?auto=format&fit=crop&w=400&q=80' },
-    { label: 'Pala de Pádel Pro', url: 'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=400&q=80' },
+    { label: 'Bebida / Agua', url: SETMIO_TPV_PLACEHOLDERS.Bebidas },
+    { label: 'Cafetería', url: SETMIO_TPV_PLACEHOLDERS['Café'] },
+    { label: 'Bocadillo / Tosta', url: SETMIO_TPV_PLACEHOLDERS.Bocadillos },
+    { label: 'Snack / Barrita', url: SETMIO_TPV_PLACEHOLDERS.Snacks },
+    { label: 'Bolas / Overgrip', url: SETMIO_TPV_PLACEHOLDERS['Grip/Pelotas'] },
+    { label: 'Reserva Pista', url: SETMIO_TPV_PLACEHOLDERS['Reserva Pista'] },
   ];
 
-  const CATEGORY_PLACEHOLDERS: Record<string, string> = {
-    Bebidas:
-      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200" fill="none"><rect width="300" height="200" fill="%230f172a"/><rect x="15" y="15" width="270" height="170" rx="16" fill="%231e293b" stroke="%23334155" stroke-width="1.5"/><circle cx="150" cy="85" r="32" fill="%2306b6d4" fill-opacity="0.15" stroke="%2306b6d4" stroke-width="2"/><path d="M142 65h16v8h-16zM139 73h22l4 28a4 4 0 0 1-4 4h-18a4 4 0 0 1-4-4l4-28z" stroke="%2306b6d4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><text x="150" y="142" fill="%2338bdf8" font-family="system-ui,sans-serif" font-size="12" font-weight="700" text-anchor="middle">BEBIDA / AGUA</text><text x="150" y="158" fill="%2364748b" font-family="system-ui,sans-serif" font-size="9" font-weight="600" text-anchor="middle">SETMIO TPV PRO</text></svg>',
-    Café:
-      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200" fill="none"><rect width="300" height="200" fill="%230f172a"/><rect x="15" y="15" width="270" height="170" rx="16" fill="%231e293b" stroke="%23334155" stroke-width="1.5"/><circle cx="150" cy="85" r="32" fill="%23f59e0b" fill-opacity="0.15" stroke="%23f59e0b" stroke-width="2"/><path d="M136 78h24v16a6 6 0 0 1-6 6h-12a6 6 0 0 1-6-6V78zm24 3h6a4 4 0 0 1 0 8h-6M132 104h32" stroke="%23f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><text x="150" y="142" fill="%23fbbf24" font-family="system-ui,sans-serif" font-size="12" font-weight="700" text-anchor="middle">CAFETERÍA / EXPRESSO</text><text x="150" y="158" fill="%2364748b" font-family="system-ui,sans-serif" font-size="9" font-weight="600" text-anchor="middle">SETMIO TPV PRO</text></svg>',
-    Bocadillos:
-      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200" fill="none"><rect width="300" height="200" fill="%230f172a"/><rect x="15" y="15" width="270" height="170" rx="16" fill="%231e293b" stroke="%23334155" stroke-width="1.5"/><circle cx="150" cy="85" r="32" fill="%2310b981" fill-opacity="0.15" stroke="%2310b981" stroke-width="2"/><path d="M132 82c3-8 33-8 36 0v6H132v-6zm0 10h36v4c0 3-3 6-6 6h-24c-3 0-6-3-6-6v-4z" stroke="%2310b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><text x="150" y="142" fill="%2334d399" font-family="system-ui,sans-serif" font-size="12" font-weight="700" text-anchor="middle">BOCADILLO / TOSTA</text><text x="150" y="158" fill="%2364748b" font-family="system-ui,sans-serif" font-size="9" font-weight="600" text-anchor="middle">SETMIO TPV PRO</text></svg>',
-    Snacks:
-      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200" fill="none"><rect width="300" height="200" fill="%230f172a"/><rect x="15" y="15" width="270" height="170" rx="16" fill="%231e293b" stroke="%23334155" stroke-width="1.5"/><circle cx="150" cy="85" r="32" fill="%23a855f7" fill-opacity="0.15" stroke="%23a855f7" stroke-width="2"/><path d="M134 76h32l-4 22h-24l-4-22zm-4 4l-4 4 4 4m40-8l4 4-4 4" stroke="%23a855f7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><text x="150" y="142" fill="%23c084fc" font-family="system-ui,sans-serif" font-size="12" font-weight="700" text-anchor="middle">SNACK / BARRITA</text><text x="150" y="158" fill="%2364748b" font-family="system-ui,sans-serif" font-size="9" font-weight="600" text-anchor="middle">SETMIO TPV PRO</text></svg>',
-    'Grip/Pelotas':
-      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200" fill="none"><rect width="300" height="200" fill="%230f172a"/><rect x="15" y="15" width="270" height="170" rx="16" fill="%231e293b" stroke="%23334155" stroke-width="1.5"/><circle cx="150" cy="85" r="32" fill="%23eab308" fill-opacity="0.15" stroke="%23eab308" stroke-width="2"/><circle cx="150" cy="85" r="16" stroke="%23eab308" stroke-width="2.5"/><path d="M140 75c6 3 14 17 20 20m0-20c-6 3-14 17-20 20" stroke="%23eab308" stroke-width="2" stroke-linecap="round"/><text x="150" y="142" fill="%23facc15" font-family="system-ui,sans-serif" font-size="12" font-weight="700" text-anchor="middle">PELOTAS / OVERGRIP</text><text x="150" y="158" fill="%2364748b" font-family="system-ui,sans-serif" font-size="9" font-weight="600" text-anchor="middle">SETMIO TPV PRO</text></svg>',
-    'Reserva Pista':
-      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200" fill="none"><rect width="300" height="200" fill="%230f172a"/><rect x="15" y="15" width="270" height="170" rx="16" fill="%231e293b" stroke="%23334155" stroke-width="1.5"/><circle cx="150" cy="85" r="32" fill="%2310b981" fill-opacity="0.15" stroke="%2310b981" stroke-width="2"/><path d="M130 85h40M150 65v40M134 70l32 30" stroke="%2310b981" stroke-width="2.5" stroke-linecap="round"/><text x="150" y="142" fill="%2334d399" font-family="system-ui,sans-serif" font-size="12" font-weight="700" text-anchor="middle">RESERVA DE PISTA</text><text x="150" y="158" fill="%2364748b" font-family="system-ui,sans-serif" font-size="9" font-weight="600" text-anchor="middle">SETMIO TPV PRO</text></svg>',
-    Default:
-      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200" fill="none"><rect width="300" height="200" fill="%230f172a"/><rect x="15" y="15" width="270" height="170" rx="16" fill="%231e293b" stroke="%23334155" stroke-width="1.5"/><circle cx="150" cy="85" r="32" fill="%2310b981" fill-opacity="0.15" stroke="%2310b981" stroke-width="2"/><path d="M138 85h24M150 73v24" stroke="%2310b981" stroke-width="3" stroke-linecap="round"/><text x="150" y="142" fill="%2334d399" font-family="system-ui,sans-serif" font-size="12" font-weight="700" text-anchor="middle">ARTÍCULO TPV</text><text x="150" y="158" fill="%2364748b" font-family="system-ui,sans-serif" font-size="9" font-weight="600" text-anchor="middle">SETMIO TPV PRO</text></svg>',
-  };
-
-  const getFallbackProductImage = (cat?: string) => {
-    if (!cat) return CATEGORY_PLACEHOLDERS['Default'];
-    return CATEGORY_PLACEHOLDERS[cat] || CATEGORY_PLACEHOLDERS['Default'];
-  };
+  const getFallbackProductImage = (cat?: string) => getSetmioProductPlaceholder(cat);
 
   // Prevenir scroll global cuando cualquier modal está abierto
   useEffect(() => {
@@ -624,15 +619,17 @@ export const AdminCafePOS: React.FC = () => {
     productToDelete,
   ]);
 
-  // Sample club members for wallet assignment
-  const demoMembers = [
-    { id: 'c-1', name: 'Carlos Méndez', memberNum: 'SM-408', balance: 24.5 },
-    { id: 'c-2', name: 'Diego Soto', memberNum: 'SM-409', balance: 12.0 },
-    { id: 'c-3', name: 'Ana Belén Vázquez', memberNum: 'SM-412', balance: 45.0 },
-    { id: 'c-4', name: 'Javier Fraga', memberNum: 'Casual', balance: 0.0 },
-    { id: 'c-5', name: 'Elena Permuy', memberNum: 'SM-390', balance: 60.0 },
-    { id: 'c-6', name: 'Rubén Loureiro', memberNum: 'Casual', balance: 5.0 },
-  ];
+  // Club members synchronized from unified customers store
+  const walletMembers = useMemo(
+    () =>
+      customers.map((c) => ({
+        id: c.id,
+        name: c.name,
+        memberNum: c.memberNum || (c.isMember ? 'Socio' : 'Casual'),
+        balance: c.balance ?? 0,
+      })),
+    [customers]
+  );
 
   // 1. Detect and Preload pending charge from Booking Drawer / Agenda
   useEffect(() => {
@@ -644,7 +641,7 @@ export const AdminCafePOS: React.FC = () => {
         category: 'Reserva Pista',
         active: true,
         stock: 999,
-        imageUrl: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=400&q=80',
+        imageUrl: SETMIO_COURT_INDOOR_SVG,
       };
 
       setPosCart((prev) => [
@@ -661,7 +658,7 @@ export const AdminCafePOS: React.FC = () => {
 
       triggerDemoToast(
         'Cobro Precargado en TPV',
-        `${posPendingCharge.concept} (${posPendingCharge.amount.toFixed(2)}€) cargado en el ticket.`,
+        `${posPendingCharge.concept} (${formatEuro(posPendingCharge.amount)}) cargado en el ticket.`,
         'success'
       );
 
@@ -756,7 +753,7 @@ export const AdminCafePOS: React.FC = () => {
       price: Number(catProductForm.price) || 2.0,
       stock: Number(catProductForm.stock) || 30,
       active: true,
-      imageUrl: catProductForm.imageUrl || 'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?auto=format&fit=crop&w=400&q=80',
+      imageUrl: catProductForm.imageUrl || getSetmioProductPlaceholder(catName),
       tenantId: currentTenant.id,
     });
 
@@ -841,7 +838,7 @@ export const AdminCafePOS: React.FC = () => {
 
     triggerDemoToast(
       'Venta Cobrada en TPV',
-      `Ticket #${newTx.id} emitido por ${cartTotal.toFixed(2)} € pagado con ${methodLabel}.`,
+      `Ticket #${newTx.id} emitido por ${formatEuro(cartTotal)} pagado con ${methodLabel}.`,
       'success'
     );
     setPosCart([]);
@@ -856,7 +853,7 @@ export const AdminCafePOS: React.FC = () => {
       category: 'Reserva Pista',
       active: true,
       stock: 999,
-      imageUrl: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=400&q=80',
+      imageUrl: SETMIO_COURT_INDOOR_SVG,
     };
 
     setPosCart((prev) => [
@@ -871,7 +868,7 @@ export const AdminCafePOS: React.FC = () => {
     ]);
 
     setAssignModalOpen(false);
-    triggerDemoToast('Reserva Asignada a TPV', `Pista ${booking.courtName} (${booking.totalPrice.toFixed(2)}€) añadida al ticket actual.`, 'success');
+    triggerDemoToast('Reserva Asignada a TPV', `Pista ${booking.courtName} (${formatEuro(booking.totalPrice)}) añadida al ticket actual.`, 'success');
   };
 
   // Assign Split Participant to Cart
@@ -883,7 +880,7 @@ export const AdminCafePOS: React.FC = () => {
       category: 'Reserva Pista',
       active: true,
       stock: 999,
-      imageUrl: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=400&q=80',
+      imageUrl: SETMIO_COURT_INDOOR_SVG,
     };
 
     setPosCart((prev) => [
@@ -899,7 +896,7 @@ export const AdminCafePOS: React.FC = () => {
     ]);
 
     setAssignModalOpen(false);
-    triggerDemoToast('Cuota Asignada a TPV', `Cuota de ${p.name} (${itemProd.price.toFixed(2)}€) añadida al ticket.`, 'success');
+    triggerDemoToast('Cuota Asignada a TPV', `Cuota de ${p.name} (${formatEuro(itemProd.price)}) añadida al ticket.`, 'success');
   };
 
   // Assign Wallet Top-up
@@ -918,7 +915,7 @@ export const AdminCafePOS: React.FC = () => {
       category: 'Monedero',
       active: true,
       stock: 999,
-      imageUrl: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=400&q=80',
+      imageUrl: getSetmioProductPlaceholder('Default'),
     };
 
     setPosCart((prev) => [
@@ -935,7 +932,7 @@ export const AdminCafePOS: React.FC = () => {
     ]);
 
     setAssignModalOpen(false);
-    triggerDemoToast('Recarga Añadida al Ticket', `+${finalAmount.toFixed(2)} € para ${selectedWalletMember.name}.`, 'success');
+    triggerDemoToast('Recarga Añadida al Ticket', `+${formatEuro(finalAmount)} para ${selectedWalletMember.name}.`, 'success');
   };
 
   // Print Thermal Arqueo Ticket
@@ -969,12 +966,13 @@ export const AdminCafePOS: React.FC = () => {
   const openNewProductModal = () => {
     setEditingProduct(null);
     const defaultVenueId = selectedVenueId !== 'all' ? selectedVenueId : (venues?.[0]?.id || 'v-1');
+    const defaultCat = customCategories[0] || 'Bebidas';
     setProductFormData({
       name: '',
-      category: customCategories[0] || 'Bebidas',
+      category: defaultCat,
       price: 2.5,
       stock: 50,
-      imageUrl: 'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?auto=format&fit=crop&w=400&q=80',
+      imageUrl: getSetmioProductPlaceholder(defaultCat),
       venueId: defaultVenueId,
     });
     setShowInlineNewCategory(false);
@@ -1023,7 +1021,7 @@ export const AdminCafePOS: React.FC = () => {
         price: Number(productFormData.price),
         stock: Number(productFormData.stock),
         active: true,
-        imageUrl: productFormData.imageUrl || 'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?auto=format&fit=crop&w=400&q=80',
+        imageUrl: productFormData.imageUrl || getSetmioProductPlaceholder(productFormData.category),
         tenantId: currentTenant.id,
         venueId: productFormData.venueId,
         venueName,
@@ -1079,7 +1077,12 @@ export const AdminCafePOS: React.FC = () => {
       }
       // 3. Filtro Método de Pago
       if (paymentMethodFilter !== 'all') {
-        if (!tx.paymentMethod?.toLowerCase().includes(paymentMethodFilter.toLowerCase())) return false;
+        const pm = tx.paymentMethod?.toLowerCase() || '';
+        if (paymentMethodFilter === 'Tarjeta') {
+          if (!pm.includes('tarjeta') && !pm.includes('datáfono')) return false;
+        } else if (!pm.includes(paymentMethodFilter.toLowerCase())) {
+          return false;
+        }
       }
       // 4. Filtro Turno / Fecha
       if (paymentShiftFilter !== 'all') {
@@ -1118,7 +1121,7 @@ export const AdminCafePOS: React.FC = () => {
     return true;
   });
 
-  const filteredMembers = demoMembers.filter((m) => {
+  const filteredMembers = walletMembers.filter((m) => {
     const term = walletSearch.toLowerCase().trim();
     return !term || m.name.toLowerCase().includes(term) || m.memberNum.toLowerCase().includes(term);
   });
@@ -1142,7 +1145,7 @@ export const AdminCafePOS: React.FC = () => {
             <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">Total Turno</span>
             <div>
               <span className="text-2xl sm:text-3xl font-extrabold font-mono text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap">
-                {sessionSalesTotal.toFixed(2)} €
+                {formatEuro(sessionSalesTotal)}
               </span>
             </div>
             <span className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium truncate whitespace-nowrap">Facturación acumulada</span>
@@ -1163,10 +1166,11 @@ export const AdminCafePOS: React.FC = () => {
             <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">Ticket Medio</span>
             <div>
               <span className="text-2xl sm:text-3xl font-extrabold font-mono text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap">
-                {activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length > 0
-                  ? (sessionSalesTotal / activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length).toFixed(2)
-                  : '0.00'}{' '}
-                €
+                {formatEuro(
+                  activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length > 0
+                    ? sessionSalesTotal / activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length
+                    : 0
+                )}
               </span>
             </div>
             <span className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium truncate whitespace-nowrap">Promedio por venta</span>
@@ -1320,7 +1324,7 @@ export const AdminCafePOS: React.FC = () => {
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Valor Inventario</span>
                 <div className="text-xl font-black font-mono text-[#82b805] dark:text-[#B7F229] mt-0.5">
-                  {cafeProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0).toFixed(2)} €
+                  {formatEuro(cafeProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0))}
                 </div>
                 <span className="text-[10px] text-slate-400 font-medium">PVP acumulado</span>
               </div>
@@ -1425,7 +1429,7 @@ export const AdminCafePOS: React.FC = () => {
 
                           <div className="flex items-center gap-2">
                             <span className="font-mono font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229]">
-                              {prod.price.toFixed(2)} €
+                              {formatEuro(prod.price)}
                             </span>
                             <span className="text-[11px] text-slate-400 font-medium">
                               · Stock actual: <strong className="font-mono text-slate-700 dark:text-slate-200">{prod.stock} uds</strong>
@@ -1609,7 +1613,7 @@ export const AdminCafePOS: React.FC = () => {
 
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-700/60 gap-2">
                     <span className="font-mono font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                      {prod.price.toFixed(2)} €
+                      {formatEuro(prod.price)}
                     </span>
                     <span className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-[#0B1A2D] dark:text-slate-200 group-hover:bg-[#B7F229] group-hover:text-[#0B1A2D] transition-colors shrink-0">
                       <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -1670,7 +1674,7 @@ export const AdminCafePOS: React.FC = () => {
                           : meta?.isWalletTopup
                           ? 'Recarga de Monedero'
                           : product.category}{' '}
-                        · {product.price.toFixed(2)} €/ud.
+                        · {formatEuro(product.price)}/ud.
                       </div>
                     </div>
 
@@ -1694,7 +1698,7 @@ export const AdminCafePOS: React.FC = () => {
                       </div>
 
                       <span className="font-mono font-black text-sm w-16 text-right text-[#0B1A2D] dark:text-white whitespace-nowrap">
-                        {(product.price * qty).toFixed(2)} €
+                        {formatEuro(product.price * qty)}
                       </span>
                     </div>
                   </div>
@@ -1743,7 +1747,7 @@ export const AdminCafePOS: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">Total a Cobrar:</span>
                 <span className="text-2xl sm:text-3xl font-black font-mono text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap">
-                  {cartTotal.toFixed(2)} €
+                  {formatEuro(cartTotal)}
                 </span>
               </div>
 
@@ -1815,7 +1819,7 @@ export const AdminCafePOS: React.FC = () => {
                     </div>
                     <div className="text-right shrink-0 space-y-1">
                       <div className="font-mono font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                        +{tx.amount.toFixed(2)} €
+                        +{formatEuro(tx.amount)}
                       </div>
                       <span className="inline-block text-[11px] sm:text-xs font-bold text-[#0B1A2D] bg-[#B7F229] px-2 py-0.5 rounded shadow-2xs whitespace-nowrap">
                         Cobrado
@@ -1875,28 +1879,46 @@ export const AdminCafePOS: React.FC = () => {
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Cobrado</span>
                 <span className="text-xl font-black font-mono text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 block">
-                  {filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0).toFixed(2)} €
+                  {formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
                 </span>
                 <span className="text-[10px] text-slate-400 font-medium">Todos los turnos</span>
               </div>
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Tarjeta / TPV</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Datáfono</span>
                 <span className="text-xl font-black font-mono text-[#8B5CF6] dark:text-[#C4B5FD] mt-0.5 block">
-                  {filteredGlobalPayments.filter((t) => t.paymentMethod.toLowerCase().includes('tarjeta')).reduce((a, b) => a + b.amount, 0).toFixed(2)} €
+                  {formatEuro(
+                    filteredGlobalPayments
+                      .filter((t) => {
+                        const pm = t.paymentMethod.toLowerCase();
+                        return pm.includes('tarjeta') || pm.includes('datáfono');
+                      })
+                      .reduce((a, b) => a + b.amount, 0)
+                  )}
                 </span>
-                <span className="text-[10px] text-slate-400 font-medium">Datáfono / Terminal</span>
+                <span className="text-[10px] text-slate-400 font-medium">Tarjeta y TPV</span>
               </div>
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Efectivo</span>
-                <span className="text-xl font-black font-mono text-emerald-600 dark:text-emerald-400 mt-0.5 block">
-                  {filteredGlobalPayments.filter((t) => t.paymentMethod.toLowerCase().includes('efectivo')).reduce((a, b) => a + b.amount, 0).toFixed(2)} €
+                <span className="text-xl font-black font-mono text-[#0B1A2D] dark:text-white mt-0.5 block">
+                  {formatEuro(
+                    filteredGlobalPayments
+                      .filter((t) => t.paymentMethod.toLowerCase().includes('efectivo'))
+                      .reduce((a, b) => a + b.amount, 0)
+                  )}
                 </span>
                 <span className="text-[10px] text-slate-400 font-medium">Cajón portamonedas</span>
               </div>
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Monedero / App</span>
                 <span className="text-xl font-black font-mono text-[#0B1A2D] dark:text-white mt-0.5 block">
-                  {filteredGlobalPayments.filter((t) => !t.paymentMethod.toLowerCase().includes('tarjeta') && !t.paymentMethod.toLowerCase().includes('efectivo')).reduce((a, b) => a + b.amount, 0).toFixed(2)} €
+                  {formatEuro(
+                    filteredGlobalPayments
+                      .filter((t) => {
+                        const pm = t.paymentMethod.toLowerCase();
+                        return !pm.includes('tarjeta') && !pm.includes('datáfono') && !pm.includes('efectivo');
+                      })
+                      .reduce((a, b) => a + b.amount, 0)
+                  )}
                 </span>
                 <span className="text-[10px] text-slate-400 font-medium">Saldo y Bizum</span>
               </div>
@@ -1956,7 +1978,7 @@ export const AdminCafePOS: React.FC = () => {
                   className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#8B5CF6]"
                 >
                   <option value="all">Todos los métodos</option>
-                  <option value="Tarjeta">Tarjeta / Datáfono</option>
+                  <option value="Tarjeta">Datáfono</option>
                   <option value="Efectivo">Efectivo</option>
                   <option value="Monedero">Monedero Socio</option>
                   <option value="Bizum">Bizum / Online</option>
@@ -2023,7 +2045,7 @@ export const AdminCafePOS: React.FC = () => {
                     <div className="text-right shrink-0 flex items-center gap-3">
                       <div>
                         <div className="font-mono font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229]">
-                          +{tx.amount.toFixed(2)} €
+                          +{formatEuro(tx.amount)}
                         </div>
                         <span className="text-[9px] font-black text-[#0B1A2D] bg-[#B7F229] px-1.5 py-0.5 rounded shadow-2xs">
                           Cobrado
@@ -2042,7 +2064,7 @@ export const AdminCafePOS: React.FC = () => {
                     Mostrando {filteredGlobalPayments.length} de {posTransactions.length} pagos registrados:
                   </span>
                   <span className="font-mono font-black text-base sm:text-lg text-[#0B1A2D] dark:text-white">
-                    {filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0).toFixed(2)} €
+                    {formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
                   </span>
                 </div>
               )}
@@ -2091,7 +2113,7 @@ export const AdminCafePOS: React.FC = () => {
                     Importe Cobrado
                   </span>
                   <div className="text-2xl sm:text-3xl font-black font-mono text-[#B7F229] mt-0.5">
-                    {selectedPaymentDetail.amount.toFixed(2)} €
+                    {formatEuro(selectedPaymentDetail.amount)}
                   </div>
                 </div>
                 <div className="text-right text-xs">
@@ -2136,7 +2158,7 @@ export const AdminCafePOS: React.FC = () => {
 
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Terminal / TPV
+                    Caja TPV
                   </span>
                   <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
                     Caja Mostrador #01
@@ -2158,11 +2180,11 @@ export const AdminCafePOS: React.FC = () => {
                             {item.name}
                           </div>
                           <div className="text-[10px] text-slate-400">
-                            {item.qty} ud. x {item.unitPrice.toFixed(2)} €
+                            {item.qty} ud. x {formatEuro(item.unitPrice)}
                           </div>
                         </div>
                         <div className="font-mono font-bold text-[#0B1A2D] dark:text-white">
-                          {(item.qty * item.unitPrice).toFixed(2)} €
+                          {formatEuro(item.qty * item.unitPrice)}
                         </div>
                       </div>
                     ))
@@ -2172,7 +2194,7 @@ export const AdminCafePOS: React.FC = () => {
                         {selectedPaymentDetail.concept}
                       </span>
                       <span className="font-mono font-bold text-[#0B1A2D] dark:text-white">
-                        {selectedPaymentDetail.amount.toFixed(2)} €
+                        {formatEuro(selectedPaymentDetail.amount)}
                       </span>
                     </div>
                   )}
@@ -2183,15 +2205,17 @@ export const AdminCafePOS: React.FC = () => {
               <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-slate-800/40 text-xs space-y-1.5">
                 <div className="flex justify-between text-slate-500">
                   <span>Base Imponible:</span>
-                  <span className="font-mono">{(selectedPaymentDetail.amount / 1.10).toFixed(2)} €</span>
+                  <span className="font-mono">{formatEuro(selectedPaymentDetail.amount / 1.1)}</span>
                 </div>
                 <div className="flex justify-between text-slate-500">
                   <span>IVA Incluido (10% / 21%):</span>
-                  <span className="font-mono">{(selectedPaymentDetail.amount - (selectedPaymentDetail.amount / 1.10)).toFixed(2)} €</span>
+                  <span className="font-mono">
+                    {formatEuro(selectedPaymentDetail.amount - selectedPaymentDetail.amount / 1.1)}
+                  </span>
                 </div>
                 <div className="flex justify-between font-black text-[#0B1A2D] dark:text-white pt-1 border-t border-slate-200/80 dark:border-slate-700">
                   <span>Total Cobrado:</span>
-                  <span className="font-mono text-sm">{selectedPaymentDetail.amount.toFixed(2)} €</span>
+                  <span className="font-mono text-sm">{formatEuro(selectedPaymentDetail.amount)}</span>
                 </div>
               </div>
             </div>
@@ -2376,7 +2400,7 @@ export const AdminCafePOS: React.FC = () => {
                 </div>
                 <div className="flex items-baseline justify-between">
                   <div className="text-3xl sm:text-4xl font-black font-mono text-[#B7F229] tracking-tight">
-                    {arqueoSalesTotal.toFixed(2)} €
+                    {formatEuro(arqueoSalesTotal)}
                   </div>
                   <div className="text-right text-[11px] text-slate-300 space-y-0.5">
                     <div>{new Date().toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</div>
@@ -2409,11 +2433,11 @@ export const AdminCafePOS: React.FC = () => {
                     <div className="flex items-center justify-between text-xs text-slate-500">
                       <span className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
                         <CreditCard className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                        <span>TPV / Tarjeta</span>
+                        <span>Datáfono</span>
                       </span>
                     </div>
                     <div className="text-lg sm:text-xl font-mono font-black text-[#0B1A2D] dark:text-white">
-                      {arqueoCardTotal.toFixed(2)} €
+                      {formatEuro(arqueoCardTotal)}
                     </div>
                     <div className="text-[11px] font-medium text-slate-400">
                       {arqueoSalesTotal > 0 ? ((arqueoCardTotal / arqueoSalesTotal) * 100).toFixed(0) : 0}% de operaciones
@@ -2428,7 +2452,7 @@ export const AdminCafePOS: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-lg sm:text-xl font-mono font-black text-[#0B1A2D] dark:text-white">
-                      {arqueoCashTotal.toFixed(2)} €
+                      {formatEuro(arqueoCashTotal)}
                     </div>
                     <div className="text-[11px] font-medium text-slate-400">
                       Cajón portamonedas
@@ -2443,7 +2467,7 @@ export const AdminCafePOS: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-lg sm:text-xl font-mono font-black text-[#0B1A2D] dark:text-white">
-                      {arqueoWalletTotal.toFixed(2)} €
+                      {formatEuro(arqueoWalletTotal)}
                     </div>
                     <div className="text-[11px] font-medium text-slate-400">
                       Saldo de socios
@@ -2460,21 +2484,21 @@ export const AdminCafePOS: React.FC = () => {
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2 text-xs">
                   <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
                     <span className="text-slate-700 dark:text-slate-300 font-medium">Bebidas & Snacks</span>
-                    <span className="font-mono font-bold">{(arqueoSalesTotal * 0.32).toFixed(2)} €</span>
+                    <span className="font-mono font-bold">{formatEuro(arqueoSalesTotal * 0.32)}</span>
                   </div>
                   <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
                     <span className="text-slate-700 dark:text-slate-300 font-medium">Cafetería & Desayunos</span>
-                    <span className="font-mono font-bold">{(arqueoSalesTotal * 0.16).toFixed(2)} €</span>
+                    <span className="font-mono font-bold">{formatEuro(arqueoSalesTotal * 0.16)}</span>
                   </div>
                   <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
                     <span className="text-slate-700 dark:text-slate-300 font-medium">Reservas de Pistas Cobradas</span>
                     <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                      {(arqueoSalesTotal * 0.38).toFixed(2)} €
+                      {formatEuro(arqueoSalesTotal * 0.38)}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-slate-700 dark:text-slate-300 font-medium">Recargas de Saldo y Material</span>
-                    <span className="font-mono font-bold">{(arqueoSalesTotal * 0.14).toFixed(2)} €</span>
+                    <span className="font-mono font-bold">{formatEuro(arqueoSalesTotal * 0.14)}</span>
                   </div>
                 </div>
               </div>
@@ -2509,7 +2533,7 @@ export const AdminCafePOS: React.FC = () => {
                 onClick={() => {
                   setSessionSalesTotal(0);
                   setArqueoModalOpen(false);
-                  triggerDemoToast('Caja Cerrada', 'El turno ha sido cerrado y el contador de caja reiniciado a 0.00 €.', 'success');
+                  triggerDemoToast('Caja Cerrada', `El turno ha sido cerrado y el contador de caja reiniciado a ${formatEuro(0)}.`, 'success');
                 }}
                 className="w-full py-3 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white border border-[#1A314D] font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.99]"
               >
@@ -2592,7 +2616,7 @@ export const AdminCafePOS: React.FC = () => {
 
                   <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
                     <span className="font-mono font-black text-sm text-[#0B1A2D] dark:text-white mr-1">
-                      {p.price.toFixed(2)} €
+                      {formatEuro(p.price)}
                     </span>
 
                     <button
@@ -2920,7 +2944,7 @@ export const AdminCafePOS: React.FC = () => {
                 className="w-full h-full object-cover"
               />
               <span className="absolute bottom-2.5 left-2.5 px-3 py-1 rounded-xl bg-[#0B1A2D]/85 backdrop-blur-xs text-xs font-mono font-black text-white">
-                {selectedProductDetail.price.toFixed(2)} €
+                {formatEuro(selectedProductDetail.price)}
               </span>
               <span className="absolute bottom-2.5 right-2.5 px-3 py-1 rounded-xl bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-xs text-xs font-mono font-bold text-slate-800 dark:text-slate-200">
                 Stock: {selectedProductDetail.stock} unidades
@@ -2941,7 +2965,7 @@ export const AdminCafePOS: React.FC = () => {
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
                 <span className="text-[10px] text-slate-400 font-bold uppercase block">Precio Venta</span>
                 <span className="text-base font-black font-mono text-[#0B1A2D] dark:text-[#B7F229]">
-                  {selectedProductDetail.price.toFixed(2)} €
+                  {formatEuro(selectedProductDetail.price)}
                 </span>
               </div>
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
@@ -3017,7 +3041,7 @@ export const AdminCafePOS: React.FC = () => {
                 Esta acción retirará el artículo del catálogo del TPV y de la cafetería de forma permanente.
               </p>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] mt-2 font-bold text-xs text-slate-800 dark:text-slate-200">
-                "{productToDelete.name}" · {productToDelete.price.toFixed(2)} €
+                "{productToDelete.name}" · {formatEuro(productToDelete.price)}
               </div>
             </div>
 
@@ -3137,7 +3161,7 @@ export const AdminCafePOS: React.FC = () => {
                                 onClick={() => handleAssignFullBooking(b)}
                                 className="px-3 py-1.5 rounded-xl bg-[#B7F229] hover:bg-[#a6e61f] text-[#0B1A2D] font-black text-[11px] shadow-xs cursor-pointer active:scale-95"
                               >
-                                Pagar Pista Completa ({b.totalPrice.toFixed(2)} €)
+                                Pagar Pista Completa ({formatEuro(b.totalPrice)})
                               </button>
                             </div>
 
@@ -3158,7 +3182,7 @@ export const AdminCafePOS: React.FC = () => {
                                         {p.name}
                                       </span>
                                       <span className="font-bold text-[#8B5CF6] dark:text-[#B7F229] shrink-0 font-mono">
-                                        +{(p.amount || b.totalPrice / 4).toFixed(2)} €
+                                        +{formatEuro(p.amount || b.totalPrice / 4)}
                                       </span>
                                     </button>
                                   ))}
@@ -3204,7 +3228,7 @@ export const AdminCafePOS: React.FC = () => {
                           }`}
                         >
                           <div className="font-bold text-slate-900 dark:text-white truncate">{m.name}</div>
-                          <div className="text-[10px] text-slate-500">#{m.memberNum} · Saldo: {m.balance.toFixed(2)}€</div>
+                          <div className="text-[10px] text-slate-500">#{m.memberNum} · Saldo: {formatEuro(m.balance)}</div>
                         </button>
                       ))}
                     </div>
@@ -3511,7 +3535,7 @@ export const AdminCafePOS: React.FC = () => {
                               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-[10px] text-slate-700 dark:text-slate-300"
                             >
                               <span className="font-semibold">{p.name}</span>
-                              <span className="font-mono text-slate-400">({p.price.toFixed(2)}€)</span>
+                              <span className="font-mono text-slate-400">({formatEuro(p.price)})</span>
                             </span>
                           ))}
                         </div>
@@ -3564,34 +3588,34 @@ export const AdminCafePOS: React.FC = () => {
             {selectedPaymentDetail.items?.map((it, idx) => (
               <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', margin: '2px 0' }}>
                 <span>{it.qty}x {it.name}</span>
-                <span>{(it.qty * it.unitPrice).toFixed(2)} €</span>
+                <span>{formatEuro(it.qty * it.unitPrice)}</span>
               </div>
             ))}
             <hr style={{ borderTop: '1px dashed #000', margin: '6px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '13px', margin: '5px 0' }}>
               <span>TOTAL PAGADO:</span>
-              <span>{selectedPaymentDetail.amount.toFixed(2)} €</span>
+              <span>{formatEuro(selectedPaymentDetail.amount)}</span>
             </div>
             <div>MÉTODO: {selectedPaymentDetail.paymentMethod}</div>
           </div>
         ) : (
           <div style={{ fontSize: '11px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', margin: '3px 0' }}>
-              <span>Ventas TPV / Tarjeta:</span>
-              <span>{(sessionSalesTotal * 0.58).toFixed(2)} €</span>
+              <span>Ventas Datáfono:</span>
+              <span>{formatEuro(sessionSalesTotal * 0.58)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', margin: '3px 0' }}>
               <span>Ventas Efectivo:</span>
-              <span>{(sessionSalesTotal * 0.28).toFixed(2)} €</span>
+              <span>{formatEuro(sessionSalesTotal * 0.28)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', margin: '3px 0' }}>
               <span>Cobros Monedero Club:</span>
-              <span>{(sessionSalesTotal * 0.14).toFixed(2)} €</span>
+              <span>{formatEuro(sessionSalesTotal * 0.14)}</span>
             </div>
             <hr style={{ borderTop: '1px dashed #000', margin: '6px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '13px', margin: '5px 0' }}>
               <span>TOTAL TURNO:</span>
-              <span>{sessionSalesTotal.toFixed(2)} €</span>
+              <span>{formatEuro(sessionSalesTotal)}</span>
             </div>
             <hr style={{ borderTop: '1px dashed #000', margin: '6px 0' }} />
           </div>

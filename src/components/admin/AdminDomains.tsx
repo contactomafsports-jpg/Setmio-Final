@@ -186,7 +186,7 @@ export const AdminDomains: React.FC = () => {
           1. CABECERA LIMPIA + ICONO "+" + SELECTOR DE SEDE UNIFICADO
           ===================================================================== */}
       <AdminSectionHeader
-        title="Dominios y DNS"
+        title="Mi web y dominio"
         rightSlot={
           <button
             type="button"

@@ -37,6 +37,8 @@ export const NewBookingPage: React.FC<NewBookingPageProps> = ({
   const initialTimeProp = defaultTime || newBookingDraft?.time;
   const initialCourtProp = defaultCourtId || newBookingDraft?.courtId;
   const initialVenueProp = defaultVenueId || newBookingDraft?.venueId;
+  const initialCustomerIdProp = newBookingDraft?.customerId;
+  const initialCustomerNameProp = newBookingDraft?.customerName;
 
   return (
     <NewBookingModal
@@ -46,6 +48,8 @@ export const NewBookingPage: React.FC<NewBookingPageProps> = ({
       defaultTime={initialTimeProp}
       defaultCourtId={initialCourtProp}
       defaultVenueId={initialVenueProp}
+      defaultCustomerId={initialCustomerIdProp}
+      defaultCustomerName={initialCustomerNameProp}
     />
   );
 };

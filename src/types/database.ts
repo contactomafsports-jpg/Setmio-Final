@@ -263,6 +263,8 @@ export interface Booking {
     paid: boolean;
     amount: number;
     avatar?: string;
+    level?: number;
+    position?: string;
   }[];
   accessPin?: string;
   notes?: string;
@@ -290,6 +292,10 @@ export interface CustomerItem {
   customDiscountType?: 'none' | 'percent' | 'free_tariff' | 'staff' | 'coach';
   customDiscountPercent?: number;
   roleInClub?: 'member' | 'coach' | 'staff' | 'vip' | 'regular';
+  internalNotes?: string;
+  tags?: string[];
+  rgpdEmailConsent?: boolean;
+  rgpdWhatsappConsent?: boolean;
 }
 
 export interface OpenMatchSlotRequest {
@@ -606,6 +612,8 @@ export interface AuditLogItem {
   action: string;
   target: string;
   details: string;
+  venueId?: string;
+  venueName?: string;
 }
 
 export interface NotificationItem {

@@ -42,6 +42,7 @@ import {
   GitBranch,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { formatEuro } from '../../lib/format';
 
 export interface ProBracketMatch {
   id: string;
@@ -1082,7 +1083,7 @@ export const AdminTournaments: React.FC = () => {
                 <div className="p-2.5 rounded-2xl bg-slate-50/80 dark:bg-[#071220]/70 border border-slate-200/60 dark:border-[#1A314D]">
                   <span className="text-[10px] text-slate-400 font-bold uppercase block">Inscripción</span>
                   <span className="font-mono font-black text-slate-900 dark:text-white text-base">
-                    {selectedTournament.entryFee.toFixed(2)} €
+                    {formatEuro(selectedTournament.entryFee)}
                   </span>
                   <span className="text-[10px] text-slate-400 block font-medium">por jugador</span>
                 </div>

@@ -21,6 +21,8 @@ import {
   Check,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { formatEuro } from '../../lib/format';
+import { getSetmioCourtPlaceholder } from './SetmioMediaSlot';
 
 interface AdminCourtsManagementProps {
   initialTab?: 'inventory' | 'iot' | 'logs' | 'courts_iot' | 'courts';
@@ -97,6 +99,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingCourt, setEditingCourt] = useState<Court | null>(null);
   const [deletingCourtId, setDeletingCourtId] = useState<string | null>(null);
+  const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false);
 
   // Courts segmented by venue in multi-venue mode
   const venueCourts = courts.filter((c) => {
@@ -115,7 +118,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     isPanoramic: true,
     hasLights: true,
     displayOrder: 1,
-    photoUrl: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
+    photoUrl: getSetmioCourtPlaceholder('indoor', true),
     accessPin: '4821#',
   });
 
@@ -144,7 +147,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       isPanoramic: true,
       hasLights: true,
       displayOrder: venueCourts.length + 1,
-      photoUrl: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
+      photoUrl: getSetmioCourtPlaceholder('indoor', true),
       accessPin: `${Math.floor(1000 + Math.random() * 9000)}#`,
     });
     setFormErrors({});
@@ -163,7 +166,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       isPanoramic: court.isPanoramic ?? true,
       hasLights: court.hasLights ?? true,
       displayOrder: court.displayOrder || 1,
-      photoUrl: court.photoUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
+      photoUrl: court.photoUrl || getSetmioCourtPlaceholder(court.courtType, court.isPanoramic),
       accessPin: court.accessPin || '4821#',
     });
     setFormErrors({});
@@ -175,7 +178,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     if (!formData.name.trim()) errors.name = 'El nombre de la pista es obligatorio.';
     if (isMultiVenueActive && !formData.venueId) errors.venueId = 'La sede es obligatoria en entornos multi-sede.';
     if (!formData.surface.trim()) errors.surface = 'La superficie es obligatoria.';
-    if (formData.hourlyRate <= 0) errors.hourlyRate = 'La tarifa horaria debe ser mayor a 0 €/h.';
+    if (formData.hourlyRate <= 0) errors.hourlyRate = `La tarifa horaria debe ser mayor a ${formatEuro(0, 0)}/h.`;
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -227,7 +230,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       });
       triggerDemoToast(
         'Nueva Pista Creada',
-        `Pista "${formData.name}" dada de alta en ${chosenVenueName} con tarifa ${formData.hourlyRate}€/h.`,
+        `Pista "${formData.name}" dada de alta en ${chosenVenueName} con tarifa ${formatEuro(formData.hourlyRate)}/h.`,
         'success'
       );
     }
@@ -239,6 +242,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     const court = courts.find((c) => c.id === courtId);
     deleteCourt(courtId);
     setDeletingCourtId(null);
+    setDeleteConfirmChecked(false);
     triggerDemoToast(
       'Pista Desactivada/Eliminada',
       `La pista "${court?.name || courtId}" ha sido retirada del cuadrante activo.`,
@@ -285,24 +289,203 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
   const avgRate = venueCourts.length > 0 ? venueCourts.reduce((acc, c) => acc + c.hourlyRate, 0) / venueCourts.length : 0;
 
   const filteredAuditLogs = auditLogs.filter((log) => {
-    if (!isMultiVenueActive) return true;
+    if (!isMultiVenueActive || isConsolidatedView || isAllVenuesSelected) return true;
+    if (log.venueId) return log.venueId === effectiveVenueId;
     const targetLower = (log.target || '').toLowerCase();
     const detailsLower = (log.details || '').toLowerCase();
-    const actionLower = (log.action || '').toLowerCase();
     const venueNameLower = (activeVenueObj?.name || '').toLowerCase();
+    const venueShortLower = (activeVenueObj?.shortName || '').toLowerCase();
     return (
       venueCourts.some(
         (c) =>
           targetLower.includes(c.name.toLowerCase()) ||
           detailsLower.includes(c.name.toLowerCase())
       ) ||
-      detailsLower.includes(venueNameLower) ||
-      actionLower.includes('sede') ||
-      actionLower.includes('sede') ||
-      targetLower.includes('san mateo') ||
-      targetLower.includes('norte')
+      (Boolean(venueNameLower) && detailsLower.includes(venueNameLower)) ||
+      (Boolean(venueShortLower) && (targetLower.includes(venueShortLower) || detailsLower.includes(venueShortLower)))
     );
   });
+
+  const deletingCourt = deletingCourtId ? courts.find((c) => c.id === deletingCourtId) : null;
+  const showGroupedByVenue = isMultiVenueActive && (isConsolidatedView || isAllVenuesSelected) && filteredCourts.length > 0;
+
+  const renderCourtCard = (court: Court) => {
+    const courtDevices = smartDevices.filter((d) => d.courtId === court.id);
+    const hasShelly = courtDevices.some((d) => d.deviceType === 'light_relay') || court.hasLights;
+    const hasSalto = courtDevices.some((d) => d.deviceType === 'pin_pad_lock') || Boolean(court.accessPin);
+    const fallbackImg = getSetmioCourtPlaceholder(court.courtType, court.isPanoramic);
+
+    return (
+      <div
+        key={court.id}
+        className="rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-700 transition overflow-hidden shadow-2xs flex flex-col justify-between group"
+      >
+        {/* Foto & Badges Superiores */}
+        <div className="relative h-44 sm:h-48 w-full bg-slate-950 overflow-hidden">
+          <img
+            src={court.photoUrl || fallbackImg}
+            alt={court.name}
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = fallbackImg;
+            }}
+            className="w-full h-full object-cover group-hover:scale-103 transition duration-300 opacity-90"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-transparent" />
+
+          {/* Badges superiores */}
+          <div className="absolute top-3 left-3 right-24 flex flex-wrap gap-1.5">
+            {isMultiVenueActive && (
+              <span className="px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-md text-white text-[10px] font-bold border border-white/10 uppercase shadow-xs">
+                {court.venueName || activeVenueObj?.shortName || 'Sede'}
+              </span>
+            )}
+            <span className="px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-md text-white text-[10px] font-bold border border-white/10 uppercase">
+              {court.courtType === 'indoor'
+                ? 'Indoor Cristal'
+                : court.courtType === 'outdoor'
+                ? 'Outdoor Exterior'
+                : 'Cubierta'}
+            </span>
+            {court.isPanoramic && (
+              <span className="px-2 py-0.5 rounded-md bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-xs">
+                <Sparkles className="w-3 h-3 text-[#82b805] dark:text-[#B7F229]" /> Panorámica WPT
+              </span>
+            )}
+          </div>
+
+          {/* Indicador IoT Conectado */}
+          <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[#0B1A2D]/85 backdrop-blur-md text-[#B7F229] border border-white/10 text-[10px] font-bold flex items-center gap-1.5 shadow-xs whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229]" />
+            <span>IoT Online</span>
+          </div>
+
+          {/* Tarifa destacada abajo a la derecha de la foto */}
+          <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-xl bg-[#0B1A2D]/85 backdrop-blur-md border border-white/10 text-right">
+            <div className="text-[9px] text-slate-300 font-bold uppercase">Tarifa</div>
+            <div className="text-base font-black font-mono tabular-nums text-[#B7F229]">
+              {formatEuro(court.hourlyRate)}<span className="text-[10px] font-normal text-slate-300">/h</span>
+            </div>
+          </div>
+
+          {/* Nombre de la pista */}
+          <div className="absolute bottom-3 left-3 right-28 text-white min-w-0">
+            <h3 className="text-base font-bold tracking-tight truncate">{court.name}</h3>
+            <div className="text-xs text-slate-300 truncate">{court.surface}</div>
+          </div>
+        </div>
+
+        {/* Controles IoT con padding espacioso y jerarquía limpia */}
+        <div className="p-5 sm:p-6 space-y-5 flex-1 flex flex-col justify-between text-xs">
+          {/* Pasarela IoT asociada (línea limpia sin caja anidada) */}
+          <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100 dark:border-[#1A314D]">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-[#82b805] dark:bg-[#B7F229] shrink-0" />
+              <span className="font-semibold text-[#0B1A2D] dark:text-white truncate">
+                {hasShelly && hasSalto
+                  ? 'Shelly Pro DIN + Salto KS'
+                  : hasShelly
+                  ? 'Shelly Pro DIN (Iluminación)'
+                  : hasSalto
+                  ? 'Salto KS Cloud (Cerradura)'
+                  : 'Pasarela IoT Conectada'}
+              </span>
+            </div>
+            <span className="text-[11px] font-mono text-[#82b805] dark:text-[#B7F229] font-bold shrink-0 whitespace-nowrap">
+              Conectado
+            </span>
+          </div>
+
+          {/* Bloque de Controles Rápidos IoT */}
+          <div className="space-y-4">
+            {/* Control Rápido: Focos LED (Shelly) */}
+            <div className="flex items-center justify-between gap-3 py-1">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-center shrink-0">
+                  <Zap className={`w-4 h-4 ${court.isLightOn ? 'text-amber-500' : 'text-slate-400'}`} />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white block truncate">
+                    Iluminación LED
+                  </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 block truncate">
+                    {court.isLightOn ? 'Focos activos (4.2 kW)' : 'Relé en espera'}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => toggleCourtLight(court.id)}
+                className={`min-h-[44px] px-3.5 py-2 rounded-xl font-bold text-xs transition cursor-pointer active:scale-95 flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
+                  court.isLightOn
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                    : 'bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D]'
+                }`}
+              >
+                <Power className="w-3.5 h-3.5 shrink-0" />
+                <span>{court.isLightOn ? 'ENCENDIDA' : 'APAGADA'}</span>
+              </button>
+            </div>
+
+            {/* Control Rápido: Acceso / Salto KS */}
+            <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-[#1A314D]">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/15 border border-[#8B5CF6]/20 flex items-center justify-center shrink-0">
+                  <KeyRound className="w-4 h-4 text-[#8B5CF6]" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white block truncate">
+                    Acceso Autónomo
+                  </span>
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+                    <span>PIN Activo:</span>
+                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                      {court.accessPin || '4821#'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openCourtDoor(court.id)}
+                className="min-h-[44px] px-3.5 py-2 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer flex items-center gap-1.5 active:scale-95 shrink-0 whitespace-nowrap"
+              >
+                <span>Abrir Torno</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Acciones Secundarias de Pista (Separadas con calma visual) */}
+          <div className="pt-4 mt-1 flex items-center gap-2.5 border-t border-slate-100 dark:border-[#1A314D]">
+            <button
+              type="button"
+              onClick={() => openEditModal(court)}
+              className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 dark:bg-[#071220]/70 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-100 font-semibold text-[13px] border border-slate-200 dark:border-[#1A314D] transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+            >
+              <Edit2 className="w-3.5 h-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
+              <span>Editar Parámetros</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteConfirmChecked(false);
+                setDeletingCourtId(court.id);
+              }}
+              className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-slate-200 dark:border-[#1A314D] hover:border-rose-200 transition cursor-pointer flex items-center justify-center shrink-0"
+              title="Desactivar o Eliminar Pista"
+              aria-label="Desactivar o Eliminar Pista"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
@@ -370,7 +553,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             Tarifa Media
           </span>
           <div className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white tracking-tight">
-            {avgRate.toFixed(2)} €/h
+            {formatEuro(avgRate)}/h
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate whitespace-nowrap">
             Por sesión de juego
@@ -394,8 +577,8 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
             Cerraduras & Tornos
           </span>
-          <div className="text-lg sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5 min-w-0 tracking-tight">
-            <span className="truncate whitespace-nowrap">Salto KS Online</span>
+          <div className="text-base sm:text-xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5 min-w-0 tracking-tight leading-tight">
+            <span className="whitespace-nowrap">Salto KS Online</span>
             <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#82b805] dark:text-[#B7F229] shrink-0" />
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate whitespace-nowrap">
@@ -479,200 +662,61 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             </div>
           )}
 
-          {/* Grid de Pistas Homologadas con Domótica Integrada */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mb-8">
-            {filteredCourts.map((court) => {
-              const courtDevices = smartDevices.filter((d) => d.courtId === court.id);
-              const hasShelly = courtDevices.some((d) => d.deviceType === 'light_relay') || court.hasLights;
-              const hasSalto = courtDevices.some((d) => d.deviceType === 'pin_pad_lock') || Boolean(court.accessPin);
-
-              return (
-                <div
-                  key={court.id}
-                  className="rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-700 transition overflow-hidden shadow-2xs flex flex-col justify-between group"
-                >
-                  {/* Foto & Badges Superiores */}
-                  <div className="relative h-44 sm:h-48 w-full bg-slate-950 overflow-hidden">
-                    <img
-                      src={court.photoUrl}
-                      alt={court.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover group-hover:scale-103 transition duration-300 opacity-90"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-transparent" />
-
-                    {/* Badges superiores */}
-                    <div className="absolute top-3 left-3 right-24 flex flex-wrap gap-1.5">
-                      {isMultiVenueActive && (
-                        <span className="px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-md text-white text-[10px] font-bold border border-white/10 uppercase shadow-xs">
-                          {court.venueName || activeVenueObj?.shortName || 'Sede'}
-                        </span>
-                      )}
-                      <span className="px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-md text-white text-[10px] font-bold border border-white/10 uppercase">
-                        {court.courtType === 'indoor'
-                          ? 'Indoor Cristal'
-                          : court.courtType === 'outdoor'
-                          ? 'Outdoor Exterior'
-                          : 'Cubierta'}
-                      </span>
-                      {court.isPanoramic && (
-                        <span className="px-2 py-0.5 rounded-md bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-xs">
-                          <Sparkles className="w-3 h-3 text-[#82b805] dark:text-[#B7F229]" /> Panorámica WPT
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Indicador IoT Conectado */}
-                    <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[#0B1A2D]/85 backdrop-blur-md text-[#B7F229] border border-white/10 text-[10px] font-bold flex items-center gap-1.5 shadow-xs whitespace-nowrap">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229]" />
-                      <span>IoT Online</span>
-                    </div>
-
-                    {/* Tarifa destacada abajo a la derecha de la foto */}
-                    <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-xl bg-[#0B1A2D]/85 backdrop-blur-md border border-white/10 text-right">
-                      <div className="text-[9px] text-slate-300 font-bold uppercase">Tarifa</div>
-                      <div className="text-base font-black font-mono tabular-nums text-[#B7F229]">
-                        {court.hourlyRate.toFixed(2)} €<span className="text-[10px] font-normal text-slate-300">/h</span>
-                      </div>
-                    </div>
-
-                    {/* Nombre de la pista */}
-                    <div className="absolute bottom-3 left-3 right-28 text-white min-w-0">
-                      <h3 className="text-base font-bold tracking-tight truncate">{court.name}</h3>
-                      <div className="text-xs text-slate-300 truncate">{court.surface}</div>
-                    </div>
-                  </div>
-
-                  {/* Controles IoT con padding espacioso y jerarquía limpia */}
-                  <div className="p-5 sm:p-6 space-y-5 flex-1 flex flex-col justify-between text-xs">
-                    {/* Pasarela IoT asociada (línea limpia sin caja anidada) */}
-                    <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100 dark:border-[#1A314D]">
+          {/* Grid de Pistas Homologadas con Domótica Integrada (agrupado por sede cuando Todas las Sedes está activo) */}
+          {showGroupedByVenue ? (
+            <div className="space-y-8 mb-8">
+              {realVenues.map((venue) => {
+                const courtsInVenue = filteredCourts.filter((c) =>
+                  c.venueId ? c.venueId === venue.id : venue.id === realVenues[0]?.id
+                );
+                if (courtsInVenue.length === 0) return null;
+                return (
+                  <section key={venue.id} className="space-y-4">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80 dark:border-[#1A314D]">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="w-2 h-2 rounded-full bg-[#82b805] dark:bg-[#B7F229] shrink-0" />
-                        <span className="font-semibold text-[#0B1A2D] dark:text-white truncate">
-                          {hasShelly && hasSalto
-                            ? 'Shelly Pro DIN + Salto KS'
-                            : hasShelly
-                            ? 'Shelly Pro DIN (Iluminación)'
-                            : hasSalto
-                            ? 'Salto KS Cloud (Cerradura)'
-                            : 'Pasarela IoT Conectada'}
-                        </span>
+                        <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                        <h2 className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+                          {venue.name}
+                        </h2>
                       </div>
-                      <span className="text-[11px] font-mono text-[#82b805] dark:text-[#B7F229] font-bold shrink-0 whitespace-nowrap">
-                        Conectado
+                      <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                        {courtsInVenue.length} {courtsInVenue.length === 1 ? 'pista' : 'pistas'}
                       </span>
                     </div>
-
-                    {/* Bloque de Controles Rápidos IoT */}
-                    <div className="space-y-4">
-                      {/* Control Rápido: Focos LED (Shelly) */}
-                      <div className="flex items-center justify-between gap-3 py-1">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-center shrink-0">
-                            <Zap className={`w-4 h-4 ${court.isLightOn ? 'text-amber-500' : 'text-slate-400'}`} />
-                          </div>
-                          <div className="min-w-0">
-                            <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white block truncate">
-                              Iluminación LED
-                            </span>
-                            <span className="text-xs text-slate-500 dark:text-slate-400 block truncate">
-                              {court.isLightOn ? 'Focos activos (4.2 kW)' : 'Relé en espera'}
-                            </span>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => toggleCourtLight(court.id)}
-                          className={`min-h-[40px] px-3.5 py-2 rounded-xl font-bold text-xs transition cursor-pointer active:scale-95 flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
-                            court.isLightOn
-                              ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-                              : 'bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D]'
-                          }`}
-                        >
-                          <Power className="w-3.5 h-3.5 shrink-0" />
-                          <span>{court.isLightOn ? 'ENCENDIDA' : 'APAGADA'}</span>
-                        </button>
-                      </div>
-
-                      {/* Control Rápido: Acceso / Salto KS */}
-                      <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-[#1A314D]">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/15 border border-[#8B5CF6]/20 flex items-center justify-center shrink-0">
-                            <KeyRound className="w-4 h-4 text-[#8B5CF6]" />
-                          </div>
-                          <div className="min-w-0">
-                            <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white block truncate">
-                              Acceso Autónomo
-                            </span>
-                            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
-                              <span>PIN Activo:</span>
-                              <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                                {court.accessPin || '4821#'}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => openCourtDoor(court.id)}
-                          className="min-h-[40px] px-3.5 py-2 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer flex items-center gap-1.5 active:scale-95 shrink-0 whitespace-nowrap"
-                        >
-                          <span>Abrir Torno</span>
-                        </button>
-                      </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                      {courtsInVenue.map(renderCourtCard)}
                     </div>
+                  </section>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mb-8">
+              {filteredCourts.map(renderCourtCard)}
 
-                    {/* Acciones Secundarias de Pista (Separadas con calma visual) */}
-                    <div className="pt-4 mt-1 flex items-center gap-2.5 border-t border-slate-100 dark:border-[#1A314D]">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(court)}
-                        className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 dark:bg-[#071220]/70 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-100 font-semibold text-[13px] border border-slate-200 dark:border-[#1A314D] transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-                      >
-                        <Edit2 className="w-3.5 h-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
-                        <span>Editar Parámetros</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setDeletingCourtId(court.id)}
-                        className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-slate-200 dark:border-[#1A314D] hover:border-rose-200 transition cursor-pointer flex items-center justify-center shrink-0"
-                        title="Desactivar o Eliminar Pista"
-                        aria-label="Desactivar o Eliminar Pista"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
+              {filteredCourts.length === 0 && (
+                <div className="col-span-full p-12 text-center rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
+                  <Building2 className="w-10 h-10 text-slate-400 mx-auto" />
+                  <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">
+                    No hay pistas registradas para los filtros en esta sede
+                  </h3>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto">
+                    {isMultiVenueActive
+                      ? `No se encontraron pistas en la sede "${activeVenueObj?.name}". Puedes cambiar los filtros o crear una nueva pista para esta sede.`
+                      : 'Prueba a cambiar los filtros de formato o ubicación para ver más pistas.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={openCreateModal}
+                    className="px-4 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4 text-[#B7F229]" />
+                    <span>Crear Pista en {activeVenueObj?.shortName || 'esta Sede'}</span>
+                  </button>
                 </div>
-              );
-            })}
-
-            {filteredCourts.length === 0 && (
-              <div className="col-span-full p-12 text-center rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
-                <Building2 className="w-10 h-10 text-slate-400 mx-auto" />
-                <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">
-                  No hay pistas registradas para los filtros en esta sede
-                </h3>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  {isMultiVenueActive
-                    ? `No se encontraron pistas en la sede "${activeVenueObj?.name}". Puedes cambiar los filtros o crear una nueva pista para esta sede.`
-                    : 'Prueba a cambiar los filtros de formato o ubicación para ver más pistas.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={openCreateModal}
-                  className="px-4 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm cursor-pointer"
-                >
-                  <Plus className="w-4 h-4 text-[#B7F229]" />
-                  <span>Crear Pista en {activeVenueObj?.shortName || 'esta Sede'}</span>
-                </button>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -1299,22 +1343,47 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               </div>
             </div>
 
+            {deletingCourt && (
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-0.5">
+                <div className="font-bold text-[#0B1A2D] dark:text-white">{deletingCourt.name}</div>
+                {deletingCourt.venueName && (
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">{deletingCourt.venueName}</div>
+                )}
+              </div>
+            )}
+
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               La pista dejará de aparecer en la cuadrícula de reservas para socios y recepción. Las reservas pasadas se conservarán para el histórico contable.
             </p>
 
+            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 text-xs cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={deleteConfirmChecked}
+                onChange={(e) => setDeleteConfirmChecked(e.target.checked)}
+                className="mt-0.5 w-4 h-4 rounded accent-rose-600 shrink-0 cursor-pointer"
+              />
+              <span className="font-semibold text-rose-900 dark:text-rose-200 leading-snug">
+                Confirmo retirar esta pista del cuadrante activo
+              </span>
+            </label>
+
             <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-[#1A314D]">
               <button
                 type="button"
-                onClick={() => setDeletingCourtId(null)}
-                className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer text-center"
+                onClick={() => {
+                  setDeletingCourtId(null);
+                  setDeleteConfirmChecked(false);
+                }}
+                className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer text-center"
               >
                 Cancelar
               </button>
               <button
                 type="button"
+                disabled={!deleteConfirmChecked}
                 onClick={() => confirmDeleteCourt(deletingCourtId)}
-                className="w-full py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-sm transition cursor-pointer text-center"
+                className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs shadow-sm transition cursor-pointer text-center"
               >
                 Confirmar Baja
               </button>

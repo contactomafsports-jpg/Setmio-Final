@@ -221,7 +221,6 @@ export function getAdminNavConfig(
         label: 'Web Oficial Circuito',
         icon: Palette,
         desc: 'Personalización de la web homologada del torneo',
-        badge: 'Marca Blanca',
         isPrimary: false,
       },
       {
@@ -296,10 +295,9 @@ export function getAdminNavConfig(
       },
       {
         id: 'web_editor',
-        label: 'Web Personal Marca Blanca',
+        label: 'Web Personal',
         icon: Palette,
         desc: 'Personalización de web propia del entrenador',
-        badge: 'Marca Blanca',
         isPrimary: false,
       },
       {
@@ -369,7 +367,6 @@ export function getAdminNavConfig(
         label: 'Web Oficial Escuela',
         icon: Palette,
         desc: 'Personalización de la web de la academia',
-        badge: 'Marca Blanca',
         isPrimary: false,
       },
       {
@@ -451,10 +448,9 @@ export function getAdminNavConfig(
       },
       {
         id: 'web_editor',
-        label: 'Web Marca Blanca',
+        label: 'Web Oficial Atleta',
         icon: Palette,
         desc: 'Personalización de la web oficial del atleta',
-        badge: 'Marca Blanca',
         isPrimary: false,
       },
       {
@@ -578,15 +574,14 @@ export function getAdminNavConfig(
       },
       {
         id: 'web_editor',
-        label: 'Marca Blanca',
+        label: 'Web del club',
         icon: Palette,
         desc: 'Logo, colores oficiales y web pública del club',
-        badge: 'Marca Blanca',
         isPrimary: false,
       },
       {
         id: 'domains',
-        label: 'Dominios y DNS',
+        label: 'Mi web y dominio',
         icon: Globe,
         desc: 'Tu propio dominio .com con certificado SSL',
         isPrimary: false,
@@ -595,8 +590,8 @@ export function getAdminNavConfig(
         id: 'subscription',
         label: 'Suscripción',
         icon: Briefcase,
-        desc: 'Plan Enterprise Top activo de Setmio',
-        badge: 'Enterprise',
+        desc: 'Plan Pro 360 activo de Setmio',
+        badge: 'Pro 360',
         isPrimary: false,
       },
       {

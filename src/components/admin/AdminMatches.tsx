@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import { NewMatchModal } from './NewMatchModal';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { formatEuro } from '../../lib/format';
 import {
   PlayerAvatar,
   extractTimeHmSafe,
@@ -1063,12 +1064,12 @@ export const AdminMatches: React.FC = () => {
         }
       />
 
-      {/* 2. KPIs Ejecutivos de Partidas (Bento Grid) */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4" data-purpose="bento-metrics">
+      {/* 2. KPIs Ejecutivos de Partidas */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" data-purpose="bento-metrics">
         {/* Total Partidas */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
+          <div className="flex items-start justify-between gap-2 min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 leading-snug">
               {t('matches.kpiTotal', 'Total Partidas')}
             </p>
             <span className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0">
@@ -1076,40 +1077,40 @@ export const AdminMatches: React.FC = () => {
             </span>
           </div>
           <div className="my-2">
-            <span className="text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono">
-              {openMatches.length}
+            <span className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono tabular-nums">
+              {venueFilteredMatches.length}
             </span>
           </div>
-          <p className="text-xs sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
+          <p className="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
             {fullMatchesCount} completadas (4/4)
           </p>
         </div>
 
         {/* Plazas Libres */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-[#B7F229]/60 dark:border-[#B7F229]/40 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-[#B7F229]/60 dark:border-[#B7F229]/40 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
+          <div className="flex items-start justify-between gap-2 min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 leading-snug">
               {t('matches.kpiSlots', 'Plazas Libres')}
             </p>
-            <span className="px-2 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap shrink-0">
+            <span className="px-2 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[10px] font-extrabold uppercase tracking-wide whitespace-nowrap shrink-0">
               Activo
             </span>
           </div>
           <div className="my-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono">
+            <span className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono tabular-nums">
               {totalOpenSlots}
             </span>
             <span className="w-2.5 h-2.5 rounded-full bg-[#B7F229] shrink-0"></span>
           </div>
-          <p className="text-xs sm:text-[13px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] truncate whitespace-nowrap">
+          <p className="text-[11px] sm:text-xs font-semibold text-[#0B1A2D] dark:text-[#B7F229] leading-snug">
             {t('matches.kpiSlotsDesc', 'Buscando jugadores')}
           </p>
         </div>
 
         {/* Jugadores Activos */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
+          <div className="flex items-start justify-between gap-2 min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 leading-snug">
               {t('matches.kpiPlayers', 'Jugadores Activos')}
             </p>
             <span className="w-7 h-7 rounded-lg bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20 flex items-center justify-center text-[#8B5CF6] shrink-0">
@@ -1117,48 +1118,48 @@ export const AdminMatches: React.FC = () => {
             </span>
           </div>
           <div className="my-2">
-            <span className="text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono">
+            <span className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono tabular-nums">
               {activePlayersCount}
             </span>
           </div>
-          <p className="text-xs sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
+          <p className="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
             {t('matches.kpiPlayersDesc', 'En convocatoria')}
           </p>
         </div>
 
-        {/* Solicitudes: Renombrado a 'Solicitudes' con botón interactivo directo a la partida */}
+        {/* Solicitudes */}
         <div
           onClick={() => {
             if (matchWithPendingRequest) {
               openMatchDetail(matchWithPendingRequest);
             }
           }}
-          className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden transition-all min-w-0 ${
+          className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden transition-all min-w-0 ${
             matchWithPendingRequest ? 'cursor-pointer hover:border-[#8B5CF6]/60 hover:shadow-sm' : ''
           }`}
         >
-          <div className="flex items-center justify-between gap-1.5 min-w-0">
-            <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
+          <div className="flex items-start justify-between gap-1.5 min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 leading-snug">
               Solicitudes
             </p>
             {pendingRequestsTotal > 0 ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-[11px] font-bold border border-amber-200 dark:border-amber-800 whitespace-nowrap shrink-0">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-[10px] font-bold border border-amber-200 dark:border-amber-800 whitespace-nowrap shrink-0">
                 {pendingRequestsTotal} pend.
               </span>
             ) : (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold border border-[#B7F229]/50 whitespace-nowrap shrink-0">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] text-[10px] font-bold border border-[#B7F229]/50 whitespace-nowrap shrink-0">
                 Al día
               </span>
             )}
           </div>
           <div className="my-2">
-            <span className={`text-3xl font-extrabold tracking-tight font-mono ${pendingRequestsTotal > 0 ? 'text-amber-500' : 'text-[#0B1A2D] dark:text-white'}`}>
+            <span className={`text-2xl sm:text-3xl font-extrabold tracking-tight font-mono tabular-nums ${pendingRequestsTotal > 0 ? 'text-amber-500' : 'text-[#0B1A2D] dark:text-white'}`}>
               {pendingRequestsTotal}
             </span>
           </div>
           <div className="flex items-center justify-between gap-1.5 min-w-0">
-            <p className="text-xs sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 truncate whitespace-nowrap min-w-0 flex-1">
-              {pendingRequestsTotal > 0 ? 'Pendientes de aprobar' : 'Sin pendientes'}
+            <p className="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug flex-1">
+              {pendingRequestsTotal > 0 ? 'Por aprobar' : 'Sin pendientes'}
             </p>
             {matchWithPendingRequest ? (
               <button
@@ -1167,10 +1168,10 @@ export const AdminMatches: React.FC = () => {
                   e.stopPropagation();
                   openMatchDetail(matchWithPendingRequest);
                 }}
-                className="inline-flex items-center gap-1 text-xs sm:text-[13px] font-bold text-[#8B5CF6] hover:text-[#7C3AED] hover:underline cursor-pointer shrink-0 whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#8B5CF6] hover:text-[#7C3AED] hover:underline cursor-pointer shrink-0 whitespace-nowrap"
                 title="Abrir partida con solicitud pendiente"
               >
-                <span>Ver<span className="hidden sm:inline"> partida</span></span>
+                <span>Ver</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             ) : null}
@@ -1178,9 +1179,9 @@ export const AdminMatches: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. Filtros Horizontales Modernos (Dos filas limpias sin contenedores pesados) */}
+      {/* 3. Filtros Horizontales Modernos */}
       <section className="space-y-3.5" data-purpose="filtering-section">
-        {/* Fila 1: Barra de búsqueda superior con icono de filtro perfectamente alineado */}
+        {/* Fila 1: Barra de búsqueda superior con icono de filtro */}
         <div className="flex items-center gap-2.5">
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -1224,44 +1225,44 @@ export const AdminMatches: React.FC = () => {
           </button>
         </div>
 
-        {/* Fila 2: Pestañas de estado planas, modernas y limpias (Fila fija simétrica sin scroll) */}
-        <div className="grid grid-cols-3 gap-2 w-full py-0.5">
+        {/* Fila 2: Pestañas de estado simétricas y cómodas en 360px */}
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 w-full py-0.5">
           <button
             type="button"
             onClick={() => setStatusFilter('all')}
-            className={`w-full px-2 sm:px-3 py-2.5 rounded-xl text-xs sm:text-sm transition cursor-pointer font-bold flex items-center justify-center gap-1 sm:gap-1.5 text-center whitespace-nowrap min-w-0 ${
+            className={`w-full min-h-[42px] px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer font-bold flex items-center justify-center gap-1 text-center min-w-0 ${
               statusFilter === 'all'
                 ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                 : 'bg-white/80 dark:bg-[#0E2239]/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200/70 dark:border-[#1A314D]'
             }`}
           >
-            <span className="truncate">Todas</span>
-            <span className="font-mono text-[11px] sm:text-xs opacity-75 shrink-0">({venueFilteredMatches.length})</span>
+            <span>Todas</span>
+            <span className="font-mono text-[11px] opacity-75 tabular-nums shrink-0">({venueFilteredMatches.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter('open')}
-            className={`w-full px-2 sm:px-3 py-2.5 rounded-xl text-xs sm:text-sm transition cursor-pointer font-bold flex items-center justify-center gap-1 sm:gap-1.5 text-center whitespace-nowrap min-w-0 ${
+            className={`w-full min-h-[42px] px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer font-bold flex items-center justify-center gap-1 text-center min-w-0 ${
               statusFilter === 'open'
                 ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                 : 'bg-white/80 dark:bg-[#0E2239]/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200/70 dark:border-[#1A314D]'
             }`}
           >
-            <span className="truncate">Buscando</span>
-            <span className="font-mono text-[11px] sm:text-xs opacity-75 shrink-0">({venueFilteredMatches.filter((m) => m.players.length < 4).length})</span>
+            <span>Buscando</span>
+            <span className="font-mono text-[11px] opacity-75 tabular-nums shrink-0">({venueFilteredMatches.filter((m) => m.players.length < 4).length})</span>
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter('full')}
-            className={`w-full px-2 sm:px-3 py-2.5 rounded-xl text-xs sm:text-sm transition cursor-pointer font-bold flex items-center justify-center gap-1 sm:gap-1.5 text-center whitespace-nowrap min-w-0 ${
+            className={`w-full min-h-[42px] px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer font-bold flex items-center justify-center gap-1 text-center min-w-0 ${
               statusFilter === 'full'
                 ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                 : 'bg-white/80 dark:bg-[#0E2239]/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200/70 dark:border-[#1A314D]'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" />
-            <span className="truncate">Completa</span>
-            <span className="font-mono text-[11px] sm:text-xs opacity-75 shrink-0">({fullMatchesCount})</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0" />
+            <span>Completa</span>
+            <span className="font-mono text-[11px] opacity-75 tabular-nums shrink-0">({fullMatchesCount})</span>
           </button>
         </div>
 
@@ -1622,76 +1623,87 @@ export const AdminMatches: React.FC = () => {
                   <div className="text-right flex flex-col items-end leading-tight space-y-0.5 shrink-0">
                     <div className="flex items-baseline gap-1 whitespace-nowrap">
                       <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Socio:</span>
-                      <span className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white font-mono">
-                        {socioPrice.toFixed(2)} €
+                      <span className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
+                        {formatEuro(socioPrice)}
                       </span>
                     </div>
                     <div className="flex items-baseline gap-1 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">No socio:</span>
-                      <span className="font-semibold text-slate-700 dark:text-slate-200 font-mono">
-                        {noSocioPrice.toFixed(2)} €
+                      <span className="font-semibold text-slate-700 dark:text-slate-200 font-mono tabular-nums">
+                        {formatEuro(noSocioPrice)}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* 4. Avatares de Jugadores y Plazas Libres */}
-                <div className="flex items-center justify-between gap-2 pt-1 min-w-0">
-                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                    {m.players.map((p, idx) => (
-                      <div
-                        key={idx}
-                        role="button"
-                        tabIndex={0}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigateToPlayerProfile(p.name, 'matches');
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
+                {/* 4. Avatares de Jugadores, Leyenda D/R/A y Plazas Libres */}
+                <div className="space-y-2 pt-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                      {m.players.map((p, idx) => (
+                        <div
+                          key={idx}
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => {
                             e.stopPropagation();
                             navigateToPlayerProfile(p.name, 'matches');
-                          }
-                        }}
-                        className="relative group/avatar cursor-pointer hover:scale-105 transition-transform shrink-0"
-                        title={`${p.name} · Ver perfil del jugador · Nivel ${p.level.toFixed(2)} (${p.position}) · ${p.paid ? 'Pagado' : 'Pendiente de pago'}`}
-                      >
-                        <div
-                          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full ${
-                            idx === 0 ? 'bg-[#0B1A2D]' : 'bg-slate-700 dark:bg-slate-800'
-                          } text-white font-bold text-xs flex items-center justify-center shadow-xs border border-white/20`}
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.stopPropagation();
+                              navigateToPlayerProfile(p.name, 'matches');
+                            }
+                          }}
+                          className="relative group/avatar cursor-pointer hover:scale-105 transition-transform shrink-0"
+                          title={`${p.name} · Nivel ${p.level.toFixed(2)} (${p.position === 'drive' ? 'Drive' : p.position === 'reves' ? 'Revés' : 'Ambas'})`}
                         >
-                          {p.name.slice(0, 2).toUpperCase()}
+                          <div
+                            className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full ${
+                              idx === 0 ? 'bg-[#0B1A2D]' : 'bg-slate-700 dark:bg-slate-800'
+                            } text-white font-bold text-xs flex items-center justify-center shadow-xs border border-white/20`}
+                          >
+                            {p.name.slice(0, 2).toUpperCase()}
+                          </div>
+                          <span className="absolute -bottom-1 -right-1 bg-slate-700 text-[9px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center border border-white dark:border-slate-900">
+                            {p.position === 'drive' ? 'D' : p.position === 'reves' ? 'R' : 'A'}
+                          </span>
                         </div>
-                        <span className="absolute -bottom-1 -right-1 bg-slate-700 text-[9px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center border border-white dark:border-slate-900">
-                          {p.position === 'drive' ? 'D' : p.position === 'reves' ? 'R' : 'A'}
-                        </span>
-                      </div>
-                    ))}
+                      ))}
 
-                    {/* Plazas libres con placeholder circular interactivo */}
-                    {Array.from({ length: openSlots }).map((_, emptyIdx) => (
-                      <button
-                        key={`empty-${emptyIdx}`}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedMatchForAdd(m);
-                        }}
-                        className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:border-slate-400 dark:hover:border-slate-500 transition-colors cursor-pointer bg-slate-50/50 dark:bg-slate-800/40 shrink-0"
-                        title="Inscribir jugador en esta plaza"
-                      >
-                        <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 stroke-[2.5]" />
-                      </button>
-                    ))}
+                      {/* Plazas libres con placeholder circular interactivo */}
+                      {Array.from({ length: openSlots }).map((_, emptyIdx) => (
+                        <button
+                          key={`empty-${emptyIdx}`}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedMatchForAdd(m);
+                          }}
+                          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:border-slate-400 dark:hover:border-slate-500 transition-colors cursor-pointer bg-slate-50/50 dark:bg-slate-800/40 shrink-0"
+                          title="Inscribir jugador en esta plaza"
+                        >
+                          <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 stroke-[2.5]" />
+                        </button>
+                      ))}
+                    </div>
+
+                    <span className="text-xs sm:text-sm font-bold text-[#0B1A2D] dark:text-slate-200 hover:text-slate-600 dark:hover:text-slate-400 inline-flex items-center gap-1 transition-colors group/detail whitespace-nowrap shrink-0">
+                      <span>ver detalle</span>
+                      <span aria-hidden="true" className="group-hover/detail:translate-x-0.5 transition-transform">
+                        →
+                      </span>
+                    </span>
                   </div>
 
-                  <span className="text-xs sm:text-sm font-bold text-[#0B1A2D] dark:text-slate-200 hover:text-slate-600 dark:hover:text-slate-400 inline-flex items-center gap-1 transition-colors group/detail whitespace-nowrap shrink-0">
-                    <span>ver detalle</span>
-                    <span aria-hidden="true" className="group-hover/detail:translate-x-0.5 transition-transform">
-                      →
-                    </span>
-                  </span>
+                  <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400 dark:text-slate-500">
+                    <span>D Drive · R Revés · A Ambas</span>
+                    {pendingReqsCount > 0 && (
+                      <span className="font-bold text-amber-600 dark:text-amber-400">
+                        {pendingReqsCount} solicitud{pendingReqsCount > 1 ? 'es' : ''} pendiente{pendingReqsCount > 1 ? 's' : ''}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* 5. Footer de Acciones Rápidas (Fluido 100% ancho sin desbordamiento) */}
@@ -1756,452 +1768,484 @@ export const AdminMatches: React.FC = () => {
       )}
 
       {/* ======================================================================
-          MODAL 1: DETALLE COMPLETO DE PARTIDA Y GESTIÓN DE SOLICITUDES
+          MODAL 1: DETALLE COMPLETO DE PARTIDA Y GESTIÓN DE SOLICITUDES (MINIMALISTA)
           ====================================================================== */}
-      {selectedMatchForDetail && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Detalles de Partida"
-          className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-950/70 dark:bg-black/85 backdrop-blur-md p-0 sm:p-4 lg:p-6 overflow-hidden animate-in fade-in duration-200"
-          onClick={closeMatchDetail}
-        >
+      {selectedMatchForDetail && (() => {
+        const matchDetailSocioPrice =
+          selectedMatchForDetail.memberPricePerPlayer !== undefined && selectedMatchForDetail.memberPricePerPlayer > 0
+            ? selectedMatchForDetail.memberPricePerPlayer
+            : Math.max(0, selectedMatchForDetail.pricePerPlayer - 1.5);
+        const matchDetailRequests = selectedMatchForDetail.slotRequests || [];
+        const pendingRequests = matchDetailRequests.filter((r) => r.status === 'pending');
+
+        return (
           <div
-            className="w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[90vh] bg-white dark:bg-[#071220] border-t sm:border border-slate-200/90 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-slate-100 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detalles de Partida"
+            className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-950/70 dark:bg-black/85 backdrop-blur-md p-0 sm:p-4 lg:p-6 overflow-hidden animate-in fade-in duration-200"
+            onClick={closeMatchDetail}
           >
-            {/* Barra de arrastre en móvil */}
-            <div className="w-11 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-2.5 mb-0.5 sm:hidden shrink-0" />
+            <div
+              className="w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[90vh] bg-white dark:bg-[#071220] border-t sm:border border-slate-200/90 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-slate-100 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Barra de arrastre en móvil */}
+              <div className="w-11 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-2.5 mb-0.5 sm:hidden shrink-0" />
 
-            {/* Cabecera limpia alineada con Panel de Control */}
-            <header className="px-5 sm:px-6 py-3.5 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-4 bg-white dark:bg-[#071220] shrink-0">
-              <div className="min-w-0">
-                <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0B1A2D] dark:text-white leading-tight truncate">
-                  Detalles de Partida
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5 tabular-nums">
-                  {selectedMatchForDetail.courtName} · Play! #{selectedMatchForDetail.id.slice(-6).toUpperCase()}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={closeMatchDetail}
-                className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-2xl bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
-                aria-label="Cerrar detalles de partida"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </header>
-
-            {/* Cuerpo scrollable */}
-            <div className="px-5 sm:px-6 py-4 sm:py-5 overflow-y-auto overscroll-contain space-y-4 text-xs flex-1">
-              {/* Fecha, Horario, Sede y Modalidad */}
-              <div className="pb-3.5 border-b border-slate-100 dark:border-[#1A314D] space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 flex-wrap">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="font-bold text-[#0B1A2D] dark:text-white">
-                      {formatModalDateEs(selectedMatchForDetail.startTime)}
-                    </span>
-                    <span className="text-slate-300 dark:text-slate-700">·</span>
-                    <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-white">
-                      {formatMatchTimeWithDuration(selectedMatchForDetail.startTime, selectedMatchForDetail.durationMinutes)}
+              {/* Cabecera limpia */}
+              <header className="px-5 sm:px-6 py-3.5 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-4 bg-white dark:bg-[#071220] shrink-0">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0B1A2D] dark:text-white leading-tight truncate">
+                      {selectedMatchForDetail.courtName}
+                    </h2>
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#0E2239] text-[11px] font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                      {selectedMatchForDetail.players.length}/4
                     </span>
                   </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
-                      {selectedMatchForDetail.status === 'open' || selectedMatchForDetail.players.length < 4
-                        ? `${Math.max(0, 4 - selectedMatchForDetail.players.length)} plazas libres`
-                        : 'Partida completa'}
-                    </span>
-                    {selectedMatchForDetail.visibility === 'group' && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-300 border border-slate-200 dark:border-[#1A314D]">
-                        {selectedMatchForDetail.restrictedGroupName || 'Grupo'}
-                      </span>
-                    )}
-                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    {formatModalDateEs(selectedMatchForDetail.startTime)} · {formatMatchTimeWithDuration(selectedMatchForDetail.startTime, selectedMatchForDetail.durationMinutes)}
+                  </p>
                 </div>
 
-                <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 flex-wrap">
-                  {isMultiVenue && (selectedMatchForDetail.venueShortName || selectedMatchForDetail.venueName) && (
-                    <>
-                      <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300 font-medium">
-                        <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
-                        <span>{selectedMatchForDetail.venueShortName || selectedMatchForDetail.venueName}</span>
-                      </span>
-                      <span className="text-slate-300 dark:text-slate-700">·</span>
-                    </>
-                  )}
-                  <span>
-                    {selectedMatchForDetail.gender === 'female' ? 'Femenina' : selectedMatchForDetail.gender === 'mixed' ? 'Mixta' : 'Masculina'}
-                  </span>
-                  <span className="text-slate-300 dark:text-slate-700">·</span>
-                  <span className="font-medium text-slate-700 dark:text-slate-300">
-                    {selectedMatchForDetail.mode === 'friendly' ? 'Amistoso' : 'Competitivo (ELO)'}
-                  </span>
-                </div>
-              </div>
+                <button
+                  type="button"
+                  onClick={closeMatchDetail}
+                  className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-2xl bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
+                  aria-label="Cerrar detalles de partida"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </header>
 
-              {/* Indicadores Clave */}
-              <div className="grid grid-cols-3 gap-3 p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#0E2239]/50 border border-slate-200/80 dark:border-[#1A314D]">
-                <div className="text-center">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Nivel ELO</span>
-                  <span className="text-sm font-mono tabular-nums font-black text-[#0B1A2D] dark:text-white mt-0.5 block">
-                    {selectedMatchForDetail.minLevel.toFixed(2)} - {selectedMatchForDetail.maxLevel.toFixed(2)}
-                  </span>
-                </div>
-                <div className="text-center border-x border-slate-200/80 dark:border-[#1A314D] px-2">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Tarifa / Plaza</span>
-                  <span className="text-sm font-mono tabular-nums font-black text-[#0B1A2D] dark:text-white mt-0.5 block">
-                    {selectedMatchForDetail.pricePerPlayer.toFixed(2)} €
-                  </span>
-                </div>
-                <div className="text-center">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Plazas</span>
-                  <span className="text-sm font-mono tabular-nums font-black text-[#0B1A2D] dark:text-white mt-0.5 block">
-                    {selectedMatchForDetail.players.length} / 4
-                  </span>
-                </div>
-              </div>
-
-              {/* Jugadores Inscritos */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Jugadores Inscritos ({selectedMatchForDetail.players.length} de 4)
-                  </span>
-                  {selectedMatchForDetail.players.length < 4 && (
-                    <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
-                      {4 - selectedMatchForDetail.players.length} libres
-                    </span>
-                  )}
-                </div>
-
-                <div className="rounded-2xl border border-slate-200/80 dark:border-[#1A314D] divide-y divide-slate-100 dark:divide-[#1A314D] overflow-hidden bg-white dark:bg-[#071220]">
-                  {selectedMatchForDetail.players.map((p, idx) => (
-                    <div key={idx} className="p-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 transition">
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => {
-                          setSelectedMatchForDetail(null);
-                          navigateToPlayerProfile(p.name, 'matches');
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            setSelectedMatchForDetail(null);
-                            navigateToPlayerProfile(p.name, 'matches');
-                          }
-                        }}
-                        className="flex items-center gap-3 cursor-pointer group min-w-0"
-                        title={`Ver perfil de ${p.name}`}
-                      >
-                        <PlayerAvatar
-                          name={p.name}
-                          avatar={(p as { avatar?: string }).avatar}
-                          customers={customers}
-                          size="sm"
-                        />
-                        <div className="min-w-0">
-                          <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition truncate">
-                            <span className="truncate">{p.name}</span>
-                            <span className="text-[10px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">↗</span>
-                            {p.customPrice && (
-                              <span className="text-[10px] font-mono tabular-nums text-[#0B1A2D] dark:text-white font-bold shrink-0">
-                                ({p.customPrice.toFixed(2)} €)
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[10px] text-slate-400 font-mono tabular-nums truncate">
-                            Nivel {p.level.toFixed(2)} · {p.position === 'reves' ? 'Revés' : p.position === 'drive' ? 'Drive' : 'Ambas'}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        {p.paid ? (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F0FCCF]/80 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/40 flex items-center gap-1">
-                            <Check className="w-3 h-3" />
-                            <span>Pagado</span>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handlePayPlayerShare(selectedMatchForDetail.id, p.name)}
-                            className="px-2.5 py-1.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white font-bold text-[11px] transition cursor-pointer flex items-center gap-1"
-                            title="Cobrar cuota en TPV o saldo"
-                          >
-                            <Wallet className="w-3 h-3" />
-                            <span>{t('matches.payMyShare', 'Pagar cuota')}</span>
-                          </button>
-                        )}
-
-                        {(selectedMatchForDetail.status === 'open' || selectedMatchForDetail.players.length < 4) && (
-                          <div className="flex items-center gap-1 border-l border-slate-200 dark:border-[#1A314D] pl-2 ml-0.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const m = selectedMatchForDetail;
-                                setReplacingPlayerName(p.name);
-                                setSelectedMatchForDetail(null);
-                                setSelectedMatchForAdd(m);
-                              }}
-                              className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center transition cursor-pointer"
-                              title={`Reemplazar a ${p.name}`}
-                              aria-label={`Reemplazar a ${p.name}`}
-                            >
-                              <UserPlus className="w-3.5 h-3.5 text-slate-500" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                leaveOpenMatch(selectedMatchForDetail.id, p.name);
-                                setSelectedMatchForDetail((prev) =>
-                                  prev ? { ...prev, players: prev.players.filter((pl) => pl.name !== p.name), status: 'open' } : null
-                                );
-                              }}
-                              className="w-8 h-8 rounded-lg bg-rose-50/70 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/40 text-rose-600 border border-rose-200/60 dark:border-rose-900/40 flex items-center justify-center transition cursor-pointer"
-                              title={`Quitar a ${p.name} de la partida`}
-                              aria-label={`Quitar a ${p.name}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-
-                  {/* Plazas libres */}
-                  {Array.from({ length: Math.max(0, 4 - selectedMatchForDetail.players.length) }).map((_, emptyIdx) => (
-                    <div
-                      key={`slot-${emptyIdx}`}
-                      className="p-3.5 flex items-center justify-between text-xs text-slate-400 bg-slate-50/40 dark:bg-[#0E2239]/20"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center font-mono tabular-nums text-[11px] text-slate-400 shrink-0">
-                          {selectedMatchForDetail.players.length + emptyIdx + 1}
-                        </div>
-                        <span className="font-medium text-slate-500 dark:text-slate-400">
-                          Plaza {selectedMatchForDetail.players.length + emptyIdx + 1} Libre
+              {/* Cuerpo scrollable separado por espacio y líneas finas */}
+              <div className="px-5 sm:px-6 py-4 sm:py-5 overflow-y-auto overscroll-contain divide-y divide-slate-100 dark:divide-[#1A314D] text-xs flex-1">
+                {/* BLOQUE PRIORITARIO AL PRINCIPIO: SOLICITUDES PENDIENTES */}
+                {pendingRequests.length > 0 && (
+                  <section className="pb-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 truncate">
+                          Solicitudes pendientes ({pendingRequests.length})
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const m = selectedMatchForDetail;
-                          setSelectedMatchForDetail(null);
-                          setSelectedMatchForAdd(m);
-                        }}
-                        className="h-9 px-3 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white font-bold text-xs cursor-pointer active:scale-95 transition"
-                      >
-                        + Inscribir
-                      </button>
+                      {selectedMatchForDetail.players.length < 4 && (
+                        <button
+                          type="button"
+                          onClick={() => setSlotRequestTargetMatch(selectedMatchForDetail)}
+                          className="text-[11px] font-bold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer shrink-0"
+                        >
+                          + Nueva solicitud
+                        </button>
+                      )}
                     </div>
-                  ))}
-                </div>
-              </div>
 
-              {/* Solicitudes de Nivel */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                    <span className="text-[10px] font-bold text-[#0B1A2D] dark:text-white uppercase tracking-wider truncate">
-                      Solicitudes de Nivel ({selectedMatchForDetail.slotRequests?.length || 0})
-                    </span>
-                  </div>
-
-                  {selectedMatchForDetail.players.length < 4 && (
-                    <button
-                      type="button"
-                      onClick={() => setSlotRequestTargetMatch(selectedMatchForDetail)}
-                      className="px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300 font-bold text-[10px] hover:border-slate-400 transition cursor-pointer shrink-0"
-                    >
-                      + Solicitar Nivel
-                    </button>
-                  )}
-                </div>
-
-                {(!selectedMatchForDetail.slotRequests || selectedMatchForDetail.slotRequests.length === 0) ? (
-                  <div className="text-[11px] text-slate-400 py-2 px-1">
-                    No hay solicitudes de nivel pendientes.
-                  </div>
-                ) : (
-                  <div className="rounded-2xl border border-slate-200/80 dark:border-[#1A314D] divide-y divide-slate-100 dark:divide-[#1A314D] overflow-hidden bg-white dark:bg-[#071220]">
-                    {selectedMatchForDetail.slotRequests.map((req) => (
-                      <div
-                        key={req.id}
-                        className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 transition"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <PlayerAvatar
-                            name={req.playerName}
-                            customers={customers}
-                            size="sm"
-                          />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
+                    <div className="divide-y divide-amber-200/60 dark:divide-amber-900/40 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/20 overflow-hidden">
+                      {pendingRequests.map((req) => (
+                        <div
+                          key={req.id}
+                          className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <PlayerAvatar
+                              name={req.playerName}
+                              customers={customers}
+                              size="sm"
+                            />
+                            <div className="min-w-0">
                               <button
                                 type="button"
                                 onClick={() => {
                                   setSelectedMatchForDetail(null);
                                   navigateToPlayerProfile(req.playerName, 'matches');
                                 }}
-                                className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1 cursor-pointer hover:text-slate-600 dark:hover:text-slate-300 transition group text-left truncate"
+                                className="font-bold text-[#0B1A2D] dark:text-white hover:underline text-left truncate block"
                               >
-                                <span className="group-hover:underline truncate">{req.playerName}</span>
-                                <span className="text-[10px] text-slate-400 font-normal">↗</span>
+                                {req.playerName}
                               </button>
-                              <span className="text-[10px] font-mono tabular-nums font-bold text-slate-600 dark:text-slate-300">
-                                Nivel {req.playerLevel.toFixed(2)} · {req.position === 'reves' ? 'Revés' : req.position === 'both' ? 'Ambas' : 'Drive'}
-                              </span>
+                              <div className="text-[11px] text-slate-600 dark:text-slate-300 font-mono tabular-nums truncate">
+                                Nivel {req.playerLevel.toFixed(2)} · {req.position === 'reves' ? 'Revés' : req.position === 'both' ? 'Ambas' : 'Drive'} · {req.requestedAt}
+                              </div>
                             </div>
-                            <div className="text-[10px] text-slate-400 mt-0.5 font-mono tabular-nums truncate">
-                              {req.requestedAt} · {req.playerPhone || 'Sin teléfono'}
+                          </div>
+
+                          <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleAcceptSlotRequest(selectedMatchForDetail.id, req.id)}
+                              className="min-h-[40px] px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
+                            >
+                              Aceptar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRejectSlotRequest(selectedMatchForDetail.id, req.id)}
+                              className="min-h-[40px] px-3 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
+                            >
+                              Rechazar
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* METADATOS, NIVEL, PLAZAS Y TARIFAS SOCIO / NO SOCIO */}
+                <section className={`${pendingRequests.length > 0 ? 'py-4' : 'pb-4'} space-y-3`}>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    {isMultiVenue && (selectedMatchForDetail.venueShortName || selectedMatchForDetail.venueName) && (
+                      <>
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#0B1A2D] dark:text-slate-200">
+                          <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <span>{selectedMatchForDetail.venueShortName || selectedMatchForDetail.venueName}</span>
+                        </span>
+                        <span className="text-slate-300 dark:text-slate-700">·</span>
+                      </>
+                    )}
+                    <span>
+                      {selectedMatchForDetail.gender === 'female' ? 'Femenina' : selectedMatchForDetail.gender === 'mixed' ? 'Mixta' : 'Masculina'}
+                    </span>
+                    <span className="text-slate-300 dark:text-slate-700">·</span>
+                    <span className="font-medium text-slate-700 dark:text-slate-300">
+                      {selectedMatchForDetail.mode === 'friendly' ? 'Amistoso' : 'Competitivo (ELO)'}
+                    </span>
+                    {selectedMatchForDetail.visibility === 'group' && (
+                      <>
+                        <span className="text-slate-300 dark:text-slate-700">·</span>
+                        <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
+                          {selectedMatchForDetail.restrictedGroupName || 'Grupo'}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Plazas</span>
+                      <span className="text-base font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
+                        {selectedMatchForDetail.players.length} / 4
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Nivel ELO</span>
+                      <span className="text-base font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
+                        {selectedMatchForDetail.minLevel.toFixed(2)} – {selectedMatchForDetail.maxLevel.toFixed(2)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Precio Socio</span>
+                      <span className="text-base font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 block">
+                        {formatEuro(matchDetailSocioPrice)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Precio No socio</span>
+                      <span className="text-base font-mono tabular-nums font-extrabold text-slate-700 dark:text-slate-200 mt-0.5 block">
+                        {formatEuro(selectedMatchForDetail.pricePerPlayer)}
+                      </span>
+                    </div>
+                  </div>
+                </section>
+
+                {/* JUGADORES INSCRITOS Y PLAZAS LIBRES */}
+                <section className="py-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Jugadores ({selectedMatchForDetail.players.length} / 4)
+                    </span>
+                    {selectedMatchForDetail.players.length < 4 && (
+                      <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                        {4 - selectedMatchForDetail.players.length} {4 - selectedMatchForDetail.players.length === 1 ? 'plaza libre' : 'plazas libres'}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+                    {selectedMatchForDetail.players.map((p, idx) => (
+                      <div key={idx} className="py-3 flex items-center justify-between gap-3 text-xs">
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => {
+                            setSelectedMatchForDetail(null);
+                            navigateToPlayerProfile(p.name, 'matches');
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              setSelectedMatchForDetail(null);
+                              navigateToPlayerProfile(p.name, 'matches');
+                            }
+                          }}
+                          className="flex items-center gap-3 cursor-pointer group min-w-0 flex-1"
+                        >
+                          <PlayerAvatar
+                            name={p.name}
+                            avatar={(p as { avatar?: string }).avatar}
+                            customers={customers}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-[#0B1A2D] dark:text-white group-hover:underline truncate">
+                              {p.name}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
+                              Nivel {p.level.toFixed(2)} · {p.position === 'reves' ? 'Revés' : p.position === 'drive' ? 'Drive' : 'Ambas'}
+                              {p.customPrice ? ` · ${formatEuro(p.customPrice)}` : ''}
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0">
-                          {req.status === 'pending' ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => handleAcceptSlotRequest(selectedMatchForDetail.id, req.id)}
-                                className="h-8 px-3 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
-                              >
-                                Aceptar
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleRejectSlotRequest(selectedMatchForDetail.id, req.id)}
-                                className="h-8 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
-                              >
-                                Rechazar
-                              </button>
-                            </>
-                          ) : req.status === 'accepted' ? (
-                            <span className="px-2.5 py-1 rounded-md bg-[#F0FCCF]/80 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/40 font-bold text-xs flex items-center gap-1">
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Aceptada</span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {p.paid ? (
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F0FCCF]/80 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/40 flex items-center gap-1">
+                              <Check className="w-3 h-3" />
+                              <span>Pagado</span>
                             </span>
                           ) : (
-                            <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#0E2239] text-slate-500 font-bold text-xs">
-                              Rechazada
-                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handlePayPlayerShare(selectedMatchForDetail.id, p.name)}
+                              className="min-h-[38px] px-2.5 py-1 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white font-bold text-[11px] transition cursor-pointer flex items-center gap-1"
+                              title="Cobrar cuota en TPV o saldo"
+                            >
+                              <Wallet className="w-3 h-3" />
+                              <span>Cobrar</span>
+                            </button>
+                          )}
+
+                          {(selectedMatchForDetail.status === 'open' || selectedMatchForDetail.players.length < 4) && (
+                            <div className="flex items-center gap-1 pl-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const m = selectedMatchForDetail;
+                                  setReplacingPlayerName(p.name);
+                                  setSelectedMatchForDetail(null);
+                                  setSelectedMatchForAdd(m);
+                                }}
+                                className="w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-[#0E2239] flex items-center justify-center transition cursor-pointer"
+                                title={`Reemplazar a ${p.name}`}
+                                aria-label={`Reemplazar a ${p.name}`}
+                              >
+                                <UserPlus className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  leaveOpenMatch(selectedMatchForDetail.id, p.name);
+                                  setSelectedMatchForDetail((prev) =>
+                                    prev ? { ...prev, players: prev.players.filter((pl) => pl.name !== p.name), status: 'open' } : null
+                                  );
+                                }}
+                                className="w-9 h-9 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer"
+                                title={`Quitar a ${p.name}`}
+                                aria-label={`Quitar a ${p.name}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           )}
                         </div>
                       </div>
                     ))}
+
+                    {/* Plazas libres con botón Invitar */}
+                    {Array.from({ length: Math.max(0, 4 - selectedMatchForDetail.players.length) }).map((_, emptyIdx) => (
+                      <div
+                        key={`slot-${emptyIdx}`}
+                        className="py-3 flex items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-full border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center font-mono tabular-nums text-[11px] text-slate-400 shrink-0">
+                            {selectedMatchForDetail.players.length + emptyIdx + 1}
+                          </div>
+                          <span className="font-medium text-slate-500 dark:text-slate-400">
+                            Plaza libre
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const m = selectedMatchForDetail;
+                            setSelectedMatchForDetail(null);
+                            setSelectedMatchForAdd(m);
+                          }}
+                          className="min-h-[40px] px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-bold text-xs cursor-pointer active:scale-95 transition"
+                        >
+                          Invitar
+                        </button>
+                      </div>
+                    ))}
                   </div>
+                </section>
+
+                {/* HISTORIAL DE SOLICITUDES / NUEVA SOLICITUD (si no había pendientes arriba o ya se resolvieron) */}
+                {(pendingRequests.length === 0 || matchDetailRequests.some((r) => r.status !== 'pending')) && (
+                  <section className="pt-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Solicitudes de nivel ({matchDetailRequests.length})
+                      </span>
+                      {selectedMatchForDetail.players.length < 4 && (
+                        <button
+                          type="button"
+                          onClick={() => setSlotRequestTargetMatch(selectedMatchForDetail)}
+                          className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
+                        >
+                          + Solicitar nivel
+                        </button>
+                      )}
+                    </div>
+
+                    {matchDetailRequests.filter((r) => r.status !== 'pending').length === 0 ? (
+                      <p className="text-[11px] text-slate-400">
+                        No hay solicitudes pendientes.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+                        {matchDetailRequests
+                          .filter((r) => r.status !== 'pending')
+                          .map((req) => (
+                            <div key={req.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
+                              <div className="min-w-0">
+                                <span className="font-semibold text-[#0B1A2D] dark:text-white truncate block">{req.playerName}</span>
+                                <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+                                  Nivel {req.playerLevel.toFixed(2)} · {req.position === 'reves' ? 'Revés' : req.position === 'both' ? 'Ambas' : 'Drive'}
+                                </span>
+                              </div>
+                              {req.status === 'accepted' ? (
+                                <span className="px-2 py-0.5 rounded-md bg-[#F0FCCF]/80 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold">
+                                  Aceptada
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#0E2239] text-slate-500 text-[11px] font-bold">
+                                  Rechazada
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                      </div>
+                    )}
+                  </section>
                 )}
               </div>
-            </div>
 
-            {/* Barra de acciones inferior coherente */}
-            <footer className="px-5 sm:px-6 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-[#1A314D] bg-white dark:bg-[#071220] shrink-0">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const m = selectedMatchForDetail;
-                    handleOpenShareNotifyHub(m);
-                  }}
-                  className="flex-1 h-12 px-5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.98]"
-                >
-                  <Share2 className="w-4 h-4 text-[#0B1A2D] shrink-0" />
-                  <span className="truncate">Compartir / Notificar</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleCopyMatchLink(selectedMatchForDetail.id)}
-                  className="h-12 px-4 rounded-xl bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs hover:bg-slate-100 dark:hover:bg-[#132A45] transition flex items-center gap-1.5 cursor-pointer shrink-0"
-                  title="Copiar enlace de convocatoria"
-                >
-                  <Copy className="w-4 h-4 text-slate-500 dark:text-slate-300" />
-                  <span className="hidden sm:inline">Copiar</span>
-                </button>
-
-                <div className="relative shrink-0">
+              {/* Barra inferior: 1 botón principal ("Compartir por WhatsApp") + menú ··· */}
+              <footer className="sticky bottom-0 px-5 sm:px-6 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-[#1A314D] bg-white dark:bg-[#071220] shrink-0">
+                <div className="flex items-center gap-2 max-w-full">
                   <button
                     type="button"
-                    onClick={() => setShowMatchMoreActions(!showMatchMoreActions)}
-                    className={`h-12 w-12 rounded-xl border flex items-center justify-center transition cursor-pointer ${
-                      showMatchMoreActions
-                        ? 'bg-[#0B1A2D] text-white border-[#0B1A2D]'
-                        : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#0E2239] dark:hover:bg-[#132A45] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
-                    }`}
-                    title="Más opciones de gestión"
-                    aria-label="Más opciones"
+                    onClick={() => {
+                      const m = selectedMatchForDetail;
+                      const openSlotsCount = Math.max(1, 4 - m.players.length);
+                      const timeStr = extractTimeHmSafe(m.startTime, '19:30');
+                      const dateStr = formatModalDateEs(m.startTime, { compact: true });
+                      const url = `https://setmio.com/partida/${m.id}`;
+                      const text = `🎾 *PARTIDA EN ${currentTenant.name.toUpperCase()}*\n📍 ${m.courtName}\n🗓 ${dateStr} · ${timeStr} h\n🎯 Nivel ${m.minLevel.toFixed(2)} – ${m.maxLevel.toFixed(2)}\n👥 Plazas: ${m.players.length}/4 (${openSlotsCount} libre${openSlotsCount > 1 ? 's' : ''})\n💳 Socio ${formatEuro(matchDetailSocioPrice)} · No socio ${formatEuro(m.pricePerPlayer)}\n\n👉 Apúntate aquí: ${url}`;
+                      if (typeof window !== 'undefined') {
+                        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                      }
+                      triggerDemoToast('WhatsApp listo', `Enlace de convocatoria preparado para ${m.courtName}.`, 'success');
+                    }}
+                    className="flex-1 min-w-0 min-h-[44px] h-12 px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.98]"
                   >
-                    <MoreVertical className="w-5 h-5" />
+                    <MessageCircle className="w-4 h-4 text-[#0B1A2D] shrink-0" />
+                    <span className="truncate">Compartir por WhatsApp</span>
                   </button>
 
-                  {showMatchMoreActions && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-40"
-                        onClick={() => setShowMatchMoreActions(false)}
-                      />
-                      <div className="absolute right-0 bottom-full mb-2 w-56 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-                        {selectedMatchForDetail.players.length < 4 && (
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowMatchMoreActions(!showMatchMoreActions)}
+                      className={`min-h-[44px] h-12 w-12 rounded-xl border flex items-center justify-center transition cursor-pointer ${
+                        showMatchMoreActions
+                          ? 'bg-[#0B1A2D] text-white border-[#0B1A2D]'
+                          : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#0E2239] dark:hover:bg-[#132A45] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
+                      }`}
+                      title="Más opciones"
+                      aria-label="Más opciones"
+                    >
+                      <MoreVertical className="w-5 h-5" />
+                    </button>
+
+                    {showMatchMoreActions && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-40"
+                          onClick={() => setShowMatchMoreActions(false)}
+                        />
+                        <div className="absolute right-0 bottom-full mb-2 w-60 max-w-[calc(100vw-2rem)] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
                           <button
                             type="button"
                             onClick={() => {
                               setShowMatchMoreActions(false);
-                              const m = selectedMatchForDetail;
-                              handleOpenNotifyGroup(m);
+                              handleOpenShareNotifyHub(selectedMatchForDetail);
                             }}
                             className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
                           >
-                            <Megaphone className="w-4 h-4 text-slate-500" />
-                            <span>Notificar a grupo</span>
+                            <Share2 className="w-4 h-4 text-slate-500" />
+                            <span>Difundir por otros canales</span>
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowMatchMoreActions(false);
-                            handleOpenEditMatch(selectedMatchForDetail);
-                          }}
-                          className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
-                        >
-                          <Edit3 className="w-4 h-4 text-slate-500" />
-                          <span>Editar partida</span>
-                        </button>
-                        <div className="h-px bg-slate-100 dark:bg-[#1A314D] my-1" />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowMatchMoreActions(false);
-                            setMatchToDelete(selectedMatchForDetail);
-                          }}
-                          className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                          <span>Eliminar partida</span>
-                        </button>
-                      </div>
-                    </>
-                  )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowMatchMoreActions(false);
+                              handleCopyMatchLink(selectedMatchForDetail.id);
+                            }}
+                            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
+                          >
+                            <Copy className="w-4 h-4 text-slate-500" />
+                            <span>Copiar enlace</span>
+                          </button>
+                          {selectedMatchForDetail.players.length < 4 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowMatchMoreActions(false);
+                                handleOpenNotifyGroup(selectedMatchForDetail);
+                              }}
+                              className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
+                            >
+                              <Megaphone className="w-4 h-4 text-slate-500" />
+                              <span>Notificar a grupo</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowMatchMoreActions(false);
+                              handleOpenEditMatch(selectedMatchForDetail);
+                            }}
+                            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
+                          >
+                            <Edit3 className="w-4 h-4 text-slate-500" />
+                            <span>Editar partida</span>
+                          </button>
+                          <div className="h-px bg-slate-100 dark:bg-[#1A314D] my-1" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowMatchMoreActions(false);
+                              setMatchToDelete(selectedMatchForDetail);
+                            }}
+                            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            <span>Eliminar partida</span>
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={closeMatchDetail}
-                  className="h-12 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer transition shrink-0"
-                >
-                  Cerrar
-                </button>
-              </div>
-            </footer>
+              </footer>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ======================================================================
           MODAL A PANTALLA COMPLETA (FULL-SCREEN SHEET): NUEVA PARTIDA
@@ -2830,7 +2874,7 @@ export const AdminMatches: React.FC = () => {
               <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 pt-1 border-t border-emerald-500/20">
                 <span>Rango requerido: <strong>{notifyGroupMatch.minLevel.toFixed(2)} - {notifyGroupMatch.maxLevel.toFixed(2)}</strong></span>
                 <span className="font-mono font-bold text-slate-900 dark:text-white">
-                  {notifyGroupMatch.pricePerPlayer.toFixed(2)} €/jugador
+                  {formatEuro(notifyGroupMatch.pricePerPlayer)}/jugador
                 </span>
               </div>
             </div>
@@ -3109,7 +3153,7 @@ export const AdminMatches: React.FC = () => {
                     Nivel <strong className="font-mono text-[#0B1A2D] dark:text-white">{shareNotifyMatch.minLevel.toFixed(2)} - {shareNotifyMatch.maxLevel.toFixed(2)}</strong>
                   </span>
                   <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                    {shareNotifyMatch.pricePerPlayer.toFixed(2)} €/jugador
+                    {formatEuro(shareNotifyMatch.pricePerPlayer)}/jugador
                   </span>
                 </div>
 

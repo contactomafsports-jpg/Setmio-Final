@@ -11,6 +11,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { formatEuro } from '../../lib/format';
 
 export const AdminSubscription: React.FC = () => {
   const { currentTenant, plans, venues, customers, updateCurrentTenant, triggerDemoToast } = useApp();
@@ -152,7 +153,7 @@ export const AdminSubscription: React.FC = () => {
           <div className="space-y-1.5">
             <div className="flex items-baseline gap-2">
               <span className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight">
-                {getDisplayPrice(currentPlan.priceMonthly).toFixed(2)} €
+                {formatEuro(getDisplayPrice(currentPlan.priceMonthly))}
               </span>
               <span className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
                 / mes + IVA
@@ -294,7 +295,7 @@ export const AdminSubscription: React.FC = () => {
                   </div>
 
                   <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums mt-2.5">
-                    {displayPrice} €{' '}
+                    {formatEuro(displayPrice, 0)}{' '}
                     <span className="text-xs font-sans font-normal text-slate-500 dark:text-slate-400">
                       / mes
                     </span>

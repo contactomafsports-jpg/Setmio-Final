@@ -31,6 +31,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { formatEuro } from '../../lib/format';
 
 export interface ShopOrder {
   id: string;
@@ -59,21 +60,13 @@ interface OrderItem {
   quantity: number;
 }
 
-interface MockCustomer {
+interface ShopCustomerOption {
   id: string;
   name: string;
   memberNum: string;
   balance: number;
   email: string;
 }
-
-const MOCK_CUSTOMERS: MockCustomer[] = [
-  { id: 'c-1', name: 'Carlos Méndez', memberNum: 'SM-408', balance: 45.0, email: 'carlos.mendez@galiciapadel.com' },
-  { id: 'c-2', name: 'Diego Soto', memberNum: 'SM-409', balance: 18.5, email: 'diego.soto@email.es' },
-  { id: 'c-3', name: 'Laura Gómez', memberNum: 'SM-410', balance: 62.0, email: 'laura.gomez@padelclub.com' },
-  { id: 'c-4', name: 'Marcos Varela', memberNum: 'SM-411', balance: 10.0, email: 'marcos.varela@email.com' },
-  { id: 'c-5', name: 'Ana Belén Vázquez', memberNum: 'SM-412', balance: 85.0, email: 'anabelen@padelgalicia.com' },
-];
 
 const INITIAL_ORDERS: ShopOrder[] = [
   {
@@ -208,7 +201,19 @@ const ProductThumb: React.FC<ProductThumbProps> = ({ src, alt, className = 'w-11
 };
 
 export const AdminShopOrders: React.FC = () => {
-  const { products, triggerDemoToast, currentTenant, isMultiVenue, venues, navigateToPlayerProfile, addToCart } = useApp();
+  const { products, customers, triggerDemoToast, currentTenant, isMultiVenue, venues, navigateToPlayerProfile, addToCart } = useApp();
+
+  const shopCustomers: ShopCustomerOption[] = useMemo(
+    () =>
+      customers.map((c) => ({
+        id: c.id,
+        name: c.name,
+        memberNum: c.memberNum || (c.isMember ? 'Socio' : 'Casual'),
+        balance: c.balance,
+        email: c.email || '',
+      })),
+    [customers]
+  );
 
   // Vista activa: 'tienda' | 'pedidos' | 'new_order'
   const [activeView, setActiveView] = useState<'tienda' | 'pedidos' | 'new_order'>(() => {
@@ -302,7 +307,7 @@ export const AdminShopOrders: React.FC = () => {
 
   // Nuevo pedido (TPV)
   const [orderCustomerType, setOrderCustomerType] = useState<'walk_in' | 'member'>('walk_in');
-  const [selectedCustomer, setSelectedCustomer] = useState<MockCustomer | null>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<ShopCustomerOption | null>(null);
   const [orderCart, setOrderCart] = useState<OrderItem[]>([]);
   const [orderPaymentMethod, setOrderPaymentMethod] = useState<'card' | 'cash' | 'wallet' | 'direct_debit'>('card');
   const [orderDiscount, setOrderDiscount] = useState<number>(0);
@@ -598,7 +603,7 @@ export const AdminShopOrders: React.FC = () => {
     setLastCreatedOrderId(orderId);
     triggerDemoToast(
       'Venta Completada',
-      `Ticket #${orderId} registrado por ${total.toFixed(2)} €. Stock actualizado.`,
+      `Ticket #${orderId} registrado por ${formatEuro(total)}. Stock actualizado.`,
       'success'
     );
   };
@@ -734,7 +739,7 @@ export const AdminShopOrders: React.FC = () => {
                 <TrendingUp className="w-4 h-4 text-[#82b805] dark:text-[#B7F229] shrink-0" />
               </div>
               <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums tracking-tight truncate">
-                12.450 €
+                {formatEuro(12450, 0)}
               </div>
               <div className="text-[11px] font-semibold text-[#82b805] dark:text-[#B7F229] flex items-center gap-1 truncate">
                 <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
@@ -750,7 +755,7 @@ export const AdminShopOrders: React.FC = () => {
                 <DollarSign className="w-4 h-4 text-[#8B5CF6] shrink-0" />
               </div>
               <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight truncate">
-                680,00 €
+                {formatEuro(680)}
               </div>
               <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
                 8 pedidos completados
@@ -765,7 +770,7 @@ export const AdminShopOrders: React.FC = () => {
                 <Percent className="w-4 h-4 text-slate-400 shrink-0" />
               </div>
               <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight truncate">
-                87,60 €
+                {formatEuro(87.6)}
               </div>
               <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
                 Margen medio 42%
@@ -780,7 +785,7 @@ export const AdminShopOrders: React.FC = () => {
                 <Boxes className="w-4 h-4 text-[#8B5CF6] shrink-0" />
               </div>
               <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight truncate">
-                {totalCatalogValue.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
+                {formatEuro(totalCatalogValue, 0)}
               </div>
               <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
                 {totalCatalogUnits} uds en almacén
@@ -842,7 +847,7 @@ export const AdminShopOrders: React.FC = () => {
                     </span>
                   </div>
                   <span className="font-mono tabular-nums font-extrabold text-sm text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                    {activeChartPoint.sales.toLocaleString('es-ES')} €
+                    {formatEuro(activeChartPoint.sales, 0)}
                   </span>
                 </div>
               )}
@@ -864,7 +869,7 @@ export const AdminShopOrders: React.FC = () => {
                       key={d.label}
                       type="button"
                       onClick={() => setSelectedBarIndex(i)}
-                      aria-label={`${d.fullLabel}: ${d.sales.toLocaleString('es-ES')} € (${d.orders} pedidos)`}
+                      aria-label={`${d.fullLabel}: ${formatEuro(d.sales, 0)} (${d.orders} pedidos)`}
                       aria-pressed={isSelected}
                       className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer focus:outline-none relative"
                     >
@@ -873,7 +878,7 @@ export const AdminShopOrders: React.FC = () => {
                         <div
                           className={`absolute -top-8 z-10 px-2 py-0.5 rounded-lg bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] font-mono tabular-nums text-[10px] font-bold shadow-sm whitespace-nowrap pointer-events-none ${tooltipPositionClass}`}
                         >
-                          {d.sales.toLocaleString('es-ES')} €
+                          {formatEuro(d.sales, 0)}
                         </div>
                       )}
 
@@ -945,7 +950,7 @@ export const AdminShopOrders: React.FC = () => {
                       </div>
 
                       <span className="font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                        {item.revenue.toLocaleString('es-ES')} €
+                        {formatEuro(item.revenue, 0)}
                       </span>
                     </button>
                   );
@@ -1058,7 +1063,7 @@ export const AdminShopOrders: React.FC = () => {
                       <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] space-y-3">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-mono tabular-nums font-extrabold text-base text-[#0B1A2D] dark:text-[#B7F229]">
-                            {p.price.toFixed(2)} €
+                            {formatEuro(p.price)}
                           </span>
                           <span
                             className={`font-mono tabular-nums font-bold ${
@@ -1132,7 +1137,7 @@ export const AdminShopOrders: React.FC = () => {
             <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Facturación Pedidos</span>
               <div className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                {orders.reduce((acc, o) => acc + o.totalAmount, 0).toLocaleString('es-ES')} €
+                {formatEuro(orders.reduce((acc, o) => acc + o.totalAmount, 0))}
               </div>
               <div className="text-[11px] text-[#82b805] dark:text-[#B7F229] font-semibold">100% cobrado</div>
             </div>
@@ -1140,7 +1145,7 @@ export const AdminShopOrders: React.FC = () => {
             <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Ticket Medio</span>
               <div className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
-                {(orders.reduce((acc, o) => acc + o.totalAmount, 0) / (orders.length || 1)).toFixed(2)} €
+                {formatEuro(orders.reduce((acc, o) => acc + o.totalAmount, 0) / (orders.length || 1))}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">Promedio por compra</div>
             </div>
@@ -1265,7 +1270,7 @@ export const AdminShopOrders: React.FC = () => {
                           {o.venueName || 'Sede Central'}
                         </td>
                         <td className="py-3.5 px-3 text-right font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-white whitespace-nowrap">
-                          {o.totalAmount.toFixed(2)} €
+                          {formatEuro(o.totalAmount)}
                         </td>
                         <td className="py-3.5 px-3 whitespace-nowrap text-slate-600 dark:text-slate-400">
                           {o.paymentMethod === 'card' && 'Tarjeta'}
@@ -1400,15 +1405,15 @@ export const AdminShopOrders: React.FC = () => {
                     <select
                       value={selectedCustomer?.id || ''}
                       onChange={(e) => {
-                        const found = MOCK_CUSTOMERS.find((c) => c.id === e.target.value);
+                        const found = shopCustomers.find((c) => c.id === e.target.value);
                         setSelectedCustomer(found || null);
                       }}
                       className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     >
                       <option value="">-- Elige un socio del club --</option>
-                      {MOCK_CUSTOMERS.map((c) => (
+                      {shopCustomers.map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.name} ({c.memberNum}) — Saldo: {c.balance.toFixed(2)} €
+                          {c.name} ({c.memberNum}) — Saldo: {formatEuro(c.balance)}
                         </option>
                       ))}
                     </select>
@@ -1444,7 +1449,7 @@ export const AdminShopOrders: React.FC = () => {
                                 {product.name}
                               </div>
                               <div className="text-[11px] text-slate-500 font-mono tabular-nums">
-                                {product.price.toFixed(2)} € · Stock: {product.stock}
+                                {formatEuro(product.price)} · Stock: {product.stock}
                               </div>
                             </div>
                           </div>
@@ -1553,13 +1558,13 @@ export const AdminShopOrders: React.FC = () => {
                               {item.product.name}
                             </div>
                             <div className="text-[10px] text-slate-400 font-mono tabular-nums">
-                              {item.product.price.toFixed(2)} € / ud
+                              {formatEuro(item.product.price)} / ud
                             </div>
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
                             <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                              {(item.product.price * item.quantity).toFixed(2)} €
+                              {formatEuro(item.product.price * item.quantity)}
                             </span>
                             <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#071220] rounded-lg p-0.5 border border-slate-200 dark:border-[#1A314D]">
                               <button
@@ -1614,11 +1619,12 @@ export const AdminShopOrders: React.FC = () => {
                       <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-[#1A314D] text-sm font-bold">
                         <span>Total a Cobrar:</span>
                         <span className="text-xl font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
-                          {Math.max(
-                            0,
-                            orderCart.reduce((a, b) => a + b.product.price * b.quantity, 0) - orderDiscount
-                          ).toFixed(2)}{' '}
-                          €
+                          {formatEuro(
+                            Math.max(
+                              0,
+                              orderCart.reduce((a, b) => a + b.product.price * b.quantity, 0) - orderDiscount
+                            )
+                          )}
                         </span>
                       </div>
                     </div>
@@ -1681,7 +1687,7 @@ export const AdminShopOrders: React.FC = () => {
                     <span className="text-[#82b805] dark:text-[#B7F229]">Margen Bruto</span>
                   </div>
                   <div className="flex items-center justify-between font-mono tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">
-                    <span>Coste: {getProductCost(selectedProductDetail.price)} €</span>
+                    <span>Coste: {formatEuro(getProductCost(selectedProductDetail.price), 0)}</span>
                     <span className="text-[#82b805] dark:text-[#B7F229]">
                       ~{getProductMarginPercent(selectedProductDetail.price)}%
                     </span>
@@ -1703,7 +1709,7 @@ export const AdminShopOrders: React.FC = () => {
                   <div>
                     <span className="text-[11px] text-slate-500 font-semibold block">PVP con IVA</span>
                     <span className="text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                      {selectedProductDetail.price.toFixed(2)} €
+                      {formatEuro(selectedProductDetail.price)}
                     </span>
                   </div>
                   <div>
@@ -1833,11 +1839,11 @@ export const AdminShopOrders: React.FC = () => {
                         {item.quantity}x {item.productName}
                       </span>
                       <div className="text-[10px] text-slate-400 font-mono tabular-nums">
-                        {item.unitPrice.toFixed(2)} € / ud
+                        {formatEuro(item.unitPrice)} / ud
                       </div>
                     </div>
                     <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                      {item.subtotal.toFixed(2)} €
+                      {formatEuro(item.subtotal)}
                     </span>
                   </div>
                 ))}
@@ -1846,7 +1852,7 @@ export const AdminShopOrders: React.FC = () => {
               <div className="pt-2 flex items-center justify-between text-sm font-bold">
                 <span>Total Abonado:</span>
                 <span className="text-xl font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
-                  {selectedOrderDetail.totalAmount.toFixed(2)} €
+                  {formatEuro(selectedOrderDetail.totalAmount)}
                 </span>
               </div>
 

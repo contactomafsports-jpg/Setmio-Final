@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Booking } from '../../types/database';
+import { formatEuro } from '../../lib/format';
 import {
   X,
   Calendar,
@@ -26,6 +27,8 @@ export interface NewBookingModalProps {
   defaultTime?: string;
   defaultCourtId?: string;
   defaultVenueId?: string;
+  defaultCustomerId?: string;
+  defaultCustomerName?: string;
 }
 
 export const NewBookingModal: React.FC<NewBookingModalProps> = ({
@@ -35,6 +38,8 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
   defaultTime,
   defaultCourtId,
   defaultVenueId,
+  defaultCustomerId,
+  defaultCustomerName,
 }) => {
   const {
     courts,
@@ -162,8 +167,19 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
       if (defaultTime) setFormTime(defaultTime);
       if (defaultCourtId) setFormCourtId(defaultCourtId);
       if (defaultVenueId && defaultVenueId !== 'all') setFormVenueId(defaultVenueId);
+      if (defaultCustomerId || defaultCustomerName) {
+        const matched = clubRegisteredPlayers.find(
+          (p) =>
+            (defaultCustomerId && p.id === defaultCustomerId) ||
+            (defaultCustomerName && p.name.toLowerCase() === defaultCustomerName.toLowerCase())
+        );
+        if (matched) {
+          setClientType('existing');
+          setSelectedMember(matched.label);
+        }
+      }
     }
-  }, [isOpen, defaultDate, defaultTime, defaultCourtId, defaultVenueId]);
+  }, [isOpen, defaultDate, defaultTime, defaultCourtId, defaultVenueId, defaultCustomerId, defaultCustomerName, clubRegisteredPlayers]);
 
   if (!isOpen) return null;
 
@@ -634,7 +650,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               >
                 {availableCourts.map((court) => (
                   <option key={court.id} value={court.id}>
-                    {court.name.split('—')[0]} ({court.hourlyRate}€/h)
+                    {court.name.split('—')[0]} ({formatEuro(court.hourlyRate, 0)}/h)
                   </option>
                 ))}
               </select>
@@ -834,12 +850,12 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               </span>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 {isZeroPrice
-                  ? 'Tarifa 0,00 € automática para control operativo'
-                  : `${formDuration} min en ${currentCourt.name.split('—')[0]} (${currentCourt.hourlyRate} €/h)`}
+                  ? `Tarifa ${formatEuro(0)} automática para control operativo`
+                  : `${formDuration} min en ${currentCourt.name.split('—')[0]} (${formatEuro(currentCourt.hourlyRate)}/h)`}
               </span>
             </div>
-            <div className="font-mono font-black text-xl sm:text-2xl text-[#82b805] dark:text-[#B7F229]">
-              {calculatedPrice.toFixed(2)} €
+            <div className="font-mono font-black text-xl sm:text-2xl text-[#82b805] dark:text-[#B7F229] tabular-nums">
+              {formatEuro(calculatedPrice)}
             </div>
           </div>
         </form>

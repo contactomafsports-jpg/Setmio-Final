@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock, KeyRound, CheckCircle2, AlertCircle, XCircle, Building2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { formatEuro } from '../../lib/format';
 
 export interface BookingListItemData {
   id: string;
@@ -81,10 +82,10 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
     
     if (isPlayer) {
       const playerShare = numeric / 4;
-      return `${playerShare.toFixed(2)} €`;
+      return formatEuro(playerShare);
     }
 
-    return `${numeric.toFixed(2)} €`;
+    return formatEuro(numeric);
   };
 
   const calculateDurationMinutes = (startStr?: string, endStr?: string, slotStr?: string): number => {

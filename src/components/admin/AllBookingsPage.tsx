@@ -16,6 +16,7 @@ import {
   CreditCard,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { formatEuro } from '../../lib/format';
 
 interface AllBookingsPageProps {
   onBackToQuadrant?: () => void;
@@ -314,7 +315,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           </div>
           <div className="my-2">
             <span className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono whitespace-nowrap">
-              {totalAmountSum.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+              {formatEuro(totalAmountSum)}
             </span>
           </div>
           <p className="text-xs sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">

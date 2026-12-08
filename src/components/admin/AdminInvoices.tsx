@@ -24,6 +24,7 @@ import {
   Globe,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { formatEuro } from '../../lib/format';
 
 export const AdminInvoices: React.FC = () => {
   const {
@@ -292,7 +293,7 @@ export const AdminInvoices: React.FC = () => {
             Total Facturado
           </span>
           <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight truncate">
-            {totalInvoiced.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+            {formatEuro(totalInvoiced)}
           </div>
           <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
             {invoices.length} facturas emitidas
@@ -304,7 +305,7 @@ export const AdminInvoices: React.FC = () => {
             Cobros Realizados
           </span>
           <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums tracking-tight truncate">
-            {totalPaid.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+            {formatEuro(totalPaid)}
           </div>
           <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
             Efectividad:{' '}
@@ -319,7 +320,7 @@ export const AdminInvoices: React.FC = () => {
             Pendiente de Cobro
           </span>
           <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight truncate">
-            {totalPending.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+            {formatEuro(totalPending)}
           </div>
           <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
             Transferencias / mostrador
@@ -345,7 +346,7 @@ export const AdminInvoices: React.FC = () => {
               Ticket Medio
             </span>
             <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight truncate">
-              {(totalInvoiced / (invoices.length || 1)).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+              {formatEuro(totalInvoiced / (invoices.length || 1))}
             </div>
             <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
               Media por factura emitida
@@ -397,7 +398,7 @@ export const AdminInvoices: React.FC = () => {
               </span>
             </div>
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
-              {channelBreakdown.online.toFixed(2)} €
+              {formatEuro(channelBreakdown.online)}
             </div>
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
@@ -419,7 +420,7 @@ export const AdminInvoices: React.FC = () => {
               </span>
             </div>
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
-              {channelBreakdown.pos.toFixed(2)} €
+              {formatEuro(channelBreakdown.pos)}
             </div>
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
@@ -441,7 +442,7 @@ export const AdminInvoices: React.FC = () => {
               </span>
             </div>
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
-              {channelBreakdown.cash.toFixed(2)} €
+              {formatEuro(channelBreakdown.cash)}
             </div>
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
@@ -463,7 +464,7 @@ export const AdminInvoices: React.FC = () => {
               </span>
             </div>
             <div className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
-              {channelBreakdown.other.toFixed(2)} €
+              {formatEuro(channelBreakdown.other)}
             </div>
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
@@ -683,7 +684,7 @@ export const AdminInvoices: React.FC = () => {
                       {/* Importe Total */}
                       <td className="py-3.5 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">
                         <span className={inv.total < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[#0B1A2D] dark:text-white'}>
-                          {inv.total.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                          {formatEuro(inv.total)}
                         </span>
                       </td>
 
@@ -888,11 +889,11 @@ export const AdminInvoices: React.FC = () => {
                         <td className="py-2.5 px-3 text-slate-800 dark:text-slate-200 font-medium">{item.description}</td>
                         <td className="py-2.5 px-2 text-center text-slate-500 font-mono tabular-nums">{item.quantity}</td>
                         <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
-                          {item.unitPrice.toFixed(2)} €
+                          {formatEuro(item.unitPrice)}
                         </td>
                         <td className="py-2.5 px-2 text-center font-mono tabular-nums text-slate-500">{item.taxPercent}%</td>
                         <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                          {item.total.toFixed(2)} €
+                          {formatEuro(item.total)}
                         </td>
                       </tr>
                     ))}
@@ -917,13 +918,13 @@ export const AdminInvoices: React.FC = () => {
 
               <div className="text-right space-y-1 font-mono tabular-nums">
                 <div className="text-slate-500">
-                  Base Imponible: <strong>{selectedInvoice.subtotal.toFixed(2)} €</strong>
+                  Base Imponible: <strong>{formatEuro(selectedInvoice.subtotal)}</strong>
                 </div>
                 <div className="text-slate-500">
-                  Cuota IVA: <strong>{selectedInvoice.taxAmount.toFixed(2)} €</strong>
+                  Cuota IVA: <strong>{formatEuro(selectedInvoice.taxAmount)}</strong>
                 </div>
                 <div className="text-lg font-extrabold text-[#0B1A2D] dark:text-white border-t border-slate-200 dark:border-[#1A314D] pt-1">
-                  Total Factura: {selectedInvoice.total.toFixed(2)} €
+                  Total Factura: {formatEuro(selectedInvoice.total)}
                 </div>
               </div>
             </div>
@@ -1034,7 +1035,7 @@ export const AdminInvoices: React.FC = () => {
                   AEAT VERI*FACTU QR
                 </span>
                 <span className="text-[8px] text-slate-300 font-mono">
-                  B15998877 · {showVerifactuModal.total.toFixed(2)}€
+                  B15998877 · {formatEuro(showVerifactuModal.total)}
                 </span>
               </div>
             </div>
@@ -1092,7 +1093,7 @@ export const AdminInvoices: React.FC = () => {
 
             <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-900 dark:text-rose-300 leading-relaxed">
               Estás a punto de emitir una factura de abono rectificativa para anular o corregir la factura{' '}
-              <strong>{showRectifyModal.number}</strong> (Importe: {showRectifyModal.total.toFixed(2)} €). Se emitirá una nueva serie con signo negativo{isSpainClub ? ' y reporte Veri*factu' : ''}.
+              <strong>{showRectifyModal.number}</strong> (Importe: {formatEuro(showRectifyModal.total)}). Se emitirá una nueva serie con signo negativo{isSpainClub ? ' y reporte Veri*factu' : ''}.
             </div>
 
             <form onSubmit={handleRectifySubmit} className="space-y-4 text-xs">
@@ -1326,7 +1327,7 @@ export const AdminInvoices: React.FC = () => {
               <div className="text-[11px] font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] pt-1">
                 {syncConfirmTarget === 'all'
                   ? `Alcance: Lote de ${pendingVerifactuCount} ${pendingVerifactuCount === 1 ? 'factura pendiente' : 'facturas pendientes'}`
-                  : `Factura seleccionada: ${syncConfirmTarget.number} · ${syncConfirmTarget.total.toFixed(2)} €`}
+                  : `Factura seleccionada: ${syncConfirmTarget.number} · ${formatEuro(syncConfirmTarget.total)}`}
               </div>
             </div>
 
