@@ -3,6 +3,7 @@ import { useApp, PublicPage } from '../../context/AppContext';
 import { Instagram, Facebook, Linkedin, Mail, Phone } from 'lucide-react';
 import { SetmioLogo } from './SetmioLogo';
 import { SETMIO_PRO_SEGMENTS } from '../public/corporate/corporateData';
+import { CORPORATE_CONTACT } from '../../config/corporateContact';
 
 interface CorporateFooterProps {
   minimized?: boolean;
@@ -89,7 +90,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
             <p className="text-slate-300 leading-relaxed text-xs max-w-xs">
               {t(
                 'footer.description',
-                'Plataforma SaaS de marca blanca para clubes, escuelas, entrenadores, administraciones públicas, federaciones, equipos y jugadores.'
+                'Plataforma de marca blanca para clubes, escuelas, entrenadores, administraciones públicas, federaciones, equipos y jugadores.'
               )}
             </p>
 
@@ -245,7 +246,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                   onClick={handleOpenRegister}
                   className="text-[#B7F229] hover:text-[#c5f64e] font-semibold transition-colors text-left cursor-pointer"
                 >
-                  {t('footer.platformRegister', 'Registrarse')}
+                  {t('footer.platformRegister', 'Solicitar alta')}
                 </button>
               </li>
             </ul>
@@ -257,23 +258,25 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               {t('footer.contactTitle', 'Contacto Directo')}
             </h4>
             <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-              {t('footer.contactDirect', 'Atención comercial y técnica directa para clubes y organizaciones.')}
+              {t('footer.contactDirect', 'Atención directa del equipo Setmio')}
             </p>
             <div className="space-y-3 text-xs">
               <a
-                href="mailto:contacto@setmio.com"
+                href={`mailto:${CORPORATE_CONTACT.emails.general}`}
                 className="flex items-center gap-2.5 text-white hover:text-[#B7F229] transition-colors font-medium"
               >
                 <Mail className="w-4 h-4 text-[#B7F229] shrink-0" />
-                <span>contacto@setmio.com</span>
+                <span>{CORPORATE_CONTACT.emails.general}</span>
               </a>
-              <a
-                href="tel:+34981380000"
-                className="flex items-center gap-2.5 text-slate-300 hover:text-white transition-colors"
-              >
-                <Phone className="w-4 h-4 text-slate-300 shrink-0" />
-                <span className="font-mono tabular-nums">+34 981 38 00 00</span>
-              </a>
+              {CORPORATE_CONTACT.showPhones && (
+                <a
+                  href={`tel:${CORPORATE_CONTACT.phones.main.replace(/\s+/g, '')}`}
+                  className="flex items-center gap-2.5 text-slate-300 hover:text-white transition-colors"
+                >
+                  <Phone className="w-4 h-4 text-slate-300 shrink-0" />
+                  <span className="font-mono tabular-nums">{CORPORATE_CONTACT.phones.main}</span>
+                </a>
+              )}
               <div className="pt-2">
                 <button
                   type="button"

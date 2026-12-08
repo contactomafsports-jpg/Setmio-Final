@@ -147,7 +147,7 @@ export function ModulosDomoticaPage({
   onOpenDemo,
   onOpenRegister,
 }: ModulosDomoticaPageProps) {
-  const { setPublicPage } = useApp();
+  const { setPublicPage, t } = useApp();
 
   const [simCourtLight, setSimCourtLight] = useState<boolean>(true);
   const [simDoorLocked, setSimDoorLocked] = useState<boolean>(true);
@@ -240,7 +240,7 @@ export function ModulosDomoticaPage({
             </nav>
 
             <div className="max-w-3xl space-y-3.5 animate-float-in">
-              <CorporateEyebrow accent="lime">Setmio IoT · Pistas Desatendidas</CorporateEyebrow>
+              <CorporateEyebrow accent="lime">Domótica Setmio · Pistas Autónomas</CorporateEyebrow>
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
                 Automatiza la iluminación LED y el acceso por PIN de cada pista.
               </h1>
@@ -250,7 +250,7 @@ export function ModulosDomoticaPage({
 
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                 <CorporatePrimaryButton onClick={handleOpenRegisterClick}>
-                  Registrarse
+                  {t('nav.register', 'Solicitar alta')}
                 </CorporatePrimaryButton>
                 <CorporateSecondaryButton onClick={() => navigate('/funcionalidades', 'features')}>
                   Ver funcionalidades
@@ -501,7 +501,7 @@ export function ModulosDomoticaPage({
             eyebrow="Setmio Pro · Suscripción modular con alta guiada"
             title="Convierte tus pistas en instalaciones autónomas y eficientes"
             subtitle="Preparamos un esquema técnico adaptado al número de pistas, puertas y cuadros eléctricos de tu club o ayuntamiento con implantación asistida y sin comisiones por reserva."
-            primaryLabel="Registrarse"
+            primaryLabel={t('nav.register', 'Solicitar alta')}
             onPrimary={handleOpenRegisterClick}
             secondaryLabel="Explorar demo por perfil"
             onSecondary={handleOpenDemoClick}

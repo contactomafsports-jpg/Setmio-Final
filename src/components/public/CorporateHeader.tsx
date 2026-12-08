@@ -156,7 +156,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             type="button"
             onClick={() => navigate('/', 'home')}
             className="flex items-center cursor-pointer focus:outline-none shrink-0"
-            title="Setmio Pádel — Plataforma SaaS"
+            title="Setmio Pádel"
           >
             <SetmioLogo variant="horizontal" size="sm" showSubtitle={true} />
           </button>
@@ -300,6 +300,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                 }}
                 aria-expanded={languageMenuOpen}
                 aria-label={t('nav.language', 'Idioma')}
+                title={t('nav.language', 'Idioma')}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#244163] transition-colors cursor-pointer"
               >
                 <OfficialFlag code={language} />
@@ -337,7 +338,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               onClick={toggleCorporateTheme}
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer"
               aria-label={corporateTheme === 'dark' ? t('nav.themeLight', 'Modo claro') : t('nav.themeDark', 'Modo oscuro')}
-              title={corporateTheme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              title={corporateTheme === 'dark' ? t('nav.themeLight', 'Modo claro') : t('nav.themeDark', 'Modo oscuro')}
             >
               {corporateTheme === 'dark' ? <Sun className="h-4 w-4 text-[#B7F229]" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -383,7 +384,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               onClick={handleRegisterClick}
               className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-4 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
             >
-              <span>{t('nav.register', 'Registrarse')}</span>
+              <span>{t('nav.register', 'Solicitar alta')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
 
@@ -592,7 +593,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               onClick={handleRegisterClick}
               className="w-full min-h-[46px] rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-4 py-3 text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              <span>{t('nav.register', 'Registrarse')}</span>
+              <span>{t('nav.register', 'Solicitar alta')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 

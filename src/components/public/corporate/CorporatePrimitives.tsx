@@ -71,17 +71,22 @@ export const CorporateSurface: React.FC<{
 export const CorporateMediaFrame: React.FC<{
   src: string;
   alt: string;
+  videoSrc?: string;
   aspectClass?: string;
   fallbackLabel?: string;
   className?: string;
 }> = ({
   src,
   alt,
+  videoSrc,
   aspectClass = 'aspect-[16/10]',
   fallbackLabel = 'Setmio',
   className = '',
 }) => {
   const [hasError, setHasError] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  const showVideo = Boolean(videoSrc) && !videoFailed && !hasError;
 
   return (
     <div
@@ -93,10 +98,25 @@ export const CorporateMediaFrame: React.FC<{
             {fallbackLabel}
           </span>
         </div>
+      ) : showVideo ? (
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="none"
+          poster={src}
+          aria-label={alt}
+          onError={() => setVideoFailed(true)}
+          className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:transform-none"
+        >
+          <source src={videoSrc} type="video/mp4" onError={() => setVideoFailed(true)} />
+        </video>
       ) : (
         <img
           src={src}
           alt={alt}
+          loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setHasError(true)}
           className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:transform-none"

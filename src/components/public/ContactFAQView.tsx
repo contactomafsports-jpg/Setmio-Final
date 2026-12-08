@@ -19,6 +19,7 @@ import {
   CorporatePrimaryButton,
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
+import { CORPORATE_CONTACT } from '../../config/corporateContact';
 
 export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onBack }) => {
   const { triggerDemoToast, setPublicPage } = useApp();
@@ -43,16 +44,16 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
 
   const corporateFaqs = [
     {
-      q: '¿Cómo funciona la suscripción y qué incluye el coste de instalación inicial?',
-      a: 'Todas las suscripciones (mensuales o anuales) conllevan un coste único de instalación inicial. Esta puesta en marcha incluye la configuración de pistas, tarifas, dominio SSL, pasarela de cobro directo e importación ordenada de tus socios y bonos activos.',
+      q: '¿Cómo funciona la suscripción y qué incluye la puesta en marcha inicial?',
+      a: 'Coste único de instalación: a consultar según tu caso. Esta puesta en marcha incluye la configuración de pistas, tarifas, dominio propio seguro, pasarela de cobro directo e importación ordenada de tus socios y bonos activos.',
     },
     {
       q: '¿Cómo se realiza la migración de datos desde nuestro sistema actual?',
       a: 'Durante la implantación asistida, nuestro equipo técnico importa tu base de socios, saldos de monedero, grupos de escuela y reservas futuras en 24 horas sin detener la operativa diaria del centro.',
     },
     {
-      q: '¿Qué requiere instalar la domótica de luces y cerraduras por PIN?',
-      a: 'Preparamos el esquema eléctrico para relés industriales y cerraduras IP compatibles. Un electricista autorizado realiza la conexión en cuadro sin obra civil.',
+      q: '¿Qué requiere instalar el control automático de luces y cerraduras por PIN?',
+      a: 'Preparamos el esquema eléctrico para el control automático de luces y cerraduras electrónicas compatibles. Un electricista autorizado realiza la conexión en el cuadro sin obra civil.',
     },
     {
       q: '¿Existen comisiones sobre reservas o pagos divididos?',
@@ -154,17 +155,19 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
               </div>
               <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-1.5 text-xs font-mono">
                 <a
-                  href="mailto:ventas@setmio.com"
+                  href={`mailto:${CORPORATE_CONTACT.emails.sales}`}
                   className="block font-semibold text-[#0B1A2D] dark:text-white hover:underline"
                 >
-                  ventas@setmio.com
+                  {CORPORATE_CONTACT.emails.sales}
                 </a>
-                <a
-                  href="tel:+34910038412"
-                  className="block text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] tabular-nums transition-colors"
-                >
-                  +34 910 038 412
-                </a>
+                {CORPORATE_CONTACT.showPhones && (
+                  <a
+                    href={`tel:${CORPORATE_CONTACT.phones.sales.replace(/\s+/g, '')}`}
+                    className="block text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] tabular-nums transition-colors"
+                  >
+                    {CORPORATE_CONTACT.phones.sales}
+                  </a>
+                )}
               </div>
             </article>
 
@@ -174,25 +177,27 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   <Cpu className="w-5 h-5" />
                 </div>
                 <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                  Soporte Técnico y Domótica
+                  Soporte Técnico y Control de Pistas
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Consultas sobre cuadros eléctricos, relés IP, accesos por PIN y pasarelas de pago.
+                  Consultas sobre cuadros eléctricos, control de luces, accesos por PIN y pasarelas de pago.
                 </p>
               </div>
               <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-1.5 text-xs font-mono">
                 <a
-                  href="mailto:soporte@setmio.com"
+                  href={`mailto:${CORPORATE_CONTACT.emails.support}`}
                   className="block font-semibold text-[#0B1A2D] dark:text-white hover:underline"
                 >
-                  soporte@setmio.com
+                  {CORPORATE_CONTACT.emails.support}
                 </a>
-                <a
-                  href="tel:+34981380000"
-                  className="block text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] tabular-nums transition-colors"
-                >
-                  +34 981 38 00 00
-                </a>
+                {CORPORATE_CONTACT.showPhones && (
+                  <a
+                    href={`tel:${CORPORATE_CONTACT.phones.main.replace(/\s+/g, '')}`}
+                    className="block text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] tabular-nums transition-colors"
+                  >
+                    {CORPORATE_CONTACT.phones.main}
+                  </a>
+                )}
               </div>
             </article>
 
@@ -210,14 +215,14 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
               </div>
               <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-1.5 text-xs">
                 <a
-                  href="mailto:partners@setmio.com"
+                  href={`mailto:${CORPORATE_CONTACT.emails.partners}`}
                   className="block font-mono font-semibold text-[#0B1A2D] dark:text-white hover:underline"
                 >
-                  partners@setmio.com
+                  {CORPORATE_CONTACT.emails.partners}
                 </a>
                 <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                   <MapPin className="w-3.5 h-3.5 shrink-0" />
-                  <span>Madrid · Barcelona · A Coruña</span>
+                  <span>{CORPORATE_CONTACT.offices}</span>
                 </div>
               </div>
             </article>
@@ -420,22 +425,24 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                 </ul>
               </div>
 
-              <div className="p-6 sm:p-7 rounded-2xl bg-[#0B1A2D] dark:bg-[#071220] text-white border border-[#1A314D] space-y-4">
-                <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#B7F229]">
-                  <span className="h-[2px] w-4 bg-[#B7F229]" aria-hidden="true" />
-                  <span>Atención telefónica directa</span>
+              {CORPORATE_CONTACT.showPhones && (
+                <div className="p-6 sm:p-7 rounded-2xl bg-[#0B1A2D] dark:bg-[#071220] text-white border border-[#1A314D] space-y-4">
+                  <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#B7F229]">
+                    <span className="h-[2px] w-4 bg-[#B7F229]" aria-hidden="true" />
+                    <span>Atención telefónica directa</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    Si prefieres resolver dudas sobre implantación, suscripción modular o automatización por teléfono, habla directamente con nuestro equipo técnico.
+                  </p>
+                  <a
+                    href={`tel:${CORPORATE_CONTACT.phones.main.replace(/\s+/g, '')}`}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2.5 rounded-xl border border-[#244163] bg-[#0E2239] hover:border-[#B7F229]/60 px-5 py-2.5 text-sm font-mono font-bold text-white hover:text-[#B7F229] transition-colors duration-150 motion-reduce:transition-none tabular-nums"
+                  >
+                    <Phone className="w-4 h-4 text-[#B7F229] shrink-0" />
+                    <span>{CORPORATE_CONTACT.phones.main}</span>
+                  </a>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Si prefieres resolver dudas sobre implantación, suscripción modular o domótica por teléfono, habla directamente con nuestro equipo técnico.
-                </p>
-                <a
-                  href="tel:+34981380000"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2.5 rounded-xl border border-[#244163] bg-[#0E2239] hover:border-[#B7F229]/60 px-5 py-2.5 text-sm font-mono font-bold text-white hover:text-[#B7F229] transition-colors duration-150 motion-reduce:transition-none tabular-nums"
-                >
-                  <Phone className="w-4 h-4 text-[#B7F229] shrink-0" />
-                  <span>+34 981 38 00 00</span>
-                </a>
-              </div>
+              )}
             </div>
           </div>
         </CorporateContainer>

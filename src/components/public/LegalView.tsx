@@ -8,6 +8,7 @@ import {
   CorporateEyebrow,
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
+import { CORPORATE_CONTACT } from '../../config/corporateContact';
 
 type LegalSection = 'all' | 'notice' | 'privacy' | 'terms';
 
@@ -15,8 +16,8 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const { currentTenant, isCorporateLanding, setPublicPage } = useApp();
   const [activeTab, setActiveTab] = useState<LegalSection>('all');
 
-  const entityName = isCorporateLanding ? 'Setmio Pádel Pro SaaS' : currentTenant.name;
-  const entityEmail = isCorporateLanding ? 'contacto@setmio.com' : currentTenant.contactEmail;
+  const entityName = isCorporateLanding ? 'Setmio Pádel Pro' : currentTenant.name;
+  const entityEmail = isCorporateLanding ? CORPORATE_CONTACT.emails.general : currentTenant.contactEmail;
   const entityAddress = isCorporateLanding
     ? 'España · Unión Europea'
     : currentTenant.address;
@@ -88,7 +89,7 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                 <span className="font-mono text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
               </p>
               <p>
-                La infraestructura tecnológica de marca blanca está provista bajo modelo SaaS por{' '}
+                La infraestructura tecnológica de marca blanca está provista en la nube por{' '}
                 <strong className="text-[#0B1A2D] dark:text-white">Setmio Pádel Pro</strong> con aislamiento de datos por organización.
               </p>
             </section>

@@ -66,7 +66,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       'Cuadrante táctil multi-pista con tarifas por franja',
       'Pago dividido 1/4 directo a tu cuenta bancaria',
       'Domótica LED y control de acceso por PIN o QR',
-      'TPV de bar, tienda pro-shop y facturación AEAT',
+      'TPV de bar, tienda pro-shop y facturación AEAT (solo España)',
     ],
     capabilities: [
       {
@@ -80,7 +80,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
         specLabel: 'Sincronización instantánea entre recepción, web y app',
       },
       {
-        title: 'Cobro directo y Split Payment',
+        title: 'Cobro directo y cobro dividido entre jugadores',
         desc: 'Cada jugador abona su parte de la pista con Bizum, tarjeta o monedero del club antes de entrar.',
         bullets: [
           'Liquidación directa en tu cuenta bancaria sin retenciones',
@@ -90,14 +90,14 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
         specLabel: 'Compatible con Redsys, Stripe, Bizum y SEPA',
       },
       {
-        title: 'Domótica IoT y apertura desatendida',
+        title: 'Control de luces y apertura automática',
         desc: 'Opera en horarios de mañana y noche sin recepcionista presencial manteniendo el control de acceso.',
         bullets: [
           'Encendido de focos LED 5 minutos antes del partido',
           'Apagado automático tras un margen configurable de cortesía',
           'Códigos PIN temporales por reserva para tornos y puertas',
         ],
-        specLabel: 'Relés IP industriales con memoria horaria local',
+        specLabel: 'Control de luces y accesos con memoria horaria local',
       },
       {
         title: 'TPV integrado y marca blanca propia',
@@ -105,9 +105,9 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
         bullets: [
           'Cargo directo de consumiciones a la cuenta de la pista',
           'Control de stock y prueba de palas (Test Center)',
-          'Web pública y PWA instalable con tu logotipo y dominio',
+          'Web pública y app móvil instalable con tu logotipo y dominio',
         ],
-        specLabel: 'Certificado SSL dedicado y facturación VeriFactu',
+        specLabel: 'Conexión segura dedicada y facturación VeriFactu (solo España)',
       },
     ],
     workflow: [
@@ -144,7 +144,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       'Ahorro eléctrico en pistas sin uso o partidos cancelados',
       'Retención del socio dentro de la identidad y canal del club',
     ],
-    recommendedPlan: 'Plan Club / Club Pro',
+    recommendedPlan: 'Club & Academia',
   },
   {
     id: 'escuelas',
@@ -180,7 +180,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
         title: 'Facturación académica y remesas SEPA',
         desc: 'Olvida el seguimiento manual de recibos, transferencias o pagos en efectivo en recepción.',
         bullets: [
-          'Generación de remesas SEPA ISO 20022 en un clic',
+          'Generación automática de remesas bancarias SEPA en un clic',
           'Cobro recurrente mensual, trimestral o por bono',
           'Control claro de cuotas pendientes y descuentos familiares',
         ],
@@ -241,7 +241,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       'Aprovechamiento de plazas vacantes mediante recuperaciones ordenadas',
       'Visibilidad real de rentabilidad por grupo y franja docente',
     ],
-    recommendedPlan: 'Plan Club / Academia',
+    recommendedPlan: 'Club & Academia',
   },
   {
     id: 'profesores',
@@ -338,7 +338,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       'Seguimiento técnico diferencial frente a entrenadores informales',
       'Escalabilidad para ampliar alumnos sin más carga administrativa',
     ],
-    recommendedPlan: 'Plan Entrenador / Coach',
+    recommendedPlan: 'Esencial',
   },
   {
     id: 'administraciones',
@@ -435,7 +435,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       'Reducción comprobable del gasto eléctrico en pistas exteriores e indoor',
       'Eliminación de gestiones presenciales en registros o polideportivos',
     ],
-    recommendedPlan: 'Plan Enterprise / Sector Público',
+    recommendedPlan: 'A medida',
   },
   {
     id: 'federaciones',
@@ -532,7 +532,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       'Transparencia inmediata para jugadores, técnicos y patrocinadores',
       'Reducción drástica de carga operativa en cada fin de semana de prueba',
     ],
-    recommendedPlan: 'Plan Enterprise / Federaciones',
+    recommendedPlan: 'A medida',
   },
   {
     id: 'equipos',
@@ -629,7 +629,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       'Control limpio de cuotas, inscripciones y equipaciones',
       'Experiencia profesional para ligas amateurs, empresa y federadas',
     ],
-    recommendedPlan: 'Plan Equipos / Coach',
+    recommendedPlan: 'Esencial',
   },
   {
     id: 'profesionales',
@@ -726,7 +726,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       'Centralización de contactos comerciales y representación',
       'Control total de datos y relación con clubes colaboradores',
     ],
-    recommendedPlan: 'Plan Coach / Personal Pro',
+    recommendedPlan: 'Esencial',
   },
 ];
 
@@ -840,11 +840,11 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     fullDesc:
       'Asegura el cobro íntegro de cada pista antes del partido sin intermediarios que retengan tus ingresos. Soporta Bizum, tarjeta, monedero interno y domiciliaciones SEPA.',
     bullets: [
-      'Split payment automático para que cada jugador pague su parte',
+      'Cobro dividido automático para que cada jugador pague su parte',
       'Liquidación directa en el IBAN de la entidad sin comisiones sobre reserva',
       'Bonos prepago y recargas de monedero con saldo incentivado',
       'Remesas bancarias SEPA para cuotas sociales y escuela',
-      'Veri*factu para cumplimiento de facturación y registro fiscal (aplica exclusivamente a clientes en España)',
+      'Veri*factu (solo España) para cumplimiento de facturación y registro fiscal',
       'Conciliación de cobros por pista y devoluciones automáticas en plazo o por lluvia',
     ],
     applicableProfiles: ['Clubes de Pádel', 'Academias', 'Administraciones Públicas'],
@@ -866,7 +866,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
       'Cargo rápido de bebidas, bolas o grips a la cuenta de los jugadores',
       'Control de inventario de tienda y alquiler/prueba de palas',
       'Arqueos diarios de caja por método de pago y turno de personal',
-      'Facturación adaptada a normativa vigente en España (Veri*factu / TicketBAI / SII)',
+      'Facturación adaptada a normativa vigente en España (Veri*factu / TicketBAI / SII) (solo España)',
     ],
     applicableProfiles: ['Clubes de Pádel', 'Academias'],
     workflowNotes: [
@@ -901,13 +901,13 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     categoryLabel: 'IA y Marca Blanca',
     order: '08',
     title: 'Marca Blanca y Dominio Propio',
-    shortDesc: 'Web pública, portal de socios y app instalable con tu identidad visual, dominio SSL y cero ruido ajeno.',
+    shortDesc: 'Web pública, portal de socios y app instalable con tu identidad visual, dominio seguro y cero ruido ajeno.',
     fullDesc:
       'Toda la relación digital sucede bajo el nombre de tu club, federación o ayuntamiento. Tus usuarios nunca ven ofertas de centros competidores ni redirecciones externas.',
     bullets: [
       'Configuración guiada de logotipo, paleta cromática e imágenes propias',
-      'Conexión de dominio personalizado con certificado SSL automático',
-      'App Web Progresiva (PWA) instalable con tu icono corporativo',
+      'Conexión de dominio personalizado con navegación segura automática',
+      'App instalable en el móvil del socio con tu icono corporativo',
       'Personalización independiente para multi-sedes o marcas afiliadas',
     ],
     applicableProfiles: ['Todos los perfiles Setmio Pro'],

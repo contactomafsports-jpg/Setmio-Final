@@ -18,9 +18,6 @@ import {
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
 import { SETMIO_PRO_SEGMENTS } from './corporate/corporateData';
-import heroCourtImg from '../../assets/images/setmio_hero_court_1795368969510.jpg';
-import proFacilityImg from '../../assets/images/setmio_pro_facility_1795368970973.jpg';
-import playerFocusImg from '../../assets/images/setmio_player_focus_1795368971038.jpg';
 
 interface SetmioCorporateLandingProps {
   onOpenAuth: () => void;
@@ -97,22 +94,22 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
     {
       number: '01',
       title: 'Marca blanca completa y dominio propio',
-      desc: 'Tu web pública, reservas y app llevan exclusivamente tu identidad visual, logotipo y dominio corporativo con certificado SSL.',
+      desc: 'Tu web pública, reservas y app llevan exclusivamente tu identidad visual, logotipo y dominio propio con conexión segura.',
     },
     {
       number: '02',
       title: 'Cobros directos sin comisiones por pista',
-      desc: 'Pagos fraccionados entre jugadores, monedero de club y remesas SEPA con liquidación directa a tu cuenta bancaria.',
+      desc: 'Cobro dividido entre jugadores, monedero de club y recibos bancarios SEPA con ingreso directo en tu cuenta.',
     },
     {
       number: '03',
-      title: 'Domótica de iluminación y accesos 24/7',
-      desc: 'Encendido sincronizado de focos LED y apertura de puertas por código PIN temporal sin personal presencial en recepción.',
+      title: 'Control de luces y puertas 24/7',
+      desc: 'Encendido automático de focos LED y apertura de puertas con código PIN temporal sin personal en recepción.',
     },
     {
       number: '04',
-      title: 'Asistente IA conectado al cuadrante real',
-      desc: 'Atención automática en web y WhatsApp para resolver disponibilidad, horarios y normativa según las reglas de cada sede.',
+      title: 'Asistente IA conectado a tus horarios',
+      desc: 'Atención automática en web y WhatsApp para resolver disponibilidad, horarios y normas según las reglas de cada sede.',
     },
   ];
 
@@ -129,13 +126,13 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
     },
     {
       number: '03',
-      title: 'Asistencia de coach con IA',
+      title: 'Asistencia de entrenador con IA',
       desc: 'Lectura táctica de tus datos recientes para orientar entrenamientos y preparar partidos de liga.',
     },
     {
       number: '04',
       title: 'Conexión directa con tus clubes',
-      desc: 'Asociación y enlace directo al portal de reservas de tus clubes habituales, saldo de monedero y código PIN.',
+      desc: 'Enlace directo al portal de reservas de tus clubes habituales, saldo de monedero y código PIN.',
     },
   ];
 
@@ -160,7 +157,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                 <CorporatePrimaryButton onClick={handleOpenRegister}>
-                  Registrarse
+                  {t('nav.register', 'Solicitar alta')}
                 </CorporatePrimaryButton>
 
                 <CorporateSecondaryButton
@@ -182,7 +179,8 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
             <div className="lg:col-span-6 animate-float-in min-w-0">
               <CorporateMediaFrame
-                src={heroCourtImg}
+                src="/media/hero.jpg"
+                videoSrc="/media/hero.mp4"
                 alt="Pista de pádel contemporánea gestionada con Setmio Pro"
                 aspectClass="aspect-[16/10]"
                 fallbackLabel="Setmio Pro · Infraestructura Deportiva"
@@ -295,7 +293,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               </p>
 
               <CorporateMediaFrame
-                src={proFacilityImg}
+                src="/media/instalacion.jpg"
                 alt="Instalación deportiva contemporánea gestionada con Setmio Pro"
                 aspectClass="aspect-[4/3]"
                 fallbackLabel="Instalación Setmio Pro"
@@ -381,7 +379,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
             <div className="lg:col-span-6 min-w-0">
               <CorporateMediaFrame
-                src={playerFocusImg}
+                src="/media/jugador-inicio.jpg"
                 alt="Pala de pádel y pelotas sobre banco para análisis de rendimiento en Setmio Player"
                 aspectClass="aspect-[4/3]"
                 fallbackLabel="Setmio Player · Análisis Personal"
@@ -398,7 +396,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
             eyebrow="Setmio Pro · Suscripción modular con alta guiada"
             title="¿Quieres incorporar Setmio en tu club, academia o equipo?"
             subtitle="Configuramos tu entorno de marca blanca bajo tu dominio con migración asistida de datos y sin comisiones por pista."
-            primaryLabel="Registrarse"
+            primaryLabel={t('nav.register', 'Solicitar alta')}
             onPrimary={handleOpenRegister}
             secondaryLabel="Explorar demo por perfil"
             onSecondary={handleOpenDemo}
@@ -541,7 +539,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
               <div className="pt-2">
                 <CorporatePrimaryButton type="submit" className="w-full">
-                  Registrarse
+                  {t('nav.register', 'Solicitar alta')}
                 </CorporatePrimaryButton>
               </div>
             </form>

@@ -1,14 +1,10 @@
 import { BlogPost } from '../types/database';
-import heroCourtImg from '../assets/images/setmio_hero_court_1795368969510.jpg';
-import proFacilityImg from '../assets/images/setmio_pro_facility_1795368970973.jpg';
-import playerFocusImg from '../assets/images/setmio_player_focus_1795368971038.jpg';
-import clubMatchImg from '../assets/images/hero_padel_club_1794872242820.jpg';
 
 export const CORPORATE_BLOG_POSTS: BlogPost[] = [
   {
     id: 'corp-blog-1',
     tenantId: 'corporate-setmio',
-    title: 'Automatización de pistas y domótica IoT: Cómo reducir un 65% el gasto energético y operar 24/7',
+    title: 'Automatización de pistas y luces: Cómo reducir un 65% el gasto energético y abrir 24/7',
     titleKey: 'corporateBlog.posts.post1.title',
     excerptKey: 'corporateBlog.posts.post1.summary',
     summaryKey: 'corporateBlog.posts.post1.summary',
@@ -16,28 +12,28 @@ export const CORPORATE_BLOG_POSTS: BlogPost[] = [
     readingTimeKey: 'corporateBlog.posts.post1.readingTime',
     tagsKey: 'corporateBlog.posts.post1.tags',
     slug: 'automatizacion-pistas-domotica-iot-ahorro-energetico',
-    summary: 'Guía técnica para instalaciones deportivas: control inteligente de focos LED con relés Shelly Pro y cerraduras Salto KS con códigos PIN dinámicos por reserva.',
-    content: `La automatización de pistas deportivas mediante domótica IoT representa una de las mayores palancas de rentabilidad para los clubes de pádel en la actualidad. 
+    summary: 'Guía práctica para instalaciones deportivas: control inteligente de focos LED y cerraduras electrónicas con códigos PIN temporales por reserva.',
+    content: `La automatización del control de luces y accesos en las pistas representa una de las mayores palancas de rentabilidad para los clubes de pádel en la actualidad.
 
 El modelo tradicional con recepcionista permanente para encender interruptores manuales y entregar llaves físicas genera costes fijos elevados y un consumo eléctrico descontrolado cuando las pistas quedan encendidas sin jugadores.
 
-### 1. Control de iluminación con relés industriales Shelly Pro
-Mediante la integración nativa de Setmio con relés Shelly Pro Ethernet/Wi-Fi instalados en el cuadro eléctrico de cada pista:
+### 1. Control automático de luces en pista
+Mediante el sistema conectado en el cuadro eléctrico de cada pista:
 - **Encendido programado de cortesía:** Los focos LED se activan automáticamente 5 minutos antes del inicio de la reserva.
 - **Apagado retardado de seguridad:** Se apagan tras 10 minutos de cortesía tras concluir el partido, permitiendo a los jugadores recoger su material sin quedar a oscuras.
-- **Modo Fail-Safe local:** Los relés mantienen el temporizador programado en su memoria local, garantizando que los focos funcionen incluso si se interrumpe la conexión a internet.
+- **Funcionamiento garantizado sin internet:** El sistema guarda el horario en memoria local, asegurando que los focos funcionen incluso si se interrumpe temporalmente la conexión.
 
-### 2. Control de accesos autónomo con cerraduras Salto KS
-Las cerraduras electromagnéticas y teclados antivandálicos Salto KS eliminan la necesidad de llaves físicas:
-- **Código PIN dinámico único:** Al confirmarse la reserva (sea desde la web o la app del socio), el motor de Setmio genera un código PIN de 4 dígitos terminado en almohadilla (#).
-- **Ventana temporal estricta:** El PIN solo abre la puerta de la pista desde 10 minutos antes hasta 10 minutos después de la franja horaria contratada.
-- **Auditoría y trazabilidad en tiempo real:** Cada apertura queda registrada en los logs del panel de control de Setmio Pro.
+### 2. Control de accesos autónomo con cerraduras electrónicas
+Las cerraduras electrónicas y teclados exteriores eliminan la necesidad de llaves físicas:
+- **Código PIN único por reserva:** Al confirmarse la reserva (desde la web o la app del socio), Setmio genera un código PIN de 4 dígitos terminado en almohadilla (#).
+- **Ventana horaria estricta:** El PIN solo abre la puerta de la pista desde 10 minutos antes hasta 10 minutos después del turno contratado.
+- **Registro de entradas en tiempo real:** Cada apertura queda guardada en el historial del panel de control de Setmio Pro.
 
 ### 3. Resultados operativos reales
-Los clubes que han implementado la domótica integral de Setmio registran una reducción media del 65% en su factura de luz y la posibilidad de abrir horarios de juego no tripulados a primera hora de la mañana y medianoche sin incrementar personal.`,
-    coverImage: heroCourtImg,
-    author: 'Equipo de Ingeniería Setmio IoT',
-    category: 'Tecnología & Domótica',
+Los clubes que han automatizado sus pistas con Setmio registran una reducción media del 65% en su factura de luz y pueden abrir turnos a primera hora o última hora del día sin incrementar personal.`,
+    coverImage: '/media/blog-1.jpg',
+    author: 'Equipo Setmio',
+    category: 'Tecnología y Luces',
     readingTime: 5,
     publishedAt: '2026-10-01T09:00:00Z',
   },
@@ -60,15 +56,15 @@ Cuando un socio reserva a través de un agregador genérico, la plataforma le mu
 
 ### 2. Los beneficios de la Marca Blanca Setmio Pro
 Con Setmio, cada club dispone de un ecosistema tecnológico 100% personalizado:
-- **Dominio web propio con certificado SSL:** Ejemplo: *reservas.tupadelclub.com*.
+- **Dominio web propio y conexión segura:** Ejemplo: *reservas.tupadelclub.com*.
 - **Paleta de colores y logotipo oficial:** La experiencia visual respira los colores corporativos del centro.
-- **App Progresiva (PWA) instalable:** El icono del club en la pantalla de inicio del móvil del socio.
+- **App instalable en el móvil:** El icono del club directo en la pantalla de inicio del socio, sin pasar por tiendas externas.
 - **Sin comisiones por reserva:** El 100% de los ingresos de pistas, clases y torneos van directos a la cuenta bancaria del club.
 
 ### 3. Aumento del 40% en la retención de socios
 Al unificar reservas, escuela, partidos abiertos Play! y tienda oficial bajo una misma marca del club, la tasa de recurrencia mensual aumenta significativamente.`,
-    coverImage: proFacilityImg,
-    author: 'Consultoría SaaS Setmio',
+    coverImage: '/media/blog-2.jpg',
+    author: 'Equipo Setmio',
     category: 'Gestión de Clubes',
     readingTime: 6,
     publishedAt: '2026-09-24T10:30:00Z',
@@ -98,10 +94,10 @@ El monedero digital interno fideliza la tesorería del club:
 - Cobro dividido instantáneo entre los 4 jugadores, eliminando la incomodidad de cuadrar cambios en efectivo en el mostrador.
 
 ### 3. Partidos abiertos Play! para completar cuadrantes
-Cuando a una reserva le faltan 1 o 2 jugadores, la función de partido abierto notifica a los jugadores del mismo nivel NSRP mediante WhatsApp o notificación push, logrando que ninguna pista quede vacía por cancelaciones de última hora.`,
-    coverImage: playerFocusImg,
-    author: 'Área de Estrategia de Negocio Setmio',
-    category: 'Finanzas & Ocupación',
+Cuando a una reserva le faltan 1 o 2 jugadores, la función de partido abierto notifica a los jugadores del mismo nivel mediante WhatsApp o aviso en el móvil, logrando que ninguna pista quede vacía por cancelaciones de última hora.`,
+    coverImage: '/media/blog-3.jpg',
+    author: 'Equipo Setmio',
+    category: 'Ocupación y Precios',
     readingTime: 4,
     publishedAt: '2026-09-15T12:00:00Z',
   },
@@ -116,7 +112,7 @@ Cuando a una reserva le faltan 1 o 2 jugadores, la función de partido abierto n
     readingTimeKey: 'corporateBlog.posts.post4.readingTime',
     tagsKey: 'corporateBlog.posts.post4.tags',
     slug: 'gestion-escuelas-torneos-automatizacion-administrativa',
-    summary: 'Centraliza grupos por nivel, disponibilidad de monitores, cobro recurrente SEPA y cuadros de torneos federados con brackets interactivos.',
+    summary: 'Centraliza grupos por nivel, disponibilidad de monitores, cobro recurrente SEPA y cuadros de torneos federados.',
     content: `La coordinación de una escuela de pádel con más de 100 alumnos y la organización de torneos de fin de semana suelen convertirse en una pesadilla logística si se gestionan con hojas de cálculo y mensajes dispersos de WhatsApp.
 
 ### 1. Módulo de Escuela y Academias Docentes
@@ -128,11 +124,11 @@ Setmio Pro automatiza el ciclo de vida formativo completo:
 ### 2. Módulo de Competición, Ligas y Torneos
 Organizar torneos y ligas con Setmio es ágil y profesional:
 - **Inscripción y pago online de parejas:** Cierre automático de inscripciones al alcanzar el cupo máximo.
-- **Generación de cuadros y brackets:** Cuadros principales, consolación y cruces automáticos.
+- **Generación automática de cuadros y cruces:** Cuadros principales, consolación y cruces automáticos.
 - **Publicación de resultados en directo:** Los participantes consultan sus horarios de partido y resultados desde su propio teléfono móvil.`,
-    coverImage: clubMatchImg,
-    author: 'Dpto. de Producto & Competición Setmio',
-    category: 'Escuelas & Competición',
+    coverImage: '/media/blog-4.jpg',
+    author: 'Equipo Setmio',
+    category: 'Escuelas y Competición',
     readingTime: 5,
     publishedAt: '2026-09-08T15:30:00Z',
   },

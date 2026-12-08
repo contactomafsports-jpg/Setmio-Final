@@ -19,7 +19,6 @@ import {
   CorporateSecondaryButton,
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
-import playerFocusImg from '../../assets/images/setmio_player_focus_1795368971038.jpg';
 
 interface ParaJugadoresPageProps {
   onBack?: () => void;
@@ -32,7 +31,7 @@ export function ParaJugadoresPage({
   onOpenDemo,
   onOpenRegister,
 }: ParaJugadoresPageProps) {
-  const { setCurrentView, setPublicPage } = useApp();
+  const { setCurrentView, setPublicPage, t } = useApp();
 
   void _onBack;
 
@@ -95,7 +94,7 @@ export function ParaJugadoresPage({
       bullets: [
         'Acceso directo a la web de reserva propia de tu club habitual',
         'Monedero, bonos activos y pago dividido sin salir de tu entidad',
-        'Código PIN de acceso domótico listo antes de entrar a pista',
+        'Código PIN para abrir puertas y encender luces al entrar a pista',
       ],
     },
   ];
@@ -163,7 +162,7 @@ export function ParaJugadoresPage({
 
             <div className="lg:col-span-6 min-w-0">
               <CorporateMediaFrame
-                src={playerFocusImg}
+                src="/media/para-jugadores.jpg"
                 alt="Equipación y pista de pádel para análisis en Setmio Player"
                 aspectClass="aspect-[4/3]"
                 fallbackLabel="Setmio Player · Rendimiento Individual"
@@ -230,7 +229,7 @@ export function ParaJugadoresPage({
             eyebrow="Vínculo Directo Club — Jugador"
             title="Conecta tu organización con la experiencia de Setmio Player"
             subtitle="Activa Setmio Pro bajo tu dominio propio con puesta en marcha asistida o explora la plataforma por perfil."
-            primaryLabel="Registrarse"
+            primaryLabel={t('nav.register', 'Solicitar alta')}
             onPrimary={handleRegisterClick}
             secondaryLabel="Explorar demo por perfil"
             onSecondary={onOpenDemo}

@@ -466,7 +466,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#A78BFA] shrink-0" />
                       <span>
                         {t('register.preselectedPlan', 'Plan preseleccionado:')}{' '}
-                        <strong className="font-mono">{urlPlan.toUpperCase()}</strong>
+                        <strong className="font-mono">
+                          {urlPlan === 'esencial' || urlPlan === 'club_base' || urlPlan === 'coach'
+                            ? 'Esencial'
+                            : urlPlan === 'pro' || urlPlan === 'pro_360' || urlPlan === 'enterprise'
+                            ? 'Pro 360'
+                            : urlPlan === 'a_medida' || urlPlan === 'custom'
+                            ? 'A medida'
+                            : 'Club & Academia'}
+                        </strong>
                       </span>
                     </div>
                   )}
@@ -803,9 +811,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           onChange={(e) => setSelectedPlan(e.target.value as typeof selectedPlan)}
                           className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         >
-                          <option value="club_base">Plan Esencial (desde 79 €/mes + instalación inicial)</option>
-                          <option value="profesional">Plan Club &amp; Academia (desde 149 €/mes + instalación inicial)</option>
-                          <option value="enterprise">Plan Pro 360 / A Medida (desde 249 €/mes + instalación inicial)</option>
+                          <option value="club_base">Plan Esencial (desde 79 €/mes · coste único de instalación: a consultar según tu caso)</option>
+                          <option value="profesional">Plan Club &amp; Academia (desde 149 €/mes · coste único de instalación: a consultar según tu caso)</option>
+                          <option value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes · coste único de instalación: a consultar según tu caso)</option>
                         </select>
                       </div>
 
@@ -818,9 +826,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         />
                         <div className="text-[11px] text-slate-600 dark:text-slate-300">
                           <strong className="text-[#0B1A2D] dark:text-white block font-bold">
-                            {t('register.club.domoticaTitle', 'Automatización Domótica IoT')}
+                            {t('register.club.domoticaTitle', 'Automatización de Luces y Accesos')}
                           </strong>
-                          {t('register.club.domoticaDesc', 'Integrar relés Shelly Pro para focos y cerraduras inteligentes con PIN dinámico.')}
+                          {t('register.club.domoticaDesc', 'Conectar encendido automático de focos y cerraduras inteligentes con PIN para cada reserva.')}
                         </div>
                       </label>
                     </div>
@@ -894,9 +902,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           onChange={(e) => setSelectedPlan(e.target.value as typeof selectedPlan)}
                           className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         >
-                          <option value="club_base">Plan Esencial (desde 79 €/mes + instalación inicial)</option>
-                          <option value="profesional">Plan Club &amp; Academia (desde 149 €/mes + instalación inicial)</option>
-                          <option value="enterprise">Plan Pro 360 / A Medida (desde 249 €/mes + instalación inicial)</option>
+                          <option value="club_base">Plan Esencial (desde 79 €/mes · coste único de instalación: a consultar según tu caso)</option>
+                          <option value="profesional">Plan Club &amp; Academia (desde 149 €/mes · coste único de instalación: a consultar según tu caso)</option>
+                          <option value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes · coste único de instalación: a consultar según tu caso)</option>
                         </select>
                       </div>
                     </div>
@@ -1184,7 +1192,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             Entidad: <strong className="text-[#0B1A2D] dark:text-white">{clubName}</strong> ({courtCount} pistas)
                           </div>
                           <div className="truncate">
-                            {t('register.planLabel', 'Plan:')} <strong className="font-mono text-[#0B1A2D] dark:text-[#B7F229]">{selectedPlan.toUpperCase()}</strong>
+                            {t('register.planLabel', 'Plan:')}{' '}
+                            <strong className="font-mono text-[#0B1A2D] dark:text-[#B7F229]">
+                              {selectedPlan === 'club_base'
+                                ? 'Esencial'
+                                : selectedPlan === 'enterprise'
+                                ? 'Pro 360 / A medida'
+                                : 'Club & Academia'}
+                            </strong>
                           </div>
                         </>
                       )}
@@ -1236,7 +1251,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                     {ecosystemTrack === 'pro' && (
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/80 dark:border-[#1A314D] leading-relaxed">
-                        Las suscripciones profesionales incluyen puesta en marcha asistida con coste único de instalación inicial.
+                        Las suscripciones profesionales incluyen puesta en marcha asistida. Coste único de instalación: a consultar según tu caso.
                       </p>
                     )}
                   </div>

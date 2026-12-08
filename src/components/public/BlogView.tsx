@@ -48,6 +48,7 @@ const BlogCoverImage: React.FC<{
         <img
           src={src}
           alt={alt}
+          loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setHasError(true)}
           className={`w-full h-full object-cover object-center ${imgClassName}`}
@@ -69,9 +70,21 @@ export const BlogView: React.FC<BlogViewProps> = ({
     triggerDemoToast,
     setPublicPage,
     currentTenant,
+    language,
     t,
     isCorporateLanding,
   } = useApp();
+
+  const formatCorporateBlogDate = (isoDate: string) => {
+    const parsed = new Date(isoDate);
+    if (Number.isNaN(parsed.getTime())) return isoDate.split('T')[0];
+    const intlLocale = language === 'va' ? 'ca' : language;
+    return new Intl.DateTimeFormat(intlLocale, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(parsed);
+  };
 
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -127,10 +140,10 @@ export const BlogView: React.FC<BlogViewProps> = ({
   const categories = isCorporateLanding
     ? [
         { id: 'all', label: 'Todos', categoryMatch: 'all' },
-        { id: 'domotica', label: 'Tecnología y Domótica', categoryMatch: 'Tecnología & Domótica' },
+        { id: 'domotica', label: 'Tecnología y Luces', categoryMatch: 'Tecnología y Luces' },
         { id: 'gestion', label: 'Gestión de Clubes', categoryMatch: 'Gestión de Clubes' },
-        { id: 'finanzas', label: 'Ocupación y Precios', categoryMatch: 'Finanzas & Ocupación' },
-        { id: 'escuelas', label: 'Escuelas y Competición', categoryMatch: 'Escuelas & Competición' },
+        { id: 'finanzas', label: 'Ocupación y Precios', categoryMatch: 'Ocupación y Precios' },
+        { id: 'escuelas', label: 'Escuelas y Competición', categoryMatch: 'Escuelas y Competición' },
       ]
     : [
         { id: 'all', label: 'Todos', categoryMatch: 'all' },
@@ -140,10 +153,10 @@ export const BlogView: React.FC<BlogViewProps> = ({
       ];
 
   const getCategoryFilterId = (cat: string) => {
-    if (cat === 'Tecnología & Domótica') return 'domotica';
+    if (cat === 'Tecnología & Domótica' || cat === 'Tecnología y Luces') return 'domotica';
     if (cat === 'Gestión de Clubes') return 'gestion';
-    if (cat === 'Finanzas & Ocupación') return 'finanzas';
-    if (cat === 'Escuelas & Competición') return 'escuelas';
+    if (cat === 'Finanzas & Ocupación' || cat === 'Ocupación y Precios') return 'finanzas';
+    if (cat === 'Escuelas & Competición' || cat === 'Escuelas y Competición') return 'escuelas';
     if (cat === 'Técnica & Táctica') return 'tecnica';
     if (cat === 'Instalaciones') return 'instalaciones';
     return 'salud';
@@ -536,7 +549,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums">
-                  {selectedArticle.publishedAt.split('T')[0]}
+                  {formatCorporateBlogDate(selectedArticle.publishedAt)}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1 font-mono tabular-nums">
@@ -552,7 +565,12 @@ export const BlogView: React.FC<BlogViewProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-200/80 dark:border-[#1A314D] text-xs text-slate-600 dark:text-slate-300">
                 <div className="flex items-center gap-2 font-semibold">
                   <User className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <span>{selectedArticle.author}</span>
+                  <span>
+                    {t(
+                      (selectedArticle as { authorKey?: string }).authorKey || `blog.posts.${selectedArticle.id}.author`,
+                      selectedArticle.author
+                    )}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -642,7 +660,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     onClick={handleRegisterCta}
                     className="text-xs px-4 py-2.5 min-h-[40px]"
                   >
-                    Registrarse
+                    {t('nav.register', 'Solicitar alta')}
                   </CorporatePrimaryButton>
                 </div>
               </div>
@@ -685,7 +703,10 @@ export const BlogView: React.FC<BlogViewProps> = ({
                         </div>
                         <div className="w-full px-5 py-3.5 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between text-xs">
                           <span className="text-slate-500 dark:text-slate-400 truncate">
-                            {article.author}
+                            {t(
+                              (article as { authorKey?: string }).authorKey || `blog.posts.${article.id}.author`,
+                              article.author
+                            )}
                           </span>
                           <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1 shrink-0">
                             <span>Leer</span>
@@ -707,7 +728,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
               eyebrow="Setmio Pro · Suscripción modular con alta guiada"
               title="Lleva estas prácticas operativas a tu organización"
               subtitle="Configuramos tu plataforma bajo dominio propio con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
-              primaryLabel="Registrarse"
+              primaryLabel={t('nav.register', 'Solicitar alta')}
               onPrimary={handleRegisterCta}
               secondaryLabel="Explorar demo"
               onSecondary={handleOpenDemoClick}
@@ -749,7 +770,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 Guías operativas y criterios de gestión para el pádel.
               </h1>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                Análisis prácticos sobre domótica de pistas, estrategia de marca blanca, escuelas, equipos y rentabilidad.
+                Análisis prácticos sobre automatización de pistas, estrategia de marca blanca, escuelas, equipos y rentabilidad.
               </p>
             </div>
 
@@ -887,7 +908,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                             </span>
                             <span aria-hidden="true">·</span>
                             <span className="font-mono tabular-nums">
-                              {post.publishedAt.split('T')[0]}
+                              {formatCorporateBlogDate(post.publishedAt)}
                             </span>
                             <span aria-hidden="true">·</span>
                             <span className="font-mono tabular-nums">{post.readingTime} min</span>
@@ -928,7 +949,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
             eyebrow="Setmio Pro · Suscripción modular con alta guiada"
             title="Lleva estas prácticas operativas a tu organización"
             subtitle="Configuramos tu plataforma bajo dominio propio con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
-            primaryLabel="Registrarse"
+            primaryLabel={t('nav.register', 'Solicitar alta')}
             onPrimary={handleRegisterCta}
             secondaryLabel="Explorar demo"
             onSecondary={handleOpenDemoClick}

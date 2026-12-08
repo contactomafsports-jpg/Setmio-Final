@@ -58,7 +58,7 @@ export function SolucionesPage({
   roleId,
   onOpenRole,
 }: SolucionesPageProps) {
-  const { setPublicPage } = useApp();
+  const { setPublicPage, t } = useApp();
 
   void _onBack;
 
@@ -181,7 +181,7 @@ export function SolucionesPage({
 
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                   <CorporatePrimaryButton onClick={handleRegisterClick}>
-                    Registrarse
+                    {t('nav.register', 'Solicitar alta')}
                   </CorporatePrimaryButton>
                   <CorporateSecondaryButton
                     onClick={onOpenDemo}
@@ -397,7 +397,7 @@ export function SolucionesPage({
               eyebrow={`Setmio Pro · ${activeSegment.shortTitle}`}
               title={`Activa Setmio Pro para ${activeSegment.shortTitle.toLowerCase()}`}
               subtitle="Inicia el alta de tu suscripción modular con puesta en marcha asistida o explora la plataforma aplicada a tu perfil."
-              primaryLabel="Registrarse"
+              primaryLabel={t('nav.register', 'Solicitar alta')}
               onPrimary={handleRegisterClick}
               secondaryLabel="Explorar demo por perfil"
               onSecondary={onOpenDemo}
@@ -591,7 +591,7 @@ export function SolucionesPage({
             eyebrow="Setmio Pro · Suscripción modular con alta guiada"
             title="Activa la solución adecuada para tu entidad"
             subtitle="Configuramos tu plataforma con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
-            primaryLabel="Registrarse"
+            primaryLabel={t('nav.register', 'Solicitar alta')}
             onPrimary={handleRegisterClick}
             secondaryLabel="Explorar demo por perfil"
             onSecondary={onOpenDemo}

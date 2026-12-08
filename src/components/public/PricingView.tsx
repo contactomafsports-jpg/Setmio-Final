@@ -60,7 +60,7 @@ const PRICING_TIERS: PricingTier[] = [
       { label: 'Conexión directa con Setmio Player para alumnos o equipo' },
       { label: 'Soporte técnico directo y actualizaciones incluidas' },
     ],
-    cta: 'Registrarse',
+    cta: 'Solicitar alta',
     featured: false,
   },
   {
@@ -81,28 +81,28 @@ const PRICING_TIERS: PricingTier[] = [
       { label: 'Pagos Divididos 1/4, Monedero de Club y Remesas SEPA' },
       { label: 'Gestión de Equipos del club y 0 % comisiones por pista' },
     ],
-    cta: 'Registrarse',
+    cta: 'Solicitar alta',
     featured: true,
   },
   {
     id: 'pro_360',
     order: '03',
     param: 'pro',
-    badge: 'Marca Blanca + IoT',
+    badge: 'Marca Blanca + Control de Pistas',
     name: 'Pro 360',
-    profiles: 'Clubes de alto volumen, Cadenas multi-sede y Academias Pro',
-    modulesSummary: 'Ecosistema completo (8 módulos + IoT)',
+    profiles: 'Clubes grandes, Cadenas multi-sede y Academias Pro',
+    modulesSummary: 'Ecosistema completo (8 módulos + control de pistas)',
     priceMonthly: 249,
     priceYearly: 199,
     desc: 'Para instalaciones que operan bajo dominio propio, automatización 24/7 sin recepción, TPV completo y atención inteligente.',
     includedModules: [
       { label: 'Todos los módulos de Club & Academia sin límite de pistas' },
-      { label: 'Marca Blanca completa, Dominio Propio SSL y App PWA' },
-      { label: 'TPV Bar, Tienda Pro-Shop, Test de Palas y Facturación AEAT' },
+      { label: 'Marca Blanca completa, Dominio Propio seguro y App móvil instalable' },
+      { label: 'TPV Bar, Tienda Pro-Shop, Test de Palas y Facturación AEAT (solo España)' },
       { label: 'Asistente IA 24/7 conectado a web, cuadrante y WhatsApp', isAi: true },
-      { label: 'Domótica IoT para focos LED y control de accesos por PIN' },
+      { label: 'Control automático de focos LED y accesos a pistas por PIN' },
     ],
-    cta: 'Registrarse',
+    cta: 'Solicitar alta',
     featured: false,
   },
 ];
@@ -121,7 +121,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
 }) => {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
-  const { setPublicPage } = useApp();
+  const { setPublicPage, t } = useApp();
 
   void _onBack;
 
@@ -225,7 +225,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 </button>
               </div>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                Todas las suscripciones conllevan un coste único de instalación inicial.
+                Coste único de instalación: a consultar según tu caso.
               </span>
             </div>
           </div>
@@ -312,7 +312,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                           tier.featured ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
-                        + coste único de instalación y puesta en marcha
+                        Coste único de instalación: a consultar según tu caso
                       </div>
                     </div>
 
@@ -384,7 +384,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                           : 'bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1B385C] dark:border dark:border-[#2A4A70]'
                       }`}
                     >
-                      <span>{tier.cta}</span>
+                      <span>{t('nav.register', tier.cta)}</span>
                       <ArrowRight className="w-4 h-4 shrink-0" />
                     </button>
                   </div>
@@ -430,7 +430,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     A medida
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Incluye estudio técnico de implantación y coste de instalación dimensionado por proyecto.
+                    Incluye estudio técnico de implantación. Coste único de instalación: a consultar según tu caso.
                   </p>
                 </div>
 
@@ -452,7 +452,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 <span>Instalación y puesta en marcha asistida</span>
               </div>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Cada alta incluye una tarifa de instalación inicial para configurar tus pistas, tarifas, dominio SSL, pasarela de pagos e importación ordenada de socios y bonos activos.
+                Coste único de instalación: a consultar según tu caso. Incluye la configuración de tus pistas, tarifas, dominio seguro, pasarela de pagos e importación ordenada de socios y bonos activos.
               </p>
             </div>
 
@@ -485,7 +485,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
             eyebrow="Setmio Pro · Suscripción modular con instalación guiada"
             title="Activa Setmio Pro en tu organización"
             subtitle="Configuramos tu plataforma con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
-            primaryLabel="Registrarse"
+            primaryLabel={t('nav.register', 'Solicitar alta')}
             onPrimary={handleRegisterCta}
             secondaryLabel="Explorar demo por perfil"
             onSecondary={handleOpenDemoClick}

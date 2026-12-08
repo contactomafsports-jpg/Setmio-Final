@@ -50,7 +50,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
   onOpenOnboarding,
   onOpenDemo,
 }) => {
-  const { setPublicPage } = useApp();
+  const { setPublicPage, t } = useApp();
   const [filter, setFilter] = useState<ModuleFilter>('all');
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
@@ -186,7 +186,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
 
                 <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                   <CorporatePrimaryButton onClick={handleOpenOnboardingClick}>
-                    Registrarse
+                    {t('nav.register', 'Solicitar alta')}
                   </CorporatePrimaryButton>
                   <CorporateSecondaryButton
                     onClick={handleOpenDemoClick}
@@ -318,7 +318,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   </div>
                   <div className="min-w-0">
                     <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
-                      Domótica e Iluminación IoT conectada al cuadrante
+                      Domótica e Iluminación conectada al cuadrante
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                       Sincroniza cerraduras con PIN dinámico, tornos y encendido de pistas con cada reserva confirmada.
@@ -344,7 +344,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               eyebrow="Setmio Pro · Suscripción modular con alta guiada"
               title="Activa la plataforma completa bajo tu propia marca"
               subtitle="Todos los módulos comparten una única base de socios, pistas y facturación con instalación inicial asistida y sin comisiones por pista."
-              primaryLabel="Registrarse"
+              primaryLabel={t('nav.register', 'Solicitar alta')}
               onPrimary={handleOpenOnboardingClick}
               secondaryLabel="Explorar demo"
               onSecondary={handleOpenDemoClick}
@@ -531,7 +531,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
-                  Domótica e Iluminación IoT conectada al cuadrante
+                  Domótica e Iluminación conectada al cuadrante
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                   Automatiza focos LED, cerraduras PIN y tornos de acceso para operar franjas sin recepción presencial.
@@ -556,7 +556,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
             eyebrow="Setmio Pro · Suscripción modular con alta guiada"
             title="Activa la plataforma completa bajo tu propia marca"
             subtitle="Configuramos tu entidad bajo dominio propio con migración asistida de datos, puesta en marcha guiada y sin comisiones por pista."
-            primaryLabel="Registrarse"
+            primaryLabel={t('nav.register', 'Solicitar alta')}
             onPrimary={handleOpenOnboardingClick}
             secondaryLabel="Explorar demo por perfil"
             onSecondary={handleOpenDemoClick}

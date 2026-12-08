@@ -27,7 +27,7 @@ interface DemosPageProps {
 type DemoFilter = 'all' | 'business' | 'player_hq';
 
 export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
-  const { switchDemoAccount, setPublicPage } = useApp();
+  const { switchDemoAccount, setPublicPage, t } = useApp();
   const [activeFilter, setActiveFilter] = useState<DemoFilter>('all');
 
   const navigate = (path: string, page: PublicPage) => {
@@ -503,20 +503,20 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
                     <span className="font-bold text-[#0B1A2D] dark:text-slate-200">07</span>
                     <span>·</span>
-                    <span className="uppercase tracking-wider">Acceso técnico de plataforma · Consola SaaS HQ</span>
+                    <span className="uppercase tracking-wider">Acceso técnico de plataforma · Consola Central</span>
                   </div>
                   <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white font-display">
-                    Superadministrador Multi-Tenant
+                    Superadministrador Multi-Club
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                    Entorno interno de aprovisionamiento de entidades, planes B2B, dominios y auditoría global del ecosistema.
+                    Entorno interno de alta de entidades, planes para clubes, dominios y supervisión global del ecosistema.
                   </p>
                 </div>
               </div>
 
               <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 px-3 py-1.5 rounded-lg bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] text-center">
-                  Control Multi-Tenant HQ
+                  Control Global Central
                 </span>
                 <button
                   type="button"
@@ -546,7 +546,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
             eyebrow="Setmio Pro · Suscripción modular con alta guiada"
             title="¿Listo para activar Setmio bajo tu propia marca?"
             subtitle="Inicia el registro de tu organización con instalación inicial asistida, migración de datos y tarifas modulares sin comisiones por reserva."
-            primaryLabel="Registrarse"
+            primaryLabel={t('nav.register', 'Solicitar alta')}
             onPrimary={handleRegisterClick}
             secondaryLabel="Consultar precios y planes"
             onSecondary={() => navigate('/precios', 'pricing')}
