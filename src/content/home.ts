@@ -82,6 +82,12 @@ export interface HomeContent {
       description: string;
       highlightNote: string;
     };
+    appCard: {
+      title: string;
+      description: string;
+      clientsLabel: string;
+      staffLabel: string;
+    };
     aiAgent: {
       agentName: string;
       welcomeMessage: string;
@@ -208,6 +214,13 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         'Atiende 24/7 en tu web, WhatsApp, Instagram y Facebook con el mismo calendario y la marca blanca de tu club.',
       highlightNote: 'Conectado a reservas y precios reales',
     },
+    appCard: {
+      title: 'App para clientes y personal',
+      description:
+        'Fichas de socios, monedero, reservas, turnos y permisos desde el móvil para clientes y equipo bajo la marca blanca del club.',
+      clientsLabel: 'App Clientes',
+      staffLabel: 'App Personal',
+    },
     aiAgent: {
       agentName: 'Asistente del Club',
       welcomeMessage:
@@ -223,22 +236,12 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         {
           id: 'cap-247',
           title: 'Responde dudas de clientes 24/7',
-          description: 'Horarios, precios, disponibilidad, clases y torneos al instante.',
+          description: 'Horarios, precios, disponibilidad, clases y torneos al instante en tus canales.',
         },
         {
-          id: 'cap-reservas',
-          title: 'Reserva y confirma pistas',
-          description: 'Consulta el calendario real y propone huecos libres sin esperas.',
-        },
-        {
-          id: 'cap-contexto',
-          title: 'Recuerda el contexto',
-          description: 'Conoce tu club, el jugador, su nivel y sus reservas anteriores.',
-        },
-        {
-          id: 'cap-deriva',
-          title: 'Deriva a una persona cuando hace falta',
-          description: 'Pasa la conversación al equipo del club sin dejar al cliente sin respuesta.',
+          id: 'cap-reservas-deriva',
+          title: 'Reserva pistas y deriva a tu equipo',
+          description: 'Consulta huecos reales, recuerda el contexto del jugador y pasa a recepción si hace falta.',
         },
       ],
       channels: [
@@ -353,7 +356,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     },
     rolesTitle: 'Diseñado para cada estructura profesional',
     allSolutionsCtaLabel: 'Ver todas las soluciones',
-    clubRoleCtaLabel: 'Ver solución Clubes',
+    clubRoleCtaLabel: 'Ver solución →',
     roles: [
       {
         id: 'clubes',
@@ -466,7 +469,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   },
 };
 
-export const HOME_CONTENT_STORAGE_KEY = 'setmio_public_home_content_v2';
+export const HOME_CONTENT_STORAGE_KEY = 'setmio_public_home_content_v3';
 export const HOME_CONTENT_UPDATED_EVENT = 'setmio:home-content-updated';
 
 function cloneDefault(): HomeContent {
@@ -498,6 +501,10 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
       aiAgentCard: {
         ...base.platformSection.aiAgentCard,
         ...(partial.platformSection?.aiAgentCard || {}),
+      },
+      appCard: {
+        ...base.platformSection.appCard,
+        ...(partial.platformSection?.appCard || {}),
       },
       aiAgent: {
         ...base.platformSection.aiAgent,

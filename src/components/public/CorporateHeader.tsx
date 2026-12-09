@@ -139,6 +139,9 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
         : 'font-semibold text-[#0B1A2D] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#0E2239]/80'
     }`;
 
+  const rawAccess = t('nav.access', 'Acceder');
+  const accessLabel = rawAccess === 'Acceso' ? 'Acceder' : rawAccess;
+
   return (
     <>
       <header
@@ -150,7 +153,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               }`
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-8">
           {/* Brand Logo */}
           <button
             type="button"
@@ -289,7 +292,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
           </nav>
 
           {/* Desktop & Mobile Right Actions */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Language Switcher */}
             <div ref={langRef} className="relative">
               <button
@@ -301,7 +304,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                 aria-expanded={languageMenuOpen}
                 aria-label={t('nav.language', 'Idioma')}
                 title={t('nav.language', 'Idioma')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#244163] transition-colors cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-2 sm:px-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#244163] transition-colors cursor-pointer"
               >
                 <OfficialFlag code={language} />
                 <span className="hidden sm:inline uppercase font-mono text-[11px]">{language}</span>
@@ -343,7 +346,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               {corporateTheme === 'dark' ? <Sun className="h-4 w-4 text-[#B7F229]" /> : <Moon className="h-4 w-4" />}
             </button>
 
-            {/* AI Assistant Trigger (punctual violet accent so it does not compete with primary lime CTA) */}
+            {/* AI Assistant Trigger (punctual violet accent with visible label so users discover it) */}
             <button
               type="button"
               onClick={() => {
@@ -352,11 +355,12 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                   window.dispatchEvent(new CustomEvent('setmio:toggle-corporate-ai'));
                 }
               }}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#8B5CF6] dark:text-[#A78BFA] hover:border-[#8B5CF6]/60 dark:hover:border-[#8B5CF6]/70 hover:bg-[#8B5CF6]/[0.05] transition-colors cursor-pointer"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#8B5CF6]/35 dark:border-[#8B5CF6]/50 bg-[#8B5CF6]/[0.06] dark:bg-[#0E2239] px-2.5 text-[#6D28D9] dark:text-[#C4B5FD] hover:border-[#8B5CF6] dark:hover:border-[#A78BFA] hover:bg-[#8B5CF6]/[0.12] transition-colors cursor-pointer whitespace-nowrap"
               aria-label={t('nav.aiAssistant', 'Abrir Asistente IA Setmio')}
               title={t('nav.aiAssistant', 'Asistente IA Setmio')}
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#8B5CF6] dark:text-[#A78BFA]" />
+              <span className="text-[11px] font-bold tracking-tight">Asistente IA</span>
             </button>
 
             {/* Desktop Action Buttons */}
@@ -373,10 +377,10 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               type="button"
               onClick={onOpenAuth}
               className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer whitespace-nowrap"
-              aria-label={t('nav.userAccess', 'Acceso')}
+              aria-label={accessLabel}
             >
               <Lock className="w-3.5 h-3.5" />
-              <span>{t('nav.access', 'Acceso')}</span>
+              <span>{accessLabel}</span>
             </button>
 
             <button
@@ -618,7 +622,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                 className="min-h-[42px] rounded-xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-slate-300 dark:hover:border-[#244163] text-[#0B1A2D] dark:text-white px-3 py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Lock className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                <span>{t('nav.access', 'Acceso')}</span>
+                <span>{accessLabel}</span>
               </button>
             </div>
           </div>

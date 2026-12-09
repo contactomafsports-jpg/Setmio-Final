@@ -66,19 +66,32 @@ export const DraggableAIAgent: React.FC = () => {
     return () => window.removeEventListener('setmio:toggle-corporate-ai', handleToggleCorporateAi);
   }, []);
 
-  // Auto scroll chat to bottom & block body scroll on mobile
+  // Auto scroll chat to bottom & block body scroll on mobile (or desktop backdrop for corporate modal)
   useEffect(() => {
     if (isOpen) {
       chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
       const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
-      if (isMobile) {
+      if (isMobile || isPublicCorporate) {
         document.body.style.overflow = 'hidden';
       }
       return () => {
         document.body.style.overflow = '';
       };
     }
-  }, [aiMessages, isOpen]);
+  }, [aiMessages, isOpen, isPublicCorporate]);
+
+  // Close corporate modal on Escape
+  useEffect(() => {
+    if (!isOpen || !isPublicCorporate) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isPublicCorporate]);
 
   // In admin view or whatsapp-only mode, the floating AI agent is not rendered
   // (In admin view, the AI agent is integrated directly in AdminHeader as a bottom sheet drawer)
@@ -144,7 +157,7 @@ export const DraggableAIAgent: React.FC = () => {
       return {
         title: 'Asistente Setmio',
         badge: 'Setmio Pro & Player',
-        subtitle: 'Plataforma de Pádel',
+        subtitle: 'Asistente informativo · Pro y Player',
       };
     }
     if (currentView === 'player') {
@@ -198,11 +211,158 @@ export const DraggableAIAgent: React.FC = () => {
           </div>
         </div>
         )
+      ) : isPublicCorporate ? (
+        // Public Corporate AI Modal: Fullscreen default on mobile (< sm), centered 480-560px modal on desktop with Escape & dimmed backdrop
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Asistente Setmio"
+          onClick={() => {
+            setIsOpen(false);
+            setIsFullscreen(false);
+          }}
+          className="fixed inset-0 z-[80] flex items-stretch sm:items-center justify-center sm:bg-[#071220]/70 sm:backdrop-blur-xs sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={
+              isFullscreen
+                ? 'w-full h-[100dvh] sm:h-[calc(100dvh-3rem)] sm:max-w-[960px] bg-[#0B1A2D] sm:border sm:border-[#1A314D] sm:rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+                : 'w-full h-[100dvh] sm:h-auto sm:max-h-[80vh] sm:min-h-[540px] sm:w-[520px] sm:max-w-[calc(100vw-3rem)] bg-[#0B1A2D] sm:border sm:border-[#1A314D] rounded-none sm:rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+            }
+          >
+            {/* Unified Brand Dark Header */}
+            <div className="px-5 py-3.5 bg-[#081424] border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-xl bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-white tracking-tight leading-tight">
+                    {headerInfo.title}
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-300 leading-tight mt-0.5">
+                    {headerInfo.subtitle}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsFullscreen(!isFullscreen)}
+                  className="hidden sm:flex w-9 h-9 rounded-full text-slate-300 hover:text-white hover:bg-white/[0.08] items-center justify-center transition cursor-pointer"
+                  title={isFullscreen ? 'Reducir tamaño' : 'Pantalla completa'}
+                  aria-label={isFullscreen ? 'Reducir tamaño' : 'Pantalla completa'}
+                >
+                  {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    setIsFullscreen(false);
+                  }}
+                  className="w-9 h-9 rounded-full text-slate-200 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center transition cursor-pointer"
+                  title="Cerrar"
+                  aria-label="Cerrar asistente"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Messages Area */}
+            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3 text-[13px] tabular-nums bg-[#0B1A2D]">
+              {aiMessages.map((msg, index) => {
+                const displayMsgText =
+                  index === 0 && msg.sender === 'assistant'
+                    ? '¡Hola! Soy el asistente de Setmio. Puedo informarte sobre nuestras soluciones para clubes, escuelas, entrenadores, administraciones, federaciones, equipos y jugadores profesionales, además de planes y domótica. ¿Qué necesitas consultar?'
+                    : msg.text;
+                return (
+                  <div
+                    key={msg.id}
+                    className={`flex gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-[86%] rounded-2xl leading-relaxed ${
+                        msg.sender === 'user'
+                          ? 'bg-[#B7F229] text-[#0B1A2D] font-medium px-4 py-2.5 rounded-br-sm shadow-xs'
+                          : 'bg-[#0E2239] text-slate-100 border border-[#1A314D] px-4 py-3 rounded-bl-sm'
+                      }`}
+                    >
+                      <p className="whitespace-pre-wrap">{displayMsgText}</p>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {isAiThinking && (
+                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#0E2239] border border-[#1A314D] text-slate-300 text-xs">
+                  <Sparkles className="w-3.5 h-3.5 text-[#B7F229] animate-pulse shrink-0" />
+                  <span>Consultando plataforma Setmio...</span>
+                </div>
+              )}
+              <div ref={chatEndRef} />
+            </div>
+
+            {/* Quick Suggestions (wrapped cleanly across 2 rows, zero horizontal scroll clipping) */}
+            <div className="px-4 pt-3 pb-2 bg-[#081424] border-t border-white/10 flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => sendAIMessage('Cuéntame los planes y precios de Setmio Pro')}
+                className="min-h-[34px] px-3 py-1.5 rounded-full bg-[#0E2239] border border-[#1A314D] hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <CalendarCheck className="w-3 h-3 text-[#B7F229] shrink-0" />
+                <span>Cuéntame los planes</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => sendAIMessage('¿Cómo funciona la domótica de pistas 24/7?')}
+                className="min-h-[34px] px-3 py-1.5 rounded-full bg-[#0E2239] border border-[#1A314D] hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <GraduationCap className="w-3 h-3 text-[#B7F229] shrink-0" />
+                <span>¿Cómo funciona la domótica?</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => sendAIMessage('¿Qué soluciones tenéis para equipos y jugador?')}
+                className="min-h-[34px] px-3 py-1.5 rounded-full bg-[#0E2239] border border-[#1A314D] hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <MapPin className="w-3 h-3 text-[#B7F229] shrink-0" />
+                <span>Equipos y jugador</span>
+              </button>
+            </div>
+
+            {/* Message Input Form pinned at bottom */}
+            <form onSubmit={handleSubmit} className="px-4 pt-1 pb-4 bg-[#081424] shrink-0">
+              <div className="flex items-center gap-2 rounded-full bg-[#0B1A2D] border border-[#1A314D] focus-within:border-[#B7F229] pl-4 pr-1.5 py-1.5 transition-colors">
+                <input
+                  type="text"
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  placeholder="Pregunta sobre Setmio Pro o Player..."
+                  className="flex-1 min-w-0 bg-transparent py-1 text-xs text-white placeholder-slate-400 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!inputText.trim() || isAiThinking}
+                  className="w-8 h-8 rounded-full bg-[#B7F229] hover:bg-[#a6de1f] disabled:opacity-35 disabled:hover:bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center transition active:scale-95 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                  title="Enviar mensaje"
+                  aria-label="Enviar mensaje"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       ) : (
-        // Expanded Chat Window
+        // Expanded Chat Window (non-corporate white-label / player views)
         <div
           style={
-            isPublicCorporate || isFullscreen || (typeof window !== 'undefined' && window.innerWidth < 640)
+            isFullscreen || (typeof window !== 'undefined' && window.innerWidth < 640)
               ? undefined
               : {
                   position: 'fixed',
@@ -214,18 +374,16 @@ export const DraggableAIAgent: React.FC = () => {
           className={
             isFullscreen
               ? 'fixed inset-2 sm:inset-6 z-[70] bg-[#0B1A2D] border border-white/12 rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white animate-in fade-in zoom-in-95 duration-150'
-              : isPublicCorporate
-              ? 'fixed inset-x-3 top-20 bottom-4 z-50 sm:inset-auto sm:top-20 sm:right-6 sm:w-[380px] sm:h-[520px] sm:max-h-[calc(100dvh-6rem)] bg-[#0B1A2D] border border-[#1A314D] rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white animate-in fade-in zoom-in-95 duration-150'
               : 'fixed inset-x-3 bottom-20 top-12 z-50 sm:inset-auto sm:w-[380px] sm:h-[520px] sm:max-h-[82vh] bg-[#0B1A2D] border border-white/12 rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white animate-in fade-in zoom-in-95 duration-150'
           }
         >
           {/* Header & Drag Handle */}
           <div
-            onPointerDown={isPublicCorporate || isFullscreen || (typeof window !== 'undefined' && window.innerWidth < 640) ? undefined : handlePointerDown}
-            onPointerMove={isPublicCorporate || isFullscreen || (typeof window !== 'undefined' && window.innerWidth < 640) ? undefined : handlePointerMove}
-            onPointerUp={isPublicCorporate || isFullscreen || (typeof window !== 'undefined' && window.innerWidth < 640) ? undefined : handlePointerUp}
+            onPointerDown={isFullscreen || (typeof window !== 'undefined' && window.innerWidth < 640) ? undefined : handlePointerDown}
+            onPointerMove={isFullscreen || (typeof window !== 'undefined' && window.innerWidth < 640) ? undefined : handlePointerMove}
+            onPointerUp={isFullscreen || (typeof window !== 'undefined' && window.innerWidth < 640) ? undefined : handlePointerUp}
             className={`${
-              isPublicCorporate || isFullscreen || (typeof window !== 'undefined' && window.innerWidth < 640)
+              isFullscreen || (typeof window !== 'undefined' && window.innerWidth < 640)
                 ? 'cursor-default'
                 : 'cursor-grab active:cursor-grabbing'
             } px-5 pt-4 pb-2.5 flex items-center justify-between gap-2 shrink-0 border-b border-white/10`}
@@ -237,7 +395,7 @@ export const DraggableAIAgent: React.FC = () => {
                   {headerInfo.title}
                 </span>
                 <span className="text-[11px] font-medium text-slate-300/75 truncate">
-                  {isPublicCorporate ? headerInfo.subtitle : currentTenant.shortName}
+                  {currentTenant.shortName}
                 </span>
               </div>
             </div>
@@ -283,33 +441,27 @@ export const DraggableAIAgent: React.FC = () => {
 
           {/* Messages Area */}
           <div className="flex-1 overflow-y-auto px-5 py-3 space-y-3 text-[13px] tabular-nums">
-            {aiMessages.map((msg, index) => {
-              const displayMsgText =
-                isPublicCorporate && index === 0 && msg.sender === 'assistant'
-                  ? '¡Hola! Soy el asistente de Setmio. Puedo informarte sobre nuestras soluciones para clubes, escuelas, entrenadores, administraciones, federaciones, equipos y jugadores profesionales, además de planes y domótica. ¿Qué necesitas consultar?'
-                  : msg.text;
-              return (
+            {aiMessages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
                 <div
-                  key={msg.id}
-                  className={`flex gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                  className={`max-w-[86%] rounded-2xl leading-relaxed ${
+                    msg.sender === 'user'
+                      ? 'bg-[#B7F229] text-[#0B1A2D] font-medium px-4 py-2.5 rounded-br-sm shadow-xs'
+                      : 'bg-white/[0.06] text-slate-100 border border-white/[0.08] px-4 py-3 rounded-bl-sm'
+                  }`}
                 >
-                  <div
-                    className={`max-w-[86%] rounded-2xl leading-relaxed ${
-                      msg.sender === 'user'
-                        ? 'bg-[#B7F229] text-[#0B1A2D] font-medium px-4 py-2.5 rounded-br-sm shadow-xs'
-                        : 'bg-white/[0.06] text-slate-100 border border-white/[0.08] px-4 py-3 rounded-bl-sm'
-                    }`}
-                  >
-                    <p className="whitespace-pre-wrap">{displayMsgText}</p>
-                  </div>
+                  <p className="whitespace-pre-wrap">{msg.text}</p>
                 </div>
-              );
-            })}
+              </div>
+            ))}
 
             {isAiThinking && (
               <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/[0.05] border border-white/[0.08] text-slate-300 text-xs">
                 <Sparkles className="w-3.5 h-3.5 text-[#B7F229] animate-pulse shrink-0" />
-                <span>{isPublicCorporate ? 'Consultando plataforma Setmio...' : 'Analizando datos del club...'}</span>
+                <span>Analizando datos del club...</span>
               </div>
             )}
             <div ref={chatEndRef} />
@@ -317,61 +469,30 @@ export const DraggableAIAgent: React.FC = () => {
 
           {/* Quick Suggestions */}
           <div className="px-4 pt-2 pb-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-            {isPublicCorporate ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => sendAIMessage('¿Cómo funciona la marca blanca y los precios?')}
-                  className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
-                >
-                  <CalendarCheck className="w-3 h-3 text-[#B7F229] shrink-0" />
-                  <span>Marca blanca y precios</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendAIMessage('¿Qué incluye la domótica de pistas 24/7?')}
-                  className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
-                >
-                  <GraduationCap className="w-3 h-3 text-[#B7F229] shrink-0" />
-                  <span>Domótica 24/7</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendAIMessage('¿Qué soluciones tenéis para jugadores y equipos?')}
-                  className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
-                >
-                  <MapPin className="w-3 h-3 text-[#B7F229] shrink-0" />
-                  <span>Equipos y jugador</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => sendAIMessage('¿Qué pistas y horarios tenéis libres hoy?')}
-                  className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
-                >
-                  <CalendarCheck className="w-3 h-3 text-[#B7F229] shrink-0" />
-                  <span>Pistas libres hoy</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendAIMessage('Información de la escuela y clases')}
-                  className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
-                >
-                  <GraduationCap className="w-3 h-3 text-[#B7F229] shrink-0" />
-                  <span>Escuela y tarifas</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendAIMessage('¿Dónde está ubicado el club en Narón?')}
-                  className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
-                >
-                  <MapPin className="w-3 h-3 text-[#B7F229] shrink-0" />
-                  <span>Cómo llegar</span>
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={() => sendAIMessage('¿Qué pistas y horarios tenéis libres hoy?')}
+              className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <CalendarCheck className="w-3 h-3 text-[#B7F229] shrink-0" />
+              <span>Pistas libres hoy</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => sendAIMessage('Información de la escuela y clases')}
+              className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <GraduationCap className="w-3 h-3 text-[#B7F229] shrink-0" />
+              <span>Escuela y tarifas</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => sendAIMessage('¿Dónde está ubicado el club en Narón?')}
+              className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <MapPin className="w-3 h-3 text-[#B7F229] shrink-0" />
+              <span>Cómo llegar</span>
+            </button>
           </div>
 
           {/* Message Input Form */}
@@ -381,7 +502,7 @@ export const DraggableAIAgent: React.FC = () => {
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder={isPublicCorporate ? 'Pregunta sobre Setmio Pro o Player...' : 'Pregunta a la IA sobre pistas, escuela...'}
+                placeholder="Pregunta a la IA sobre pistas, escuela..."
                 className="flex-1 min-w-0 bg-transparent py-1 text-xs text-white placeholder-slate-400 focus:outline-none"
               />
               <button

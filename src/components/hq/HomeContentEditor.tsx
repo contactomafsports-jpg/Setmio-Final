@@ -19,6 +19,7 @@ import {
   Laptop,
   Bot,
   Sparkles,
+  Film,
 } from 'lucide-react';
 
 interface HomeContentEditorProps {
@@ -263,7 +264,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
             }
             className="rounded border-slate-300"
           />
-          <span>Mostrar animación sutil de marca con el logo oficial al entrar en Inicio (máx. 1,8 s)</span>
+          <span>Mostrar animación sutil de marca con el logo oficial al entrar en Inicio (3,0 s, saltable)</span>
         </label>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -305,22 +306,107 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
           </div>
         </div>
 
-        <ImageSlotField
-          label="Imagen del Hero"
-          targetPathHint="public/media/hero.jpg"
-          value={draft.hero.imageUrl}
-          defaultValue={DEFAULT_HOME_CONTENT.hero.imageUrl}
-          onChange={(nextUrl) =>
-            setDraft({
-              ...draft,
-              hero: {
-                ...draft.hero,
-                imageUrl: nextUrl,
-                videoUrl: nextUrl === DEFAULT_HOME_CONTENT.hero.imageUrl ? DEFAULT_HOME_CONTENT.hero.videoUrl : '',
-              },
-            })
-          }
-        />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <ImageSlotField
+            label="Imagen de respaldo del Hero (si no hay vídeo o falla la carga)"
+            targetPathHint="public/media/hero.jpg"
+            value={draft.hero.imageUrl}
+            defaultValue={DEFAULT_HOME_CONTENT.hero.imageUrl}
+            onChange={(nextUrl) =>
+              setDraft({
+                ...draft,
+                hero: {
+                  ...draft.hero,
+                  imageUrl: nextUrl,
+                },
+              })
+            }
+          />
+
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
+                  <Film className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <span>Vídeo de fondo del Hero (sin sonido)</span>
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                  public/media/hero.mp4
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer transition">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Subir vídeo</span>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      if (file.size > 2_500_000) {
+                        onSaved?.(
+                          'Vídeo demasiado pesado para navegador',
+                          'Para vídeos mayores de 2,5 MB, súbelo a public/media/hero.mp4 o pega su URL pública abajo.',
+                          'warning'
+                        );
+                        e.target.value = '';
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === 'string') {
+                          setDraft((prev) => ({
+                            ...prev,
+                            hero: { ...prev.hero, videoUrl: reader.result as string },
+                          }));
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                      e.target.value = '';
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+                {draft.hero.videoUrl !== DEFAULT_HOME_CONTENT.hero.videoUrl && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        hero: { ...draft.hero, videoUrl: DEFAULT_HOME_CONTENT.hero.videoUrl },
+                      })
+                    }
+                    className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#1A314D] text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                  >
+                    Restaurar
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Ruta pública o URL del vídeo MP4 / WebM (vacío = usar solo foto)
+              </label>
+              <input
+                type="text"
+                value={draft.hero.videoUrl.startsWith('data:') ? 'Vídeo local cargado en navegador' : draft.hero.videoUrl}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    hero: { ...draft.hero, videoUrl: e.target.value },
+                  })
+                }
+                placeholder="/media/hero.mp4"
+                className="w-full rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs font-mono text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              />
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Reproducción automática silenciada en bucle. Si no hay archivo, se muestra la foto de fondo con la misma gradiente oscura.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 2. Tarjetas Pro y Player */}
@@ -565,9 +651,9 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2">
-            <label className={labelClass}>Columna 1 · Marca blanca</label>
+            <label className={labelClass}>Tarjeta 1 · Marca blanca</label>
             <input
               type="text"
               value={draft.platformSection.whiteLabel.title}
@@ -599,7 +685,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2">
-            <label className={labelClass}>Columna 2 · Web pública</label>
+            <label className={labelClass}>Tarjeta 2 · Web pública</label>
             <input
               type="text"
               value={draft.platformSection.publicWeb.title}
@@ -645,7 +731,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2">
-            <label className={labelClass}>Columna 3 · Resumen Agente IA</label>
+            <label className={labelClass}>Tarjeta 3 · Resumen Agente IA</label>
             <input
               type="text"
               value={draft.platformSection.aiAgentCard.title}
@@ -669,6 +755,38 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                   platformSection: {
                     ...draft.platformSection,
                     aiAgentCard: { ...draft.platformSection.aiAgentCard, description: e.target.value },
+                  },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2">
+            <label className={labelClass}>Tarjeta 4 · App para clientes y personal</label>
+            <input
+              type="text"
+              value={draft.platformSection.appCard.title}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: {
+                    ...draft.platformSection,
+                    appCard: { ...draft.platformSection.appCard, title: e.target.value },
+                  },
+                })
+              }
+              className={inputClass}
+            />
+            <textarea
+              rows={3}
+              value={draft.platformSection.appCard.description}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: {
+                    ...draft.platformSection,
+                    appCard: { ...draft.platformSection.appCard, description: e.target.value },
                   },
                 })
               }

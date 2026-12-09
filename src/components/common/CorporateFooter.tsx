@@ -148,17 +148,20 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 Setmio Pro
               </h4>
               <ul className="space-y-2 text-xs">
-                {SETMIO_PRO_SEGMENTS.map((seg) => (
-                  <li key={seg.id}>
-                    <button
-                      type="button"
-                      onClick={() => navigateTo(seg.path, seg.pageKey)}
-                      className="text-slate-300 hover:text-[#B7F229] transition-colors text-left cursor-pointer"
-                    >
-                      {seg.shortTitle}
-                    </button>
-                  </li>
-                ))}
+                {['clubes', 'escuelas', 'profesores', 'profesionales', 'federaciones', 'administraciones']
+                  .map((id) => SETMIO_PRO_SEGMENTS.find((s) => s.id === id))
+                  .filter((seg): seg is NonNullable<typeof seg> => Boolean(seg))
+                  .map((seg) => (
+                    <li key={seg.id}>
+                      <button
+                        type="button"
+                        onClick={() => navigateTo(seg.path, seg.pageKey)}
+                        className="text-slate-300 hover:text-[#B7F229] transition-colors text-left cursor-pointer"
+                      >
+                        {seg.shortTitle}
+                      </button>
+                    </li>
+                  ))}
               </ul>
             </div>
 
