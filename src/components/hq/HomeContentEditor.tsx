@@ -176,7 +176,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
       window.setTimeout(() => setSavedNotice(false), 3000);
       onSaved?.(
         'Inicio actualizado',
-        'Los textos e imágenes de Inicio se han guardado y ya se reflejan en la web pública.',
+        'Los textos, canales de IA e imágenes de Inicio se han guardado y ya se reflejan en la web pública.',
         'success'
       );
     } catch {
@@ -211,7 +211,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
             Editar Inicio de la web pública
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Modifica textos, sustituye fotografías de <code className="font-mono">public/media/</code> y guarda para aplicar al instante en claro y oscuro.
+            Modifica textos, agente IA, canales y fotografías de <code className="font-mono">public/media/</code> para aplicar al instante en claro y oscuro.
           </p>
         </div>
 
@@ -248,43 +248,26 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
       <div className={cardClass}>
         <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
           <Type className="w-4 h-4 text-[#8B5CF6]" />
-          <span>0. Animación inicial y 1. Hero</span>
+          <span>0. Animación inicial (logo oficial) y 1. Hero</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <label className="flex items-center gap-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={draft.introBrand.enabled}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  introBrand: { ...draft.introBrand, enabled: e.target.checked },
-                })
-              }
-              className="rounded border-slate-300"
-            />
-            <span>Mostrar animación inicial SETMIO al entrar en Inicio (máx. 2 s)</span>
-          </label>
-
-          <div>
-            <label className={labelClass}>Texto animación inicial</label>
-            <input
-              type="text"
-              value={draft.introBrand.label}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  introBrand: { ...draft.introBrand, label: e.target.value },
-                })
-              }
-              className={inputClass}
-            />
-          </div>
-        </div>
+        <label className="flex items-center gap-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={draft.introBrand.enabled}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                introBrand: { ...draft.introBrand, enabled: e.target.checked },
+              })
+            }
+            className="rounded border-slate-300"
+          />
+          <span>Mostrar animación sutil de marca con el logo oficial al entrar en Inicio (máx. 1,8 s)</span>
+        </label>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
+          <div className="md:col-span-2">
             <label className={labelClass}>Título principal (H1)</label>
             <input
               type="text"
@@ -293,10 +276,10 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
               className={inputClass}
             />
           </div>
-          <div>
+          <div className="md:col-span-2">
             <label className={labelClass}>Subtítulo del Hero</label>
-            <input
-              type="text"
+            <textarea
+              rows={2}
               value={draft.hero.subtitle}
               onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, subtitle: e.target.value } })}
               className={inputClass}
@@ -350,7 +333,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Pro */}
           <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#1A314D] space-y-3">
-            <div className="text-xs font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">Tarjeta Setmio Pro</div>
+            <div className="text-xs font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">Tarjeta Setmio Pro (enlaza a /soluciones)</div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelClass}>Prefijo blanco</label>
@@ -404,6 +387,23 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                 className={inputClass}
               />
             </div>
+            <div>
+              <label className={labelClass}>Texto botón tarjeta Pro</label>
+              <input
+                type="text"
+                value={draft.splitCards.pro.ctaLabel}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    splitCards: {
+                      ...draft.splitCards,
+                      pro: { ...draft.splitCards.pro, ctaLabel: e.target.value },
+                    },
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
             <ImageSlotField
               label="Foto de fondo Setmio Pro"
               targetPathHint="public/media/setmio-pro-fondo.jpg"
@@ -423,7 +423,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
 
           {/* Player */}
           <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#1A314D] space-y-3">
-            <div className="text-xs font-extrabold text-[#8B5CF6]">Tarjeta Setmio Player</div>
+            <div className="text-xs font-extrabold text-[#8B5CF6]">Tarjeta Setmio Player (enlaza a /para-jugadores)</div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelClass}>Prefijo blanco</label>
@@ -477,6 +477,23 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                 className={inputClass}
               />
             </div>
+            <div>
+              <label className={labelClass}>Texto botón tarjeta Player</label>
+              <input
+                type="text"
+                value={draft.splitCards.player.ctaLabel}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    splitCards: {
+                      ...draft.splitCards,
+                      player: { ...draft.splitCards.player, ctaLabel: e.target.value },
+                    },
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
             <ImageSlotField
               label="Foto de fondo Setmio Player"
               targetPathHint="public/media/setmio-player-fondo.jpg"
@@ -496,23 +513,380 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
         </div>
       </div>
 
-      {/* 3. Setmio Pro: módulos, mockups y roles principales */}
+      {/* 3 & 4. Todo lo necesario en una plataforma + Agente IA y canales */}
+      <div className={cardClass}>
+        <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
+          <Bot className="w-4 h-4 text-[#8B5CF6]" />
+          <span>3 y 4. Todo lo necesario en una plataforma · Marca blanca, Web pública y Agente IA</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className={labelClass}>Subtítulo superior</label>
+            <input
+              type="text"
+              value={draft.platformSection.eyebrow}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: { ...draft.platformSection, eyebrow: e.target.value },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Título principal</label>
+            <input
+              type="text"
+              value={draft.platformSection.title}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: { ...draft.platformSection, title: e.target.value },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Botón final a Funcionalidades</label>
+            <input
+              type="text"
+              value={draft.platformSection.featuresCtaLabel}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: { ...draft.platformSection, featuresCtaLabel: e.target.value },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2">
+            <label className={labelClass}>Columna 1 · Marca blanca</label>
+            <input
+              type="text"
+              value={draft.platformSection.whiteLabel.title}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: {
+                    ...draft.platformSection,
+                    whiteLabel: { ...draft.platformSection.whiteLabel, title: e.target.value },
+                  },
+                })
+              }
+              className={inputClass}
+            />
+            <textarea
+              rows={3}
+              value={draft.platformSection.whiteLabel.description}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: {
+                    ...draft.platformSection,
+                    whiteLabel: { ...draft.platformSection.whiteLabel, description: e.target.value },
+                  },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2">
+            <label className={labelClass}>Columna 2 · Web pública</label>
+            <input
+              type="text"
+              value={draft.platformSection.publicWeb.title}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: {
+                    ...draft.platformSection,
+                    publicWeb: { ...draft.platformSection.publicWeb, title: e.target.value },
+                  },
+                })
+              }
+              className={inputClass}
+            />
+            <textarea
+              rows={2}
+              value={draft.platformSection.publicWeb.description}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: {
+                    ...draft.platformSection,
+                    publicWeb: { ...draft.platformSection.publicWeb, description: e.target.value },
+                  },
+                })
+              }
+              className={inputClass}
+            />
+            <input
+              type="text"
+              value={draft.platformSection.publicWeb.domainPreview}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: {
+                    ...draft.platformSection,
+                    publicWeb: { ...draft.platformSection.publicWeb, domainPreview: e.target.value },
+                  },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2">
+            <label className={labelClass}>Columna 3 · Resumen Agente IA</label>
+            <input
+              type="text"
+              value={draft.platformSection.aiAgentCard.title}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: {
+                    ...draft.platformSection,
+                    aiAgentCard: { ...draft.platformSection.aiAgentCard, title: e.target.value },
+                  },
+                })
+              }
+              className={inputClass}
+            />
+            <textarea
+              rows={3}
+              value={draft.platformSection.aiAgentCard.description}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: {
+                    ...draft.platformSection,
+                    aiAgentCard: { ...draft.platformSection.aiAgentCard, description: e.target.value },
+                  },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        {/* Configuración completa del Agente IA */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-4">
+          <div className="text-xs font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
+            Configuración editable del Agente IA (nombre, bienvenida y canales activados)
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Nombre del agente</label>
+              <input
+                type="text"
+                value={draft.platformSection.aiAgent.agentName}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    platformSection: {
+                      ...draft.platformSection,
+                      aiAgent: { ...draft.platformSection.aiAgent, agentName: e.target.value },
+                    },
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Título subsección Agente IA</label>
+              <input
+                type="text"
+                value={draft.platformSection.aiAgent.title}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    platformSection: {
+                      ...draft.platformSection,
+                      aiAgent: { ...draft.platformSection.aiAgent, title: e.target.value },
+                    },
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className={labelClass}>Mensaje de bienvenida del agente</label>
+              <textarea
+                rows={2}
+                value={draft.platformSection.aiAgent.welcomeMessage}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    platformSection: {
+                      ...draft.platformSection,
+                      aiAgent: { ...draft.platformSection.aiAgent, welcomeMessage: e.target.value },
+                    },
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className={labelClass}>Subtítulo subsección Agente IA</label>
+              <input
+                type="text"
+                value={draft.platformSection.aiAgent.subtitle}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    platformSection: {
+                      ...draft.platformSection,
+                      aiAgent: { ...draft.platformSection.aiAgent, subtitle: e.target.value },
+                    },
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {draft.platformSection.aiAgent.channels.map((channel, idx) => (
+              <div
+                key={channel.id}
+                className="p-3.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-[#0B1A2D] dark:text-white">
+                    {channel.name}
+                  </span>
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={channel.enabled}
+                      onChange={(e) => {
+                        const next = [...draft.platformSection.aiAgent.channels];
+                        next[idx] = { ...channel, enabled: e.target.checked };
+                        setDraft({
+                          ...draft,
+                          platformSection: {
+                            ...draft.platformSection,
+                            aiAgent: { ...draft.platformSection.aiAgent, channels: next },
+                          },
+                        });
+                      }}
+                      className="rounded border-slate-300"
+                    />
+                    <span>Canal activado</span>
+                  </label>
+                </div>
+
+                <div>
+                  <label className={labelClass}>Pregunta de ejemplo</label>
+                  <input
+                    type="text"
+                    value={channel.sampleQuestion}
+                    onChange={(e) => {
+                      const next = [...draft.platformSection.aiAgent.channels];
+                      next[idx] = { ...channel, sampleQuestion: e.target.value };
+                      setDraft({
+                        ...draft,
+                        platformSection: {
+                          ...draft.platformSection,
+                          aiAgent: { ...draft.platformSection.aiAgent, channels: next },
+                        },
+                      });
+                    }}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Respuesta de ejemplo</label>
+                  <textarea
+                    rows={2}
+                    value={channel.sampleAnswer}
+                    onChange={(e) => {
+                      const next = [...draft.platformSection.aiAgent.channels];
+                      next[idx] = { ...channel, sampleAnswer: e.target.value };
+                      setDraft({
+                        ...draft,
+                        platformSection: {
+                          ...draft.platformSection,
+                          aiAgent: { ...draft.platformSection.aiAgent, channels: next },
+                        },
+                      });
+                    }}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 5. Setmio Pro: módulos, mockups y los 6 roles en rejilla 3x2 */}
       <div className={cardClass}>
         <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
           <Laptop className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-          <span>3. Setmio Pro · Módulos, mockups y roles principales</span>
+          <span>5. Setmio Pro / Club · Módulos, mockups y 6 roles (3x2)</span>
         </div>
 
-        <div>
-          <label className={labelClass}>Título sección Setmio Pro</label>
-          <input
-            type="text"
-            value={draft.proSection.title}
-            onChange={(e) =>
-              setDraft({ ...draft, proSection: { ...draft.proSection, title: e.target.value } })
-            }
-            className={inputClass}
-          />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-2">
+            <label className={labelClass}>Título sección Setmio Pro</label>
+            <input
+              type="text"
+              value={draft.proSection.title}
+              onChange={(e) =>
+                setDraft({ ...draft, proSection: { ...draft.proSection, title: e.target.value } })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Título bloque roles</label>
+            <input
+              type="text"
+              value={draft.proSection.rolesTitle}
+              onChange={(e) =>
+                setDraft({ ...draft, proSection: { ...draft.proSection, rolesTitle: e.target.value } })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Botón general a /soluciones</label>
+            <input
+              type="text"
+              value={draft.proSection.allSolutionsCtaLabel}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  proSection: { ...draft.proSection, allSolutionsCtaLabel: e.target.value },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Botón tarjeta Clubes (/soluciones/clubes)</label>
+            <input
+              type="text"
+              value={draft.proSection.clubRoleCtaLabel}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  proSection: { ...draft.proSection, clubRoleCtaLabel: e.target.value },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -578,7 +952,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {draft.proSection.roles.map((role, idx) => (
             <div
               key={role.id}
@@ -609,180 +983,11 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
         </div>
       </div>
 
-      {/* 4. Marca blanca, Web pública y Agente IA */}
-      <div className={cardClass}>
-        <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
-          <Bot className="w-4 h-4 text-[#8B5CF6]" />
-          <span>4. Marca blanca, Web pública y Agente IA</span>
-        </div>
-
-        <div>
-          <label className={labelClass}>Título sección</label>
-          <input
-            type="text"
-            value={draft.platformSection.title}
-            onChange={(e) =>
-              setDraft({
-                ...draft,
-                platformSection: { ...draft.platformSection, title: e.target.value },
-              })
-            }
-            className={inputClass}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2">
-            <label className={labelClass}>Bloque 1 · Título</label>
-            <input
-              type="text"
-              value={draft.platformSection.whiteLabel.title}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  platformSection: {
-                    ...draft.platformSection,
-                    whiteLabel: { ...draft.platformSection.whiteLabel, title: e.target.value },
-                  },
-                })
-              }
-              className={inputClass}
-            />
-            <label className={labelClass}>Descripción</label>
-            <textarea
-              rows={3}
-              value={draft.platformSection.whiteLabel.description}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  platformSection: {
-                    ...draft.platformSection,
-                    whiteLabel: { ...draft.platformSection.whiteLabel, description: e.target.value },
-                  },
-                })
-              }
-              className={inputClass}
-            />
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2">
-            <label className={labelClass}>Bloque 2 · Título</label>
-            <input
-              type="text"
-              value={draft.platformSection.publicWeb.title}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  platformSection: {
-                    ...draft.platformSection,
-                    publicWeb: { ...draft.platformSection.publicWeb, title: e.target.value },
-                  },
-                })
-              }
-              className={inputClass}
-            />
-            <label className={labelClass}>Descripción</label>
-            <textarea
-              rows={2}
-              value={draft.platformSection.publicWeb.description}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  platformSection: {
-                    ...draft.platformSection,
-                    publicWeb: { ...draft.platformSection.publicWeb, description: e.target.value },
-                  },
-                })
-              }
-              className={inputClass}
-            />
-            <label className={labelClass}>Dominio ejemplo</label>
-            <input
-              type="text"
-              value={draft.platformSection.publicWeb.domainPreview}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  platformSection: {
-                    ...draft.platformSection,
-                    publicWeb: { ...draft.platformSection.publicWeb, domainPreview: e.target.value },
-                  },
-                })
-              }
-              className={inputClass}
-            />
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2">
-            <label className={labelClass}>Bloque 3 · Título</label>
-            <input
-              type="text"
-              value={draft.platformSection.aiAgent.title}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  platformSection: {
-                    ...draft.platformSection,
-                    aiAgent: { ...draft.platformSection.aiAgent, title: e.target.value },
-                  },
-                })
-              }
-              className={inputClass}
-            />
-            <label className={labelClass}>Descripción</label>
-            <textarea
-              rows={2}
-              value={draft.platformSection.aiAgent.description}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  platformSection: {
-                    ...draft.platformSection,
-                    aiAgent: { ...draft.platformSection.aiAgent, description: e.target.value },
-                  },
-                })
-              }
-              className={inputClass}
-            />
-            <label className={labelClass}>Pregunta WhatsApp</label>
-            <input
-              type="text"
-              value={draft.platformSection.aiAgent.whatsappQuestion}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  platformSection: {
-                    ...draft.platformSection,
-                    aiAgent: { ...draft.platformSection.aiAgent, whatsappQuestion: e.target.value },
-                  },
-                })
-              }
-              className={inputClass}
-            />
-            <label className={labelClass}>Respuesta WhatsApp</label>
-            <textarea
-              rows={2}
-              value={draft.platformSection.aiAgent.whatsappAnswer}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  platformSection: {
-                    ...draft.platformSection,
-                    aiAgent: { ...draft.platformSection.aiAgent, whatsappAnswer: e.target.value },
-                  },
-                })
-              }
-              className={inputClass}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 5 & 6 & 7. Setmio Player, Secundarios y CTA */}
+      {/* 6 & 7. Setmio Player y CTA */}
       <div className={cardClass}>
         <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
           <Smartphone className="w-4 h-4 text-[#8B5CF6]" />
-          <span>5. Setmio Player, 6. Otros roles y 7. CTA final</span>
+          <span>6. Setmio Player y 7. CTA final</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -801,6 +1006,20 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
             />
           </div>
           <div>
+            <label className={labelClass}>Subtítulo Setmio Player</label>
+            <input
+              type="text"
+              value={draft.playerSection.subtitle}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  playerSection: { ...draft.playerSection, subtitle: e.target.value },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
             <label className={labelClass}>Fecha próximo partido en mockup</label>
             <input
               type="text"
@@ -812,6 +1031,20 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                     ...draft.playerSection,
                     mockup: { ...draft.playerSection.mockup, nextMatchDate: e.target.value },
                   },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Botón Setmio Player</label>
+            <input
+              type="text"
+              value={draft.playerSection.ctaLabel}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  playerSection: { ...draft.playerSection, ctaLabel: e.target.value },
                 })
               }
               className={inputClass}
@@ -867,23 +1100,6 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-[#1A314D]">
           <div>
-            <label className={labelClass}>Título sección secundaria</label>
-            <input
-              type="text"
-              value={draft.secondaryRolesSection.title}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  secondaryRolesSection: {
-                    ...draft.secondaryRolesSection,
-                    title: e.target.value,
-                  },
-                })
-              }
-              className={inputClass}
-            />
-          </div>
-          <div>
             <label className={labelClass}>Título CTA final</label>
             <input
               type="text"
@@ -892,6 +1108,20 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                 setDraft({
                   ...draft,
                   ctaSection: { ...draft.ctaSection, title: e.target.value },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Email de contacto</label>
+            <input
+              type="email"
+              value={draft.ctaSection.contactEmail}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  ctaSection: { ...draft.ctaSection, contactEmail: e.target.value },
                 })
               }
               className={inputClass}

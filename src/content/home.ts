@@ -16,12 +16,22 @@ export interface HomeRoleItem {
     | 'solution_pro_players'
     | 'solution_federations'
     | 'solution_councils';
+  isPrimary?: boolean;
+}
+
+export interface HomeAiChannelItem {
+  id: 'web' | 'whatsapp' | 'instagram' | 'facebook';
+  name: string;
+  badge: string;
+  enabled: boolean;
+  summary: string;
+  sampleQuestion: string;
+  sampleAnswer: string;
 }
 
 export interface HomeContent {
   introBrand: {
     enabled: boolean;
-    label: string;
   };
   hero: {
     title: string;
@@ -37,6 +47,7 @@ export interface HomeContent {
       prefix: string;
       highlight: string;
       subtitle: string;
+      ctaLabel: string;
       imageUrl: string;
       imageAlt: string;
     };
@@ -44,8 +55,42 @@ export interface HomeContent {
       prefix: string;
       highlight: string;
       subtitle: string;
+      ctaLabel: string;
       imageUrl: string;
       imageAlt: string;
+    };
+  };
+  platformSection: {
+    eyebrow: string;
+    title: string;
+    featuresCtaLabel: string;
+    whiteLabel: {
+      title: string;
+      description: string;
+      adminLabel: string;
+      clubViewLabel: string;
+      sampleClubName: string;
+    };
+    publicWeb: {
+      title: string;
+      description: string;
+      domainPreview: string;
+      sampleHeading: string;
+    };
+    aiAgentCard: {
+      title: string;
+      description: string;
+      highlightNote: string;
+    };
+    aiAgent: {
+      agentName: string;
+      welcomeMessage: string;
+      title: string;
+      subtitle: string;
+      disclaimer: string;
+      whiteLabelNote: string;
+      capabilities: HomeModuleItem[];
+      channels: HomeAiChannelItem[];
     };
   };
   proSection: {
@@ -73,46 +118,28 @@ export interface HomeContent {
       availableSlot: string;
     };
     rolesTitle: string;
+    allSolutionsCtaLabel: string;
+    clubRoleCtaLabel: string;
     roles: HomeRoleItem[];
-  };
-  platformSection: {
-    title: string;
-    whiteLabel: {
-      title: string;
-      description: string;
-      adminLabel: string;
-      clubViewLabel: string;
-      sampleClubName: string;
-    };
-    publicWeb: {
-      title: string;
-      description: string;
-      domainPreview: string;
-      sampleHeading: string;
-    };
-    aiAgent: {
-      title: string;
-      description: string;
-      whatsappQuestion: string;
-      whatsappAnswer: string;
-    };
   };
   playerSection: {
     title: string;
+    subtitle: string;
     points: HomeModuleItem[];
     ctaLabel: string;
     mockup: {
       imageUrl: string;
       matchesTab: string;
       statsTab: string;
+      levelLabel: string;
+      winRateLabel: string;
+      winRateValue: string;
+      streakLabel: string;
+      streakValue: string;
       nextMatchLabel: string;
       nextMatchDate: string;
       confirmLabel: string;
     };
-  };
-  secondaryRolesSection: {
-    title: string;
-    items: HomeRoleItem[];
   };
   ctaSection: {
     eyebrow: string;
@@ -127,11 +154,11 @@ export interface HomeContent {
 export const DEFAULT_HOME_CONTENT: HomeContent = {
   introBrand: {
     enabled: true,
-    label: 'SETMIO',
   },
   hero: {
     title: 'Todo el pádel, en un solo lugar.',
-    subtitle: 'Setmio Pro para profesionales del pádel. Setmio Player para jugadores.',
+    subtitle:
+      'La plataforma integral para gestionar tu club, tu escuela o tu juego. Reservas, escuela, cobros y comunicación, todo en un solo lugar.',
     primaryCta: 'Solicitar alta',
     secondaryCta: 'Explorar demo por perfil',
     imageUrl: '/media/hero.jpg',
@@ -142,16 +169,117 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     pro: {
       prefix: 'Setmio',
       highlight: 'Pro',
-      subtitle: 'Una herramienta para profesionales del pádel. Todo tu negocio en una sola plataforma',
+      subtitle: 'Una herramienta para profesionales del pádel. Todo tu negocio en una sola plataforma.',
+      ctaLabel: 'Explorar soluciones',
       imageUrl: '/media/setmio-pro-fondo.jpg',
-      imageAlt: 'Club de pádel al atardecer con pistas de cristal y focos encendidos',
+      imageAlt: 'Club de pádel real al atardecer con pistas azules, cristales y focos encendidos',
     },
     player: {
       prefix: 'Setmio',
       highlight: 'Player',
-      subtitle: 'Juega, reserva y mejora tu juego',
+      subtitle: 'Juega, reserva y mejora tu juego.',
+      ctaLabel: 'Ir a Setmio Player',
       imageUrl: '/media/setmio-player-fondo.jpg',
-      imageAlt: 'Jugador de pádel de frente en pista azul con pelota en juego',
+      imageAlt: 'Jugador de pádel mirando a la red y a la cámara con pelota en el aire',
+    },
+  },
+  platformSection: {
+    eyebrow: 'Todo lo necesario, en una plataforma.',
+    title: 'La única plataforma que necesitas para controlar todo tu negocio.',
+    featuresCtaLabel: 'Ver todas las funcionalidades',
+    whiteLabel: {
+      title: 'Marca blanca',
+      description:
+        'El administrador del club ve Setmio. Su personal y sus clientes solo ven la marca de su club, nunca Setmio.',
+      adminLabel: 'Administrador del club',
+      clubViewLabel: 'Personal y clientes',
+      sampleClubName: 'Club Pádel San Mateo',
+    },
+    publicWeb: {
+      title: 'Web pública del club o profesional',
+      description:
+        'Tu club o tu perfil con su propia web pública, con tus colores, tu dominio y tus reservas.',
+      domainPreview: 'clubpadelsanmateo.es',
+      sampleHeading: 'Reserva tu pista sin intermediarios',
+    },
+    aiAgentCard: {
+      title: 'Agente IA omnicanal',
+      description:
+        'Atiende 24/7 en tu web, WhatsApp, Instagram y Facebook con el mismo calendario y la marca blanca de tu club.',
+      highlightNote: 'Conectado a reservas y precios reales',
+    },
+    aiAgent: {
+      agentName: 'Asistente del Club',
+      welcomeMessage:
+        'Hola, te ayudo a consultar disponibilidad, reservar pista, ver tarifas de escuela o inscribirte en torneos.',
+      title: 'Tu agente de IA, en tu web y en tus canales.',
+      subtitle:
+        'Responde 24/7, reserva pistas, informa de precios, clases y torneos, y deriva al equipo cuando hace falta.',
+      disclaimer:
+        'Solo información en Inicio. El chat no es funcional todavía en esta página, es una muestra de cómo funciona.',
+      whiteLabelNote:
+        'El mismo agente, el mismo conocimiento y el mismo tono en los 4 canales, conectado a reservas, precios y calendario. Con marca blanca: en los canales del club responde con la marca del club, no con Setmio.',
+      capabilities: [
+        {
+          id: 'cap-247',
+          title: 'Responde dudas de clientes 24/7',
+          description: 'Horarios, precios, disponibilidad, clases y torneos al instante.',
+        },
+        {
+          id: 'cap-reservas',
+          title: 'Reserva y confirma pistas',
+          description: 'Consulta el calendario real y propone huecos libres sin esperas.',
+        },
+        {
+          id: 'cap-contexto',
+          title: 'Recuerda el contexto',
+          description: 'Conoce tu club, el jugador, su nivel y sus reservas anteriores.',
+        },
+        {
+          id: 'cap-deriva',
+          title: 'Deriva a una persona cuando hace falta',
+          description: 'Pasa la conversación al equipo del club sin dejar al cliente sin respuesta.',
+        },
+      ],
+      channels: [
+        {
+          id: 'web',
+          name: 'Web propia',
+          badge: 'Destacado',
+          enabled: true,
+          summary: 'Widget de chat en la web del club y en la web de Setmio.',
+          sampleQuestion: '¿Cuánto cuesta una clase de iniciación?',
+          sampleAnswer:
+            'Las clases grupales de iniciación son 48 €/mes (1 hora semanal). Hay plazas los martes a las 19:00 y jueves a las 20:00.',
+        },
+        {
+          id: 'whatsapp',
+          name: 'WhatsApp',
+          badge: 'El más usado',
+          enabled: true,
+          summary: 'Respuestas inmediatas y reserva directa en el canal favorito de tus jugadores.',
+          sampleQuestion: '¿Hay pista libre hoy a las 19:00?',
+          sampleAnswer: 'Sí, Pista 2 a las 19:00, ¿la reservo? Confirmada al instante.',
+        },
+        {
+          id: 'instagram',
+          name: 'Instagram',
+          badge: 'Mensajes directos',
+          enabled: true,
+          summary: 'Atención automática en DMs para torneos, eventos y promociones.',
+          sampleQuestion: '¿Cómo me apunto al torneo del sábado?',
+          sampleAnswer: 'Aquí tienes el enlace directo de inscripción para Categoría 3ª y Mixto.',
+        },
+        {
+          id: 'facebook',
+          name: 'Facebook',
+          badge: 'Messenger',
+          enabled: true,
+          summary: 'Información clara de escuela, grupos, horarios y acceso al club.',
+          sampleQuestion: '¿Tenéis grupos de escuela por la tarde?',
+          sampleAnswer: 'Sí, tenemos grupos de iniciación, intermedio y competición de 17:00 a 21:00 h.',
+        },
+      ],
     },
   },
   proSection: {
@@ -224,6 +352,8 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
       availableSlot: 'Pista 4 · 20:00 h · Libre',
     },
     rolesTitle: 'Diseñado para cada estructura profesional',
+    allSolutionsCtaLabel: 'Ver todas las soluciones',
+    clubRoleCtaLabel: 'Ver solución Clubes',
     roles: [
       {
         id: 'clubes',
@@ -231,6 +361,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         description: 'Gestión integral de pistas, cobros directos, domótica, escuela y marca blanca propia.',
         path: '/soluciones/clubes',
         pageKey: 'solution_clubs',
+        isPrimary: true,
       },
       {
         id: 'escuelas',
@@ -253,33 +384,25 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         path: '/soluciones/jugadores-profesionales',
         pageKey: 'solution_pro_players',
       },
+      {
+        id: 'federaciones',
+        title: 'Federaciones',
+        description: 'Licencias, circuitos oficiales, actas arbitrales y rankings conectados en tiempo real.',
+        path: '/soluciones/federaciones',
+        pageKey: 'solution_federations',
+      },
+      {
+        id: 'administraciones',
+        title: 'Administraciones Públicas y Ayuntamientos',
+        description: 'Pistas municipales con validación de empadronados, tasas públicas y acceso por PIN.',
+        path: '/soluciones/administraciones',
+        pageKey: 'solution_councils',
+      },
     ],
-  },
-  platformSection: {
-    title: 'Todo lo necesario, en una plataforma.',
-    whiteLabel: {
-      title: 'Marca blanca',
-      description:
-        'El administrador del club ve Setmio. Su personal y sus clientes solo ven la marca de su club, nunca Setmio.',
-      adminLabel: 'Vista Administrador',
-      clubViewLabel: 'Personal y Clientes',
-      sampleClubName: 'Club Pádel San Mateo',
-    },
-    publicWeb: {
-      title: 'Web pública',
-      description: 'Tu club o tu perfil con su propia web pública, con tus colores y tu dominio.',
-      domainPreview: 'clubpadelsanmateo.es',
-      sampleHeading: 'Reserva tu pista sin intermediarios',
-    },
-    aiAgent: {
-      title: 'Agente IA',
-      description: 'Un agente de IA conectado a tu web propia y a tus canales.',
-      whatsappQuestion: '¿Hay pista libre hoy a las 19:00?',
-      whatsappAnswer: 'Sí, tenemos Pista 2 y Pista 4 disponibles de 19:00 a 20:30 h. ¿Quieres que te reserve una?',
-    },
   },
   playerSection: {
     title: 'Setmio Player. Tu pádel, siempre contigo.',
+    subtitle: 'Para jugadores aficionados. Datos, entrenamientos y facilidades para mejorar.',
     points: [
       {
         id: 'datos-estadisticas',
@@ -322,29 +445,15 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
       imageUrl: '',
       matchesTab: 'Mis partidas',
       statsTab: 'Estadísticas',
+      levelLabel: 'Nivel 4,15',
+      winRateLabel: 'Victorias',
+      winRateValue: '68%',
+      streakLabel: 'Racha',
+      streakValue: '+4',
       nextMatchLabel: 'Próximo partido',
       nextMatchDate: 'Sáb 26 Abr 19:00 h',
       confirmLabel: 'Confirmar',
     },
-  },
-  secondaryRolesSection: {
-    title: 'También para federaciones y administraciones públicas.',
-    items: [
-      {
-        id: 'federaciones',
-        title: 'Federaciones',
-        description: 'Licencias, circuitos oficiales, actas arbitrales y rankings conectados en tiempo real.',
-        path: '/soluciones/federaciones',
-        pageKey: 'solution_federations',
-      },
-      {
-        id: 'administraciones',
-        title: 'Administraciones Públicas y Ayuntamientos',
-        description: 'Pistas municipales con validación de empadronados, tasas públicas y acceso autónomo por PIN.',
-        path: '/soluciones/administraciones',
-        pageKey: 'solution_councils',
-      },
-    ],
   },
   ctaSection: {
     eyebrow: 'Setmio Pro · Suscripción modular con alta guiada',
@@ -357,7 +466,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   },
 };
 
-export const HOME_CONTENT_STORAGE_KEY = 'setmio_public_home_content_v1';
+export const HOME_CONTENT_STORAGE_KEY = 'setmio_public_home_content_v2';
 export const HOME_CONTENT_UPDATED_EVENT = 'setmio:home-content-updated';
 
 function cloneDefault(): HomeContent {
@@ -375,12 +484,43 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
       pro: { ...base.splitCards.pro, ...(partial.splitCards?.pro || {}) },
       player: { ...base.splitCards.player, ...(partial.splitCards?.player || {}) },
     },
+    platformSection: {
+      ...base.platformSection,
+      ...(partial.platformSection || {}),
+      whiteLabel: {
+        ...base.platformSection.whiteLabel,
+        ...(partial.platformSection?.whiteLabel || {}),
+      },
+      publicWeb: {
+        ...base.platformSection.publicWeb,
+        ...(partial.platformSection?.publicWeb || {}),
+      },
+      aiAgentCard: {
+        ...base.platformSection.aiAgentCard,
+        ...(partial.platformSection?.aiAgentCard || {}),
+      },
+      aiAgent: {
+        ...base.platformSection.aiAgent,
+        ...(partial.platformSection?.aiAgent || {}),
+        capabilities:
+          Array.isArray(partial.platformSection?.aiAgent?.capabilities) &&
+          partial.platformSection.aiAgent.capabilities.length > 0
+            ? partial.platformSection.aiAgent.capabilities
+            : base.platformSection.aiAgent.capabilities,
+        channels:
+          Array.isArray(partial.platformSection?.aiAgent?.channels) &&
+          partial.platformSection.aiAgent.channels.length > 0
+            ? partial.platformSection.aiAgent.channels
+            : base.platformSection.aiAgent.channels,
+      },
+    },
     proSection: {
       ...base.proSection,
       ...(partial.proSection || {}),
-      modules: Array.isArray(partial.proSection?.modules) && partial.proSection.modules.length > 0
-        ? partial.proSection.modules
-        : base.proSection.modules,
+      modules:
+        Array.isArray(partial.proSection?.modules) && partial.proSection.modules.length > 0
+          ? partial.proSection.modules
+          : base.proSection.modules,
       laptopMockup: {
         ...base.proSection.laptopMockup,
         ...(partial.proSection?.laptopMockup || {}),
@@ -394,33 +534,19 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
         ...base.proSection.mobileMockup,
         ...(partial.proSection?.mobileMockup || {}),
       },
-      roles: Array.isArray(partial.proSection?.roles) && partial.proSection.roles.length > 0
-        ? partial.proSection.roles
-        : base.proSection.roles,
-    },
-    platformSection: {
-      ...base.platformSection,
-      ...(partial.platformSection || {}),
-      whiteLabel: { ...base.platformSection.whiteLabel, ...(partial.platformSection?.whiteLabel || {}) },
-      publicWeb: { ...base.platformSection.publicWeb, ...(partial.platformSection?.publicWeb || {}) },
-      aiAgent: { ...base.platformSection.aiAgent, ...(partial.platformSection?.aiAgent || {}) },
+      roles:
+        Array.isArray(partial.proSection?.roles) && partial.proSection.roles.length > 0
+          ? partial.proSection.roles
+          : base.proSection.roles,
     },
     playerSection: {
       ...base.playerSection,
       ...(partial.playerSection || {}),
-      points: Array.isArray(partial.playerSection?.points) && partial.playerSection.points.length > 0
-        ? partial.playerSection.points
-        : base.playerSection.points,
+      points:
+        Array.isArray(partial.playerSection?.points) && partial.playerSection.points.length > 0
+          ? partial.playerSection.points
+          : base.playerSection.points,
       mockup: { ...base.playerSection.mockup, ...(partial.playerSection?.mockup || {}) },
-    },
-    secondaryRolesSection: {
-      ...base.secondaryRolesSection,
-      ...(partial.secondaryRolesSection || {}),
-      items:
-        Array.isArray(partial.secondaryRolesSection?.items) &&
-        partial.secondaryRolesSection.items.length > 0
-          ? partial.secondaryRolesSection.items
-          : base.secondaryRolesSection.items,
     },
     ctaSection: { ...base.ctaSection, ...(partial.ctaSection || {}) },
   };
