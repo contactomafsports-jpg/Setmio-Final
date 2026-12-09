@@ -137,11 +137,11 @@ const StaggeredPlayerList: React.FC<{
           <div
             key={point.id}
             style={{ transitionDelay: revealed ? `${idx * 80}ms` : '0ms' }}
-            className={`p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] flex items-start gap-3.5 transition-[opacity,transform] duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+            className={`p-4 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] flex items-start gap-3.5 transition-[opacity,transform] duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
               revealed ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
             }`}
           >
-            <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#0B1A2D] text-[#8B5CF6] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#8B5CF6] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center shrink-0">
               <Icon className="w-4.5 h-4.5" />
             </div>
             <div className="space-y-0.5 min-w-0">
@@ -824,10 +824,105 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         </CorporateContainer>
       </section>
 
-      {/* 5. SETMIO PRO / CLUB — MÓDULOS (4 col / 2 móvil), MOCKUPS Y LOS 6 ROLES EN REJILLA 3x2 */}
+      {/* 5. DISEÑADO PARA CADA ESTRUCTURA PROFESIONAL — 6 ROLES EN REJILLA 3x2 (encima de Setmio Pro) */}
+      <section className="py-16 sm:py-24 bg-[#F5F7F8] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]">
+        <CorporateContainer>
+          <RevealBlock className="space-y-8 sm:space-y-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-3 max-w-2xl">
+                <CorporateEyebrow>Soluciones por perfil</CorporateEyebrow>
+                <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] text-balance font-display">
+                  {content.proSection.rolesTitle}
+                </h2>
+              </div>
+
+              <CorporateSecondaryButton
+                onClick={() => navigate('/soluciones', 'solutions')}
+                icon={<ArrowRight className="w-3.5 h-3.5 order-2 shrink-0" />}
+              >
+                {content.proSection.allSolutionsCtaLabel}
+              </CorporateSecondaryButton>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {content.proSection.roles.map((role) => {
+                const isClubs = role.id === 'clubes' || role.isPrimary;
+                if (isClubs) {
+                  return (
+                    <div
+                      key={role.id}
+                      className="p-6 sm:p-7 rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#1A314D] text-white flex flex-col justify-between gap-6 shadow-md shadow-[#0B1A2D]/10"
+                    >
+                      <div className="space-y-2.5">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#B7F229]">
+                          Principal
+                        </span>
+                        <h3 className="text-xl font-extrabold text-white font-display">
+                          {role.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                          {role.description}
+                        </p>
+                      </div>
+
+                      <div className="pt-2">
+                        <button
+                          type="button"
+                          onClick={() => navigate(role.path, role.pageKey)}
+                          className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-4 py-2.5 text-xs font-extrabold transition-colors cursor-pointer"
+                        >
+                          <span>{content.proSection.clubRoleCtaLabel}</span>
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    key={role.id}
+                    className="p-6 sm:p-7 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between gap-6"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-2">
+                        {role.id === 'federaciones' && (
+                          <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                        )}
+                        {role.id === 'administraciones' && (
+                          <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                        )}
+                        <h3 className="text-lg sm:text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
+                          {role.title}
+                        </h3>
+                      </div>
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {role.description}
+                      </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-slate-200/80 dark:border-[#1A314D]">
+                      <button
+                        type="button"
+                        onClick={() => navigate(role.path, role.pageKey)}
+                        className="group inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+                      >
+                        <span>Ver solución</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </RevealBlock>
+        </CorporateContainer>
+      </section>
+
+      {/* 6. SETMIO PRO / CLUB — MÓDULOS (4 col / 2 móvil) Y MOCKUPS (justo encima de Setmio Player) */}
       <section
         id="setmio-pro"
-        className="py-16 sm:py-24 bg-[#F5F7F8] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]"
+        className="py-16 sm:py-24 bg-white dark:bg-[#0B1A2D] border-b border-slate-200/80 dark:border-[#1A314D]"
       >
         <CorporateContainer className="space-y-14 sm:space-y-16">
           <RevealBlock className="max-w-3xl space-y-3">
@@ -845,9 +940,9 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 return (
                   <div
                     key={mod.id}
-                    className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-2.5 sm:space-y-3"
+                    className="p-4 sm:p-6 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-2.5 sm:space-y-3"
                   >
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center">
                       <Icon className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
                     </div>
                     <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white leading-snug">
@@ -1042,100 +1137,13 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
             </div>
           </RevealBlock>
 
-          {/* 6 Roles en una sola rejilla 3x2 + botón a /soluciones y botón individual Clubes */}
-          <RevealBlock className="space-y-7">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white font-display">
-                {content.proSection.rolesTitle}
-              </h3>
-
-              <CorporateSecondaryButton
-                onClick={() => navigate('/soluciones', 'solutions')}
-                icon={<ArrowRight className="w-3.5 h-3.5 order-2 shrink-0" />}
-              >
-                {content.proSection.allSolutionsCtaLabel}
-              </CorporateSecondaryButton>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {content.proSection.roles.map((role) => {
-                const isClubs = role.id === 'clubes' || role.isPrimary;
-                if (isClubs) {
-                  return (
-                    <div
-                      key={role.id}
-                      className="p-6 sm:p-7 rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#1A314D] text-white flex flex-col justify-between gap-6 shadow-md shadow-[#0B1A2D]/10"
-                    >
-                      <div className="space-y-2.5">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#B7F229]">
-                          Principal
-                        </span>
-                        <h4 className="text-xl font-extrabold text-white font-display">
-                          {role.title}
-                        </h4>
-                        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                          {role.description}
-                        </p>
-                      </div>
-
-                      <div className="pt-2">
-                        <button
-                          type="button"
-                          onClick={() => navigate(role.path, role.pageKey)}
-                          className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-4 py-2.5 text-xs font-extrabold transition-colors cursor-pointer"
-                        >
-                          <span>{content.proSection.clubRoleCtaLabel}</span>
-                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div
-                    key={role.id}
-                    className="p-6 sm:p-7 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between gap-6"
-                  >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center gap-2">
-                        {role.id === 'federaciones' && (
-                          <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                        )}
-                        {role.id === 'administraciones' && (
-                          <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                        )}
-                        <h4 className="text-lg sm:text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
-                          {role.title}
-                        </h4>
-                      </div>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                        {role.description}
-                      </p>
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-200/80 dark:border-[#1A314D]">
-                      <button
-                        type="button"
-                        onClick={() => navigate(role.path, role.pageKey)}
-                        className="group inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
-                      >
-                        <span>Ver solución</span>
-                        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </RevealBlock>
         </CorporateContainer>
       </section>
 
-      {/* 6. SETMIO PLAYER — Móvil: Título+subtítulo -> Mockup -> Lista; Escritorio: 2 columnas */}
+      {/* 7. SETMIO PLAYER — Móvil: Título+subtítulo -> Mockup -> Lista; Escritorio: 2 columnas */}
       <section
         id="setmio-player"
-        className="py-16 sm:py-24 bg-white dark:bg-[#0B1A2D] border-b border-slate-200/80 dark:border-[#1A314D]"
+        className="py-16 sm:py-24 bg-[#F5F7F8] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]"
       >
         <CorporateContainer>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-8 lg:gap-x-14 lg:gap-y-8 items-start">
@@ -1246,8 +1254,8 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         </CorporateContainer>
       </section>
 
-      {/* 7. CTA FINAL + PIE (sin testimonios, con contacto@setmio.com) */}
-      <section className="py-16 sm:py-20 bg-[#F5F7F8] dark:bg-[#081424]">
+      {/* 8. CTA FINAL + PIE (sin testimonios, con contacto@setmio.com) */}
+      <section className="py-16 sm:py-20 bg-white dark:bg-[#0B1A2D]">
         <CorporateContainer className="space-y-6">
           <RevealBlock>
             <CorporateCtaBanner
