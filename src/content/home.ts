@@ -63,6 +63,7 @@ export interface HomeContent {
   platformSection: {
     eyebrow: string;
     title: string;
+    subtitle: string;
     featuresCtaLabel: string;
     whiteLabel: {
       title: string;
@@ -93,6 +94,7 @@ export interface HomeContent {
       welcomeMessage: string;
       title: string;
       subtitle: string;
+      ctaLabel: string;
       disclaimer: string;
       whiteLabelNote: string;
       capabilities: HomeModuleItem[];
@@ -131,6 +133,8 @@ export interface HomeContent {
   playerSection: {
     title: string;
     subtitle: string;
+    backgroundImageUrl: string;
+    backgroundImageAlt: string;
     points: HomeModuleItem[];
     ctaLabel: string;
     mockup: {
@@ -169,7 +173,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     secondaryCta: 'Explorar demo por perfil',
     imageUrl: '/media/hero.jpg',
     imageAlt: 'Pista de pádel contemporánea gestionada con Setmio Pro',
-    videoUrl: '/media/hero.mp4',
+    videoUrl: '/media/hero-setmio.mp4',
   },
   splitCards: {
     pro: {
@@ -192,6 +196,8 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   platformSection: {
     eyebrow: 'Todo lo necesario, en una plataforma.',
     title: 'La única plataforma que necesitas para controlar todo tu negocio.',
+    subtitle:
+      'Reservas, escuela, cobros, domótica, marca blanca, web pública, app para clientes y personal, y agente IA. Todo en una sola plataforma.',
     featuresCtaLabel: 'Ver todas las funcionalidades',
     whiteLabel: {
       title: 'Marca blanca',
@@ -222,12 +228,13 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
       staffLabel: 'App Personal',
     },
     aiAgent: {
-      agentName: 'Asistente del Club',
+      agentName: 'Agente IA',
       welcomeMessage:
         'Hola, te ayudo a consultar disponibilidad, reservar pista, ver tarifas de escuela o inscribirte en torneos.',
-      title: 'Tu agente de IA, en tu web y en tus canales.',
+      title: 'Tu Agente IA, en tu web y en tus canales.',
       subtitle:
         'Responde 24/7, reserva pistas, informa de precios, clases y torneos, y deriva al equipo cuando hace falta.',
+      ctaLabel: 'Ver cómo funciona el agente',
       disclaimer:
         'Solo información en Inicio. El chat no es funcional todavía en esta página, es una muestra de cómo funciona.',
       whiteLabelNote:
@@ -406,6 +413,8 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   playerSection: {
     title: 'Setmio Player. Tu pádel, siempre contigo.',
     subtitle: 'Para jugadores aficionados. Datos, entrenamientos y facilidades para mejorar.',
+    backgroundImageUrl: '/media/player-court.jpg',
+    backgroundImageAlt: 'Jugador de pádel en pista de cristal mirando a cámara con su pala',
     points: [
       {
         id: 'datos-estadisticas',
@@ -469,7 +478,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   },
 };
 
-export const HOME_CONTENT_STORAGE_KEY = 'setmio_public_home_content_v3';
+export const HOME_CONTENT_STORAGE_KEY = 'setmio_public_home_content_v4';
 export const HOME_CONTENT_UPDATED_EVENT = 'setmio:home-content-updated';
 
 function cloneDefault(): HomeContent {

@@ -153,12 +153,12 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               }`
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-1.5 sm:gap-4 px-2.5 sm:px-6 lg:px-8">
           {/* Brand Logo */}
           <button
             type="button"
             onClick={() => navigate('/', 'home')}
-            className="flex items-center cursor-pointer focus:outline-none shrink-0"
+            className="flex items-center cursor-pointer focus:outline-none shrink-0 max-w-[116px] sm:max-w-none"
             title="Setmio Pádel"
           >
             <SetmioLogo variant="horizontal" size="sm" showSubtitle={true} />

@@ -331,7 +331,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                   <span>Vídeo de fondo del Hero (sin sonido)</span>
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                  public/media/hero.mp4
+                  public/media/hero-setmio.mp4
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -347,7 +347,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                       if (file.size > 2_500_000) {
                         onSaved?.(
                           'Vídeo demasiado pesado para navegador',
-                          'Para vídeos mayores de 2,5 MB, súbelo a public/media/hero.mp4 o pega su URL pública abajo.',
+                          'Para vídeos mayores de 2,5 MB, súbelo a public/media/hero-setmio.mp4 o pega su URL pública abajo.',
                           'warning'
                         );
                         e.target.value = '';
@@ -398,7 +398,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                     hero: { ...draft.hero, videoUrl: e.target.value },
                   })
                 }
-                placeholder="/media/hero.mp4"
+                placeholder="/media/hero-setmio.mp4"
                 className="w-full rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs font-mono text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
               />
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -644,6 +644,20 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                 setDraft({
                   ...draft,
                   platformSection: { ...draft.platformSection, featuresCtaLabel: e.target.value },
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div className="md:col-span-3">
+            <label className={labelClass}>Resumen de capacidades (subtítulo de sección)</label>
+            <input
+              type="text"
+              value={draft.platformSection.subtitle}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  platformSection: { ...draft.platformSection, subtitle: e.target.value },
                 })
               }
               className={inputClass}
@@ -1200,21 +1214,38 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
           ))}
         </div>
 
-        <ImageSlotField
-          label="Mockup Móvil Player (opcional: sustituye el mockup en código si subes captura)"
-          targetPathHint="public/media/mockup-player-movil.jpg"
-          value={draft.playerSection.mockup.imageUrl}
-          defaultValue=""
-          onChange={(nextUrl) =>
-            setDraft({
-              ...draft,
-              playerSection: {
-                ...draft.playerSection,
-                mockup: { ...draft.playerSection.mockup, imageUrl: nextUrl },
-              },
-            })
-          }
-        />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <ImageSlotField
+            label="Foto de fondo de Setmio Player (jugador en pista)"
+            targetPathHint="public/media/player-court.jpg"
+            value={draft.playerSection.backgroundImageUrl}
+            defaultValue={DEFAULT_HOME_CONTENT.playerSection.backgroundImageUrl}
+            onChange={(nextUrl) =>
+              setDraft({
+                ...draft,
+                playerSection: {
+                  ...draft.playerSection,
+                  backgroundImageUrl: nextUrl,
+                },
+              })
+            }
+          />
+          <ImageSlotField
+            label="Mockup Móvil Player (opcional: sustituye el mockup en código si subes captura)"
+            targetPathHint="public/media/mockup-player-movil.jpg"
+            value={draft.playerSection.mockup.imageUrl}
+            defaultValue=""
+            onChange={(nextUrl) =>
+              setDraft({
+                ...draft,
+                playerSection: {
+                  ...draft.playerSection,
+                  mockup: { ...draft.playerSection.mockup, imageUrl: nextUrl },
+                },
+              })
+            }
+          />
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-[#1A314D]">
           <div>
