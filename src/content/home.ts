@@ -501,7 +501,11 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
 
   return {
     introBrand: { ...base.introBrand, ...(partial.introBrand || {}) },
-    hero: { ...base.hero, ...(partial.hero || {}) },
+    hero: {
+      ...base.hero,
+      ...(partial.hero || {}),
+      videoUrl: partial.hero?.videoUrl?.trim() ? partial.hero.videoUrl : base.hero.videoUrl,
+    },
     splitCards: {
       pro: { ...base.splitCards.pro, ...(partial.splitCards?.pro || {}) },
       player: { ...base.splitCards.player, ...(partial.splitCards?.player || {}) },

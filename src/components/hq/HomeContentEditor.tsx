@@ -387,11 +387,11 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
 
             <div className="space-y-1.5">
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                Ruta pública o URL del vídeo MP4 / WebM (vacío = usar solo foto)
+                URL pública del vídeo MP4 / WebM (por defecto /media/hero-setmio.mp4)
               </label>
               <input
                 type="text"
-                value={draft.hero.videoUrl.startsWith('data:') ? 'Vídeo local cargado en navegador' : draft.hero.videoUrl}
+                value={draft.hero.videoUrl.startsWith('data:') ? '/media/hero-setmio.mp4' : draft.hero.videoUrl}
                 onChange={(e) =>
                   setDraft({
                     ...draft,
@@ -402,7 +402,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                 className="w-full rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs font-mono text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
               />
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Reproducción automática silenciada en bucle. Si no hay archivo, se muestra la foto de fondo con la misma gradiente oscura.
+                Guarda la URL pública en el repositorio o CDN para que todos los visitantes vean el vídeo en bucle silenciado; la imagen superior queda como póster y respaldo.
               </p>
             </div>
           </div>

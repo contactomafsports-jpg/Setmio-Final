@@ -3,7 +3,6 @@ import {
   ArrowRight,
   ChevronDown,
   Globe,
-  Lock,
   Menu,
   Moon,
   Play,
@@ -346,7 +345,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               {corporateTheme === 'dark' ? <Sun className="h-4 w-4 text-[#B7F229]" /> : <Moon className="h-4 w-4" />}
             </button>
 
-            {/* AI Assistant Trigger (punctual violet accent with visible label so users discover it) */}
+            {/* AI Assistant Trigger — Global Secondary outline pill (violet reserved strictly for inner icon) */}
             <button
               type="button"
               onClick={() => {
@@ -355,41 +354,41 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                   window.dispatchEvent(new CustomEvent('setmio:toggle-corporate-ai'));
                 }
               }}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#8B5CF6]/35 dark:border-[#8B5CF6]/50 bg-[#8B5CF6]/[0.06] dark:bg-[#0E2239] px-2.5 text-[#6D28D9] dark:text-[#C4B5FD] hover:border-[#8B5CF6] dark:hover:border-[#A78BFA] hover:bg-[#8B5CF6]/[0.12] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 px-3 text-[11px] sm:text-xs font-semibold text-[#0B1A2D] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
               aria-label={t('nav.aiAssistant', 'Abrir Asistente IA Setmio')}
               title={t('nav.aiAssistant', 'Asistente IA Setmio')}
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#8B5CF6] dark:text-[#A78BFA]" />
-              <span className="text-[11px] font-bold tracking-tight">Asistente IA</span>
+              <span>Asistente IA</span>
             </button>
 
             {/* Desktop Action Buttons */}
             <button
               type="button"
               onClick={onOpenDemo}
-              className="hidden xl:inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-3 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden xl:inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 px-4 text-xs font-semibold text-[#0B1A2D] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Play className="w-3 h-3 fill-current" />
+              <Play className="w-3 h-3 fill-current shrink-0" />
               <span>{t('nav.demo', 'Ver demo')}</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenAuth}
-              className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden lg:inline-flex h-9 items-center gap-1.5 px-2 text-xs font-semibold text-[#0B1A2D] dark:text-white hover:underline transition-colors cursor-pointer whitespace-nowrap"
               aria-label={accessLabel}
             >
-              <Lock className="w-3.5 h-3.5" />
               <span>{accessLabel}</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={handleRegisterClick}
-              className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-4 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-4 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               <span>{t('nav.register', 'Solicitar alta')}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </button>
 
             {/* Mobile Menu Toggle */}
@@ -590,41 +589,40 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             </div>
           </nav>
 
-          {/* Pinned Bottom Action Dock — Opaque Surface, Clear Hierarchy */}
-          <div className="shrink-0 border-t border-slate-200/90 dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#081424] px-4 sm:px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2.5">
+          {/* Pinned Bottom Action Dock — Global 3-style system */}
+          <div className="shrink-0 border-t border-slate-200/90 dark:border-white/[0.12] bg-[#F7F9FC] dark:bg-[#0A1626] px-4 sm:px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2.5">
             <button
               type="button"
               onClick={handleRegisterClick}
-              className="w-full min-h-[46px] rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-4 py-3 text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <span>{t('nav.register', 'Solicitar alta')}</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  closeAll();
-                  onOpenDemo?.();
-                }}
-                className="min-h-[42px] rounded-xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-slate-300 dark:hover:border-[#244163] text-[#0B1A2D] dark:text-white px-3 py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>{t('nav.demo', 'Ver demo')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  closeAll();
-                  onOpenAuth?.();
-                }}
-                className="min-h-[42px] rounded-xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-slate-300 dark:hover:border-[#244163] text-[#0B1A2D] dark:text-white px-3 py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Lock className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                <span>{accessLabel}</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                closeAll();
+                onOpenDemo?.();
+              }}
+              className="w-full min-h-[44px] rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+              <span>{t('nav.demo', 'Ver demo')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                closeAll();
+                onOpenAuth?.();
+              }}
+              className="w-full py-2 text-sm font-semibold text-[#0B1A2D] dark:text-white hover:underline flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <span>{accessLabel}</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
           </div>
         </div>
       )}
