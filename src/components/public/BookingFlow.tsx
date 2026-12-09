@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   CreditCard,
 } from 'lucide-react';
+import { formatDateDdMmYyyy, formatEuro, formatTime24h } from '../../lib/format';
 
 export const BookingFlow: React.FC = () => {
   const {
@@ -120,7 +121,7 @@ export const BookingFlow: React.FC = () => {
             <div className="flex justify-between py-3">
               <span className="text-slate-500 dark:text-slate-400">Fecha y horario</span>
               <span className="text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums font-bold">
-                {confirmedBooking.startTime.replace('T', ' ')} ({duration} min)
+                {formatDateDdMmYyyy(confirmedBooking.startTime)} · {formatTime24h(confirmedBooking.startTime, true)} ({duration} min)
               </span>
             </div>
             <div className="flex justify-between py-3">
@@ -133,8 +134,8 @@ export const BookingFlow: React.FC = () => {
               <span className="text-slate-500 dark:text-slate-400">Modalidad de cobro</span>
               <span className="text-[#0B1A2D] dark:text-slate-200 font-mono tabular-nums">
                 {confirmedBooking.isSplitPayment
-                  ? `Dividido (4 x ${pricePerPlayer.toFixed(2)} €)`
-                  : `Pago único (${totalPrice.toFixed(2)} €)`}
+                  ? `Dividido (4 x ${formatEuro(pricePerPlayer)})`
+                  : `Pago único (${formatEuro(totalPrice)})`}
               </span>
             </div>
           </div>
@@ -266,7 +267,7 @@ export const BookingFlow: React.FC = () => {
                         </div>
                         <div className="text-right">
                           <div className={`text-xs font-mono tabular-nums font-bold ${isSelected ? 'text-[#B7F229]' : 'text-[#0B1A2D] dark:text-[#B7F229]'}`}>
-                            {(court.hourlyRate * multiplier).toFixed(2)} €
+                            {formatEuro(court.hourlyRate * multiplier)}
                           </div>
                           <div className={`text-[10px] font-mono tabular-nums ${isSelected ? 'text-slate-300' : 'text-slate-400'}`}>
                             {duration} min
@@ -282,7 +283,7 @@ export const BookingFlow: React.FC = () => {
               <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5">
                 <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                   <Clock className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa]" />
-                  <span>3. Horario Disponible (<span className="font-mono tabular-nums">{selectedDate}</span>)</span>
+                  <span>3. Horario Disponible (<span className="font-mono tabular-nums">{formatDateDdMmYyyy(selectedDate)}</span>)</span>
                 </h3>
 
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
@@ -342,7 +343,7 @@ export const BookingFlow: React.FC = () => {
                 {isSplitPayment ? (
                   <div className="space-y-4">
                     <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Pagarás ahora tu parte (<strong className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{pricePerPlayer.toFixed(2)} €</strong>) y el sistema enviará un enlace de pago al resto de los jugadores.
+                      Pagarás ahora tu parte (<strong className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{formatEuro(pricePerPlayer)}</strong>) y el sistema enviará un enlace de pago al resto de los jugadores.
                     </p>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -380,7 +381,7 @@ export const BookingFlow: React.FC = () => {
                   </div>
                 ) : (
                   <p className="text-xs text-slate-600 dark:text-slate-400">
-                    Pagas la pista completa ahora (<strong className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{totalPrice.toFixed(2)} €</strong>).
+                    Pagas la pista completa ahora (<strong className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{formatEuro(totalPrice)}</strong>).
                   </p>
                 )}
               </div>
@@ -404,11 +405,11 @@ export const BookingFlow: React.FC = () => {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500 dark:text-slate-400">Fecha</span>
-                    <span className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{selectedDate}</span>
+                    <span className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{formatDateDdMmYyyy(selectedDate)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500 dark:text-slate-400">Hora</span>
-                    <span className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{selectedSlot} ({duration} min)</span>
+                    <span className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{selectedSlot} h ({duration} min)</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500 dark:text-slate-400">Modo de pago</span>
@@ -420,11 +421,11 @@ export const BookingFlow: React.FC = () => {
                   <div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">A pagar hoy</div>
                     <div className="text-[11px] text-slate-400 font-mono tabular-nums">
-                      {isSplitPayment ? `Total pista: ${totalPrice.toFixed(2)} €` : 'Pista completa'}
+                      {isSplitPayment ? `Total pista: ${formatEuro(totalPrice)}` : 'Pista completa'}
                     </div>
                   </div>
                   <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
-                    {(isSplitPayment ? pricePerPlayer : totalPrice).toFixed(2)} €
+                    {formatEuro(isSplitPayment ? pricePerPlayer : totalPrice)}
                   </div>
                 </div>
 

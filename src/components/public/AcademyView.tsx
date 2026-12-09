@@ -11,6 +11,7 @@ import {
   GraduationCap,
   Video,
 } from 'lucide-react';
+import { formatEuro } from '../../lib/format';
 
 export const AcademyView: React.FC = () => {
   const { currentTenant, coaches, academyGroups, triggerDemoToast } = useApp();
@@ -152,7 +153,7 @@ export const AcademyView: React.FC = () => {
                   <div>
                     <span className="text-slate-500 dark:text-slate-400 text-[10px] font-mono uppercase block">Clase 1a1</span>
                     <div className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white text-sm">
-                      {coach.hourlyRate.toFixed(2)} €/h
+                      {formatEuro(coach.hourlyRate)}/h
                     </div>
                   </div>
 
@@ -198,7 +199,7 @@ export const AcademyView: React.FC = () => {
                       {g.levelCategory}
                     </span>
                     <span className="font-mono tabular-nums text-xl font-extrabold text-[#0B1A2D] dark:text-white">
-                      {g.monthlyFee.toFixed(2)} €/mes
+                      {formatEuro(g.monthlyFee)}/mes
                     </span>
                   </div>
 
@@ -249,7 +250,7 @@ export const AcademyView: React.FC = () => {
               <div>
                 <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">Clase Particular de Pádel</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
-                  Con {selectedCoach.name} · {selectedCoach.hourlyRate.toFixed(2)} €/h
+                  Con {selectedCoach.name} · {formatEuro(selectedCoach.hourlyRate)}/h
                 </p>
               </div>
               <button
@@ -382,7 +383,7 @@ export const AcademyView: React.FC = () => {
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#071220] text-[11px] text-slate-600 dark:text-slate-400">
-                Cuota mensual: <strong className="font-mono tabular-nums text-[#0B1A2D] dark:text-white">{selectedGroup.monthlyFee.toFixed(2)} €/mes</strong>. Incluye pista, bolas nuevas y material de entrenamiento.
+                Cuota mensual: <strong className="font-mono tabular-nums text-[#0B1A2D] dark:text-white">{formatEuro(selectedGroup.monthlyFee)}/mes</strong>. Incluye pista, bolas nuevas y material de entrenamiento.
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-2.5">

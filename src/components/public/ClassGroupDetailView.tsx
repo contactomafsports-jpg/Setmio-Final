@@ -6,6 +6,7 @@ import {
   GraduationCap,
   CheckCircle2,
 } from 'lucide-react';
+import { formatEuro } from '../../lib/format';
 
 interface ClassGroupDetailViewProps {
   groupId?: string;
@@ -125,7 +126,7 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
             </div>
             <div>
               <div className="text-slate-400">Cuota Mensual</div>
-              <div className="font-extrabold text-xl text-[#B7F229] font-mono tabular-nums">{group.monthlyPrice.toFixed(2)} €/mes</div>
+              <div className="font-extrabold text-xl text-[#B7F229] font-mono tabular-nums">{formatEuro(group.monthlyPrice)}/mes</div>
             </div>
           </div>
         </div>
@@ -139,7 +140,7 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
                   Opción Regular
                 </span>
                 <span className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
-                  {group.monthlyPrice.toFixed(2)} €<span className="text-xs text-slate-400 font-normal">/mes</span>
+                  {formatEuro(group.monthlyPrice)}<span className="text-xs text-slate-400 font-normal">/mes</span>
                 </span>
               </div>
 
@@ -183,7 +184,7 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
                   Plaza Suelta
                 </span>
                 <span className="text-2xl font-extrabold text-[#8B5CF6] dark:text-[#a78bfa] font-mono tabular-nums">
-                  {group.singleClassPrice.toFixed(2)} €<span className="text-xs text-slate-400 font-normal">/sesión</span>
+                  {formatEuro(group.singleClassPrice)}<span className="text-xs text-slate-400 font-normal">/sesión</span>
                 </span>
               </div>
 
@@ -209,7 +210,7 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
                   : 'bg-[#8B5CF6] hover:bg-[#7c3aed] text-white'
               }`}
             >
-              {purchasedSingleSeat ? 'Plaza Suelta Reservada' : `Comprar Plaza Suelta (${group.singleClassPrice.toFixed(2)} €)`}
+              {purchasedSingleSeat ? 'Plaza Suelta Reservada' : `Comprar Plaza Suelta (${formatEuro(group.singleClassPrice)})`}
             </button>
           </div>
         </div>

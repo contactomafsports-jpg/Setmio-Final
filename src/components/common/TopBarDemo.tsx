@@ -574,7 +574,7 @@ export const TopBarDemo: React.FC = () => {
                   Arquitectura Multi-Tenant & Marca Blanca
                 </div>
                 <p className="text-slate-300">
-                  Vistas de administrador muestran el branding oficial <strong>Setmio Pro</strong>. Las vistas anidadas de clientes (Jugador Club, Alumno, Profesor de Club, Recepción) renderizan automáticamente los colores, logos y nombres oficiales de cada entidad en modo Marca Blanca.
+                  Las vistas de administración de club mantienen el entorno de gestión SaaS mientras las vistas de clientes y personal (Jugador Club, Alumno, Profesor de Club, Recepción) renderizan exclusivamente los colores, logos y dominio propio de cada entidad en modo Marca Blanca.
                 </p>
               </div>
 

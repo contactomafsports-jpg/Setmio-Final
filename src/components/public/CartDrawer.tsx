@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import playerPadelImg from '../../assets/images/player_padel_action_1794872242959.jpg';
 import { X, Trash2, Plus, Minus, ArrowRight, Tag, ShoppingBag, ShieldCheck } from 'lucide-react';
+import { formatEuro } from '../../lib/format';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -108,18 +109,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-1">
-                      <h4 className="font-semibold text-[#0B1A2D] dark:text-slate-100 truncate">{product.name}</h4>
+                      <h4 className="font-semibold text-[#0B1A2D] dark:text-slate-100 line-clamp-2 break-words" title={product.name}>
+                        {product.name}
+                      </h4>
                       <button
                         type="button"
                         onClick={() => removeFromCart(product.id)}
-                        className="text-slate-400 hover:text-[#8B5CF6] p-1 transition cursor-pointer"
+                        className="text-slate-400 hover:text-[#8B5CF6] p-1 transition cursor-pointer shrink-0"
                         title="Eliminar"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                     <div className="text-[11px] text-[#8B5CF6] dark:text-[#a78bfa] font-mono mt-0.5 tabular-nums font-semibold">
-                      {product.price.toFixed(2)} €
+                      {formatEuro(product.price)}
                     </div>
 
                     <div className="flex items-center justify-between mt-2.5">
@@ -144,7 +147,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                       </div>
 
                       <div className="font-bold text-[#0B1A2D] dark:text-slate-200 font-mono tabular-nums">
-                        {(product.price * quantity).toFixed(2)} €
+                        {formatEuro(product.price * quantity)}
                       </div>
                     </div>
                   </div>
@@ -203,30 +206,30 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
               {couponCode && (
                 <div className="flex items-center justify-between text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums font-semibold px-3 py-1.5 rounded-lg bg-[#B7F229]/20 border border-[#B7F229]/40">
                   <span>Cupón {couponCode} ({discountPercent}%)</span>
-                  <span>-{discountAmount.toFixed(2)} €</span>
+                  <span>-{formatEuro(discountAmount)}</span>
                 </div>
               )}
 
               <div className="space-y-1.5 pt-2 border-t border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300">
                 <div className="flex justify-between">
                   <span className="text-slate-500 dark:text-slate-400">Subtotal</span>
-                  <span className="font-mono tabular-nums">{subtotal.toFixed(2)} €</span>
+                  <span className="font-mono tabular-nums">{formatEuro(subtotal)}</span>
                 </div>
                 {discountAmount > 0 && (
                   <div className="flex justify-between text-[#8B5CF6] dark:text-[#a78bfa]">
                     <span>Descuento</span>
-                    <span className="font-mono tabular-nums">-{discountAmount.toFixed(2)} €</span>
+                    <span className="font-mono tabular-nums">-{formatEuro(discountAmount)}</span>
                   </div>
                 )}
                 {fulfillmentType === 'shipping' && (
                   <div className="flex justify-between">
                     <span className="text-slate-500 dark:text-slate-400">Gastos de envío</span>
-                    <span className="font-mono tabular-nums">{shippingFee === 0 ? 'Gratis' : `${shippingFee.toFixed(2)} €`}</span>
+                    <span className="font-mono tabular-nums">{shippingFee === 0 ? 'Gratis' : formatEuro(shippingFee)}</span>
                   </div>
                 )}
                 <div className="flex justify-between font-bold text-sm text-[#0B1A2D] dark:text-white pt-2 border-t border-slate-200/80 dark:border-[#1A314D]">
                   <span>Total estimado</span>
-                  <span className="text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums">{total.toFixed(2)} €</span>
+                  <span className="text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums">{formatEuro(total)}</span>
                 </div>
               </div>
 

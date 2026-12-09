@@ -19,6 +19,8 @@ import {
   Building2,
   SlidersHorizontal,
   Check,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { formatEuro } from '../../lib/format';
@@ -100,6 +102,14 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
   const [editingCourt, setEditingCourt] = useState<Court | null>(null);
   const [deletingCourtId, setDeletingCourtId] = useState<string | null>(null);
   const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false);
+  const [revealedCourtPinId, setRevealedCourtPinId] = useState<string | null>(null);
+  const [showModalPin, setShowModalPin] = useState(false);
+
+  useEffect(() => {
+    if (!revealedCourtPinId) return;
+    const timer = window.setTimeout(() => setRevealedCourtPinId(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [revealedCourtPinId]);
 
   // Courts segmented by venue in multi-venue mode
   const venueCourts = courts.filter((c) => {
@@ -152,6 +162,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     });
     setFormErrors({});
     setEditingCourt(null);
+    setShowModalPin(false);
     setIsCreateModalOpen(true);
   };
 
@@ -170,6 +181,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       accessPin: court.accessPin || '4821#',
     });
     setFormErrors({});
+    setShowModalPin(false);
     setIsCreateModalOpen(true);
   };
 
@@ -178,7 +190,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     if (!formData.name.trim()) errors.name = 'El nombre de la pista es obligatorio.';
     if (isMultiVenueActive && !formData.venueId) errors.venueId = 'La sede es obligatoria en entornos multi-sede.';
     if (!formData.surface.trim()) errors.surface = 'La superficie es obligatoria.';
-    if (formData.hourlyRate <= 0) errors.hourlyRate = `La tarifa horaria debe ser mayor a ${formatEuro(0, 0)}/h.`;
+    if (formData.hourlyRate <= 0) errors.hourlyRate = `La tarifa horaria debe ser mayor a ${formatEuro(0)}/h.`;
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -439,11 +451,31 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white block truncate">
                     Acceso Autónomo
                   </span>
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
                     <span>PIN Activo:</span>
                     <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                      {court.accessPin || '4821#'}
+                      {revealedCourtPinId === court.id ? (court.accessPin || '4821#') : '••••'}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRevealedCourtPinId(revealedCourtPinId === court.id ? null : court.id)
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8B5CF6] dark:text-[#B7F229] hover:underline cursor-pointer"
+                      aria-label={revealedCourtPinId === court.id ? 'Ocultar PIN' : 'Mostrar PIN'}
+                    >
+                      {revealedCourtPinId === court.id ? (
+                        <>
+                          <EyeOff className="w-3 h-3" />
+                          <span>Ocultar</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-3 h-3" />
+                          <span>Mostrar</span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -497,11 +529,12 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             <button
               type="button"
               onClick={() => setIsActionMenuOpen((prev) => !prev)}
-              className="p-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95"
+              className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
               title="Añadir Pista o Adaptador IoT"
               aria-label="Añadir Pista o Adaptador IoT"
             >
-              <Plus className="w-6 h-6 stroke-[2.2]" />
+              <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+              <span>Nueva pista</span>
             </button>
 
             {/* Menú Contextual Desplegable */}
@@ -679,8 +712,8 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                           {venue.name}
                         </h2>
                       </div>
-                      <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 shrink-0">
-                        {courtsInVenue.length} {courtsInVenue.length === 1 ? 'pista' : 'pistas'}
+                      <span className="text-xs font-mono tracking-normal font-bold text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
+                        {courtsInVenue.length}{' '}{courtsInVenue.length === 1 ? 'pista' : 'pistas'}
                       </span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
@@ -1101,13 +1134,24 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5 text-xs">
                     Código PIN Torno / Acceso
                   </label>
-                  <input
-                    type="text"
-                    value={formData.accessPin}
-                    onChange={(e) => setFormData({ ...formData, accessPin: e.target.value })}
-                    placeholder="4821#"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
-                  />
+                  <div className="relative flex items-center">
+                    <input
+                      type={showModalPin ? 'text' : 'password'}
+                      value={formData.accessPin}
+                      onChange={(e) => setFormData({ ...formData, accessPin: e.target.value })}
+                      placeholder="••••"
+                      className="w-full pl-3.5 pr-24 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowModalPin((prev) => !prev)}
+                      className="absolute right-2.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132A45] transition cursor-pointer"
+                      aria-label={showModalPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+                    >
+                      {showModalPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      <span>{showModalPin ? 'Ocultar' : 'Mostrar'}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 

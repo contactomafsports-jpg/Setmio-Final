@@ -42,7 +42,7 @@ import {
   GitBranch,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { formatEuro } from '../../lib/format';
+import { formatEuro, formatIntegerEs } from '../../lib/format';
 
 export interface ProBracketMatch {
   id: string;
@@ -321,7 +321,7 @@ export const AdminTournaments: React.FC = () => {
   const [newTitle, setNewTitle] = useState('');
   const [newDates, setNewDates] = useState('18 al 21 Noviembre 2026');
   const [newFormat, setNewFormat] = useState<'elimination' | 'league' | 'pozo' | 'league_and_elimination'>('elimination');
-  const [newRanking, setNewRanking] = useState('Circuito Setmio Oro');
+  const [newRanking, setNewRanking] = useState('Circuito Oro del Club');
   const [newEntryFee, setNewEntryFee] = useState(25.0);
 
   // Club simulated members database for autocomplete
@@ -701,11 +701,12 @@ export const AdminTournaments: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(true)}
-                className="p-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95"
-                title="Nueva Competición"
-                aria-label="Nueva Competición"
+                className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                title="Nueva competición"
+                aria-label="Nueva competición"
               >
-                <Plus className="w-6 h-6 stroke-[2.2]" />
+                <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+                <span>Nueva competición</span>
               </button>
             }
           />
@@ -859,7 +860,7 @@ export const AdminTournaments: React.FC = () => {
                             </span>
                             <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                             <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                              {totalPairs}/{maxPairs} parejas ({tournament.entryFee.toFixed(0)} €)
+                              {totalPairs}/{maxPairs} parejas ({formatEuro(tournament.entryFee)})
                             </span>
                           </div>
 
@@ -1001,7 +1002,7 @@ export const AdminTournaments: React.FC = () => {
                             {row.streak}
                           </td>
                           <td className="py-4 px-4 text-right font-mono tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">
-                            {row.points.toLocaleString()} pts
+                            {formatIntegerEs(row.points)} pts
                           </td>
                         </tr>
                       ))}
@@ -1054,7 +1055,7 @@ export const AdminTournaments: React.FC = () => {
                   {selectedTournament.status === 'registration_open' ? 'Inscripción Abierta' : 'En Curso'}
                 </span>
                 <span className="px-2.5 py-1 rounded-lg bg-[#0B1A2D]/90 backdrop-blur-xs text-white text-[10px] font-bold border border-white/20">
-                  {selectedTournament.rankingCategory || 'Circuito Setmio Oro'}
+                  {selectedTournament.rankingCategory || 'Circuito del Club'}
                 </span>
               </div>
             </div>
@@ -2311,7 +2312,7 @@ export const AdminTournaments: React.FC = () => {
                 setIsCreateModalOpen(false);
                 triggerDemoToast(
                   'Competición Creada',
-                  `"${newTitle || 'Torneo Setmio'}" registrado en el calendario oficial.`,
+                  `"${newTitle || 'Torneo del Club'}" registrado en el calendario oficial.`,
                   'success'
                 );
               }}

@@ -321,7 +321,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="mt-4 text-center text-[11px] text-slate-500">
-          {t('footer.whiteLabelCredit', 'Tecnología SaaS impulsada por Setmio Padel Pro · Software de Marca Blanca para Pádel')}
+          {currentTenant.name} · Reservas online, escuela y tienda oficial
         </div>
       </div>
     </footer>

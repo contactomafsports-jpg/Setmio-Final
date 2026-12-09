@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { formatEuro, formatNumberEs, formatDateDdMmYyyy, formatTime24h } from '../../lib/format';
 import heroPadelImg from '../../assets/images/hero_padel_club_1794872242820.jpg';
 import playerPadelImg from '../../assets/images/player_padel_action_1794872242959.jpg';
 import {
@@ -60,7 +61,7 @@ export const HomeView: React.FC = () => {
     setPublicPage('booking');
     triggerDemoToast(
       t('home.availabilityToastTitle', 'Disponibilidad Consultada'),
-      t('home.availabilityToastDescription', `Filtros aplicados para el ${searchDate}. Redirigiendo a reservas en tiempo real.`),
+      t('home.availabilityToastDescription', `Filtros aplicados para el ${formatDateDdMmYyyy(searchDate)}. Redirigiendo a reservas en tiempo real.`),
       'success'
     );
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -375,15 +376,15 @@ export const HomeView: React.FC = () => {
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-[#0B1A2D]/90 text-[#B7F229] font-mono tabular-nums font-bold text-[11px]">
-                      {court.hourlyRate.toFixed(2)} €/h
+                      {formatEuro(court.hourlyRate)}/h
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                     <span className="font-semibold text-[#8B5CF6] dark:text-[#a78bfa] capitalize">{court.courtType}</span>
-                    <span className="truncate">{court.surface}</span>
+                    <span className="truncate" title={court.surface}>{court.surface}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <div className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">{court.name}</div>
+                    <div className="font-bold text-sm text-[#0B1A2D] dark:text-white line-clamp-2 break-words" title={court.name}>{court.name}</div>
                     <span className="text-xs text-[#0B1A2D] dark:text-[#B7F229] font-semibold shrink-0">
                       {t('home.search.book', 'Reservar →')}
                     </span>
@@ -496,10 +497,10 @@ export const HomeView: React.FC = () => {
                       <strong className="text-[#0B1A2D] dark:text-slate-200 font-semibold">{team.captain}</strong>
                     </span>
                   </div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition-colors truncate">
+                  <h3 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition-colors line-clamp-2 break-words" title={team.name}>
                     {team.name}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{team.category}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 break-words" title={team.category}>{team.category}</p>
                 </div>
               </div>
 
@@ -578,7 +579,7 @@ export const HomeView: React.FC = () => {
                           ? t('home.tournaments.open', 'Inscripción Abierta')
                           : t('home.tournaments.upcoming', 'Próximamente')}
                       </div>
-                      <h3 className="font-bold text-lg text-white truncate">{tournament.title}</h3>
+                      <h3 className="font-bold text-lg text-white line-clamp-2 break-words" title={tournament.title}>{tournament.title}</h3>
                     </div>
                   </div>
 
@@ -586,7 +587,7 @@ export const HomeView: React.FC = () => {
                     <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                       <span>{t('home.tournaments.registration', 'Inscripción:')}</span>
                       <strong className="font-mono tabular-nums text-[#0B1A2D] dark:text-white text-sm">
-                        {tournament.entryFee.toFixed(2)} €/jugador
+                        {formatEuro(tournament.entryFee)}/jugador
                       </strong>
                     </div>
 
@@ -674,7 +675,7 @@ export const HomeView: React.FC = () => {
                     {t('home.matches.level', 'Nivel')} {m.minLevel.toFixed(1)} - {m.maxLevel.toFixed(1)}
                   </span>
                   <span className="font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                    {m.pricePerPlayer.toFixed(2)} {t('home.matches.pricePlayer', '€/jugador')}
+                    {formatNumberEs(m.pricePerPlayer)} {t('home.matches.pricePlayer', '€/jugador')}
                   </span>
                 </div>
 
@@ -682,11 +683,11 @@ export const HomeView: React.FC = () => {
                 <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 mt-1.5 font-mono tabular-nums">
                   <div className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#a78bfa]" />
-                    <span>{m.startTime.split('T')[0]}</span>
+                    <span>{formatDateDdMmYyyy(m.startTime)}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#B7F229]" />
-                    <span>{m.startTime.split('T')[1]?.slice(0, 5)}</span>
+                    <span>{formatTime24h(m.startTime, true)}</span>
                   </div>
                 </div>
 
@@ -779,14 +780,14 @@ export const HomeView: React.FC = () => {
 
               <div className="p-4 space-y-2">
                 <div className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa]">{product.brand}</div>
-                <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">{product.name}</h3>
+                <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white line-clamp-2 break-words" title={product.name}>{product.name}</h3>
                 <div className="flex items-baseline gap-2">
                   <span className="font-mono tabular-nums font-bold text-base text-[#0B1A2D] dark:text-white">
-                    {product.price.toFixed(2)} €
+                    {formatEuro(product.price)}
                   </span>
                   {product.compareAtPrice && (
                     <span className="font-mono tabular-nums text-xs line-through text-slate-400">
-                      {product.compareAtPrice.toFixed(2)} €
+                      {formatEuro(product.compareAtPrice)}
                     </span>
                   )}
                 </div>

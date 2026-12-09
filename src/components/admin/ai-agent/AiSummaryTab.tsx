@@ -239,8 +239,8 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
           <div className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white mt-2">
             {avgRating === '—' ? '—' : `${avgRating} / 5`}
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-            {rated.length} encuestas Demo
+          <div className="text-xs text-slate-500 dark:text-slate-400 tracking-normal mt-1">
+            {rated.length}{' '}encuestas Demo
           </div>
         </div>
       </div>

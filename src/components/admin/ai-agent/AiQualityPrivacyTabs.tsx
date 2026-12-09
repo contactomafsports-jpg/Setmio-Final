@@ -172,7 +172,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                         }
                         className="px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white"
                       >
-                        <option value="faq">Preguntas frecuentes</option>
+                        <option value="faq">Preguntas frecuentes del club</option>
                         <option value="tarifas">Tarifas</option>
                         <option value="horarios">Horarios</option>
                         <option value="normas">Normas</option>

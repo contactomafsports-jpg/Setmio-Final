@@ -16,6 +16,7 @@ import {
   Send,
   Ticket,
 } from 'lucide-react';
+import { formatEuro } from '../../lib/format';
 
 export const CoachPublicView: React.FC = () => {
   const { currentTenant, triggerDemoToast } = useApp();
@@ -40,7 +41,7 @@ export const CoachPublicView: React.FC = () => {
       id: 'individual',
       title: 'Clase Particular 1 a 1',
       badge: 'Individual',
-      price: `${coachStats.hourlyRate.toFixed(2)} €/h`,
+      price: `${formatEuro(coachStats.hourlyRate)}/h`,
       desc: 'Sesión intensiva con videoanálisis en directo en pista, corrección biomecánica y cuaderno de trabajo táctico.',
       features: [
         'Videoanálisis HD con software de trazada',
@@ -53,7 +54,7 @@ export const CoachPublicView: React.FC = () => {
       id: 'duo',
       title: 'Entrenamiento Parejas de Competición',
       badge: 'Parejas',
-      price: '60.00 €/h (30€/jugador)',
+      price: `${formatEuro(60)}/h (30 €/jugador)`,
       desc: 'Optimización de sincronización en pista, salidas de pared compartidas y patrones tácticos en torneos federados.',
       features: [
         'Táctica defensiva y transiciones a la red',
@@ -66,7 +67,7 @@ export const CoachPublicView: React.FC = () => {
       id: 'clinic',
       title: 'Clinic Intensivo Fin de Semana',
       badge: 'Grupo Reducido',
-      price: '120.00 € / jugador',
+      price: `${formatEuro(120)} / jugador`,
       desc: 'Sábado y domingo (8 horas totales). Grupos reducidos de 4 jugadores con preparación física y torneo evaluativo.',
       features: [
         '8 horas de pista y preparación física',
@@ -81,8 +82,8 @@ export const CoachPublicView: React.FC = () => {
     {
       id: 'bono-5',
       title: 'Bono 5 Clases Particulares',
-      price: '200.00 €',
-      saving: 'Ahorras 25€ (40€/clase)',
+      price: formatEuro(200),
+      saving: 'Ahorras 25 € (40 €/clase)',
       desc: 'Plan mensual para asimilar correcciones técnicas de bandejas, víboras y remates con continuidad.',
       features: ['5 sesiones de 60 min', 'Validez de 3 meses', 'Reserva preferente de horario', 'Videoanálisis comparativo inicial y final'],
       popular: false,
@@ -90,8 +91,8 @@ export const CoachPublicView: React.FC = () => {
     {
       id: 'bono-10',
       title: 'Bono 10 Clases + Videoanálisis Pro',
-      price: '380.00 €',
-      saving: 'Ahorras 70€ (38€/clase)',
+      price: formatEuro(380),
+      saving: 'Ahorras 70 € (38 €/clase)',
       desc: 'Programa integral de transformación de juego. Biomecánica completa y acompañamiento a partidos reales.',
       features: ['10 sesiones de 60 min', 'Validez de 6 meses', 'Informe biomecánico en PDF', 'Acceso directo a chat WhatsApp para dudas tácticas'],
       popular: true,

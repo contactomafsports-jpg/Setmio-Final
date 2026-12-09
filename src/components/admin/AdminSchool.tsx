@@ -37,8 +37,11 @@ import {
   FileText,
   ShieldCheck,
   CalendarDays,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { formatEuro, formatTime24h } from '../../lib/format';
 
 export interface SchoolStudent {
   id: string;
@@ -584,6 +587,13 @@ export const AdminSchool: React.FC = () => {
   // Modals para Añadir Alumno y Añadir Profesor (Acciones Tarea 6)
   const [isNewStudentModalOpen, setIsNewStudentModalOpen] = useState(false);
   const [isNewCoachModalOpen, setIsNewCoachModalOpen] = useState(false);
+  const [revealedSchoolPinKey, setRevealedSchoolPinKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!revealedSchoolPinKey) return;
+    const timer = window.setTimeout(() => setRevealedSchoolPinKey(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [revealedSchoolPinKey]);
 
   const [studentFormData, setStudentFormData] = useState({
     name: '',
@@ -899,7 +909,7 @@ export const AdminSchool: React.FC = () => {
       id: `abs-${Date.now()}`,
       studentName: absenceStudentName,
       reason: absenceReason,
-      notifiedAt: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+      notifiedAt: formatTime24h(new Date()),
       status: 'accepted',
       notifiedBy: 'student',
     };
@@ -1035,7 +1045,7 @@ export const AdminSchool: React.FC = () => {
 
     triggerDemoToast(
       'Liquidación Registrada',
-      `Se ha abonado ${coachPaymentAmount.toFixed(2)} € a ${coachPaymentCoach.name} mediante ${coachPaymentMethod}.`,
+      `Se ha abonado ${formatEuro(coachPaymentAmount)} a ${coachPaymentCoach.name} mediante ${coachPaymentMethod}.`,
       'success'
     );
     setIsCoachPaymentModalOpen(false);
@@ -1146,6 +1156,11 @@ export const AdminSchool: React.FC = () => {
       .filter(([, v]) => v)
       .map(([k]) => k) as ('push' | 'whatsapp' | 'email')[]);
 
+    const clubHostname =
+      currentTenant.domains?.find((d) => d.isPrimary)?.hostname ||
+      currentTenant.domains?.[0]?.hostname ||
+      `${currentTenant.slug || 'club'}.es`;
+
     sendGroupConvocatoria({
       groupId: targetGroup.id,
       groupName: targetGroup.name,
@@ -1153,7 +1168,7 @@ export const AdminSchool: React.FC = () => {
       relatedId: notifyGroupSchoolItem.id,
       title: classConvocatoriaSubject.trim(),
       message: classConvocatoriaMessage.trim(),
-      actionUrl: `https://setmio.com/clase/${notifyGroupSchoolItem.id}`,
+      actionUrl: `https://${clubHostname}/clase/${notifyGroupSchoolItem.id}`,
       recipientsCount: targetGroup.memberCount,
       channels: activeChannels.length > 0 ? activeChannels : ['push'],
     });
@@ -1338,7 +1353,7 @@ export const AdminSchool: React.FC = () => {
                       {t('school.registrationFee', 'Matrícula')}
                     </div>
                     <div className="text-sm font-black font-mono text-slate-900 dark:text-white">
-                      {selectedGroupDetail.registrationFee.toFixed(2)} €
+                      {formatEuro(selectedGroupDetail.registrationFee)}
                     </div>
                   </div>
                 )}
@@ -1347,13 +1362,13 @@ export const AdminSchool: React.FC = () => {
                     {t('school.monthlyFee', 'Cuota Socio')}
                   </div>
                   <div className="text-base font-black font-mono text-slate-900 dark:text-white">
-                    {selectedGroupDetail.memberFee.toFixed(2)} €
+                    {formatEuro(selectedGroupDetail.memberFee)}
                   </div>
                 </div>
                 <div>
                   <div className="text-[10px] text-slate-400 uppercase font-bold">No Socio</div>
                   <div className="text-sm font-black font-mono text-slate-700 dark:text-slate-300">
-                    {selectedGroupDetail.nonMemberFee.toFixed(2)} €
+                    {formatEuro(selectedGroupDetail.nonMemberFee)}
                   </div>
                 </div>
               </div>
@@ -1412,8 +1427,31 @@ export const AdminSchool: React.FC = () => {
                 <div>
                   <div className="text-[10px] text-slate-400 font-bold uppercase">Pista & Control de Acceso</div>
                   <div className="font-bold text-slate-900 dark:text-white">{selectedGroupDetail.courtName}</div>
-                  <div className="text-[10px] text-[#8B5CF6] dark:text-[#C4B5FD] flex items-center gap-1 font-mono font-bold">
-                    <span>PIN: 4821#</span>
+                  <div className="text-[10px] text-[#8B5CF6] dark:text-[#C4B5FD] flex items-center gap-1.5 font-mono font-bold flex-wrap">
+                    <span>PIN: {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? '4821#' : '••••'}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRevealedSchoolPinKey(
+                          revealedSchoolPinKey === `group-${selectedGroupDetail.id}`
+                            ? null
+                            : `group-${selectedGroupDetail.id}`
+                        )
+                      }
+                      className="font-sans text-[10px] font-semibold underline cursor-pointer inline-flex items-center gap-0.5"
+                    >
+                      {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? (
+                        <>
+                          <EyeOff className="w-2.5 h-2.5" />
+                          <span>Ocultar</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-2.5 h-2.5" />
+                          <span>Mostrar</span>
+                        </>
+                      )}
+                    </button>
                     <span className="text-[9px] bg-[#8B5CF6]/15 px-1.5 rounded-xs">Domótica Activa</span>
                   </div>
                 </div>
@@ -1574,7 +1612,20 @@ export const AdminSchool: React.FC = () => {
 
                             <td className="py-3 px-4">
                               <div className="font-bold text-slate-900 dark:text-white">{session.courtName}</div>
-                              <span className="text-[10px] font-mono text-purple-600 dark:text-purple-400">PIN: 4821#</span>
+                              <div className="inline-flex items-center gap-1.5 text-[10px] font-mono text-purple-600 dark:text-purple-400">
+                                <span>PIN: {revealedSchoolPinKey === session.id ? '4821#' : '••••'}</span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setRevealedSchoolPinKey(
+                                      revealedSchoolPinKey === session.id ? null : session.id
+                                    )
+                                  }
+                                  className="font-sans font-semibold underline cursor-pointer"
+                                >
+                                  {revealedSchoolPinKey === session.id ? 'Ocultar' : 'Mostrar'}
+                                </button>
+                              </div>
                             </td>
 
                             <td className="py-3 px-4">
@@ -1928,7 +1979,7 @@ export const AdminSchool: React.FC = () => {
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/60 dark:border-slate-800 text-center">
                 <div className="text-[10px] text-slate-400 font-bold uppercase">Tarifa Hora</div>
                 <div className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">
-                  {selectedCoachDetail.hourlyRate.toFixed(2)} €
+                  {formatEuro(selectedCoachDetail.hourlyRate)}
                 </div>
               </div>
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/60 dark:border-slate-800 text-center">
@@ -1940,7 +1991,7 @@ export const AdminSchool: React.FC = () => {
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/60 dark:border-slate-800 text-center">
                 <div className="text-[10px] text-slate-400 font-bold uppercase">Honorarios Acumulados</div>
                 <div className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">
-                  {(selectedCoachDetail.accumulatedFees || (selectedCoachDetail.weeklyHours * selectedCoachDetail.hourlyRate)).toFixed(2)} €
+                  {formatEuro(selectedCoachDetail.accumulatedFees || (selectedCoachDetail.weeklyHours * selectedCoachDetail.hourlyRate))}
                 </div>
               </div>
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/60 dark:border-slate-800 text-center">
@@ -2089,12 +2140,13 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsActionMenuOpen((prev) => !prev)}
-                  className="p-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95"
+                  className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                   title="Añadir grupo, clase, alumno o profesor"
                   aria-label="Añadir grupo, clase, alumno o profesor"
                   aria-expanded={isActionMenuOpen}
                 >
-                  <Plus className="w-6 h-6 stroke-[2.2]" />
+                  <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+                  <span>Añadir</span>
                 </button>
 
                 {isActionMenuOpen && (
@@ -2249,11 +2301,11 @@ export const AdminSchool: React.FC = () => {
                         </div>
 
                         <div className="text-right shrink-0">
-                          <div className="text-lg font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white leading-none">
-                            {group.memberFee.toFixed(0)} €
+                          <div className="text-lg font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white leading-none whitespace-nowrap">
+                            {formatEuro(group.memberFee)}
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-1 whitespace-nowrap">
-                            Socio · {group.nonMemberFee.toFixed(0)}€ ext.
+                          <div className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-1.5 whitespace-nowrap">
+                            Socio · {formatEuro(group.nonMemberFee)} ext.
                           </div>
                         </div>
                       </div>
@@ -2652,7 +2704,7 @@ export const AdminSchool: React.FC = () => {
                           <div>
                             <span className="text-[10px] text-slate-400 font-bold uppercase block">Tarifa</span>
                             <span className="font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
-                              {coach.hourlyRate.toFixed(2)} €/h
+                              {formatEuro(coach.hourlyRate)}/h
                             </span>
                           </div>
                           <div>
@@ -3344,7 +3396,7 @@ export const AdminSchool: React.FC = () => {
               <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 pt-1 border-t border-emerald-500/20">
                 <span>Profesor: <strong>{notifyGroupSchoolItem.coachName}</strong> ({notifyGroupSchoolItem.courtName})</span>
                 <span className="font-mono font-bold text-slate-900 dark:text-white">
-                  {notifyGroupSchoolItem.memberFee.toFixed(2)} €/sesión
+                  {formatEuro(notifyGroupSchoolItem.memberFee)}/sesión
                 </span>
               </div>
             </div>
@@ -3404,8 +3456,8 @@ export const AdminSchool: React.FC = () => {
                 <input
                   type="text"
                   readOnly
-                  value={`https://setmio.com/clase/${notifyGroupSchoolItem.id}`}
-                  className="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono text-emerald-600 dark:text-emerald-400 select-all"
+                  value={`https://${currentTenant.domains?.find((d) => d.isPrimary)?.hostname || currentTenant.domains?.[0]?.hostname || `${currentTenant.slug || 'club'}.es`}/clase/${notifyGroupSchoolItem.id}`}
+                  className="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono text-[#0B1A2D] dark:text-[#B7F229] select-all"
                 />
               </div>
 
@@ -3694,9 +3746,9 @@ export const AdminSchool: React.FC = () => {
                   <GraduationCap className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                     Alta de Nuevo Profesor
-                  </h3>
+                  </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Registrar nuevo monitor o entrenador oficial en la academia
                   </p>
@@ -4071,7 +4123,7 @@ export const AdminSchool: React.FC = () => {
                   <h3 className="text-base font-black text-slate-900 dark:text-white">
                     Liquidar Honorarios a Profesor
                   </h3>
-                  <p className="text-[11px] text-slate-500">{coachPaymentCoach.name} · {coachPaymentCoach.hourlyRate.toFixed(2)} €/h</p>
+                  <p className="text-[11px] text-slate-500">{coachPaymentCoach.name} · {formatEuro(coachPaymentCoach.hourlyRate)}/h</p>
                 </div>
               </div>
               <button

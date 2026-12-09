@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { DiscountCoupon, ClassVoucher } from '../../types/database';
+import { formatEuro, formatDateDdMmYyyy } from '../../lib/format';
 import {
   Save,
   Sun,
@@ -368,7 +369,7 @@ export const AdminSettings: React.FC = () => {
     setIsLockoutModalOpen(false);
     triggerDemoToast(
       'Bloqueo programado',
-      `${created.courtName} bloqueada del ${created.startDate} (${created.startTime} - ${created.endTime}).`,
+      `${created.courtName} bloqueada del ${formatDateDdMmYyyy(created.startDate)} (${created.startTime} - ${created.endTime}).`,
       'warning'
     );
   };
@@ -977,8 +978,8 @@ export const AdminSettings: React.FC = () => {
                         <span>{blk.courtName}</span>
                         <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                         <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
-                          {blk.startDate}
-                          {blk.startDate !== blk.endDate && ` - ${blk.endDate}`} ({blk.startTime}–{blk.endTime})
+                          {formatDateDdMmYyyy(blk.startDate)}
+                          {blk.startDate !== blk.endDate && ` - ${formatDateDdMmYyyy(blk.endDate)}`} ({blk.startTime}–{blk.endTime})
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -1392,7 +1393,7 @@ export const AdminSettings: React.FC = () => {
                       <td className="py-3 px-4 font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
                         {cp.discountType === 'percent'
                           ? `${cp.discountValue}%`
-                          : `${cp.discountValue.toFixed(2)} €`}
+                          : formatEuro(cp.discountValue)}
                       </td>
                       <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
                         {cp.scope === 'global'
@@ -1462,10 +1463,10 @@ export const AdminSettings: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-3 font-mono tabular-nums">
                     <span className="font-bold text-[#0B1A2D] dark:text-white">
-                      {v.price.toFixed(2)} €
+                      {formatEuro(v.price)}
                     </span>
                     <span className="text-[11px] text-slate-400">
-                      ({(v.price / v.classesCount).toFixed(2)} €/clase)
+                      ({formatEuro(v.price / v.classesCount)}/clase)
                     </span>
                   </div>
                 </div>

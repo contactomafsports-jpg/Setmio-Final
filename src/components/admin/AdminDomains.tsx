@@ -114,7 +114,7 @@ export const AdminDomains: React.FC = () => {
     if (dom.isPrimary || !dom.isCustom) {
       triggerDemoToast(
         'Acción no permitida',
-        'No puedes eliminar el dominio principal o el subdominio base de Setmio.',
+        'No puedes eliminar el dominio principal activo del club.',
         'warning'
       );
       return;
@@ -128,7 +128,7 @@ export const AdminDomains: React.FC = () => {
   };
 
   const primaryDomain = currentTenant.domains.find((d) => d.isPrimary) || currentTenant.domains[0];
-  const baseUrl = `https://${primaryDomain?.hostname || 'sanmateo.setmio.com'}`;
+  const baseUrl = `https://${primaryDomain?.hostname || `${currentTenant.slug || 'club'}.es`}`;
   const selectedDnsDomain =
     currentTenant.domains.find((d) => d.id === configuringDomainId) ||
     currentTenant.domains.find((d) => d.isCustom) ||
@@ -191,11 +191,12 @@ export const AdminDomains: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsAddDomainModalOpen(true)}
-            className="p-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95 shrink-0"
+            className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Añadir dominio personalizado"
             aria-label="Añadir dominio personalizado"
           >
-            <Plus className="w-6 h-6 stroke-[2.2]" />
+            <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+            <span>Añadir dominio</span>
           </button>
         }
       />
@@ -213,8 +214,8 @@ export const AdminDomains: React.FC = () => {
               Estado de verificación DNS y certificado SSL automático.
             </p>
           </div>
-          <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 shrink-0">
-            {currentTenant.domains.length} {currentTenant.domains.length === 1 ? 'dominio' : 'dominios'}
+          <span className="text-xs font-mono tracking-normal font-bold text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
+            {currentTenant.domains.length}{' '}{currentTenant.domains.length === 1 ? 'dominio' : 'dominios'}
           </span>
         </div>
 

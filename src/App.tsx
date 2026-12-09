@@ -85,6 +85,7 @@ export function App() {
     navigateToClub,
     currentUser,
     navigateToCorporate,
+    isWhiteLabelPlayerPreview,
   } = useApp();
 
   const [cartOpen, setCartOpen] = useState(false);
@@ -105,6 +106,59 @@ export function App() {
     navigatePublic('/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    const isAdminBrandRole =
+      currentUser?.role === 'SUPERADMIN' ||
+      currentUser?.role === 'TENANT_OWNER' ||
+      currentUser?.role === 'TENANT_ADMIN' ||
+      currentUser?.role === 'ACADEMY_MANAGER' ||
+      currentUser?.role === 'TOURNAMENT_ORGANIZER' ||
+      currentUser?.role === 'PROFESSIONAL_PLAYER' ||
+      (currentUser?.role === 'COACH' && currentTenant.type === 'COACH');
+
+    const clubName = currentTenant?.name || 'Club de Pádel';
+
+    if (currentView === 'hq') {
+      document.title = 'Setmio HQ — Superadmin Plataforma';
+      return;
+    }
+    if (currentView === 'public') {
+      document.title = isCorporateLanding
+        ? 'Setmio Pádel — Software de marca blanca para la gestión integral del pádel'
+        : `${clubName} — Reservas online, escuela y tienda`;
+      return;
+    }
+    if (currentView === 'player') {
+      document.title = isWhiteLabelPlayerPreview
+        ? `${clubName} — Área de Jugador`
+        : 'Setmio Player — Tu perfil, ELO y partidas';
+      return;
+    }
+    if (currentView === 'coach') {
+      document.title =
+        currentTenant.type === 'PADEL_CLUB'
+          ? `${clubName} — Panel de Profesor`
+          : `Setmio Coach — ${clubName}`;
+      return;
+    }
+    if (currentView === 'admin') {
+      document.title = isAdminBrandRole
+        ? `Setmio Pro — ${clubName}`
+        : `${clubName} — Gestión del Club`;
+      return;
+    }
+    document.title = clubName;
+  }, [
+    currentView,
+    isCorporateLanding,
+    isWhiteLabelPlayerPreview,
+    currentTenant?.name,
+    currentTenant?.type,
+    currentUser?.role,
+    publicPage,
+    adminTab,
+  ]);
 
   useEffect(() => {
     const routeToPage: Record<string, typeof publicPage> = {
@@ -165,7 +219,7 @@ export function App() {
         const remaining = '/' + parts.slice(1).join('/');
         const target = tenants.find((t) => t.slug === slug || t.id === slug);
         if (target) {
-          switchTenant(target.id);
+          switchTenant(target.id, { silent: true });
         }
         setIsCorporateLanding(false);
 
@@ -783,24 +837,26 @@ export function App() {
       {demoToast && (
         <aside
           aria-label="Notificación del sistema"
-          className="fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-4 shadow-2xl flex items-start gap-3 animate-in fade-in slide-in-from-bottom-4 duration-150"
+          className="fixed top-16 sm:top-20 right-3 sm:right-6 z-50 max-w-sm w-[calc(100vw-1.5rem)] sm:w-auto rounded-2xl bg-[#0B1A2D] text-white border border-[#1A314D] p-4 shadow-2xl flex items-start gap-3 animate-in fade-in slide-in-from-top-3 duration-150"
         >
           {demoToast.type === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-5 h-5 text-[#B7F229] shrink-0 mt-0.5" />
           ) : demoToast.type === 'warning' ? (
             <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
           ) : (
-            <Info className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
+            <Info className="w-5 h-5 text-[#B7F229] shrink-0 mt-0.5" />
           )}
 
           <div className="flex-1 min-w-0 text-xs">
-            <div className="font-bold text-foreground">{demoToast.title}</div>
-            <div className="text-slate-300 text-[11px] mt-0.5 leading-relaxed">{demoToast.description}</div>
+            <div className="font-bold text-white">{demoToast.title}</div>
+            <div className="text-slate-300 text-xs mt-0.5 leading-relaxed">{demoToast.description}</div>
           </div>
 
           <button
+            type="button"
             onClick={clearDemoToast}
-            className="p-1 rounded-lg text-slate-500 hover:text-foreground transition-colors"
+            aria-label="Cerrar notificación"
+            className="p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

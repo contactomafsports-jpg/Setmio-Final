@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   X,
 } from 'lucide-react';
+import { formatEuro } from '../../lib/format';
 
 export const TournamentsView: React.FC = () => {
   const { tournaments, registerTournamentTeam, currentTenant, t } = useApp();
@@ -108,7 +109,7 @@ export const TournamentsView: React.FC = () => {
                         </span>
 
                         <span className="text-xs font-bold font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                          {tItem.entryFee.toFixed(2)} € / jugador
+                          {formatEuro(tItem.entryFee)} / jugador
                         </span>
                       </div>
 
@@ -245,7 +246,7 @@ export const TournamentsView: React.FC = () => {
                 <div>
                   <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase block">Inscripción</span>
                   <span className="font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] text-base mt-1 block">
-                    {selectedTournament.entryFee.toFixed(2)} €
+                    {formatEuro(selectedTournament.entryFee)}
                   </span>
                   <span className="text-[11px] text-slate-500">por jugador</span>
                 </div>
@@ -451,7 +452,7 @@ export const TournamentsView: React.FC = () => {
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#071220] text-[11px] text-slate-600 dark:text-slate-400">
-                Importe de inscripción: <strong className="font-mono tabular-nums text-[#0B1A2D] dark:text-white">{selectedTournament.entryFee.toFixed(2)} €/jugador</strong>. Podrás abonarlo online o en recepción.
+                Importe de inscripción: <strong className="font-mono tabular-nums text-[#0B1A2D] dark:text-white">{formatEuro(selectedTournament.entryFee)}/jugador</strong>. Podrás abonarlo online o en recepción.
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-2.5">

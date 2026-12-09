@@ -43,7 +43,7 @@ import {
 } from 'lucide-react';
 import { NewMatchModal } from './NewMatchModal';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { formatEuro } from '../../lib/format';
+import { formatEuro, formatDateDdMmYyyy, formatTime24h } from '../../lib/format';
 import {
   PlayerAvatar,
   extractTimeHmSafe,
@@ -79,6 +79,11 @@ export const AdminMatches: React.FC = () => {
     sendNotification,
     t,
   } = useApp();
+
+  const clubHostname =
+    currentTenant.domains?.find((d) => d.isPrimary)?.hostname ||
+    currentTenant.domains?.[0]?.hostname ||
+    `${currentTenant.slug || 'club'}.es`;
 
   // Filters State
   const [search, setSearch] = useState('');
@@ -508,7 +513,7 @@ export const AdminMatches: React.FC = () => {
         // Enviar automáticamente notificación a cada jugador añadido para aceptar y pagar su plaza
         sendNotification({
           title: 'Convocatoria de Partida: Plaza Asignada',
-          message: `${finalCreatorName} te ha asignado una plaza en la partida del ${matchDate} a las ${matchTime} h (${matchDuration} min) en ${court.name}. Importe: ${slotPrice.toFixed(2)} €. Entra para confirmar y abonar tu plaza.`,
+          message: `${finalCreatorName} te ha asignado una plaza en la partida del ${formatDateDdMmYyyy(matchDate)} a las ${formatTime24h(matchTime, true)} (${matchDuration} min) en ${court.name}. Importe: ${formatEuro(slotPrice)}. Entra para confirmar y abonar tu plaza.`,
           type: 'match',
           actionUrl: '/admin/partidas',
         });
@@ -624,7 +629,7 @@ export const AdminMatches: React.FC = () => {
 
         sendNotification({
           title: 'Convocatoria de Partida: Plaza Asignada',
-          message: `${finalCreatorName} te ha asignado una plaza en la partida del ${matchDate} a las ${matchTime} h (${matchDuration} min) en ${court.name}. Importe: ${slotPrice.toFixed(2)} €. Entra para aceptar y pagar tu plaza.`,
+          message: `${finalCreatorName} te ha asignado una plaza en la partida del ${formatDateDdMmYyyy(matchDate)} a las ${formatTime24h(matchTime, true)} (${matchDuration} min) en ${court.name}. Importe: ${formatEuro(slotPrice)}. Entra para aceptar y pagar tu plaza.`,
           type: 'match',
           actionUrl: '/admin/partidas',
         });
@@ -715,7 +720,7 @@ export const AdminMatches: React.FC = () => {
     }
 
     if (inviteTab === 'external') {
-      const shareUrl = `https://setmio.com/partida/${selectedMatchForAdd.id}`;
+      const shareUrl = `https://${clubHostname}/partida/${selectedMatchForAdd.id}`;
       triggerDemoToast(
         'Invitación Enviada',
         `Se ha generado la reserva y enviado invitación por ${externalChannel === 'whatsapp' ? 'WhatsApp' : 'Correo'} a ${finalName} (${externalContact}): ${shareUrl}`,
@@ -724,7 +729,7 @@ export const AdminMatches: React.FC = () => {
     } else {
       triggerDemoToast(
         t('matches.toastPlayerAddedTitle', 'Jugador Añadido a la Partida'),
-        `${finalName} añadido a ${selectedMatchForAdd.courtName} (Cuota: ${customFee.toFixed(2)} €).`,
+        `${finalName} añadido a ${selectedMatchForAdd.courtName} (Cuota: ${formatEuro(customFee)}).`,
         'success'
       );
     }
@@ -869,14 +874,14 @@ export const AdminMatches: React.FC = () => {
     updateOpenMatch(matchId, { players: updatedPlayers });
     triggerDemoToast(
       'Pago Confirmado',
-      `Pago de la plaza de ${playerName} (${match.pricePerPlayer.toFixed(2)} €) procesado con éxito en el monedero/TPV del club.`,
+      `Pago de la plaza de ${playerName} (${formatEuro(match.pricePerPlayer)}) procesado con éxito en el monedero/TPV del club.`,
       'success'
     );
   };
 
   // Copy share match link
   const handleCopyMatchLink = (matchId: string) => {
-    const url = `https://setmio.com/partida/${matchId}`;
+    const url = `https://${clubHostname}/partida/${matchId}`;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(url).then(() => {
         triggerDemoToast(t('matches.linkCopied', 'Enlace copiado al portapapeles'), url, 'success');
@@ -902,16 +907,14 @@ export const AdminMatches: React.FC = () => {
     setSelectedGroupIdForNotification(targetGroupId);
 
     const openSlots = Math.max(1, 4 - match.players.length);
-    const dateFormatted = match.startTime.split('T')[0] || 'Hoy';
-    const timeFormatted = match.startTime.includes('T')
-      ? match.startTime.split('T')[1].slice(0, 5)
-      : '19:30';
+    const dateFormatted = match.startTime ? formatDateDdMmYyyy(match.startTime) : 'Hoy';
+    const timeFormatted = match.startTime ? formatTime24h(match.startTime) : '19:30';
 
     setConvocatoriaCustomSubject(
       `🏆 Convocatoria de Pádel: ${openSlots} plaza${openSlots > 1 ? 's' : ''} libre${openSlots > 1 ? 's' : ''} en ${match.courtName}`
     );
     setConvocatoriaCustomMessage(
-      `Partida abierta nivel ${match.minLevel.toFixed(2)} - ${match.maxLevel.toFixed(2)} el ${dateFormatted} a las ${timeFormatted} h en ${match.courtName}. Quedan ${openSlots} plaza(s) disponible(s). Cuota individual: ${match.pricePerPlayer.toFixed(2)} € (Pago con monedero o tarjeta).`
+      `Partida abierta nivel ${match.minLevel.toFixed(2)} - ${match.maxLevel.toFixed(2)} el ${dateFormatted} a las ${timeFormatted} h en ${match.courtName}. Quedan ${openSlots} plaza(s) disponible(s). Cuota individual: ${formatEuro(match.pricePerPlayer)} (Pago con monedero o tarjeta).`
     );
     setConvocatoriaChannels(['push', 'email', 'whatsapp']);
   };
@@ -923,7 +926,7 @@ export const AdminMatches: React.FC = () => {
       playerGroups.find((g) => g.id === selectedGroupIdForNotification) || playerGroups[0];
     if (!targetGroup) return;
 
-    const actionUrl = `https://setmio.com/partida/${notifyGroupMatch.id}`;
+    const actionUrl = `https://${clubHostname}/partida/${notifyGroupMatch.id}`;
 
     sendGroupConvocatoria({
       groupId: targetGroup.id,
@@ -942,7 +945,7 @@ export const AdminMatches: React.FC = () => {
 
   const handleMatchWhatsAppShare = () => {
     if (!notifyGroupMatch) return;
-    const actionUrl = `https://setmio.com/partida/${notifyGroupMatch.id}`;
+    const actionUrl = `https://${clubHostname}/partida/${notifyGroupMatch.id}`;
     const text = `🎾 *CONVOCATORIA OFICIAL DE PARTIDA EN ${currentTenant.name.toUpperCase()}*\n\n📢 *${convocatoriaCustomSubject}*\n${convocatoriaCustomMessage}\n\n👉 *Reserva y paga tu plaza directamente aquí:* ${actionUrl}`;
     const encoded = encodeURIComponent(text);
     if (typeof window !== 'undefined') {
@@ -975,14 +978,14 @@ export const AdminMatches: React.FC = () => {
       `🏆 Convocatoria de Pádel: ${openSlots} plaza${openSlots > 1 ? 's' : ''} libre${openSlots > 1 ? 's' : ''} en ${match.courtName}`
     );
     setHubMessage(
-      `Partida abierta nivel ${match.minLevel.toFixed(2)} - ${match.maxLevel.toFixed(2)} el ${dateFormatted} a las ${timeFormatted} h en ${match.courtName}. Quedan ${openSlots} plaza(s) disponible(s). Cuota individual: ${match.pricePerPlayer.toFixed(2)} € (Pago con monedero o tarjeta).`
+      `Partida abierta nivel ${match.minLevel.toFixed(2)} - ${match.maxLevel.toFixed(2)} el ${dateFormatted} a las ${timeFormatted} h en ${match.courtName}. Quedan ${openSlots} plaza(s) disponible(s). Cuota individual: ${formatEuro(match.pricePerPlayer)} (Pago con monedero o tarjeta).`
     );
   };
 
   const handleSendShareNotifyHub = (e: React.FormEvent) => {
     e.preventDefault();
     if (!shareNotifyMatch) return;
-    const actionUrl = `https://setmio.com/partida/${shareNotifyMatch.id}`;
+    const actionUrl = `https://${clubHostname}/partida/${shareNotifyMatch.id}`;
 
     let targetSummary = '';
     let recipientsCount = 1;
@@ -1055,11 +1058,12 @@ export const AdminMatches: React.FC = () => {
                 window.history.pushState({}, '', '/gestion/partidas/nueva');
               }
             }}
-            className="p-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95"
+            className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva partida"
             aria-label="Nueva partida"
           >
-            <Plus className="w-6 h-6 stroke-[2.2]" />
+            <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+            <span>Nueva partida</span>
           </button>
         }
       />
@@ -1595,11 +1599,17 @@ export const AdminMatches: React.FC = () => {
 
                 {/* 2. Pista y Organizador */}
                 <div className="space-y-1 min-w-0">
-                  <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">
+                  <h2
+                    className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white tracking-tight line-clamp-2 break-words group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition"
+                    title={m.courtName}
+                  >
                     {m.courtName}
                   </h2>
                   <div className="flex items-center gap-2 min-w-0">
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium truncate whitespace-nowrap min-w-0">
+                    <p
+                      className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium line-clamp-2 break-words min-w-0"
+                      title={organizerDisplay}
+                    >
                       {organizerDisplay}
                     </p>
                     {isMultiVenue && (m.venueShortName || m.venueName) && (
@@ -1861,7 +1871,8 @@ export const AdminMatches: React.FC = () => {
                                   setSelectedMatchForDetail(null);
                                   navigateToPlayerProfile(req.playerName, 'matches');
                                 }}
-                                className="font-bold text-[#0B1A2D] dark:text-white hover:underline text-left truncate block"
+                                className="font-bold text-[#0B1A2D] dark:text-white hover:underline text-left line-clamp-2 break-words block"
+                                title={req.playerName}
                               >
                                 {req.playerName}
                               </button>
@@ -1988,7 +1999,7 @@ export const AdminMatches: React.FC = () => {
                             size="sm"
                           />
                           <div className="min-w-0">
-                            <div className="font-bold text-sm text-[#0B1A2D] dark:text-white group-hover:underline truncate">
+                            <div className="font-bold text-sm text-[#0B1A2D] dark:text-white group-hover:underline line-clamp-2 break-words" title={p.name}>
                               {p.name}
                             </div>
                             <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
@@ -2111,7 +2122,7 @@ export const AdminMatches: React.FC = () => {
                           .map((req) => (
                             <div key={req.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                               <div className="min-w-0">
-                                <span className="font-semibold text-[#0B1A2D] dark:text-white truncate block">{req.playerName}</span>
+                                <span className="font-semibold text-[#0B1A2D] dark:text-white line-clamp-2 break-words block" title={req.playerName}>{req.playerName}</span>
                                 <span className="text-[11px] text-slate-400 font-mono tabular-nums">
                                   Nivel {req.playerLevel.toFixed(2)} · {req.position === 'reves' ? 'Revés' : req.position === 'both' ? 'Ambas' : 'Drive'}
                                 </span>
@@ -2143,7 +2154,7 @@ export const AdminMatches: React.FC = () => {
                       const openSlotsCount = Math.max(1, 4 - m.players.length);
                       const timeStr = extractTimeHmSafe(m.startTime, '19:30');
                       const dateStr = formatModalDateEs(m.startTime, { compact: true });
-                      const url = `https://setmio.com/partida/${m.id}`;
+                      const url = `https://${clubHostname}/partida/${m.id}`;
                       const text = `🎾 *PARTIDA EN ${currentTenant.name.toUpperCase()}*\n📍 ${m.courtName}\n🗓 ${dateStr} · ${timeStr} h\n🎯 Nivel ${m.minLevel.toFixed(2)} – ${m.maxLevel.toFixed(2)}\n👥 Plazas: ${m.players.length}/4 (${openSlotsCount} libre${openSlotsCount > 1 ? 's' : ''})\n💳 Socio ${formatEuro(matchDetailSocioPrice)} · No socio ${formatEuro(m.pricePerPlayer)}\n\n👉 Apúntate aquí: ${url}`;
                       if (typeof window !== 'undefined') {
                         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
@@ -2462,7 +2473,7 @@ export const AdminMatches: React.FC = () => {
                     type="number"
                     step="0.5"
                     min="0"
-                    placeholder={`Por defecto (${selectedMatchForAdd.pricePerPlayer.toFixed(2)} €)`}
+                    placeholder={`Por defecto (${formatEuro(selectedMatchForAdd.pricePerPlayer)})`}
                     value={customPlayerFee}
                     onChange={(e) => setCustomPlayerFee(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono text-slate-900 dark:text-white"
@@ -2798,7 +2809,7 @@ export const AdminMatches: React.FC = () => {
 
             <div className="p-3.5 rounded-2xl bg-rose-50/50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/40 text-xs text-rose-800 dark:text-rose-300 space-y-1 leading-relaxed">
               <p>
-                Se cancelará la partida programada en <strong>{matchToDelete.courtName}</strong> a las <strong>{matchToDelete.startTime.split('T')[1]?.slice(0, 5) || '19:30'}</strong> ({matchToDelete.startTime.split('T')[0]}).
+                Se cancelará la partida programada en <strong>{matchToDelete.courtName}</strong> a las <strong>{formatTime24h(matchToDelete.startTime)}</strong> ({formatDateDdMmYyyy(matchToDelete.startTime)}).
               </p>
               <p className="text-[11px] text-slate-600 dark:text-slate-400 pt-1">
                 Se liberará el hueco en el cuadrante de reservas y se notificará la cancelación a los {matchToDelete.players.length} jugadores convocados.
@@ -3002,8 +3013,8 @@ export const AdminMatches: React.FC = () => {
                 <input
                   type="text"
                   readOnly
-                  value={`https://setmio.com/partida/${notifyGroupMatch.id}`}
-                  className="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono text-emerald-600 dark:text-emerald-400 select-all"
+                  value={`https://${clubHostname}/partida/${notifyGroupMatch.id}`}
+                  className="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono text-[#0B1A2D] dark:text-[#B7F229] select-all"
                 />
               </div>
 
@@ -3186,7 +3197,7 @@ export const AdminMatches: React.FC = () => {
               {/* Enlace Directo Copiable */}
               <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E2239]/40 border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between gap-2">
                 <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate select-all px-1">
-                  https://setmio.com/partida/{shareNotifyMatch.id}
+                  https://{clubHostname}/partida/{shareNotifyMatch.id}
                 </span>
                 <button
                   type="button"

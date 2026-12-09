@@ -131,7 +131,7 @@ export const INITIAL_VENUES: ClubVenue[] = [
   },
   {
     id: 'venue-vigo',
-    name: 'Sede Vigo · Setmio Arena Rías Baixas',
+    name: 'Sede Vigo · Arena Rías Baixas',
     shortName: 'Sede Vigo',
     city: 'Vigo, Pontevedra',
     address: 'Avda. de Madrid 88, Vigo',
@@ -793,7 +793,7 @@ interface AppContextType {
   tenants: Tenant[];
   currentTenant: Tenant;
   updateCurrentTenant: (updated: Partial<Tenant>) => void;
-  switchTenant: (tenantId: string) => void;
+  switchTenant: (tenantId: string, options?: { silent?: boolean }) => void;
   plans: Plan[];
   updatePlan: (planId: string, updated: Partial<Plan>) => void;
 
@@ -1663,7 +1663,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  const switchTenant = (tenantId: string) => {
+  const switchTenant = (tenantId: string, options?: { silent?: boolean }) => {
+    const isChanged = currentTenantId !== tenantId;
     setCurrentTenantId(tenantId);
     const target = tenants.find((t) => t.id === tenantId);
     if (target) {
@@ -1672,9 +1673,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setLanguage(target.supportedLanguages[0]);
       }
     }
+    if (options?.silent || !isChanged) return;
+    if (typeof window !== 'undefined') {
+      const shownKey = `setmio_tenant_toast_${tenantId}`;
+      if (sessionStorage.getItem(shownKey)) return;
+      sessionStorage.setItem(shownKey, '1');
+    }
     triggerDemoToast(
       'Espacio Seleccionado',
-      `Ahora visualizando "${target?.name}" (${target?.type.replace('_', ' ')}). Interfaz y datos adaptados al negocio.`,
+      `Visualizando "${target?.name}" (${target?.type.replace('_', ' ')}).`,
       'info'
     );
   };
@@ -1713,9 +1720,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // SOBRESCRITURA DE ESTILOS: El Club aplica sus colores corporativos e identidad
       const { primaryColor, secondaryColor, accentColor } = currentTenant.branding;
       root.setAttribute('data-white-label', 'true');
-      root.style.setProperty('--color-primary', primaryColor || '#10b981');
+      root.style.setProperty('--color-primary', primaryColor || '#0B1A2D');
       root.style.setProperty('--color-secondary', secondaryColor || '#0B1A2D');
-      root.style.setProperty('--color-accent', accentColor || '#87F229');
+      root.style.setProperty('--color-accent', accentColor || '#B7F229');
       root.style.setProperty('--color-background', '#FFFFFF');
       root.style.setProperty('--color-foreground', secondaryColor || '#0B1A2D');
     } else {
@@ -2279,7 +2286,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.TENANT_OWNER);
           setCurrentViewState('admin');
-          triggerDemoToast('Demo Club · Administrador Club', 'Panel de gestión global con branding oficial Setmio Pro.', 'success');
+          triggerDemoToast('Demo Club · Administrador', 'Panel de gestión integral del club.', 'success');
         }
       } else if (demoId === 'academy') {
         const acadTenant =
@@ -2298,7 +2305,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.ACADEMY_MANAGER);
           setCurrentViewState('admin');
-          triggerDemoToast('Demo Academia · Administrador Escuela', 'Gestión de profesores, cursos y matrículas con Setmio Pro.', 'success');
+          triggerDemoToast('Demo Academia · Administración', 'Gestión de profesores, cursos y matrículas.', 'success');
         }
       } else if (demoId === 'coach') {
         const coachTenant =
@@ -2322,7 +2329,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setIsWhiteLabelPlayerPreview(false);
           setCurrentUser(ROLE_PROFILES.COACH);
           setCurrentViewState('coach');
-          triggerDemoToast('Demo Profesor Independiente', 'Gestión personal de bonos y clases privadas con Setmio Pro.', 'success');
+          triggerDemoToast('Demo Profesor Independiente', 'Gestión personal de bonos y clases privadas.', 'success');
         }
       } else if (demoId === 'pro_athlete') {
         const proTenant =
@@ -2334,7 +2341,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsWhiteLabelPlayerPreview(false);
         setCurrentUser(ROLE_PROFILES.PROFESSIONAL_PLAYER);
         setCurrentViewState('admin');
-        triggerDemoToast('Demo Atleta Profesional', 'Gestión de sponsors, torneos FIP y rendimiento con Setmio Pro.', 'success');
+        triggerDemoToast('Demo Atleta Profesional', 'Gestión de sponsors, torneos FIP y rendimiento deportivo.', 'success');
       } else if (demoId === 'organizer') {
         const organizerTenant =
           tenants.find((t) => t.id === 'tenant-circuito-norte') ||
@@ -2346,7 +2353,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCurrentUser(ROLE_PROFILES.TOURNAMENT_ORGANIZER);
         setCurrentViewState('admin');
         setAdminTabState('tournaments');
-        triggerDemoToast('Demo Organizador de Eventos', 'Gestión de competiciones, ligas, patrocinadores y sedes con Setmio Pro.', 'success');
+        triggerDemoToast('Demo Organizador de Eventos', 'Gestión de competiciones, ligas, patrocinadores y sedes.', 'success');
       } else if (demoId === 'setmio_player') {
         const clubTenant = tenants.find((t) => t.id === 'tenant-san-mateo-01') || tenants[0];
         if (clubTenant) setCurrentTenantId(clubTenant.id);
@@ -3209,7 +3216,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     {
       id: 'msg-1',
       sender: 'assistant',
-      text: `¡Hola! Soy el asistente inteligente de Setmio Padel Pro para ${currentTenant.name}. Puedo informarte de disponibilidad, escuela, torneos, estadísticas o ayudarte con la gestión. ¿En qué te asesoro?`,
+      text: `¡Hola! Soy el asistente de ${currentTenant.name}. Puedo informarte de disponibilidad, escuela, torneos, estadísticas o ayudarte con tus reservas. ¿En qué te ayudo?`,
       timestamp: 'Ahora',
     },
   ]);

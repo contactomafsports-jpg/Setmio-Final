@@ -130,7 +130,7 @@ export const ProLandingHeader: React.FC<ProLandingHeaderProps> = ({
           </button>
 
           <a
-            href={`mailto:${currentTenant.contactEmail || 'contacto@setmio.com'}`}
+            href={`mailto:${currentTenant.contactEmail || `contacto@${currentTenant.domains?.[0]?.hostname || `${currentTenant.slug || 'club'}.es`}`}`}
             className="hidden sm:inline-flex min-h-[40px] items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition"
           >
             <Mail className="w-3.5 h-3.5" />

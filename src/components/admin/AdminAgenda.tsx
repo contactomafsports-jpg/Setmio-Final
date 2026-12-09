@@ -412,35 +412,39 @@ export const AdminAgenda: React.FC = () => {
         <div className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
           <div
             ref={gridScrollRef}
-            className="overflow-auto max-h-[540px] sm:max-h-[620px] snap-x snap-mandatory scroll-pl-[60px] sm:scroll-pl-[72px]"
+            className="overflow-auto max-h-[540px] sm:max-h-[620px] snap-x snap-mandatory scroll-pl-[60px] sm:scroll-pl-[72px] select-none"
           >
             <div className="relative inline-flex flex-col min-w-full">
               {/* Cabecera Sticky de Pistas */}
               <div className="sticky top-0 z-30 flex bg-white dark:bg-[#0E2239] border-b border-slate-200/80 dark:border-[#1A314D]">
                 <div className="sticky left-0 z-40 w-[60px] sm:w-[72px] shrink-0 bg-white dark:bg-[#0E2239] border-r border-slate-100 dark:border-[#1A314D] px-2 py-3 flex items-center justify-center">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 whitespace-nowrap">
                     Hora
                   </span>
                 </div>
 
                 {displayedCourts.map((court) => {
                   const venueInfo = getVenueBadgeInfo(court.venueId);
+                  const shortCourt = court.name.split('—')[0].trim();
                   return (
                     <div
                       key={court.id}
-                      className="w-[146px] sm:w-[172px] shrink-0 snap-start px-3 py-2.5 border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0 flex flex-col justify-between gap-0.5"
+                      className="w-[146px] sm:w-[172px] shrink-0 snap-start px-3 py-2.5 border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0 flex flex-col justify-between gap-1"
                     >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="text-xs sm:text-[13px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                          {court.name.split('—')[0].trim()}
+                      <div className="flex items-start justify-between gap-1.5">
+                        <span
+                          className="text-xs sm:text-[13px] font-bold text-[#0B1A2D] dark:text-white line-clamp-2 break-words leading-snug"
+                          title={`${shortCourt} · ${venueInfo.name}`}
+                        >
+                          {shortCourt} · {venueInfo.name}
                         </span>
-                        <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-400 shrink-0">
-                          {formatEuro(court.hourlyRate, 0)}/h
+                        <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
+                          {formatEuro(court.hourlyRate)}/h
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 min-w-0">
                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${venueInfo.dot}`} />
-                        <span className="truncate">{venueInfo.name}</span>
+                        <span className="line-clamp-1">{venueInfo.name}</span>
                       </div>
                     </div>
                   );
@@ -508,7 +512,7 @@ export const AdminAgenda: React.FC = () => {
                           }`}
                           aria-label={`Reservar ${court.name} a las ${slot}`}
                         >
-                          <span className="opacity-0 group-hover:opacity-100 text-[10px] font-semibold text-slate-400 px-2 pt-1 block transition-opacity">
+                          <span className="opacity-75 group-hover:opacity-100 text-[10px] font-semibold text-slate-400 px-2 pt-1 block transition-opacity">
                             + {slot}
                           </span>
                         </button>
@@ -579,7 +583,7 @@ export const AdminAgenda: React.FC = () => {
                                     : formatEuro(booking.totalPrice)}
                                 </span>
                                 <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                                  {past ? 'Finalizada' : booking.accessPin ? booking.accessPin : ''}
+                                  {past ? 'Finalizada' : booking.accessPin ? 'PIN ••••' : ''}
                                 </span>
                               </div>
                             </button>

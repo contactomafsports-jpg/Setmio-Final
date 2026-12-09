@@ -225,7 +225,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
       // Tipo "Nuevo": Crear cliente en la base de datos (CRM)
       const newCust = addCustomer({
         name: newClientName.trim() || 'Nuevo Cliente',
-        email: newClientEmail.trim() || `cliente.${Date.now()}@setmio.com`,
+        email: newClientEmail.trim() || `cliente.${Date.now()}@${currentTenant?.slug || 'club'}.es`,
         phone: newClientPhone.trim() || '+34 600 00 00 00',
         level: 3.5,
         isMember: false,
@@ -327,7 +327,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
         {/* Modal Header Limpio y Exclusivo */}
         <div className="sticky top-0 z-20 px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md shrink-0">
-          <h2 className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
             Nueva Reserva
           </h2>
           <button
@@ -650,7 +650,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               >
                 {availableCourts.map((court) => (
                   <option key={court.id} value={court.id}>
-                    {court.name.split('—')[0]} ({formatEuro(court.hourlyRate, 0)}/h)
+                    {court.name.split('—')[0]} ({formatEuro(court.hourlyRate)}/h)
                   </option>
                 ))}
               </select>

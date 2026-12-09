@@ -637,12 +637,13 @@ export const AdminShopOrders: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsActionMenuOpen((prev) => !prev)}
-              className="p-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95"
+              className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
               title="Nuevo Producto o Nuevo Pedido"
               aria-label="Nuevo Producto o Nuevo Pedido"
               aria-expanded={isActionMenuOpen}
             >
-              <Plus className="w-6 h-6 stroke-[2.2]" />
+              <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+              <span>Añadir</span>
             </button>
 
             {isActionMenuOpen && (
@@ -739,7 +740,7 @@ export const AdminShopOrders: React.FC = () => {
                 <TrendingUp className="w-4 h-4 text-[#82b805] dark:text-[#B7F229] shrink-0" />
               </div>
               <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums tracking-tight truncate">
-                {formatEuro(12450, 0)}
+                {formatEuro(12450)}
               </div>
               <div className="text-[11px] font-semibold text-[#82b805] dark:text-[#B7F229] flex items-center gap-1 truncate">
                 <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
@@ -785,7 +786,7 @@ export const AdminShopOrders: React.FC = () => {
                 <Boxes className="w-4 h-4 text-[#8B5CF6] shrink-0" />
               </div>
               <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight truncate">
-                {formatEuro(totalCatalogValue, 0)}
+                {formatEuro(totalCatalogValue)}
               </div>
               <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
                 {totalCatalogUnits} uds en almacén
@@ -842,12 +843,12 @@ export const AdminShopOrders: React.FC = () => {
                       {activeChartPoint.fullLabel}
                     </span>
                     <span className="text-slate-400">·</span>
-                    <span className="text-slate-500 dark:text-slate-400 font-mono tabular-nums shrink-0">
-                      {activeChartPoint.orders} pedidos
+                    <span className="text-slate-500 dark:text-slate-400 font-mono tracking-normal tabular-nums shrink-0 whitespace-nowrap">
+                      {activeChartPoint.orders}{' '}pedidos
                     </span>
                   </div>
                   <span className="font-mono tabular-nums font-extrabold text-sm text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                    {formatEuro(activeChartPoint.sales, 0)}
+                    {formatEuro(activeChartPoint.sales)}
                   </span>
                 </div>
               )}
@@ -869,7 +870,7 @@ export const AdminShopOrders: React.FC = () => {
                       key={d.label}
                       type="button"
                       onClick={() => setSelectedBarIndex(i)}
-                      aria-label={`${d.fullLabel}: ${formatEuro(d.sales, 0)} (${d.orders} pedidos)`}
+                      aria-label={`${d.fullLabel}: ${formatEuro(d.sales)} (${d.orders} pedidos)`}
                       aria-pressed={isSelected}
                       className="flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-1.5 group cursor-pointer focus:outline-none relative"
                     >
@@ -878,7 +879,7 @@ export const AdminShopOrders: React.FC = () => {
                         <div
                           className={`absolute -top-8 z-10 px-2 py-0.5 rounded-lg bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] font-mono tabular-nums text-[10px] font-bold shadow-sm whitespace-nowrap pointer-events-none ${tooltipPositionClass}`}
                         >
-                          {formatEuro(d.sales, 0)}
+                          {formatEuro(d.sales)}
                         </div>
                       )}
 
@@ -950,7 +951,7 @@ export const AdminShopOrders: React.FC = () => {
                       </div>
 
                       <span className="font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                        {formatEuro(item.revenue, 0)}
+                        {formatEuro(item.revenue)}
                       </span>
                     </button>
                   );

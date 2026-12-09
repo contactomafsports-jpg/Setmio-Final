@@ -1,5 +1,5 @@
-import React from 'react';
-import { Clock, KeyRound, CheckCircle2, AlertCircle, XCircle, Building2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Clock, KeyRound, CheckCircle2, AlertCircle, XCircle, Building2, Eye, EyeOff } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatEuro } from '../../lib/format';
 
@@ -46,6 +46,13 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
   isPlayerView = false,
 }) => {
   const { isMultiVenue, currentUser, currentView, isConsolidatedView } = useApp();
+  const [showPin, setShowPin] = useState(false);
+
+  useEffect(() => {
+    if (!showPin) return;
+    const timer = window.setTimeout(() => setShowPin(false), 8000);
+    return () => window.clearTimeout(timer);
+  }, [showPin]);
 
   const isPlayer =
     isPlayerView ||
@@ -178,7 +185,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
               </span>
             )}
           </h4>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
+          <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
             {typeText} • {booking.sport || 'Pádel'}
           </p>
         </div>
@@ -206,10 +213,36 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
           </span>
         )}
 
-        {/* Tag de Acceso Domótico PIN: Contenedor neutro y limpio (#0B1A2D / Slate) */}
+        {/* Tag de Acceso Domótico PIN: oculto por defecto con botón temporal Mostrar */}
         <div className="inline-flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/80 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs sm:text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 font-mono tracking-wide shadow-2xs whitespace-nowrap shrink-0">
           <KeyRound className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-slate-300 shrink-0" />
-          <span>PIN: <strong className="text-[#0B1A2D] dark:text-white font-black">{pinCode}</strong></span>
+          <span>
+            PIN:{' '}
+            <strong className="text-[#0B1A2D] dark:text-white font-black">
+              {showPin ? pinCode : '••••'}
+            </strong>
+          </span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowPin((prev) => !prev);
+            }}
+            className="ml-1 inline-flex items-center gap-1 font-sans text-[11px] font-semibold text-[#8B5CF6] dark:text-[#B7F229] hover:underline cursor-pointer"
+            aria-label={showPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+          >
+            {showPin ? (
+              <>
+                <EyeOff className="w-3 h-3" />
+                <span>Ocultar</span>
+              </>
+            ) : (
+              <>
+                <Eye className="w-3 h-3" />
+                <span>Mostrar</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
     </article>

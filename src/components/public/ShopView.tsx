@@ -21,6 +21,7 @@ import {
   Target,
   Tag,
 } from 'lucide-react';
+import { formatEuro } from '../../lib/format';
 
 export const ShopView: React.FC = () => {
   const {
@@ -138,11 +139,11 @@ export const ShopView: React.FC = () => {
 
                 <div className="flex flex-wrap items-baseline gap-3">
                   <span className="text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
-                    {selectedProduct.price.toFixed(2)} €
+                    {formatEuro(selectedProduct.price)}
                   </span>
                   {selectedProduct.compareAtPrice && (
                     <span className="text-base line-through text-slate-400 font-mono tabular-nums">
-                      {selectedProduct.compareAtPrice.toFixed(2)} €
+                      {formatEuro(selectedProduct.compareAtPrice)}
                     </span>
                   )}
                   <span className="text-xs font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
@@ -209,7 +210,7 @@ export const ShopView: React.FC = () => {
                     className="flex-1 min-h-[44px] py-3 px-6 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <ShoppingBag className="w-4 h-4" />
-                    <span className="font-mono tabular-nums">Añadir al Carrito ({selectedProduct.price.toFixed(2)} €)</span>
+                    <span className="font-mono tabular-nums">Añadir al Carrito ({formatEuro(selectedProduct.price)})</span>
                   </button>
 
                   {selectedProduct.category === 'palas' && (
@@ -292,8 +293,8 @@ export const ShopView: React.FC = () => {
                       </div>
                       <div className="text-xs space-y-1">
                         <div className="text-[10px] font-mono text-[#8B5CF6] dark:text-[#a78bfa] uppercase">{p.brand}</div>
-                        <h4 className="font-bold text-[#0B1A2D] dark:text-white truncate">{p.name}</h4>
-                        <div className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">{p.price.toFixed(2)} €</div>
+                        <h4 className="font-bold text-[#0B1A2D] dark:text-white line-clamp-2 break-words" title={p.name}>{p.name}</h4>
+                        <div className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">{formatEuro(p.price)}</div>
                       </div>
                     </div>
                   ))}
@@ -307,7 +308,7 @@ export const ShopView: React.FC = () => {
             <div className="rounded-2xl bg-[#0B1A2D] border border-[#1A314D] p-8 sm:p-12 text-white">
               <div className="max-w-2xl space-y-4">
                 <div className="text-xs font-mono tracking-[0.14em] uppercase text-[#B7F229]">
-                  Setmio Pro Shop · Test Center
+                  {currentTenant.shortName} Pro Shop · Test Center
                 </div>
                 <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
                   Material Oficial de Competición
@@ -423,13 +424,13 @@ export const ShopView: React.FC = () => {
 
                       <div className="p-4 space-y-1.5">
                         <div className="text-[10px] font-mono text-[#8B5CF6] dark:text-[#a78bfa] uppercase">{product.brand}</div>
-                        <h4 className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">{product.name}</h4>
+                        <h4 className="font-bold text-sm text-[#0B1A2D] dark:text-white line-clamp-2 break-words" title={product.name}>{product.name}</h4>
                         <div className="flex items-baseline gap-2">
                           <span className="font-mono tabular-nums font-extrabold text-base text-[#0B1A2D] dark:text-[#B7F229]">
-                            {product.price.toFixed(2)} €
+                            {formatEuro(product.price)}
                           </span>
                           <span className="font-mono tabular-nums text-xs line-through text-slate-400">
-                            {product.compareAtPrice?.toFixed(2)} €
+                            {product.compareAtPrice ? formatEuro(product.compareAtPrice) : ''}
                           </span>
                         </div>
                       </div>
@@ -486,9 +487,9 @@ export const ShopView: React.FC = () => {
 
                     <div className="p-4 space-y-1.5">
                       <div className="text-[10px] font-mono text-[#8B5CF6] dark:text-[#a78bfa] uppercase">{product.brand}</div>
-                      <h4 className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">{product.name}</h4>
+                      <h4 className="font-bold text-sm text-[#0B1A2D] dark:text-white line-clamp-2 break-words" title={product.name}>{product.name}</h4>
                       <div className="font-mono tabular-nums font-extrabold text-base text-[#0B1A2D] dark:text-white">
-                        {product.price.toFixed(2)} €
+                        {formatEuro(product.price)}
                       </div>
                     </div>
 
@@ -554,14 +555,14 @@ export const ShopView: React.FC = () => {
 
                     <div className="p-4 space-y-1.5">
                       <div className="text-[10px] font-mono text-[#8B5CF6] dark:text-[#a78bfa] uppercase">{product.brand}</div>
-                      <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">{product.name}</h3>
+                      <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white line-clamp-2 break-words" title={product.name}>{product.name}</h3>
                       <div className="flex items-baseline gap-2">
                         <span className="font-mono tabular-nums font-extrabold text-base text-[#0B1A2D] dark:text-white">
-                          {product.price.toFixed(2)} €
+                          {formatEuro(product.price)}
                         </span>
                         {product.compareAtPrice && (
                           <span className="font-mono tabular-nums text-xs line-through text-slate-400">
-                            {product.compareAtPrice.toFixed(2)} €
+                            {formatEuro(product.compareAtPrice)}
                           </span>
                         )}
                       </div>
@@ -595,7 +596,7 @@ export const ShopView: React.FC = () => {
               </div>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 {currentTenant.settings.purchasePolicies ||
-                  'Todos los productos adquiridos en Setmio Pro Shop cuentan con garantía oficial de fabricante de 2 años. Puedes recoger tu pedido en la recepción del club sin costes de envío o solicitar entrega peninsular en 24/48 horas.'}
+                  'Todos los productos adquiridos en nuestra Pro Shop cuentan con garantía oficial de fabricante de 2 años. Puedes recoger tu pedido en la recepción del club sin costes de envío o solicitar entrega peninsular en 24/48 horas.'}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-200/80 dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-slate-200">
                 <div className="flex items-center gap-2.5">

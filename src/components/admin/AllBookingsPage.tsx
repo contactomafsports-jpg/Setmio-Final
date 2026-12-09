@@ -16,7 +16,7 @@ import {
   CreditCard,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { formatEuro } from '../../lib/format';
+import { formatDateDdMmYyyy, formatEuro } from '../../lib/format';
 
 interface AllBookingsPageProps {
   onBackToQuadrant?: () => void;
@@ -222,11 +222,12 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           <button
             type="button"
             onClick={handleOpenNewBooking}
-            className="p-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95"
+            className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva reserva"
             aria-label="Nueva reserva"
           >
-            <Plus className="w-6 h-6 stroke-[2.2]" />
+            <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+            <span>Nueva reserva</span>
           </button>
         }
       />
@@ -393,7 +394,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           </span>
           {dateFilter && (
             <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
-              Fecha: {dateFilter}
+              Fecha: {formatDateDdMmYyyy(dateFilter)}
             </span>
           )}
         </div>

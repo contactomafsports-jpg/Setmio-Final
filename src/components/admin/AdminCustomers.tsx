@@ -121,7 +121,11 @@ export const AdminCustomers: React.FC = () => {
   const [convocatoriaSubject, setConvocatoriaSubject] = useState('');
   const [convocatoriaMessage, setConvocatoriaMessage] = useState('');
   const [convocatoriaType, setConvocatoriaType] = useState<'match' | 'class' | 'general'>('match');
-  const [convocatoriaUrl, setConvocatoriaUrl] = useState('https://setmio.com/partidas');
+  const clubHostname =
+    currentTenant.domains?.find((d) => d.isPrimary)?.hostname ||
+    currentTenant.domains?.[0]?.hostname ||
+    `${currentTenant.slug || 'club'}.es`;
+  const [convocatoriaUrl, setConvocatoriaUrl] = useState(`https://${clubHostname}/partidas`);
   const [convocatoriaChannels, setConvocatoriaChannels] = useState<('push' | 'email' | 'whatsapp')[]>(['push', 'email', 'whatsapp']);
 
   React.useEffect(() => {
@@ -586,12 +590,12 @@ export const AdminCustomers: React.FC = () => {
 
   const handleOpenConvocatoriaModal = (group: PlayerGroup) => {
     setSelectedGroupForAction(group);
-    setConvocatoriaSubject(`🏆 Convocatoria Setmio: Plazas para ${group.name}`);
+    setConvocatoriaSubject(`🏆 Convocatoria ${currentTenant.shortName}: Plazas para ${group.name}`);
     setConvocatoriaMessage(
       `¡Hola! Tenemos plazas disponibles en el club para jugadores de ${group.name}. Reserva tu plaza y confirma antes de que se agoten.`
     );
     setConvocatoriaType(group.category === 'academy' ? 'class' : 'match');
-    setConvocatoriaUrl(`https://setmio.com/partidas`);
+    setConvocatoriaUrl(`https://${clubHostname}/partidas`);
     setConvocatoriaChannels(['push', 'email', 'whatsapp']);
     setIsConvocatoriaModalOpen(true);
   };
@@ -692,21 +696,23 @@ export const AdminCustomers: React.FC = () => {
                 setErrors({});
                 setIsNewPlayerModalOpen(true);
               }}
-              className="p-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95"
-              title="Nuevo Cliente"
-              aria-label="Nuevo Cliente"
+              className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+              title="Nuevo cliente"
+              aria-label="Nuevo cliente"
             >
-              <Plus className="w-6 h-6 stroke-[2.2]" />
+              <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+              <span>Nuevo cliente</span>
             </button>
           ) : isProOrEnterprise ? (
             <button
               type="button"
               onClick={handleOpenNewGroupModal}
-              className="p-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95"
-              title="Crear Grupo"
-              aria-label="Crear Grupo"
+              className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+              title="Nuevo grupo"
+              aria-label="Nuevo grupo"
             >
-              <Plus className="w-6 h-6 stroke-[2.2]" />
+              <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+              <span>Nuevo grupo</span>
             </button>
           ) : null
         }
@@ -848,20 +854,26 @@ export const AdminCustomers: React.FC = () => {
                       size="md"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
+                      <div
+                        className="font-bold text-sm text-[#0B1A2D] dark:text-white line-clamp-2 break-words"
+                        title={customer.name}
+                      >
                         {customer.name}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5 flex items-center gap-2">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">
                           Nivel {customer.level.toFixed(2)}
                         </span>
                         <span className="text-slate-300 dark:text-slate-700">·</span>
                         {customer.isMember ? (
-                          <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] truncate">
+                          <span
+                            className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] line-clamp-2 break-words"
+                            title={`Socio ${customer.memberNum}`}
+                          >
                             Socio {customer.memberNum}
                           </span>
                         ) : (
-                          <span className="truncate">No socio</span>
+                          <span>No socio</span>
                         )}
                       </div>
                     </div>
@@ -888,7 +900,7 @@ export const AdminCustomers: React.FC = () => {
               <div className="max-w-2xl space-y-4 relative z-10">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B7F229]/15 text-[#B7F229] border border-[#B7F229]/30 text-xs font-extrabold uppercase tracking-wider">
                   <Crown className="w-3.5 h-3.5" />
-                  <span>Exclusivo para Planes Setmio Pro y Pro 360</span>
+                  <span>Exclusivo para Planes Pro y Pro 360</span>
                 </div>
 
                 <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
@@ -1268,9 +1280,9 @@ export const AdminCustomers: React.FC = () => {
             <div className="px-5 sm:px-6 py-3.5 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between shrink-0 bg-white dark:bg-[#071220]">
               <div className="flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <h3 className="text-base font-black text-[#0B1A2D] dark:text-white">
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                   Alta de Nuevo Jugador
-                </h3>
+                </h2>
               </div>
               <button
                 type="button"

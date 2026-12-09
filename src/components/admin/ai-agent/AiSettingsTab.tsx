@@ -44,7 +44,7 @@ const KNOWLEDGE_CATEGORIES: Array<{ id: AiKnowledgeCategory; label: string }> = 
   { id: 'tarifas', label: 'Tarifas' },
   { id: 'normas', label: 'Normas' },
   { id: 'ubicacion', label: 'Ubicación' },
-  { id: 'faq', label: 'Preguntas frecuentes' },
+  { id: 'faq', label: 'Preguntas frecuentes del club' },
 ];
 
 export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({

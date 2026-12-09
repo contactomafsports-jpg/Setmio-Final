@@ -23,6 +23,7 @@ import {
   Award,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { formatEuro, formatQuantity } from '../../lib/format';
 
 export interface StaffMember {
   id: string;
@@ -146,7 +147,7 @@ const INITIAL_STAFF_MEMBERS: StaffMember[] = [
   {
     id: 'staff-6',
     name: 'Gonzalo Barreiro',
-    email: 'gonzalo.barreiro@setmio.es',
+    email: 'gonzalo.barreiro@padelsanmateo.es',
     phone: '+34 666 99 00 11',
     role: 'COACH',
     roleTitle: 'Profesor y Coordinador Sede Vigo',
@@ -403,7 +404,7 @@ export const AdminStaff: React.FC = () => {
     const newMember: StaffMember = {
       id: `staff-${Date.now()}`,
       name: newStaffName.trim() || 'Nuevo Empleado',
-      email: newStaffEmail.trim() || `empleado.${Date.now()}@setmio.com`,
+      email: newStaffEmail.trim() || `empleado.${Date.now()}@${currentTenant?.slug || 'club'}.es`,
       phone: newStaffPhone.trim() || '+34 600 000 000',
       role: newStaffRole,
       roleTitle: newStaffRoleTitle.trim() || 'Personal Club',
@@ -759,7 +760,7 @@ export const AdminStaff: React.FC = () => {
                       <span className="text-slate-500 dark:text-slate-400 shrink-0">Jornada & Tarifa</span>
                       <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                         {selectedStaffDetail.weeklyHours}h/sem
-                        {selectedStaffDetail.hourlyRate !== undefined && ` · ${selectedStaffDetail.hourlyRate.toFixed(0)} €/h`}
+                        {selectedStaffDetail.hourlyRate !== undefined && ` · ${formatEuro(selectedStaffDetail.hourlyRate)}/h`}
                       </span>
                     </div>
                   </div>
@@ -911,11 +912,12 @@ export const AdminStaff: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsActionMenuOpen((prev) => !prev)}
-                  className="p-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95"
+                  className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                   title="Añadir Personal o Nuevo Turno"
                   aria-label="Añadir Personal o Nuevo Turno"
                 >
-                  <Plus className="w-6 h-6 stroke-[2.2]" />
+                  <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+                  <span>Añadir</span>
                 </button>
 
                 {isActionMenuOpen && (
@@ -957,9 +959,9 @@ export const AdminStaff: React.FC = () => {
               <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight">
                 {staffList.length}
               </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5 truncate">
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium tracking-normal flex items-center gap-1.5 truncate">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#82b805] dark:text-[#B7F229] shrink-0" />
-                <span>{activeStaffCount} activos hoy</span>
+                <span>{formatQuantity(activeStaffCount, 'activo hoy', 'activos hoy')}</span>
               </span>
             </div>
 
@@ -1122,13 +1124,22 @@ export const AdminStaff: React.FC = () => {
                       className="w-12 h-12 rounded-full object-cover border border-slate-200 dark:border-[#1A314D] shrink-0"
                     />
                     <div className="min-w-0">
-                      <h3 className="font-bold text-[15px] text-[#0B1A2D] dark:text-white truncate">
+                      <h3
+                        className="font-bold text-[15px] text-[#0B1A2D] dark:text-white line-clamp-2 break-words"
+                        title={staff.name}
+                      >
                         {staff.name}
                       </h3>
-                      <p className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+                      <p
+                        className="text-xs font-medium text-slate-600 dark:text-slate-300 line-clamp-2 break-words"
+                        title={staff.roleTitle}
+                      >
                         {staff.roleTitle}
                       </p>
-                      <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
+                      <div
+                        className="text-[11px] text-slate-400 dark:text-slate-500 line-clamp-2 break-words mt-0.5"
+                        title={staff.venueName}
+                      >
                         {staff.venueName}
                       </div>
                     </div>
@@ -1517,9 +1528,9 @@ export const AdminStaff: React.FC = () => {
                 <div className="p-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-[#B7F229]">
                   <UserCheck className="w-4 h-4" />
                 </div>
-                <h3 className="font-bold text-base text-[#0B1A2D] dark:text-white">
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                   Alta de Empleado / Profesor
-                </h3>
+                </h2>
               </div>
               <button
                 type="button"

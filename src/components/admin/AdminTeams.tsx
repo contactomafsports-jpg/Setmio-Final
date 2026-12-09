@@ -782,7 +782,7 @@ ${doubts.map((p) => `• ${p.playerName}`).join('\n')}
 ❌ *BAJAS NOTIFICADAS (${declined.length}):*
 ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
-⚠️ *Por favor, confirmad asistencia antes del jueves a las 20:00h en Setmio.*`;
+⚠️ *Por favor, confirmad asistencia antes del jueves a las 20:00h en la app del club.*`;
   };
 
   // Filtered Teams
@@ -2158,12 +2158,13 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <button
               type="button"
               onClick={() => setIsActionMenuOpen((prev) => !prev)}
-              className="p-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95"
+              className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
               title="Añadir Equipo"
               aria-label="Añadir Equipo"
               aria-expanded={isActionMenuOpen}
             >
-              <Plus className="w-6 h-6 stroke-[2.2]" />
+              <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+              <span>Nuevo equipo</span>
             </button>
 
             {isActionMenuOpen && (
@@ -2362,8 +2363,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                     <div className="flex items-center justify-between gap-2">
                       <span>Jugadores</span>
-                      <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                        {team.players.length} fichas
+                      <span className="font-mono tracking-normal font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                        {team.players.length}{' '}fichas
                       </span>
                     </div>
                   </div>

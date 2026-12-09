@@ -24,7 +24,12 @@ import {
   Globe,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { formatEuro } from '../../lib/format';
+import {
+  formatEuro,
+  formatDateDdMmYyyy,
+  formatDateTimeDdMmYyyy24h,
+  formatQuantity,
+} from '../../lib/format';
 
 export const AdminInvoices: React.FC = () => {
   const {
@@ -239,11 +244,12 @@ export const AdminInvoices: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowNewInvoiceModal(true)}
-            className="p-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95 shrink-0"
-            title="Emitir Factura"
-            aria-label="Emitir Factura"
+            className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            title="Nueva factura"
+            aria-label="Nueva factura"
           >
-            <Plus className="w-6 h-6 stroke-[2.2]" />
+            <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+            <span>Nueva factura</span>
           </button>
         }
       />
@@ -295,8 +301,8 @@ export const AdminInvoices: React.FC = () => {
           <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight truncate">
             {formatEuro(totalInvoiced)}
           </div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
-            {invoices.length} facturas emitidas
+          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium tracking-normal truncate">
+            {formatQuantity(invoices.length, 'factura emitida', 'facturas emitidas')}
           </span>
         </div>
 
@@ -573,18 +579,20 @@ export const AdminInvoices: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-slate-50/80 dark:bg-[#071220] border-b border-slate-200/80 dark:border-[#1A314D] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
-                <th className="py-3.5 px-4 whitespace-nowrap">Nº Factura</th>
-                <th className="py-3.5 px-3 whitespace-nowrap">Fecha</th>
-                <th className="py-3.5 px-4 whitespace-nowrap">Cliente / NIF</th>
-                <th className="py-3.5 px-4 whitespace-nowrap">Concepto</th>
-                <th className="py-3.5 px-3 whitespace-nowrap">Canal</th>
-                <th className="py-3.5 px-3 text-right whitespace-nowrap">Importe</th>
-                <th className="py-3.5 px-3 text-center whitespace-nowrap">Estado</th>
+              <tr className="bg-slate-50 dark:bg-[#071220] border-b border-slate-200/80 dark:border-[#1A314D] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Nº Factura</th>
+                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Fecha</th>
+                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Cliente / NIF</th>
+                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Concepto</th>
+                <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">Canal</th>
+                <th className="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">Importe</th>
+                <th className="py-3 px-2.5 sm:px-3 text-center whitespace-nowrap">Estado</th>
                 {isSpainClub && (
-                  <th className="py-3.5 px-3 text-center whitespace-nowrap">Veri*factu</th>
+                  <th className="py-3 px-2.5 sm:px-3 text-center whitespace-nowrap">Veri*factu</th>
                 )}
-                <th className="py-3.5 px-4 text-right whitespace-nowrap">Acciones</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap sticky right-0 z-10 bg-slate-50 dark:bg-[#071220] border-l border-slate-200/80 dark:border-[#1A314D]">
+                  Acciones
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-[#1A314D] font-medium">
@@ -604,10 +612,10 @@ export const AdminInvoices: React.FC = () => {
                   return (
                     <tr
                       key={inv.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors"
+                      className="group hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors"
                     >
                       {/* Nº Factura */}
-                      <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap">
+                      <td className="py-3 px-2.5 sm:px-3 font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
                           <Receipt className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span>{inv.number}</span>
@@ -615,13 +623,16 @@ export const AdminInvoices: React.FC = () => {
                       </td>
 
                       {/* Fecha */}
-                      <td className="py-3.5 px-3 font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                        {inv.issueDate}
+                      <td className="py-3 px-2.5 sm:px-3 font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        {formatDateDdMmYyyy(inv.issueDate)}
                       </td>
 
                       {/* Cliente */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-[#0B1A2D] dark:text-white max-w-[160px] truncate">
+                      <td className="py-3 px-2.5 sm:px-3 min-w-[130px] max-w-[180px]">
+                        <div
+                          className="font-bold text-[#0B1A2D] dark:text-white line-clamp-2 break-words"
+                          title={inv.customerName}
+                        >
                           {inv.customerName}
                         </div>
                         {inv.customerNif && (
@@ -632,8 +643,8 @@ export const AdminInvoices: React.FC = () => {
                       </td>
 
                       {/* Concepto */}
-                      <td className="py-3.5 px-4 max-w-[200px]">
-                        <div className="truncate text-slate-700 dark:text-slate-300" title={inv.concept}>
+                      <td className="py-3 px-2.5 sm:px-3 min-w-[150px] max-w-[200px]">
+                        <div className="line-clamp-2 break-words text-slate-700 dark:text-slate-300" title={inv.concept}>
                           {inv.concept}
                         </div>
                         <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
@@ -652,7 +663,7 @@ export const AdminInvoices: React.FC = () => {
                       </td>
 
                       {/* Canal de Cobro */}
-                      <td className="py-3.5 px-3 whitespace-nowrap">
+                      <td className="py-3 px-2.5 sm:px-3 whitespace-nowrap">
                         {inv.paymentMethod === 'online' ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                             <Globe className="w-3.5 h-3.5 text-slate-400" />
@@ -682,14 +693,14 @@ export const AdminInvoices: React.FC = () => {
                       </td>
 
                       {/* Importe Total */}
-                      <td className="py-3.5 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">
+                      <td className="py-3 px-2.5 sm:px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">
                         <span className={inv.total < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[#0B1A2D] dark:text-white'}>
                           {formatEuro(inv.total)}
                         </span>
                       </td>
 
                       {/* Estado Cobro (Píldora Estandarizada) */}
-                      <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                      <td className="py-3 px-2.5 sm:px-3 text-center whitespace-nowrap">
                         {isPaid && (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0FCCF] text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229] border border-[#B7F229]/50">
                             <Check className="w-3 h-3 text-[#82b805] dark:text-[#B7F229]" />
@@ -712,7 +723,7 @@ export const AdminInvoices: React.FC = () => {
 
                       {/* Estado Veri*factu (Solo España) */}
                       {isSpainClub && (
-                        <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                        <td className="py-3 px-2.5 sm:px-3 text-center whitespace-nowrap">
                           {isSynced ? (
                             <button
                               type="button"
@@ -738,7 +749,7 @@ export const AdminInvoices: React.FC = () => {
                       )}
 
                       {/* Acciones Compactas y Precisas */}
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <td className="py-2.5 px-2.5 sm:px-3 text-right whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#0E2239] group-hover:bg-slate-50 dark:group-hover:bg-[#132A45] border-l border-slate-200/80 dark:border-[#1A314D] transition-colors">
                         <div className="inline-flex items-center justify-end gap-0.5">
                           <button
                             type="button"
@@ -911,7 +922,9 @@ export const AdminInvoices: React.FC = () => {
                 </div>
                 <div>
                   Fecha de expedición:{' '}
-                  <strong className="text-[#0B1A2D] dark:text-white font-mono">{selectedInvoice.issueDate}</strong>
+                  <strong className="text-[#0B1A2D] dark:text-white font-mono">
+                    {formatDateDdMmYyyy(selectedInvoice.issueDate)}
+                  </strong>
                 </div>
                 {selectedInvoice.notes && <div className="text-slate-500 italic">{selectedInvoice.notes}</div>}
               </div>
@@ -1050,7 +1063,7 @@ export const AdminInvoices: React.FC = () => {
                 Sincronizado:{' '}
                 <strong>
                   {showVerifactuModal.verifactu_synced_at
-                    ? new Date(showVerifactuModal.verifactu_synced_at).toLocaleString()
+                    ? formatDateTimeDdMmYyyy24h(showVerifactuModal.verifactu_synced_at)
                     : 'Reciente'}
                 </strong>
               </div>
@@ -1140,9 +1153,9 @@ export const AdminInvoices: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1A314D]">
               <div className="flex items-center gap-2">
                 <Receipt className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <h3 className="text-lg font-bold text-[#0B1A2D] dark:text-white">
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
                   Emitir Nueva Factura
-                </h3>
+                </h2>
               </div>
               <button
                 type="button"

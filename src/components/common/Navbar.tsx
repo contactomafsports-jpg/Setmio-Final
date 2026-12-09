@@ -141,13 +141,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth, onOpenDe
               />
             </button>
 
-            <button
-              onClick={navigateToCorporate}
-              className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#8B5CF6]/15 text-[11px] font-bold text-slate-700 dark:text-slate-300 hover:text-[#8B5CF6] transition border border-slate-200 dark:border-slate-700 cursor-pointer"
-              title="Volver a la plataforma corporativa de Setmio SaaS"
-            >
-              <span>← Setmio SaaS</span>
-            </button>
+            {(currentUser?.role === 'TENANT_OWNER' ||
+              currentUser?.role === 'TENANT_ADMIN' ||
+              currentUser?.role === 'SUPERADMIN') && (
+              <button
+                onClick={navigateToCorporate}
+                className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#8B5CF6]/15 text-[11px] font-bold text-slate-700 dark:text-slate-300 hover:text-[#8B5CF6] transition border border-slate-200 dark:border-slate-700 cursor-pointer"
+                title="Volver a la plataforma corporativa de Setmio SaaS"
+              >
+                <span>← Setmio SaaS</span>
+              </button>
+            )}
 
             {/* Desktop Navigation Links */}
             <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5" aria-label="Navegación principal">
@@ -471,7 +475,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth, onOpenDe
                 {[
                   { id: 'shop', label: t('nav.shop', 'Pro Shop Oficial'), desc: t('nav.descShop', 'Palas con test en pista, calzado y textil'), count: cartItemsCount },
                   { id: 'blog', label: t('nav.blog', 'Blog & Consejos'), desc: t('nav.descBlog', 'Técnica, táctica y torneos') },
-                  { id: 'demo', label: t('nav.demo', 'Ver Demo'), desc: t('nav.descDemo', 'Conoce la experiencia Setmio') },
+                  { id: 'demo', label: t('nav.demo', 'Ver Demo'), desc: t('nav.descDemo', 'Conoce nuestras instalaciones') },
                   { id: 'contact', label: t('nav.contact', 'Contacto & Ubicación'), desc: t('nav.descContact', 'Horarios, teléfono y WhatsApp') },
                 ].map((item) => {
                   const isActive = publicPage === item.id;

@@ -3,6 +3,7 @@ import { useApp, PublicPage } from '../../context/AppContext';
 import { SubpageHeaderNav } from './SubpageHeaderNav';
 import { CORPORATE_BLOG_POSTS } from '../../data/corporateBlogData';
 import { RoleSelectorModal } from '../common/RoleSelectorModal';
+import { formatDateDdMmYyyy } from '../../lib/format';
 import {
   ArrowLeft,
   ArrowRight,
@@ -77,7 +78,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
   const formatCorporateBlogDate = (isoDate: string) => {
     const parsed = new Date(isoDate);
-    if (Number.isNaN(parsed.getTime())) return isoDate.split('T')[0];
+    if (Number.isNaN(parsed.getTime())) return formatDateDdMmYyyy(isoDate);
     const intlLocale = language === 'va' ? 'ca' : language;
     return new Intl.DateTimeFormat(intlLocale, {
       day: 'numeric',
@@ -292,7 +293,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className="font-mono tabular-nums">
-                    {selectedArticle.publishedAt.split('T')[0]}
+                    {formatDateDdMmYyyy(selectedArticle.publishedAt)}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className="inline-flex items-center gap-1 font-mono tabular-nums">
@@ -475,7 +476,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                             </span>
                             <span aria-hidden="true">·</span>
                             <span className="font-mono tabular-nums">
-                              {post.publishedAt.split('T')[0]}
+                              {formatDateDdMmYyyy(post.publishedAt)}
                             </span>
                             <span aria-hidden="true">·</span>
                             <span className="font-mono tabular-nums">{post.readingTime} min</span>

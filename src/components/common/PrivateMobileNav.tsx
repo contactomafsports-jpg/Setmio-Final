@@ -72,16 +72,19 @@ export const PrivateMobileNav: React.FC<PrivateMobileNavProps> = ({
       <button
         type="button"
         onClick={onMore}
-        className="relative -top-3.5 flex items-center justify-center p-0 transition-all duration-200 active:scale-95 cursor-pointer shrink-0 mx-1"
-        aria-label="Más módulos y herramientas (+)"
+        className="relative -top-2.5 flex flex-col items-center justify-center p-0 transition-all duration-200 active:scale-95 cursor-pointer shrink-0 mx-1"
+        aria-label="Más módulos y herramientas"
       >
         <div
-          className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 border-2 border-white dark:border-[#0B1A2D] bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] ring-2 ring-[#B7F229]/30 shadow-lg shadow-[#B7F229]/25 ${
+          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-300 border-2 border-white dark:border-[#0B1A2D] bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] ring-2 ring-[#B7F229]/30 shadow-lg shadow-[#B7F229]/25 ${
             moreOpen ? 'rotate-45 scale-105' : 'hover:scale-105'
           }`}
         >
-          <Plus className="w-6 h-6 transition-transform duration-200 text-[#0B1A2D]" strokeWidth={2.75} />
+          <Plus className="w-5 h-5 transition-transform duration-200 text-[#0B1A2D]" strokeWidth={2.75} />
         </div>
+        <span className="text-[11px] font-bold tracking-tight leading-tight mt-0.5 text-[#0B1A2D] dark:text-slate-200">
+          Más
+        </span>
       </button>
 
       {/* 3º y 4º items principales a la derecha (Partidas y TPV/Caja) */}

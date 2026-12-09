@@ -54,15 +54,15 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   return (
     <section className="space-y-3" data-purpose="header-section">
       {/* Cabecera superior unificada: Eyebrow sede/club + Título H1 + Acción derecha */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2.5 min-w-[155px] flex-1">
           {leftSlot && <div className="shrink-0">{leftSlot}</div>}
           <div className="min-w-0 flex-1">
             <span className="text-xs sm:text-[13px] font-medium text-slate-500 dark:text-slate-400 tracking-wide block mb-0.5 truncate">
               {currentTenant?.name || 'Centro de Pádel San Mateo'}
             </span>
-            <div className="flex items-center gap-2.5 min-w-0">
-              <h1 className="text-2xl sm:text-[28px] font-bold text-[#0B1A2D] dark:text-white tracking-tight leading-tight truncate">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0B1A2D] dark:text-white tracking-tight leading-tight">
                 {title}
               </h1>
               {titleBadge && <div className="shrink-0">{titleBadge}</div>}
@@ -71,7 +71,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
         </div>
 
         {rightSlot && (
-          <div className="shrink-0 flex items-center gap-2">{rightSlot}</div>
+          <div className="shrink-0 flex items-center gap-2 ml-auto">{rightSlot}</div>
         )}
       </div>
 

@@ -47,8 +47,8 @@ export const CHANNEL_META: Record<
     barColor: 'bg-[#0B1A2D] dark:bg-[#B7F229]',
   },
   setmio_web: {
-    label: 'Chat de la web de Setmio',
-    shortLabel: 'Web Setmio',
+    label: 'Chat del portal del club',
+    shortLabel: 'Portal club',
     icon: Sparkles,
     iconColor: 'text-[#8B5CF6]',
     barColor: 'bg-[#8B5CF6]',

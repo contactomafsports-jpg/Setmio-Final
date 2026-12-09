@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Calendar,
@@ -24,12 +24,14 @@ import {
   CreditCard,
   Shield,
   Plus,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { ReservationDrawer, ReservationDrawerData } from './ReservationDrawer';
 import { NewBookingModal } from './NewBookingModal';
 import { NewMatchModal } from './NewMatchModal';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { formatEuro, getTodayIso } from '../../lib/format';
+import { formatEuro, formatRatioQuantity, getTodayIso } from '../../lib/format';
 
 export const ClubDashboard: React.FC = () => {
   const {
@@ -51,6 +53,13 @@ export const ClubDashboard: React.FC = () => {
   const [showAllQuickActions, setShowAllQuickActions] = useState(false);
   const [showNewBookingModal, setShowNewBookingModal] = useState(false);
   const [showNewMatchModal, setShowNewMatchModal] = useState(false);
+  const [revealedPinId, setRevealedPinId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!revealedPinId) return;
+    const timer = window.setTimeout(() => setRevealedPinId(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [revealedPinId]);
 
   const nonConsolidatedVenues = venues.filter((v) => v.id !== 'all');
   const todayIso = getTodayIso();
@@ -471,7 +480,7 @@ export const ClubDashboard: React.FC = () => {
                   {occupancyPercentage}%
                 </span>
                 <span className="text-xs sm:text-[13px] font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
-                  {occupiedCourtsCount} de {totalCourtsCount} Pistas
+                  {formatRatioQuantity(occupiedCourtsCount, totalCourtsCount, 'pista', 'pistas')}
                 </span>
               </div>
             </div>
@@ -515,7 +524,7 @@ export const ClubDashboard: React.FC = () => {
                 Mes acumulado
               </span>
               <span className="text-sm font-bold text-[#0B1A2D] dark:text-white font-mono tabular-nums whitespace-nowrap">
-                {formatEuro(totalRevenueMonth, 0)}
+                {formatEuro(totalRevenueMonth)}
               </span>
             </div>
           </div>
@@ -618,10 +627,36 @@ export const ClubDashboard: React.FC = () => {
                   </span>
                 )}
 
-                {/* Tag de Acceso Domótico PIN: Contenedor neutro y limpio (#0B1A2D / Slate) */}
+                {/* Tag de Acceso Domótico PIN: oculto por defecto con botón temporal Mostrar */}
                 <div className="inline-flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/80 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs sm:text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 font-mono tracking-wide shadow-2xs whitespace-nowrap shrink-0">
                   <KeyRound className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-slate-300 shrink-0" />
-                  <span>PIN: <strong className="text-[#0B1A2D] dark:text-white font-black">{item.accessPin}</strong></span>
+                  <span>
+                    PIN:{' '}
+                    <strong className="text-[#0B1A2D] dark:text-white font-black">
+                      {revealedPinId === item.id ? item.accessPin : '••••'}
+                    </strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setRevealedPinId(revealedPinId === item.id ? null : item.id);
+                    }}
+                    className="ml-1 inline-flex items-center gap-1 font-sans text-[11px] font-semibold text-[#8B5CF6] dark:text-[#B7F229] hover:underline cursor-pointer"
+                    aria-label={revealedPinId === item.id ? 'Ocultar PIN' : 'Mostrar PIN'}
+                  >
+                    {revealedPinId === item.id ? (
+                      <>
+                        <EyeOff className="w-3 h-3" />
+                        <span>Ocultar</span>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-3 h-3" />
+                        <span>Mostrar</span>
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
             </article>

@@ -67,7 +67,13 @@ export const PWAInstallPrompt: React.FC = () => {
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-[#071220] border border-[#1A314D] flex items-center justify-center shrink-0">
-              <SetmioSymbol size={22} theme="dark" />
+              {isPublicCorporate ? (
+                <SetmioSymbol size={22} theme="dark" />
+              ) : (
+                <span className="text-xs font-black text-[#B7F229]">
+                  {(currentTenant.shortName || 'CL').slice(0, 3).toUpperCase()}
+                </span>
+              )}
             </div>
             <div className="min-w-0">
               <div className="text-xs font-bold text-white truncate">
@@ -121,7 +127,13 @@ export const PWAInstallPrompt: React.FC = () => {
           <div className="w-full max-w-sm rounded-2xl bg-[#0B1A2D] border border-[#1A314D] p-6 shadow-2xl text-white">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <SetmioSymbol size={20} theme="dark" />
+                {isPublicCorporate ? (
+                  <SetmioSymbol size={20} theme="dark" />
+                ) : (
+                  <span className="w-6 h-6 rounded-lg bg-[#132A45] text-[#B7F229] text-[10px] font-black flex items-center justify-center">
+                    {(currentTenant.shortName || 'CL').slice(0, 2).toUpperCase()}
+                  </span>
+                )}
                 <h3 className="text-base font-bold text-white">
                   Instalar {brandName} en iPhone o iPad
                 </h3>

@@ -193,7 +193,7 @@ export const SetmioLogo: React.FC<SetmioLogoProps> = ({
         ) : (
           <div
             className="w-9 h-9 rounded-xl text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm"
-            style={{ backgroundColor: primaryColor || '#10b981' }}
+            style={{ backgroundColor: primaryColor || '#0B1A2D' }}
           >
             {(shortName || name || 'CLUB').slice(0, 3).toUpperCase()}
           </div>

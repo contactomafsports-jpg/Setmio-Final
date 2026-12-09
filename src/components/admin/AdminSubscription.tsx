@@ -111,17 +111,17 @@ export const AdminSubscription: React.FC = () => {
             >
               <CreditCard className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">Actualizar Método de Pago</span>
-              <span className="sm:hidden">Pago</span>
+              <span className="sm:hidden">Método pago</span>
             </button>
 
             <button
               type="button"
               onClick={scrollToPlans}
-              className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] hover:bg-slate-200/80 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs border border-slate-200/80 dark:border-[#1A314D] flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              className="px-3 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs border border-[#B7F229] flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
               title="Cambiar Plan"
             >
               <span className="hidden sm:inline">Cambiar Plan</span>
-              <span className="sm:hidden">Plan</span>
+              <span className="sm:hidden">Cambiar plan</span>
               <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>
@@ -193,8 +193,8 @@ export const AdminSubscription: React.FC = () => {
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Límites de Uso
             </h2>
-            <span className="text-[11px] font-mono text-slate-400">
-              Hasta {currentPlan.maxCourts} pistas
+            <span className="text-xs font-mono tracking-normal text-slate-500 dark:text-slate-400">
+              Hasta {currentPlan.maxCourts}{' '}pistas
             </span>
           </div>
 
@@ -295,7 +295,7 @@ export const AdminSubscription: React.FC = () => {
                   </div>
 
                   <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums mt-2.5">
-                    {formatEuro(displayPrice, 0)}{' '}
+                    {formatEuro(displayPrice)}{' '}
                     <span className="text-xs font-sans font-normal text-slate-500 dark:text-slate-400">
                       / mes
                     </span>
@@ -309,7 +309,7 @@ export const AdminSubscription: React.FC = () => {
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                       <span>
-                        Hasta <strong>{p.maxCourts} pistas</strong>
+                        Hasta <strong>{p.maxCourts}{' '}pistas</strong>
                       </span>
                     </li>
                     <li className="flex items-center gap-2">

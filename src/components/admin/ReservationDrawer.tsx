@@ -22,6 +22,8 @@ import {
   Clock,
   Receipt,
   ChevronRight,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   PlayerAvatar,
@@ -120,6 +122,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   } = useApp();
 
   const [copiedPin, setCopiedPin] = useState(false);
+  const [showPin, setShowPin] = useState(false);
   const [isReassigning, setIsReassigning] = useState(false);
   const [tpvChoiceModal, setTpvChoiceModal] = useState(false);
   const [ticketModalOpen, setTicketModalOpen] = useState(false);
@@ -151,7 +154,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     setIsDeleteConfirmOpen(false);
     setShowMoreActions(false);
     setTicketModalOpen(false);
+    setShowPin(false);
   }, [reservation?.id]);
+
+  useEffect(() => {
+    if (!showPin) return;
+    const timer = window.setTimeout(() => setShowPin(false), 8000);
+    return () => window.clearTimeout(timer);
+  }, [showPin]);
 
   const isPlayerRole =
     userRole === 'player' ||
@@ -610,8 +620,17 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 </span>
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <span className="font-mono tabular-nums text-lg font-extrabold text-[#0B1A2D] dark:text-white tracking-wider">
-                    {pinCode}
+                    {showPin ? pinCode : '••••'}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPin((prev) => !prev)}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#0E2239] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] transition cursor-pointer"
+                    aria-label={showPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+                  >
+                    {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    <span>{showPin ? 'Ocultar' : 'Mostrar'}</span>
+                  </button>
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
                     <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                     {reservation.lightsStatus === 'on' ? 'Luces encendidas' : 'Luces programadas'}

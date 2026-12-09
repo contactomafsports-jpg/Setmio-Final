@@ -33,6 +33,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { SetmioLogo } from '../common/SetmioLogo';
+import { HomeContentEditor } from './HomeContentEditor';
 
 export const SuperadminHQ: React.FC = () => {
   const {
@@ -52,7 +53,7 @@ export const SuperadminHQ: React.FC = () => {
     toggleTheme,
   } = useApp();
 
-  const [activeHqTab, setActiveHqTab] = useState<'overview' | 'tenants' | 'billing' | 'plans' | 'domains' | 'audit'>('overview');
+  const [activeHqTab, setActiveHqTab] = useState<'overview' | 'tenants' | 'billing' | 'plans' | 'domains' | 'audit' | 'home_editor'>('overview');
   const [tenantSearch, setTenantSearch] = useState('');
   const [billingSearch, setBillingSearch] = useState('');
   const [billingStatusFilter, setBillingStatusFilter] = useState<'all' | 'paid' | 'pending'>('all');
@@ -256,6 +257,14 @@ export const SuperadminHQ: React.FC = () => {
         >
           Auditoría de Acciones
         </button>
+        <button
+          onClick={() => setActiveHqTab('home_editor')}
+          className={`px-4 py-2 rounded-xl font-bold transition ${
+            activeHqTab === 'home_editor' ? 'bg-[#B7F229] text-[#0B1A2D] shadow' : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          Editar Inicio
+        </button>
       </div>
 
       {/* TAB 1: OVERVIEW */}
@@ -311,7 +320,7 @@ export const SuperadminHQ: React.FC = () => {
                 <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-950"><span className="block text-lg text-[#B7F229]">08</span>Imágenes</div>
                 <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-950"><span className="block text-lg text-cyan-500">03</span>Vídeos</div>
               </div>
-              <button type="button" onClick={() => triggerDemoToast('CMS Setmio', 'El editor multimedia estará disponible en la próxima versión.', 'info')} className="mt-4 w-full rounded-xl bg-[#0B1A2D] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#162c47] dark:bg-violet-600 dark:hover:bg-violet-500">Abrir gestor de contenidos</button>
+              <button type="button" onClick={() => setActiveHqTab('home_editor')} className="mt-4 w-full rounded-xl bg-[#0B1A2D] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#162c47] dark:bg-violet-600 dark:hover:bg-violet-500 cursor-pointer">Abrir gestor de contenidos</button>
             </section>
           </div>
         </div>
@@ -705,6 +714,19 @@ export const SuperadminHQ: React.FC = () => {
         </div>
       )}
 
+      {/* TAB 5: EDITAR INICIO (SOLO SUPERADMINISTRADOR) */}
+      {activeHqTab === 'home_editor' && (
+        <HomeContentEditor
+          onSaved={triggerDemoToast}
+          onPreviewHome={() => {
+            if (typeof window !== 'undefined') {
+              window.history.pushState({}, '', '/');
+              window.dispatchEvent(new PopStateEvent('popstate'));
+            }
+          }}
+        />
+      )}
+
       {/* Create Tenant Modal */}
       {showCreateTenantModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm animate-in fade-in duration-150">
@@ -889,6 +911,23 @@ export const SuperadminHQ: React.FC = () => {
                   <div>
                     <div className="text-xs font-bold text-white">Auditoría Global de Seguridad</div>
                     <div className="text-[10px] text-slate-400">Logs de accesos, reservas y cobros</div>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </button>
+
+              <button
+                onClick={() => {
+                  setActiveHqTab('home_editor');
+                  setShowMoreDrawer(false);
+                }}
+                className="w-full p-3 rounded-2xl bg-slate-800/80 border border-slate-700 text-left flex items-center justify-between"
+              >
+                <div className="flex items-center gap-3">
+                  <Layers className="w-5 h-5 text-[#B7F229]" />
+                  <div>
+                    <div className="text-xs font-bold text-white">Editar Inicio</div>
+                    <div className="text-[10px] text-slate-400">Textos e imágenes de la portada pública</div>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400" />

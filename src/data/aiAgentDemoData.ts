@@ -53,7 +53,7 @@ export function buildDemoDatasetForClub(
           ? 'Demo · Página sin vincular'
           : canal === 'club_web'
           ? 'Demo · Widget marca blanca'
-          : 'Demo · Ficha pública Setmio',
+          : 'Demo · Portal de reservas del club',
       isDemo: true,
     };
   });
@@ -448,7 +448,7 @@ export function buildDemoDatasetForClub(
       created_at: isoAgo(95),
     },
 
-    // Conversación 5: Torneo empresa (Chat web Setmio, esperando persona)
+    // Conversación 5: Torneo empresa (Chat portal del club, esperando persona)
     {
       id: `msg-${clubId}-5-1`,
       conversacion_id: `conv-${clubId}-5`,

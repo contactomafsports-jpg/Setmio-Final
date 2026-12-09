@@ -145,7 +145,7 @@ const PRESET_SPORTS_IMAGES = [
 ];
 
 const PREDEFINED_PALETTES = [
-  { name: 'Setmio Oficial', primary: '#0B1A2D', accent: '#B7F229' },
+  { name: 'Azul Profundo & Lima', primary: '#0B1A2D', accent: '#B7F229' },
   { name: 'Azul Noche & Lima', primary: '#0E2239', accent: '#B7F229' },
   { name: 'Grafito & Lima Suave', primary: '#111827', accent: '#D9F99D' },
   { name: 'Azul Profundo Monocromo', primary: '#0B1A2D', accent: '#E2E8F0' },
@@ -338,7 +338,7 @@ export const AdminWebEditor: React.FC = () => {
     setPublishStatus('published');
     triggerDemoToast(
       'Marca Blanca publicada',
-      `Cambios aplicados en vivo en ${currentTenant.domains[0]?.hostname || 'sanmateo.setmio.com'}.`,
+      `Cambios aplicados en vivo en ${currentTenant.domains[0]?.hostname || `${currentTenant.slug || 'padelsanmateo'}.es`}.`,
       'success'
     );
   };
@@ -406,19 +406,19 @@ export const AdminWebEditor: React.FC = () => {
             <button
               type="button"
               onClick={handleSaveDraft}
-              className="px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-[#1A314D] flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs"
+              className="min-h-[40px] px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-[#1A314D] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs whitespace-nowrap"
               title="Guardar borrador"
             >
-              <Save className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Guardar</span>
+              <Save className="w-3.5 h-3.5 shrink-0" />
+              <span>Guardar</span>
             </button>
 
             <button
               type="button"
               onClick={handlePublishLive}
-              className="px-3.5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#c8fa48] dark:text-[#0B1A2D] font-bold text-xs shadow-2xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-2xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
             >
-              <CheckCircle2 className="w-4 h-4" />
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>Publicar</span>
             </button>
           </div>
@@ -1032,7 +1032,7 @@ export const AdminWebEditor: React.FC = () => {
                   />
                 )}
                 <span className="truncate">
-                  https://{currentTenant.domains[0]?.hostname || 'sanmateo.setmio.com'}/{previewPage.id === 'home' ? '' : previewPage.id}
+                  https://{currentTenant.domains[0]?.hostname || `${currentTenant.slug || 'padelsanmateo'}.es`}/{previewPage.id === 'home' ? '' : previewPage.id}
                 </span>
               </div>
             </div>

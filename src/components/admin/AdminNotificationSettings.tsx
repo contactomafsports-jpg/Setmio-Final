@@ -55,7 +55,7 @@ export const AdminNotificationSettings: React.FC = () => {
     email: {
       enabled: true,
       provider: 'SMTP Dedicado / DKIM Válido',
-      fromEmail: `avisos@${currentTenant.slug}.setmio.com`,
+      fromEmail: `avisos@${currentTenant.domains?.find((d) => d.isPrimary)?.hostname || `${currentTenant.slug}.es`}`,
       status: 'Activo (SPF & DMARC 100%)',
     },
   });

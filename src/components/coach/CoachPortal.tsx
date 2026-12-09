@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { formatEuro, formatDateDdMmYyyy } from '../../lib/format';
 import {
   GraduationCap,
   Calendar,
@@ -257,13 +258,13 @@ export const CoachPortal: React.FC = () => {
               /* Vista Anidada: Profesor de Club -> Marca Blanca Oficial San Mateo */
               <div
                 className="w-10 h-10 rounded-2xl flex items-center justify-center font-black text-white text-xs shadow-md shrink-0 select-none"
-                style={{ backgroundColor: currentTenant.branding?.primaryColor || '#10b981' }}
+                style={{ backgroundColor: currentTenant.branding?.primaryColor || '#0B1A2D' }}
               >
                 {currentTenant.shortName.slice(0, 3).toUpperCase()}
               </div>
             ) : (
               /* Vista Admin Profesor Independiente -> Branding Oficial Setmio Pro */
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white font-black flex items-center justify-center text-sm shadow-md shrink-0 select-none">
+              <div className="w-10 h-10 rounded-2xl bg-[#0B1A2D] text-[#B7F229] font-black flex items-center justify-center text-sm shadow-md shrink-0 select-none">
                 S
               </div>
             )}
@@ -271,15 +272,15 @@ export const CoachPortal: React.FC = () => {
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-base font-bold text-slate-900 dark:text-white leading-tight truncate">
                   {isClubCoach
-                    ? `${currentTenant.name} · Profesor de Club`
+                    ? `${currentTenant.name} · Profesor`
                     : `Setmio Pro · Admin Profesor`}
                 </h1>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
                   isClubCoach
-                    ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800'
+                    ? 'bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/50'
                     : 'bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 border-sky-300 dark:border-sky-800'
                 }`}>
-                  {isClubCoach ? 'MARCA BLANCA CLUB' : 'SETMIO PRO'}
+                  {isClubCoach ? 'EQUIPO DEL CLUB' : 'SETMIO PRO'}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -509,7 +510,7 @@ export const CoachPortal: React.FC = () => {
                             : 'Grupo Escuela Recurrente'}
                         </span>
                         <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                          {cls.date} · {cls.time}
+                          {/^\d{4}-\d{2}-\d{2}/.test(cls.date) ? formatDateDdMmYyyy(cls.date) : cls.date} · {cls.time}
                         </span>
                       </div>
                       <h4 className="text-sm font-extrabold text-slate-900 dark:text-white mt-1.5">
@@ -520,7 +521,7 @@ export const CoachPortal: React.FC = () => {
 
                     <div className="text-right">
                       <div className="text-base font-black font-mono text-emerald-600 dark:text-emerald-400">
-                        {cls.price.toFixed(2)} €
+                        {formatEuro(cls.price)}
                       </div>
                       <span className="text-[10px] text-slate-400 font-medium">Tarifa entrenador</span>
                     </div>
@@ -740,50 +741,75 @@ export const CoachPortal: React.FC = () => {
               </button>
             </div>
 
-            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 text-xs">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Plan Setmio para Profesores Independientes
-              </h3>
-              <p className="text-slate-500 leading-relaxed">
-                ¿Das clases en varios clubes o pistas públicas? Utiliza Setmio Coach para gestionar tus propios alumnos, cobros con tarjeta y reservas sin depender de ningún software de terceros.
-              </p>
+            {!isClubCoach ? (
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 text-xs">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Plan Setmio para Profesores Independientes
+                </h3>
+                <p className="text-slate-500 leading-relaxed">
+                  ¿Das clases en varios clubes o pistas públicas? Utiliza Setmio Coach para gestionar tus propios alumnos, cobros con tarjeta y reservas sin depender de ningún software de terceros.
+                </p>
 
-              <div className="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-sm text-indigo-950 dark:text-indigo-200">Setmio Coach Pro</span>
-                  <span className="font-black text-base text-indigo-700 dark:text-indigo-400">29 € / mes</span>
-                </div>
-                <ul className="space-y-1.5 text-[11px] text-slate-600 dark:text-slate-300 pt-1">
-                  <li className="flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 text-emerald-500" /> Alumnos y clases ilimitadas
-                  </li>
-                  <li className="flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 text-emerald-500" /> Pasarela de cobro directo a tu cuenta bancaria
-                  </li>
-                  <li className="flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 text-emerald-500" /> Enlace web y app propia para compartir en Instagram
-                  </li>
-                  <li className="flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 text-emerald-500" /> Recordatorios automáticos por WhatsApp a los alumnos
-                  </li>
-                </ul>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                <div>
-                  <div className="font-bold text-slate-900 dark:text-white">Enlace de Reserva Directa:</div>
-                  <div className="text-[11px] text-indigo-600 dark:text-indigo-400 font-mono">
-                    setmio.com/coach/laurasenra
+                <div className="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-extrabold text-sm text-indigo-950 dark:text-indigo-200">Setmio Coach Pro</span>
+                    <span className="font-black text-base text-indigo-700 dark:text-indigo-400">29 € / mes</span>
                   </div>
+                  <ul className="space-y-1.5 text-[11px] text-slate-600 dark:text-slate-300 pt-1">
+                    <li className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-500" /> Alumnos y clases ilimitadas
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-500" /> Pasarela de cobro directo a tu cuenta bancaria
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-500" /> Enlace web y app propia para compartir en Instagram
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-500" /> Recordatorios automáticos por WhatsApp a los alumnos
+                    </li>
+                  </ul>
                 </div>
-                <button
-                  onClick={() => triggerDemoToast('Enlace Copiado', 'Copiado al portapapeles para compartir con alumnos.', 'success')}
-                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border text-xs font-semibold"
-                >
-                  Copiar Link
-                </button>
+
+                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                  <div>
+                    <div className="font-bold text-slate-900 dark:text-white">Enlace de Reserva Directa:</div>
+                    <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-mono">
+                      {(currentTenant.domains?.find((d) => d.isPrimary)?.hostname || `${currentTenant.slug || 'club'}.es`)}/coach/clases
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => triggerDemoToast('Enlace Copiado', 'Copiado al portapapeles para compartir con alumnos.', 'success')}
+                    className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border text-xs font-semibold"
+                  >
+                    Copiar Link
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 text-xs">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Reserva Directa · Escuela de {currentTenant.shortName}
+                </h3>
+                <p className="text-slate-500 leading-relaxed">
+                  Comparte el enlace oficial del club para que tus alumnos reserven clases particulares o grupos asignados en las pistas de {currentTenant.name}.
+                </p>
+                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 dark:text-white">Enlace del Club:</div>
+                    <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-mono truncate">
+                      {(currentTenant.domains?.find((d) => d.isPrimary)?.hostname || `${currentTenant.slug || 'club'}.es`)}/escuela
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => triggerDemoToast('Enlace Copiado', 'Copiado al portapapeles para compartir con alumnos.', 'success')}
+                    className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border text-xs font-semibold shrink-0 cursor-pointer"
+                  >
+                    Copiar Link
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>

@@ -43,7 +43,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { formatEuro } from '../../lib/format';
+import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatQuantity } from '../../lib/format';
 import {
   SETMIO_COURT_INDOOR_SVG,
   SETMIO_TPV_PLACEHOLDERS,
@@ -815,7 +815,7 @@ export const AdminCafePOS: React.FC = () => {
 
     const newTx: POSTransactionItem = {
       id: `TX-${Date.now().toString().slice(-4)}`,
-      time: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+      time: formatTime24h(new Date()),
       date: 'Hoy',
       shift: 'Turno Mañana',
       concept: posCart.map((i) => `${i.qty}x ${i.product.name}`).join(', '),
@@ -1289,12 +1289,12 @@ export const AdminCafePOS: React.FC = () => {
               <button
                 type="button"
                 onClick={openNewProductModal}
-                className="p-1.5 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95 flex items-center gap-1.5 shrink-0"
+                className="min-h-[40px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                 title="Nuevo Producto"
                 aria-label="Nuevo Producto"
               >
-                <Plus className="w-5 h-5 stroke-[2.2]" />
-                <span className="text-xs font-bold sm:inline hidden">Nuevo Producto</span>
+                <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+                <span>Nuevo Producto</span>
               </button>
             </div>
 
@@ -1415,7 +1415,10 @@ export const AdminCafePOS: React.FC = () => {
 
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-xs sm:text-sm text-[#0B1A2D] dark:text-white truncate">
+                            <span
+                              className="font-bold text-xs sm:text-sm text-[#0B1A2D] dark:text-white line-clamp-2 break-words"
+                              title={prod.name}
+                            >
                               {prod.name}
                             </span>
                             <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-[10px] uppercase shrink-0">
@@ -1607,7 +1610,10 @@ export const AdminCafePOS: React.FC = () => {
 
                 {/* 2. Información Inferior: Título y Precio/Botón en estructura vertical */}
                 <div className="flex flex-col flex-1 justify-between pt-3 space-y-2 min-w-0">
-                  <div className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition truncate whitespace-nowrap leading-snug">
+                  <div
+                    className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition line-clamp-2 break-words leading-snug"
+                    title={prod.name}
+                  >
                     {prod.name}
                   </div>
 
@@ -1637,7 +1643,7 @@ export const AdminCafePOS: React.FC = () => {
                   Ticket en Curso
                 </h2>
                 <span className="font-mono font-bold text-xs px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0">
-                  {posCart.reduce((acc, i) => acc + i.qty, 0)} arts.
+                  {formatQuantity(posCart.reduce((acc, i) => acc + i.qty, 0), 'art.', 'arts.')}
                 </span>
               </div>
               {posCart.length > 0 && (
@@ -1665,10 +1671,13 @@ export const AdminCafePOS: React.FC = () => {
                     className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-3 text-sm min-w-0"
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="font-bold text-slate-900 dark:text-white truncate whitespace-nowrap">
+                      <div
+                        className="font-bold text-slate-900 dark:text-white line-clamp-2 break-words"
+                        title={product.name}
+                      >
                         {product.name}
                       </div>
-                      <div className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
+                      <div className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 line-clamp-2 break-words">
                         {meta?.bookingId
                           ? 'Reserva vinculada'
                           : meta?.isWalletTopup
@@ -1756,10 +1765,10 @@ export const AdminCafePOS: React.FC = () => {
                 type="button"
                 onClick={handleChargeSale}
                 disabled={posCart.length === 0}
-                className="w-full py-4 px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6e61f] disabled:opacity-40 text-[#0B1A2D] font-black text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
+                className="w-full py-4 px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6e61f] disabled:bg-slate-200 disabled:text-slate-600 dark:disabled:bg-[#132A45] dark:disabled:text-slate-300 disabled:border disabled:border-slate-300 dark:disabled:border-[#244369] disabled:opacity-100 disabled:cursor-not-allowed text-[#0B1A2D] font-black text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
               >
                 <CheckCircle2 className="w-4.5 h-4.5 stroke-[2.5] shrink-0" />
-                <span className="truncate">
+                <span>
                   Cobrar con {activePaymentMethodObj?.label || 'TPV'}
                 </span>
               </button>
@@ -3576,7 +3585,7 @@ export const AdminCafePOS: React.FC = () => {
         </div>
 
         <div style={{ fontSize: '11px', marginBottom: '6px' }}>
-          <div>FECHA: {new Date().toLocaleDateString('es-ES')} {new Date().toLocaleTimeString('es-ES')}</div>
+          <div>FECHA: {formatDateDdMmYyyy(new Date())} {formatTime24h(new Date(), true)}</div>
           <div>ATENDIDO POR: {currentUser?.name || 'Recepción Mostrador'}</div>
           <div>ESTADO: {selectedPaymentDetail ? 'COBRADO / PAGADO' : 'TURNO CERRADO'}</div>
           <hr style={{ borderTop: '1px dashed #000', margin: '6px 0' }} />

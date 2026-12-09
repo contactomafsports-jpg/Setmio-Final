@@ -69,7 +69,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
                 {/* Logo / Isotipo de la Entidad Marca Blanca */}
                 <div
                   className="w-8 h-8 rounded-xl text-white font-black text-xs flex items-center justify-center shadow-xs shrink-0 select-none"
-                  style={{ backgroundColor: currentTenant.branding?.primaryColor || '#10b981' }}
+                  style={{ backgroundColor: currentTenant.branding?.primaryColor || '#0B1A2D' }}
                 >
                   {currentTenant.shortName.slice(0, 3).toUpperCase()}
                 </div>

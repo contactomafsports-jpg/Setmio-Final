@@ -80,7 +80,7 @@ export const AI_CHANNEL_REGISTRY: Record<AiChannelId, ChannelDescriptor> = {
       {
         orden: 2,
         titulo: 'Configurar el Webhook entrante',
-        descripcion: 'Registra la URL del endpoint de Setmio para recibir mensajes y estados de entrega.',
+        descripcion: 'Registra la URL del endpoint de mensajería del club para recibir mensajes y estados de entrega.',
       },
       {
         orden: 3,
@@ -115,7 +115,7 @@ export const AI_CHANNEL_REGISTRY: Record<AiChannelId, ChannelDescriptor> = {
       {
         orden: 3,
         titulo: 'Suscribir el webhook de mensajes',
-        descripcion: 'Suscribe el campo messages al endpoint único de Setmio para este club.',
+        descripcion: 'Suscribe el campo messages al endpoint de mensajería para este club.',
       },
     ],
   },
@@ -177,17 +177,17 @@ export const AI_CHANNEL_REGISTRY: Record<AiChannelId, ChannelDescriptor> = {
   },
   setmio_web: {
     id: 'setmio_web',
-    nombre: 'Chat de la web de Setmio',
-    nombreCorto: 'Web Setmio',
-    proveedor: 'Directorio & Portal Setmio',
-    descripcion: 'Consultas de jugadores desde la ficha del club en el directorio público de Setmio.',
-    webhookPathTemplate: '/api/ai-agent/webhooks/setmio-web/:clubId',
-    requiredEnvKeys: ['SETMIO_PORTAL_ROUTING_SECRET'],
+    nombre: 'Chat del portal de reservas',
+    nombreCorto: 'Portal del club',
+    proveedor: 'Portal Online de Reservas',
+    descripcion: 'Consultas de jugadores desde el portal de reservas y app del club.',
+    webhookPathTemplate: '/api/ai-agent/webhooks/portal-web/:clubId',
+    requiredEnvKeys: ['CLUB_PORTAL_ROUTING_SECRET'],
     setupSteps: [
       {
         orden: 1,
-        titulo: 'Habilitar recepción de consultas desde Setmio',
-        descripcion: 'Permite que la ficha pública del club en Setmio derive preguntas al Agente IA.',
+        titulo: 'Habilitar recepción de consultas desde el portal',
+        descripcion: 'Permite que la ficha pública del club derive preguntas al Agente IA.',
       },
       {
         orden: 2,
@@ -197,7 +197,7 @@ export const AI_CHANNEL_REGISTRY: Record<AiChannelId, ChannelDescriptor> = {
       {
         orden: 3,
         titulo: 'Activar puente de reservas',
-        descripcion: 'Conecta el enlace directo de confirmación de reserva para usuarios registrados en Setmio.',
+        descripcion: 'Conecta el enlace directo de confirmación de reserva para usuarios registrados del club.',
       },
     ],
   },

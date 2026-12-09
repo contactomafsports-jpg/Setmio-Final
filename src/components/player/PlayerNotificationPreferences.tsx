@@ -124,7 +124,7 @@ export const PlayerNotificationPreferences: React.FC<PlayerNotificationPreferenc
             <div>
               <div className="font-bold text-xs text-slate-900 dark:text-white">Push en App Móvil</div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                Avisos instantáneos en la app de Setmio y navegador.
+                Avisos instantáneos en la app del club y navegador.
               </p>
             </div>
             <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">

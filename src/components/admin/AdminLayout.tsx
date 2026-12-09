@@ -96,7 +96,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   };
 
   return (
-    <div data-admin-shell className="min-h-screen bg-slate-50 dark:bg-[#0B1A2D] text-slate-900 dark:text-slate-100 flex flex-col md:flex-row pb-28 md:pb-0 transition-colors duration-200 w-full max-w-full overflow-x-clip font-sans">
+    <div data-admin-shell className="min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 flex flex-col md:flex-row pb-36 md:pb-0 transition-colors duration-200 w-full max-w-full overflow-x-clip font-sans">
       {/* ======================================================================
           SIDEBAR LATERAL UNIFICADO (ESCRITORIO / TABLET)
           - En Marca Blanca (Recepción): Menú único, adaptado y limpio
@@ -118,9 +118,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 <div className="font-black text-xs text-slate-900 dark:text-white truncate tracking-wider">
                   {currentTenant.name}
                 </div>
-                <div className="text-[10px] text-teal-600 dark:text-teal-400 font-extrabold uppercase tracking-wider flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
-                  Recepción · Marca Blanca
+                <div className="text-[10px] text-slate-500 dark:text-[#B7F229] font-extrabold uppercase tracking-wider flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#82b805] dark:bg-[#B7F229]" />
+                  Recepción · Personal del Club
                 </div>
               </div>
             </div>
@@ -267,15 +267,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                   }}
                 />
               ) : (
-                <span className="text-white font-black text-xs bg-emerald-600 w-full h-full flex items-center justify-center select-none">
+                <span className="text-[#B7F229] font-black text-xs bg-[#0B1A2D] w-full h-full flex items-center justify-center select-none">
                   {currentUser.name.slice(0, 2).toUpperCase()}
                 </span>
               )}
             </div>
             <div className="min-w-0">
-              <div className="font-bold text-slate-900 dark:text-white truncate text-[11px]">{currentUser.name}</div>
-              <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono font-bold truncate">
-                {isReception ? 'Recepción Club' : roleSubtitle}
+              <div className="font-bold text-[#0B1A2D] dark:text-white truncate text-[11px]">{currentUser.name}</div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono font-bold truncate">
+                {isReception ? 'Personal del Club' : roleSubtitle}
               </div>
             </div>
           </div>
@@ -306,6 +306,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         {/* Contenido Dinámico de la Pestaña Activa con márgenes generosos */}
         <main className={`flex-1 px-4 py-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto ${(adminTab === 'all_bookings' || adminTab === 'new_match' || adminTab === 'new_booking') ? 'pt-5 sm:pt-7' : ''}`}>
           {children}
+          <footer className="mt-10 pt-4 pb-2 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between text-xs text-slate-400 dark:text-slate-500">
+            <span>Fin de la vista</span>
+            <span className="font-medium truncate">{currentTenant.shortName || currentTenant.name}</span>
+          </footer>
         </main>
       </div>
 
@@ -421,13 +425,13 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-5 text-slate-900 dark:text-white">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+                <div className="p-2 rounded-xl bg-slate-100 dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229]">
                   <User className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="font-black text-base">Mi Perfil de Usuario</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {isReception ? 'Personal de Recepción del Club' : 'Gestor Oficial en Setmio'}
+                    {isReception ? 'Personal de Recepción del Club' : `Gestor Oficial · ${currentTenant.shortName}`}
                   </p>
                 </div>
               </div>
@@ -446,18 +450,20 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 <img
                   src={currentUser.avatarUrl}
                   alt={currentUser.name}
-                  className="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-500 shadow-md"
+                  className="w-16 h-16 rounded-2xl object-cover border-2 border-[#0B1A2D] dark:border-[#B7F229] shadow-md"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white font-black text-xl flex items-center justify-center shadow-md">
+                <div className="w-16 h-16 rounded-2xl bg-[#0B1A2D] text-[#B7F229] font-black text-xl flex items-center justify-center shadow-md">
                   {currentUser.name.slice(0, 2).toUpperCase()}
                 </div>
               )}
               <div className="min-w-0 flex-1">
                 <div className="font-extrabold text-base truncate">{currentUser.name}</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 truncate">{currentUser.email || 'admin@setmio.com'}</div>
-                <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  {currentUser.email || (isReception ? `recepcion@${currentTenant.slug}.es` : `direccion@${currentTenant.slug}.es`)}
+                </div>
+                <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#82b805] dark:bg-[#B7F229]" />
                   {isReception ? 'Recepción · Mostrador' : roleSubtitle}
                 </div>
               </div>
@@ -475,7 +481,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               </div>
               <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
                 <span className="text-slate-500 dark:text-slate-400 font-medium">Infraestructura Física:</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                   {hasPhysicalInfrastructure ? 'Pistas & Domótica Activas' : 'Sin instalaciones fijas'}
                 </span>
               </div>
@@ -486,7 +492,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => setIsProfileModalOpen(false)}
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs shadow-md transition cursor-pointer"
               >
                 Cerrar
               </button>

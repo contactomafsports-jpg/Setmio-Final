@@ -52,15 +52,21 @@ export function getAdminNavConfig(
   isMultiVenue?: boolean,
   venues?: ClubVenue[]
 ): AdminNavConfig {
+  const isClubStaff =
+    currentUser.role === 'RECEPTION' ||
+    currentUser.role === 'STAFF' ||
+    currentUser.role === 'STORE_MANAGER' ||
+    currentUser.role === 'TEAM_MANAGER' ||
+    (currentUser.role === 'COACH' && currentTenant.type !== 'COACH');
   const isCoach =
-    currentTenant.type === 'COACH' || currentUser.role === 'COACH';
+    !isClubStaff && (currentTenant.type === 'COACH' || currentUser.role === 'COACH');
   const isAcademy =
     currentTenant.type === 'ACADEMY' || currentUser.role === 'ACADEMY_MANAGER';
   const isProAthlete =
     currentTenant.type === 'PRO_PLAYER' || currentUser.role === 'PROFESSIONAL_PLAYER';
   const isOrganizer =
     currentTenant.type === 'TOURNAMENT_ORGANIZER' || currentUser.role === 'TOURNAMENT_ORGANIZER';
-  const isReception = currentUser.role === 'RECEPTION';
+  const isReception = isClubStaff;
   const isClub = !isCoach && !isAcademy && !isProAthlete && !isOrganizer;
 
   // Lógica de infraestructura física:

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OpenMatch } from '../../types/database';
+import { formatEuro, formatDateDdMmYyyy, formatTime24h } from '../../lib/format';
 import {
   Plus,
   Calendar,
@@ -155,7 +156,7 @@ export const OpenMatchesView: React.FC = () => {
     triggerDemoToast(
       joinPayNow ? 'Plaza Reservada y Pagada' : 'Plaza Reservada',
       joinPayNow
-        ? `Has pagado ${selectedMatchForJoin.pricePerPlayer.toFixed(2)} € (1/4 de pista). Tu plaza en ${selectedMatchForJoin.courtName} está confirmada.`
+        ? `Has pagado ${formatEuro(selectedMatchForJoin.pricePerPlayer)} (1/4 de pista). Tu plaza en ${selectedMatchForJoin.courtName} está confirmada.`
         : `Plaza bloqueada en ${selectedMatchForJoin.courtName}. Recuerda pagar antes del inicio en la app o mostrador.`,
       'success'
     );
@@ -178,7 +179,7 @@ export const OpenMatchesView: React.FC = () => {
     const methodLabel = payShareMethod === 'wallet' ? 'saldo monedero' : 'tarjeta';
     triggerDemoToast(
       'Pago de Plaza Realizado',
-      `Has abonado ${selectedMatchForPayShare.pricePerPlayer.toFixed(2)} € (tu parte de 1/4) mediante ${methodLabel}. ¡Todo listo para jugar!`,
+      `Has abonado ${formatEuro(selectedMatchForPayShare.pricePerPlayer)} (tu parte de 1/4) mediante ${methodLabel}. ¡Todo listo para jugar!`,
       'success'
     );
 
@@ -192,8 +193,12 @@ export const OpenMatchesView: React.FC = () => {
   };
 
   const handleCopyMatchLink = (matchId: string) => {
+    const clubHostname =
+      currentTenant?.domains?.find((d) => d.isPrimary)?.hostname ||
+      currentTenant?.domains?.[0]?.hostname ||
+      `${currentTenant?.slug || 'club'}.es`;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(`https://setmio.com/partida/${matchId}`);
+      navigator.clipboard.writeText(`https://${clubHostname}/partida/${matchId}`);
     }
     triggerDemoToast(
       'Enlace Copiado',
@@ -335,7 +340,7 @@ export const OpenMatchesView: React.FC = () => {
 
                   <div className="text-right shrink-0">
                     <span className="font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-white text-lg">
-                      {m.pricePerPlayer.toFixed(2)} €
+                      {formatEuro(m.pricePerPlayer)}
                     </span>
                     <span className="block text-[10px] text-slate-500 dark:text-slate-400">/jugador</span>
                   </div>
@@ -345,11 +350,11 @@ export const OpenMatchesView: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-400">
                   <div className="flex items-center gap-1.5 font-mono tabular-nums">
                     <Calendar className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#a78bfa]" />
-                    <span>{m.startTime.split('T')[0]}</span>
+                    <span>{formatDateDdMmYyyy(m.startTime)}</span>
                   </div>
                   <div className="flex items-center gap-1.5 font-mono tabular-nums">
                     <Clock className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#a78bfa]" />
-                    <span>{m.startTime.split('T')[1]?.slice(0, 5)} h ({m.durationMinutes} min)</span>
+                    <span>{formatTime24h(m.startTime, true)} ({m.durationMinutes} min)</span>
                   </div>
                 </div>
 
@@ -358,7 +363,7 @@ export const OpenMatchesView: React.FC = () => {
                   <div className="p-3 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 flex items-center gap-2 text-xs">
                     <AlertCircle className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa] shrink-0" />
                     <span className="font-semibold text-[#0B1A2D] dark:text-white text-[11px] font-mono tabular-nums">
-                      Pago pendiente de tu plaza: {m.pricePerPlayer.toFixed(2)} €
+                      Pago pendiente de tu plaza: {formatEuro(m.pricePerPlayer)}
                     </span>
                   </div>
                 )}
@@ -465,7 +470,7 @@ export const OpenMatchesView: React.FC = () => {
                           className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
                         >
                           <CreditCard className="w-3.5 h-3.5" />
-                          <span className="font-mono tabular-nums">Pagar ({m.pricePerPlayer.toFixed(2)} €)</span>
+                          <span className="font-mono tabular-nums">Pagar ({formatEuro(m.pricePerPlayer)})</span>
                         </button>
                       )}
 
@@ -513,7 +518,7 @@ export const OpenMatchesView: React.FC = () => {
                   Reservar Plaza en Partida
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
-                  {selectedMatchForJoin.courtName} · {selectedMatchForJoin.startTime.split('T')[0]} · {selectedMatchForJoin.startTime.split('T')[1]?.slice(0, 5)} h
+                  {selectedMatchForJoin.courtName} · {formatDateDdMmYyyy(selectedMatchForJoin.startTime)} · {formatTime24h(selectedMatchForJoin.startTime, true)}
                 </p>
               </div>
               <button
@@ -529,7 +534,7 @@ export const OpenMatchesView: React.FC = () => {
               <div className="flex items-center justify-between font-bold text-[#0B1A2D] dark:text-white">
                 <span>Tu cuota de pista (1/4)</span>
                 <span className="font-mono tabular-nums text-base text-[#0B1A2D] dark:text-[#B7F229]">
-                  {selectedMatchForJoin.pricePerPlayer.toFixed(2)} €
+                  {formatEuro(selectedMatchForJoin.pricePerPlayer)}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -579,10 +584,10 @@ export const OpenMatchesView: React.FC = () => {
                     />
                     <div className="flex-1">
                       <strong className="block font-semibold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
-                        Pagar ahora mi parte ({selectedMatchForJoin.pricePerPlayer.toFixed(2)} €)
+                        Pagar ahora mi parte ({formatEuro(selectedMatchForJoin.pricePerPlayer)})
                       </strong>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Se descuenta de tu monedero (24.50 €) o tarjeta.
+                        Se descuenta de tu monedero ({formatEuro(24.5)}) o tarjeta.
                       </span>
                     </div>
                   </label>
@@ -659,10 +664,10 @@ export const OpenMatchesView: React.FC = () => {
                 Total a Abonar
               </span>
               <div className="text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums">
-                {selectedMatchForPayShare.pricePerPlayer.toFixed(2)} €
+                {formatEuro(selectedMatchForPayShare.pricePerPlayer)}
               </div>
               <p className="text-[11px] text-slate-500 font-mono tabular-nums">
-                {selectedMatchForPayShare.startTime.split('T')[0]} · {selectedMatchForPayShare.startTime.split('T')[1]?.slice(0, 5)} h
+                {formatDateDdMmYyyy(selectedMatchForPayShare.startTime)} · {formatTime24h(selectedMatchForPayShare.startTime, true)}
               </p>
             </div>
 
@@ -685,10 +690,10 @@ export const OpenMatchesView: React.FC = () => {
                   </div>
                   <div>
                     <strong className="block font-semibold text-[#0B1A2D] dark:text-white">
-                      Saldo Monedero Setmio
+                      Saldo Monedero del Club
                     </strong>
                     <span className="text-[11px] text-slate-500 font-mono tabular-nums">
-                      Disponible: 24.50 €
+                      Disponible: {formatEuro(24.5)}
                     </span>
                   </div>
                 </div>
@@ -736,7 +741,7 @@ export const OpenMatchesView: React.FC = () => {
                   className="min-h-[40px] px-5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
-                  <span className="font-mono tabular-nums">Abonar {selectedMatchForPayShare.pricePerPlayer.toFixed(2)} €</span>
+                  <span className="font-mono tabular-nums">Abonar {formatEuro(selectedMatchForPayShare.pricePerPlayer)}</span>
                 </button>
               </div>
             </form>
@@ -770,7 +775,7 @@ export const OpenMatchesView: React.FC = () => {
               <div className="p-3.5 space-y-1">
                 <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase">Horario</span>
                 <div className="font-bold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
-                  {selectedMatchForDetail.startTime.split('T')[0]} · {selectedMatchForDetail.startTime.split('T')[1]?.slice(0, 5)} h
+                  {formatDateDdMmYyyy(selectedMatchForDetail.startTime)} · {formatTime24h(selectedMatchForDetail.startTime, true)}
                 </div>
                 <span className="text-[11px] text-slate-500 font-mono tabular-nums">Duración: {selectedMatchForDetail.durationMinutes} min</span>
               </div>
@@ -830,7 +835,7 @@ export const OpenMatchesView: React.FC = () => {
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#071220] text-xs text-slate-600 dark:text-slate-300 space-y-1">
               <div className="flex items-center gap-1.5 font-semibold text-[#0B1A2D] dark:text-white">
                 <Lock className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#a78bfa]" />
-                <span>Acceso Domótico Setmio</span>
+                <span>Acceso Domótico</span>
               </div>
               <p className="text-[11px]">
                 PIN de acceso activo 10 minutos antes. La domótica encenderá los focos LED automáticamente.
@@ -1008,7 +1013,7 @@ export const OpenMatchesView: React.FC = () => {
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#071220] text-[11px] text-slate-600 dark:text-slate-400">
-                Al publicar, se bloquea la pista y se convoca a jugadores de tu nivel. Solo abonas tu cuota individual (<span className="font-mono tabular-nums font-semibold text-[#0B1A2D] dark:text-white">{pricePerPlayer.toFixed(2)} €</span>).
+                Al publicar, se bloquea la pista y se convoca a jugadores de tu nivel. Solo abonas tu cuota individual (<span className="font-mono tabular-nums font-semibold text-[#0B1A2D] dark:text-white">{formatEuro(pricePerPlayer)}</span>).
               </div>
 
               <div className="pt-2 flex justify-end gap-2.5">

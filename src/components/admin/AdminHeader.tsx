@@ -54,10 +54,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
   const isProAthleteAdmin =
     currentTenant.type === 'PRO_PLAYER' || currentUser.role === 'PROFESSIONAL_PLAYER';
-  const isReception = currentUser.role === 'RECEPTION';
 
   const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
-  const { hasMultipleVenues } = navConfig;
+  const { hasMultipleVenues, isReception } = navConfig;
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -87,7 +86,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             <div className="flex items-center gap-2.5 shrink-0">
               <div
                 className="w-8 h-8 rounded-xl text-white font-black text-xs flex items-center justify-center shadow-xs shrink-0 select-none"
-                style={{ backgroundColor: currentTenant.branding?.primaryColor || '#10b981' }}
+                style={{ backgroundColor: currentTenant.branding?.primaryColor || '#0B1A2D' }}
               >
                 {currentTenant.shortName.slice(0, 3).toUpperCase()}
               </div>
@@ -95,8 +94,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 <span className="font-black text-sm sm:text-base tracking-tight text-slate-900 dark:text-white leading-none">
                   {currentTenant.name}
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/70 border border-teal-200 dark:border-teal-900 px-2 py-0.5 rounded-md">
-                  Recepción · Marca Blanca Club
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold text-[#0B1A2D] dark:text-[#B7F229] bg-[#F0FCCF] dark:bg-[#B7F229]/20 border border-[#B7F229]/50 px-2 py-0.5 rounded-md">
+                  Recepción · Personal del Club
                 </span>
               </div>
             </div>

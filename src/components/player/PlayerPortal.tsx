@@ -36,6 +36,8 @@ import {
   UserPlus,
   Search,
   Swords,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { BookingFlow } from '../public/BookingFlow';
 import { OpenMatchesView } from '../public/OpenMatchesView';
@@ -47,6 +49,12 @@ import { CorporateLayout } from '../public/CorporateLayout';
 import { SetmioCorporateLanding } from '../public/SetmioCorporateLanding';
 import { AuthModal } from '../public/AuthModal';
 import { RoleSelectorModal } from '../common/RoleSelectorModal';
+import {
+  formatEuro,
+  formatDateDdMmYyyy,
+  formatTime24h,
+  formatDateTimeDdMmYyyy24h,
+} from '../../lib/format';
 
 export const PlayerPortal: React.FC = () => {
   const {
@@ -77,6 +85,13 @@ export const PlayerPortal: React.FC = () => {
   const [activePlayerTab, setActivePlayerTab] = useState<
     'overview' | 'booking' | 'matches' | 'tournaments' | 'teams' | 'academy' | 'stats' | 'profile' | 'shop' | 'notifications' | 'friends'
   >('overview');
+  const [showUpcomingPin, setShowUpcomingPin] = useState(false);
+
+  React.useEffect(() => {
+    if (!showUpcomingPin) return;
+    const timer = window.setTimeout(() => setShowUpcomingPin(false), 8000);
+    return () => window.clearTimeout(timer);
+  }, [showUpcomingPin]);
 
   const navigatePlayerTab = (tab: typeof activePlayerTab) => {
     setActivePlayerTab(tab);
@@ -650,7 +665,7 @@ export const PlayerPortal: React.FC = () => {
                     Tienes 1 plaza reservada en {userPendingPaymentMatch.courtName}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-300">
-                    Fecha: {userPendingPaymentMatch.startTime.split('T')[0]} a las {userPendingPaymentMatch.startTime.split('T')[1]?.slice(0, 5)} h · Tu cuota individual: <strong className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">{userPendingPaymentMatch.pricePerPlayer.toFixed(2)} €</strong>
+                    Fecha: {formatDateDdMmYyyy(userPendingPaymentMatch.startTime)} a las {formatTime24h(userPendingPaymentMatch.startTime, true)} · Tu cuota individual: <strong className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">{formatEuro(userPendingPaymentMatch.pricePerPlayer)}</strong>
                   </p>
                 </div>
 
@@ -661,7 +676,7 @@ export const PlayerPortal: React.FC = () => {
                     className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
                   >
                     <CreditCard className="w-4 h-4" />
-                    <span>Pagar mi parte ({userPendingPaymentMatch.pricePerPlayer.toFixed(2)} €)</span>
+                    <span>Pagar mi parte ({formatEuro(userPendingPaymentMatch.pricePerPlayer)})</span>
                   </button>
                 </div>
               </div>
@@ -688,13 +703,24 @@ export const PlayerPortal: React.FC = () => {
                   <div>
                     <div className="text-slate-500 dark:text-slate-400">Horario:</div>
                     <div className="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-sm">
-                      {new Date(upcomingBooking.startTime).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })}
+                      {formatDateTimeDdMmYyyy24h(upcomingBooking.startTime)}
                     </div>
                   </div>
                   <div>
                     <div className="text-slate-500 dark:text-slate-400">PIN Cerradura Pista:</div>
-                    <div className="font-mono font-bold text-amber-500 text-lg">
-                      {upcomingBooking.accessPin || '4829#'}
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-amber-500 text-lg">
+                        {showUpcomingPin ? (upcomingBooking.accessPin || '4829#') : '••••'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowUpcomingPin((prev) => !prev)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
+                        aria-label={showUpcomingPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+                      >
+                        {showUpcomingPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        <span>{showUpcomingPin ? 'Ocultar' : 'Mostrar'}</span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -724,7 +750,7 @@ export const PlayerPortal: React.FC = () => {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
-                        Sistema Oficial ELO Setmio
+                        ELO del club
                       </span>
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30">
                         Categoría Oro
@@ -759,7 +785,7 @@ export const PlayerPortal: React.FC = () => {
                 <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
                   <span className="text-slate-400">Percentil Comunitario:</span>
                   <div className="text-lg font-black text-cyan-400 font-mono">Percentil 88%</div>
-                  <span className="text-[10px] text-slate-400">Red Multi-Club Setmio</span>
+                  <span className="text-[10px] text-slate-400">Red de clubes</span>
                 </div>
               </div>
 
@@ -803,7 +829,7 @@ export const PlayerPortal: React.FC = () => {
                     </h3>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Encuentra plazas libres y partidas niveladas en todos los clubes asociados de la red Setmio.
+                    Encuentra plazas libres y partidas niveladas en todos los clubes asociados de la red de clubes.
                   </p>
                 </div>
 
@@ -1019,7 +1045,7 @@ export const PlayerPortal: React.FC = () => {
                     </h3>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Reserva en cualquiera de los clubes integrados en la red Setmio con disponibilidad en directo.
+                    Reserva en cualquiera de los clubes integrados en la red de clubes con disponibilidad en directo.
                   </p>
                 </div>
 
@@ -1165,7 +1191,7 @@ export const PlayerPortal: React.FC = () => {
                       <span className="text-slate-600 dark:text-slate-400">
                         Próximo cruce: <strong>Viernes 19:00 en Pista 2 Panorámica</strong>
                       </span>
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400">Puntúa Ranking Setmio Oro</span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">Puntúa Ranking del Club</span>
                     </div>
                   </div>
                 ))}
@@ -1190,7 +1216,7 @@ export const PlayerPortal: React.FC = () => {
                   <div key={t.id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
                     <span className="text-[10px] font-bold text-emerald-500 uppercase">Inscripción Abierta</span>
                     <h4 className="font-bold text-sm text-slate-900 dark:text-white">{t.title}</h4>
-                    <p className="text-xs text-slate-500">{t.dates} · {t.entryFee.toFixed(2)} €/jugador</p>
+                    <p className="text-xs text-slate-500">{t.dates} · {formatEuro(t.entryFee)}/jugador</p>
                     <button
                       onClick={() => triggerDemoToast('Inscripción Solicitada', `Pareja enviada para ${t.title}. Tu compañero recibirá notificación.`, 'success')}
                       className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs"
@@ -1400,16 +1426,21 @@ export const PlayerPortal: React.FC = () => {
                         </div>
                         <div>
                           <span className="text-[10px] font-bold uppercase text-slate-400">{product.brand} · {product.category}</span>
-                          <h3 className="font-bold text-slate-900 dark:text-white text-sm line-clamp-1">{product.name}</h3>
+                          <h3
+                            className="font-bold text-slate-900 dark:text-white text-sm line-clamp-2 break-words"
+                            title={product.name}
+                          >
+                            {product.name}
+                          </h3>
                           <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1">{product.description}</p>
                         </div>
                       </div>
 
                       <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                         <div>
-                          <div className="text-[10px] text-slate-400 line-through">{product.price.toFixed(2)} €</div>
+                          <div className="text-[10px] text-slate-400 line-through">{formatEuro(product.price)}</div>
                           <div className="font-mono font-black text-emerald-600 dark:text-emerald-400 text-lg">
-                            {memberPrice.toFixed(2)} €
+                            {formatEuro(memberPrice)}
                           </div>
                         </div>
                         <button

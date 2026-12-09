@@ -28,6 +28,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
 }) => {
   const {
     currentUser,
+    currentTenant,
     logoutOrExitDemo,
     theme,
     setTheme,
@@ -204,7 +205,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 {currentUser.name}
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                {currentUser.email || 'usuario@setmio.com'}
+                {currentUser.email || `usuario@${currentTenant.slug || 'club'}.es`}
               </div>
             </div>
           </div>
