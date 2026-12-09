@@ -14,9 +14,9 @@ export interface HomeRoleItem {
     | 'solution_schools'
     | 'solution_coaches'
     | 'solution_pro_players'
+    | 'features'
     | 'solution_federations'
     | 'solution_councils';
-  isPrimary?: boolean;
 }
 
 export interface HomeAiChannelItem {
@@ -47,6 +47,7 @@ export interface HomeContent {
       prefix: string;
       highlight: string;
       subtitle: string;
+      valueLine: string;
       ctaLabel: string;
       imageUrl: string;
       imageAlt: string;
@@ -55,6 +56,7 @@ export interface HomeContent {
       prefix: string;
       highlight: string;
       subtitle: string;
+      valueLine: string;
       ctaLabel: string;
       imageUrl: string;
       imageAlt: string;
@@ -179,7 +181,8 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     pro: {
       prefix: 'Setmio',
       highlight: 'Pro',
-      subtitle: 'Una herramienta para profesionales del pádel. Todo tu negocio en una sola plataforma.',
+      subtitle: 'Una herramienta para profesionales del pádel.',
+      valueLine: 'Reservas, escuela, cobros y marca blanca, sin comisiones.',
       ctaLabel: 'Explorar soluciones',
       imageUrl: '/media/setmio-pro-fondo.jpg',
       imageAlt: 'Club de pádel real al atardecer con pistas azules, cristales y focos encendidos',
@@ -188,6 +191,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
       prefix: 'Setmio',
       highlight: 'Player',
       subtitle: 'Juega, reserva y mejora tu juego.',
+      valueLine: 'Reserva, entrena y sigue tu progreso.',
       ctaLabel: 'Ir a Setmio Player',
       imageUrl: '/media/setmio-player-fondo.jpg',
       imageAlt: 'Jugador de pádel mirando a la red y a la cámara con pelota en el aire',
@@ -371,7 +375,6 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         description: 'Gestión integral de pistas, cobros directos, domótica, escuela y marca blanca propia.',
         path: '/soluciones/clubes',
         pageKey: 'solution_clubs',
-        isPrimary: true,
       },
       {
         id: 'escuelas',
@@ -395,9 +398,16 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         pageKey: 'solution_pro_players',
       },
       {
+        id: 'organizador-eventos',
+        title: 'Organizador de eventos',
+        description: 'Torneos, inscripciones, cuadros, software de competición, circuitos, rankings, web y app de marca blanca.',
+        path: '/modulos/torneos-ligas',
+        pageKey: 'features',
+      },
+      {
         id: 'federaciones',
         title: 'Federaciones',
-        description: 'Licencias, circuitos oficiales, actas arbitrales y rankings conectados en tiempo real.',
+        description: 'Licencias oficiales, circuitos federados, actas arbitrales y rankings conectados en tiempo real.',
         path: '/soluciones/federaciones',
         pageKey: 'solution_federations',
       },
@@ -478,7 +488,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   },
 };
 
-export const HOME_CONTENT_STORAGE_KEY = 'setmio_public_home_content_v4';
+export const HOME_CONTENT_STORAGE_KEY = 'setmio_public_home_content_v5';
 export const HOME_CONTENT_UPDATED_EVENT = 'setmio:home-content-updated';
 
 function cloneDefault(): HomeContent {

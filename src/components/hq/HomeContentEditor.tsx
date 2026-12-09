@@ -474,6 +474,23 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
               />
             </div>
             <div>
+              <label className={labelClass}>Línea de valor compacta</label>
+              <input
+                type="text"
+                value={draft.splitCards.pro.valueLine}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    splitCards: {
+                      ...draft.splitCards,
+                      pro: { ...draft.splitCards.pro, valueLine: e.target.value },
+                    },
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+            <div>
               <label className={labelClass}>Texto botón tarjeta Pro</label>
               <input
                 type="text"
@@ -557,6 +574,23 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                     splitCards: {
                       ...draft.splitCards,
                       player: { ...draft.splitCards.player, subtitle: e.target.value },
+                    },
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Línea de valor compacta</label>
+              <input
+                type="text"
+                value={draft.splitCards.player.valueLine}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    splitCards: {
+                      ...draft.splitCards,
+                      player: { ...draft.splitCards.player, valueLine: e.target.value },
                     },
                   })
                 }
@@ -961,11 +995,11 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
         </div>
       </div>
 
-      {/* 5. Setmio Pro: módulos, mockups y los 6 roles en rejilla 3x2 */}
+      {/* 5. Setmio Pro: módulos, mockups y los 7 roles */}
       <div className={cardClass}>
         <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
           <Laptop className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-          <span>5. Setmio Pro / Club · Módulos, mockups y 6 roles (3x2)</span>
+          <span>5. Setmio Pro / Club · Módulos, mockups y 7 roles</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

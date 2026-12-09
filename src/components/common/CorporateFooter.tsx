@@ -2,7 +2,6 @@ import React from 'react';
 import { useApp, PublicPage } from '../../context/AppContext';
 import { Mail, Phone } from 'lucide-react';
 import { SetmioLogo } from './SetmioLogo';
-import { SETMIO_PRO_SEGMENTS } from '../public/corporate/corporateData';
 import { CORPORATE_CONTACT } from '../../config/corporateContact';
 
 interface CorporateFooterProps {
@@ -102,20 +101,25 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 Setmio Pro
               </h4>
               <ul className="space-y-2 text-xs">
-                {['clubes', 'escuelas', 'profesores', 'profesionales', 'federaciones', 'administraciones']
-                  .map((id) => SETMIO_PRO_SEGMENTS.find((s) => s.id === id))
-                  .filter((seg): seg is NonNullable<typeof seg> => Boolean(seg))
-                  .map((seg) => (
-                    <li key={seg.id}>
-                      <button
-                        type="button"
-                        onClick={() => navigateTo(seg.path, seg.pageKey)}
-                        className="text-slate-300 hover:text-[#B7F229] transition-colors text-left cursor-pointer"
-                      >
-                        {seg.shortTitle}
-                      </button>
-                    </li>
-                  ))}
+                {[
+                  { id: 'clubes', label: 'Clubes', path: '/soluciones/clubes', pageKey: 'solution_clubs' as PublicPage },
+                  { id: 'escuelas', label: 'Escuelas', path: '/soluciones/escuelas', pageKey: 'solution_schools' as PublicPage },
+                  { id: 'profesores', label: 'Profesores / Entrenadores', path: '/soluciones/profesores', pageKey: 'solution_coaches' as PublicPage },
+                  { id: 'profesionales', label: 'Jugador Profesional', path: '/soluciones/jugadores-profesionales', pageKey: 'solution_pro_players' as PublicPage },
+                  { id: 'organizador-eventos', label: 'Organizador de eventos', path: '/modulos/torneos-ligas', pageKey: 'features' as PublicPage },
+                  { id: 'federaciones', label: 'Federaciones', path: '/soluciones/federaciones', pageKey: 'solution_federations' as PublicPage },
+                  { id: 'administraciones', label: 'Administraciones Públicas y Ayuntamientos', path: '/soluciones/administraciones', pageKey: 'solution_councils' as PublicPage },
+                ].map((role) => (
+                  <li key={role.id}>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo(role.path, role.pageKey)}
+                      className="text-slate-300 hover:text-[#B7F229] transition-colors text-left cursor-pointer"
+                    >
+                      {role.label}
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
 
