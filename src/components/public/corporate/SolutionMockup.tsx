@@ -152,11 +152,11 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
               </div>
             </div>
 
-            {/* Lateral: App del socio + TPV barra */}
+            {/* Lateral: App blanca del club + TPV barra */}
             <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2 text-xs pb-2.5 border-b border-white/[0.12]">
-                  <span className="font-bold text-white">App Socio · Marca propia</span>
+                  <span className="font-bold text-white">App blanca del club · Marca propia</span>
                   <span className="font-mono text-[11px] text-[#B7F229]">PIN #4829</span>
                 </div>
                 <div className="rounded-xl bg-white text-[#0B1A2D] p-3.5 space-y-2 text-xs">

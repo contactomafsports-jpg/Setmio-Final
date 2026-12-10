@@ -17,6 +17,7 @@ import {
   Layers,
   Landmark,
   Award,
+  Medal,
 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 
@@ -33,10 +34,11 @@ export type ProProfileId =
   | 'club'
   | 'academy'
   | 'coach'
-  | 'team'
-  | 'organizer'
   | 'council'
-  | 'pro_player';
+  | 'federation'
+  | 'team'
+  | 'pro_player'
+  | 'organizer';
 
 interface ProProfileOption {
   id: ProProfileId;
@@ -51,43 +53,43 @@ const PRO_PROFILES: ProProfileOption[] = [
     id: 'club',
     mappedRole: 'club_admin',
     icon: Building2,
-    title: 'Club de Pádel',
+    title: 'Clubes',
     desc: 'Pistas, reservas, TPV, domótica y marca blanca.',
   },
   {
     id: 'academy',
     mappedRole: 'club_admin',
-    icon: Users,
-    title: 'Academia / Escuela',
+    icon: GraduationCap,
+    title: 'Escuelas',
     desc: 'Grupos, matrículas, profesores y evaluaciones.',
   },
   {
     id: 'coach',
     mappedRole: 'coach',
-    icon: GraduationCap,
-    title: 'Entrenador / Profesor',
+    icon: Users,
+    title: 'Profesores',
     desc: 'Agenda particular, alumnos, bonos y cobros.',
-  },
-  {
-    id: 'team',
-    mappedRole: 'club_admin',
-    icon: Trophy,
-    title: 'Equipos',
-    desc: 'Plantillas, convocatorias, actas y alineaciones.',
-  },
-  {
-    id: 'organizer',
-    mappedRole: 'club_admin',
-    icon: Layers,
-    title: 'Organizador / Federación',
-    desc: 'Torneos, ligas multi-sede, cuadros y rankings.',
   },
   {
     id: 'council',
     mappedRole: 'club_admin',
     icon: Landmark,
-    title: 'Ayuntamiento / Pública',
-    desc: 'Instalación municipal, tarifas y empadronados.',
+    title: 'Administraciones Públicas',
+    desc: 'Instalación municipal, tasas y empadronados.',
+  },
+  {
+    id: 'federation',
+    mappedRole: 'club_admin',
+    icon: Medal,
+    title: 'Federaciones',
+    desc: 'Licencias oficiales, circuitos, actas y rankings.',
+  },
+  {
+    id: 'team',
+    mappedRole: 'club_admin',
+    icon: Layers,
+    title: 'Equipos',
+    desc: 'Plantillas, convocatorias, actas y alineaciones.',
   },
   {
     id: 'pro_player',
@@ -95,6 +97,13 @@ const PRO_PROFILES: ProProfileOption[] = [
     icon: Award,
     title: 'Jugador Profesional',
     desc: 'Circuito, patrocinadores, clinics y marca propia.',
+  },
+  {
+    id: 'organizer',
+    mappedRole: 'club_admin',
+    icon: Trophy,
+    title: 'Organizador de eventos',
+    desc: 'Torneos, inscripciones, cuadros y circuitos.',
   },
 ];
 
@@ -548,7 +557,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           Selecciona tu perfil en Setmio Pro
                         </span>
                         <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                          7 perfiles
+                          8 perfiles
                         </span>
                       </div>
 
@@ -834,24 +843,32 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     </div>
                   )}
 
-                  {ecosystemTrack === 'pro' && (selectedProProfile === 'team' || selectedProProfile === 'organizer') && (
+                  {ecosystemTrack === 'pro' && (selectedProProfile === 'team' || selectedProProfile === 'organizer' || selectedProProfile === 'federation') && (
                     <div className="space-y-3.5 text-left">
                       <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs">
                         <span className="font-bold text-[#0B1A2D] dark:text-white block mb-0.5">
                           {selectedProProfile === 'team'
                             ? 'Configuración de Equipo y Competición'
-                            : 'Configuración de Circuito o Federación'}
+                            : selectedProProfile === 'federation'
+                            ? 'Configuración de Federación y Licencias'
+                            : 'Configuración de Torneos y Circuitos'}
                         </span>
                         <span className="text-slate-600 dark:text-slate-300 text-[11px]">
                           {selectedProProfile === 'team'
                             ? 'Centraliza convocatorias, actas de jornada, alineaciones y cuotas de plantilla.'
-                            : 'Gestiona torneos, ligas multi-sede, licencias y cuadros oficiales.'}
+                            : selectedProProfile === 'federation'
+                            ? 'Centraliza licencias federativas, clubes afiliados, actas arbitrales y rankings.'
+                            : 'Gestiona inscripciones online, cuadros automáticos, horarios y rankings.'}
                         </span>
                       </div>
 
                       <div>
                         <label className="block text-[11px] font-mono text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                          {selectedProProfile === 'team' ? 'Nombre del Equipo' : 'Nombre del Circuito / Federación'} *
+                          {selectedProProfile === 'team'
+                            ? 'Nombre del Equipo'
+                            : selectedProProfile === 'federation'
+                            ? 'Nombre de la Federación'
+                            : 'Nombre del Circuito o Torneo'} *
                         </label>
                         <input
                           type="text"
@@ -1204,7 +1221,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         </>
                       )}
 
-                      {ecosystemTrack === 'pro' && (selectedProProfile === 'team' || selectedProProfile === 'organizer') && (
+                      {ecosystemTrack === 'pro' && (selectedProProfile === 'team' || selectedProProfile === 'organizer' || selectedProProfile === 'federation') && (
                         <>
                           <div className="truncate">
                             Entidad: <strong className="text-[#0B1A2D] dark:text-white">{clubName}</strong>

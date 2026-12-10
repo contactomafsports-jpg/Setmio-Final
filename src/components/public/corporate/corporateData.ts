@@ -15,6 +15,8 @@ export interface SegmentCapability {
   desc: string;
   bullets: string[];
   specLabel: string;
+  imageUrl?: string;
+  imageAlt?: string;
 }
 
 export interface SegmentWorkflowStep {
@@ -80,6 +82,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Gestión multi-sede unificada desde un mismo panel',
         ],
         specLabel: 'Sincronización instantánea entre recepción, web y app',
+        imageUrl: '/media/instalacion.jpg',
+        imageAlt: 'Recepción de club de pádel moderno con vistas a pista indoor de cristal',
       },
       {
         title: 'Cobro directo y cobro dividido entre jugadores',
@@ -90,6 +94,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Cobro automático de suplementos de luz o alquiler de palas',
         ],
         specLabel: 'Compatible con Redsys, Stripe, Bizum y SEPA',
+        imageUrl: '/media/blog-4.jpg',
+        imageAlt: 'Partido de pádel en pista indoor iluminada con paredes de cristal',
       },
       {
         title: 'Control de luces y apertura automática',
@@ -100,6 +106,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Códigos PIN temporales por reserva para tornos y puertas',
         ],
         specLabel: 'Control de luces y accesos con memoria horaria local',
+        imageUrl: '/media/hero.jpg',
+        imageAlt: 'Pista cubierta de pádel con iluminación LED lineal y cerramiento de cristal',
       },
       {
         title: 'TPV integrado y marca blanca propia',
@@ -110,6 +118,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Web pública y app móvil instalable con tu logotipo y dominio',
         ],
         specLabel: 'Conexión segura dedicada y facturación VeriFactu (solo España)',
+        imageUrl: '/media/cap-club-lounge.jpg',
+        imageAlt: 'Mostrador de recepción, tienda pro-shop con palas y pista de pádel al fondo',
       },
     ],
     workflow: [
@@ -201,6 +211,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Traspaso ágil entre temporadas o trimestres',
         ],
         specLabel: 'Vista semanal por pista docente y horario',
+        imageUrl: '/media/cap-academy-group.jpg',
+        imageAlt: 'Entrenador con carro de bolas dirigiendo una clase grupal de pádel en pista de cristal',
       },
       {
         title: 'Facturación académica y remesas SEPA',
@@ -211,6 +223,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Control claro de cuotas pendientes y descuentos familiares',
         ],
         specLabel: 'Conciliación automática por alumno y tutor',
+        imageUrl: '/media/instalacion.jpg',
+        imageAlt: 'Zona social y recepción de academia junto a pistas indoor de pádel',
       },
       {
         title: 'Asistencia y recuperación de clases',
@@ -221,6 +235,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Historial completo de sesiones impartidas por grupo',
         ],
         specLabel: 'Acceso móvil ligero para todo el equipo docente',
+        imageUrl: '/media/cap-coach-session.jpg',
+        imageAlt: 'Profesor y alumna revisando indicaciones técnicas junto a la red en pista acristalada',
       },
       {
         title: 'Evaluación técnica periódica',
@@ -231,6 +247,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Portal privado para consulta de padres y jugadores',
         ],
         specLabel: 'Histórico técnico trimestral descargable',
+        imageUrl: '/media/player-court.jpg',
+        imageAlt: 'Jugadora de pádel de frente dentro de una pista panorámica de cristal',
       },
     ],
     workflow: [
@@ -322,6 +340,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Recordatorios automáticos previos a cada clase',
         ],
         specLabel: 'Sincronización con calendario personal del técnico',
+        imageUrl: '/media/cap-coach-session.jpg',
+        imageAlt: 'Entrenador de pádel y alumno dialogando frente a la red en pista indoor',
       },
       {
         title: 'Bonos de clases y cobro ágil',
@@ -332,6 +352,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Registro claro de ingresos mensuales por tipo de clase',
         ],
         specLabel: 'Sin cobros olvidados ni confusión de sesiones',
+        imageUrl: '/media/para-jugadores.jpg',
+        imageAlt: 'Pala y pelotas de pádel preparadas en el banco junto a la pista de cristal',
       },
       {
         title: 'Cuaderno técnico del jugador',
@@ -342,6 +364,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Historial accesible para el alumno tras la clase',
         ],
         specLabel: 'Metodología estructurada y profesional',
+        imageUrl: '/media/cap-academy-group.jpg',
+        imageAlt: 'Entrenador observando técnica y desplazamientos de alumnos en pista de pádel',
       },
       {
         title: 'Web personal de marca propia',
@@ -352,6 +376,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Sin necesidad de conocimientos técnicos de diseño web',
         ],
         specLabel: 'Lista para compartir en perfil social o WhatsApp',
+        imageUrl: '/media/player-court.jpg',
+        imageAlt: 'Deportista en pista de cristal lista para entrenar con su pala',
       },
     ],
     workflow: [
@@ -443,6 +469,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Reserva de pistas para escuelas municipales y asociaciones',
         ],
         specLabel: 'Adaptable a ordenanzas fiscales municipales',
+        imageUrl: '/media/cap-municipal-lights.jpg',
+        imageAlt: 'Pistas municipales de pádel exteriores con cerramiento acristalado y focos LED al atardecer',
       },
       {
         title: 'Apertura sin conserje y ahorro energético',
@@ -453,6 +481,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Registro auditable de aperturas y consumos eléctricos',
         ],
         specLabel: 'Apto para complejos dispersos y pistas rurales',
+        imageUrl: '/media/hero.jpg',
+        imageAlt: 'Pista de pádel acristalada con iluminación automática y acceso controlado',
       },
       {
         title: 'Transparencia y reporting para intervención',
@@ -463,6 +493,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Registro íntegro de anulaciones y devoluciones autorizadas',
         ],
         specLabel: 'Alojamiento seguro en la Unión Europea',
+        imageUrl: '/media/instalacion.jpg',
+        imageAlt: 'Complejo deportivo municipal con pistas acristaladas y zona de atención ciudadana',
       },
       {
         title: 'Portal ciudadano multidioma y accesible',
@@ -473,6 +505,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Aviso inmediato ante cierres por meteorología o mantenimiento',
         ],
         specLabel: 'Integrable en la web municipal existente',
+        imageUrl: '/media/blog-4.jpg',
+        imageAlt: 'Ciudadanos jugando al pádel en pistas públicas con paredes de cristal',
       },
     ],
     workflow: [
@@ -564,6 +598,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Gestión de cuotas federativas y seguros deportivos',
         ],
         specLabel: 'Base de datos centralizada y auditable',
+        imageUrl: '/media/cap-pro-team.jpg',
+        imageAlt: 'Pareja federada de pádel posando de frente en pista oficial acristalada',
       },
       {
         title: 'Circuitos, torneos y ligas por equipos',
@@ -574,6 +610,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Gestión de enfrentamientos por equipos y actas de capitanes',
         ],
         specLabel: 'Cuadros eliminatorios, grupos y consolación',
+        imageUrl: '/media/cap-tournament-court.jpg',
+        imageAlt: 'Partido oficial de torneo con juez árbitro en silla y pista panorámica de cristal',
       },
       {
         title: 'Mesa arbitral y publicación en vivo',
@@ -584,6 +622,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Consulta pública limpia de horarios y resultados para jugadores',
         ],
         specLabel: 'Cero PDFs desactualizados o cuadros manuales',
+        imageUrl: '/media/blog-4.jpg',
+        imageAlt: 'Encuentro federado en pista central acristalada bajo iluminación de competición',
       },
       {
         title: 'Portal institucional de marca blanca',
@@ -594,6 +634,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Exportación de datos para organismos superiores',
         ],
         specLabel: 'Arquitectura multi-delegación territorial',
+        imageUrl: '/media/hero.jpg',
+        imageAlt: 'Pista principal acristalada en sede oficial de competición',
       },
     ],
     workflow: [
@@ -685,6 +727,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Notificaciones automáticas ante bajas de última hora',
         ],
         specLabel: 'Visibilidad inmediata para capitanes y entrenadores',
+        imageUrl: '/media/cap-pro-team.jpg',
+        imageAlt: 'Integrantes de equipo de pádel con equipación oficial en pista acristalada',
       },
       {
         title: 'Alineaciones y parejas óptimas',
@@ -695,6 +739,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Envío de convocatoria oficial y hora de encuentro al grupo',
         ],
         specLabel: 'Preparado para ligas SNP, federadas o sociales',
+        imageUrl: '/media/cap-tournament-court.jpg',
+        imageAlt: 'Pareja compitiendo en pista central durante enfrentamiento de liga por equipos',
       },
       {
         title: 'Tesorería compartida y pagos de equipo',
@@ -705,6 +751,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Control de talla de equipación y entregas de material',
         ],
         specLabel: 'Cero adelantos de dinero sin control para el capitán',
+        imageUrl: '/media/para-jugadores.jpg',
+        imageAlt: 'Equipación y pelotas preparadas para sesión de entrenamiento de equipo',
       },
       {
         title: 'Calendario multi-sede y estadísticas',
@@ -715,6 +763,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Enlace directo a las pistas reservadas para entrenamientos',
         ],
         specLabel: 'Funciona aunque el equipo juegue en varios clubes',
+        imageUrl: '/media/cap-club-lounge.jpg',
+        imageAlt: 'Zona social de club deportivo tras una jornada de liga interclubes',
       },
     ],
     workflow: [
@@ -806,6 +856,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Dossier de prensa y contacto directo de representación',
         ],
         specLabel: 'Identidad coherente con la imagen del jugador',
+        imageUrl: '/media/player-court.jpg',
+        imageAlt: 'Jugador profesional en pista oficial de cristal con pala en mano',
       },
       {
         title: 'Clinics y eventos corporativos',
@@ -816,6 +868,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Coordinación directa con clubes anfitriones',
         ],
         specLabel: 'Sin intermediarios en la contratación',
+        imageUrl: '/media/cap-academy-group.jpg',
+        imageAlt: 'Clinic técnico dirigido en pista indoor de cristal con grupo de jugadores',
       },
       {
         title: 'Calendario competitivo y multimedia',
@@ -826,6 +880,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Actualización ágil desde el móvil del equipo técnico',
         ],
         specLabel: 'Comunicación ordenada durante toda la gira',
+        imageUrl: '/media/cap-pro-team.jpg',
+        imageAlt: 'Atletas de competición posando en pista central antes de torneo del circuito',
       },
       {
         title: 'Equipación y colecciones oficiales',
@@ -836,6 +892,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Seguimiento directo de pedidos o solicitudes',
         ],
         specLabel: 'Canal directo con seguidores y clubes',
+        imageUrl: '/media/cap-club-lounge.jpg',
+        imageAlt: 'Exposición de palas de pádel y textil oficial en zona pro-shop del club',
       },
     ],
     workflow: [
@@ -927,6 +985,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Listas de espera y sustituciones ágiles antes del cierre de cuadro',
         ],
         specLabel: 'Liquidación directa sin comisiones por inscripción',
+        imageUrl: '/media/blog-4.jpg',
+        imageAlt: 'Parejas disputando partido de torneo en pista indoor panorámica',
       },
       {
         title: 'Software gestor de competiciones y cuadros',
@@ -937,6 +997,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Control de incompatibilidades horarias entre jugadores con varias categorías',
         ],
         specLabel: 'Motor preparado para pruebas de 16 a más de 300 parejas',
+        imageUrl: '/media/cap-tournament-court.jpg',
+        imageAlt: 'Pista central de torneo con volea junto a la red y juez de silla',
       },
       {
         title: 'Circuitos multi-sede y rankings vivos',
@@ -947,6 +1009,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Histórico completo de ediciones, campeones y enfrentamientos',
         ],
         specLabel: 'Actualización automática en cuanto finaliza cada partido',
+        imageUrl: '/media/cap-pro-team.jpg',
+        imageAlt: 'Jugadores participantes preparados en pista oficial del circuito',
       },
       {
         title: 'Web propia y app de marca blanca',
@@ -957,6 +1021,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
           'Espacios integrados para marcas colaboradoras y reglamento oficial',
         ],
         specLabel: 'Identidad 100% del organizador sin marcas de terceros',
+        imageUrl: '/media/cap-club-lounge.jpg',
+        imageAlt: 'Recepción del club anfitrión durante evento y torneo de pádel',
       },
     ],
     workflow: [
@@ -1173,7 +1239,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     ],
   },
   {
-    id: 'copiloto-ia',
+    id: 'asistente-ia',
     category: 'ia',
     categoryLabel: 'IA y Marca Blanca',
     order: '07',
@@ -1203,7 +1269,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     breadcrumbTitle: 'Marca Blanca',
     shortDesc: 'Web pública, portal de socios y app instalable con tu identidad visual, dominio seguro y cero ruido ajeno.',
     fullDesc:
-      'Toda la relación digital sucede bajo el nombre de tu club, federación o ayuntamiento. Tus usuarios nunca ven ofertas de centros competidores ni redirecciones externas.',
+      'Toda la relación digital sucede bajo el nombre de tu club, federación o ayuntamiento. Tus usuarios nunca ven ofertas de centros competidores ni redirecciones externas. Tu app de marca blanca es la app de tu negocio, distinta de Setmio Player, la app independiente del jugador.',
     bullets: [
       'Configuración guiada de logotipo, paleta cromática e imágenes propias',
       'Conexión de dominio personalizado con navegación segura automática',
@@ -1214,6 +1280,28 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     workflowNotes: [
       'Activación de dominio verificada desde el panel de control',
       'Aislamiento estricto de datos y tráfico para cada organización',
+    ],
+  },
+  {
+    id: 'domotica-accesos',
+    category: 'operacion',
+    categoryLabel: 'Operación y Pistas',
+    order: '09',
+    title: 'Domótica y Accesos',
+    breadcrumbTitle: 'Domótica y Accesos',
+    shortDesc: 'Capa de ejecución física para focos LED, cerraduras con PIN y lectores QR sincronizada con cada reserva confirmada.',
+    fullDesc:
+      'La domótica de Setmio Pro es la capa de ejecución física del cuadrante de reservas: cuando el módulo de reservas confirma un partido, una clase o una jornada de torneo, el módulo 09 ejecuta el encendido automático de focos LED, emite el código PIN temporal y habilita los accesos sin recepción presencial.',
+    bullets: [
+      'Encendido y apagado de focos LED sincronizado con cada reserva del cuadrante',
+      'Cerraduras electrónicas y tornos con código PIN dinámico temporal',
+      'Lectores QR y control de accesos validado desde móvil sin colas',
+      'Compatible con cuadros eléctricos estándar y electricista o instalador local',
+    ],
+    applicableProfiles: ['Clubes de Pádel', 'Administraciones Públicas', 'Academias'],
+    workflowNotes: [
+      'Ejecuta en el hardware físico las órdenes generadas por Cuadrante y Reservas (01)',
+      'Memoria horaria local para mantener iluminación y acceso ante cortes puntuales de red',
     ],
   },
 ];

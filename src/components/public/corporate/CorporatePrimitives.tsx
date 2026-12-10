@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronRight } from 'lucide-react';
-import { PublicPage } from '../../../context/AppContext';
+import { ArrowLeft, ArrowRight, ChevronRight, Mail } from 'lucide-react';
+import { PublicPage, useApp } from '../../../context/AppContext';
 
 export function navigateCorporateRoute(
   path: string,
@@ -301,3 +301,60 @@ export const CorporateCtaBanner: React.FC<{
     </div>
   </section>
 );
+
+export const CorporateDirectAttentionBand: React.FC<{
+  contactEmail?: string;
+}> = ({ contactEmail = 'contacto@setmio.com' }) => {
+  const { setPublicPage } = useApp();
+
+  const handleGoContact = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    navigateCorporateRoute('/contacto', 'contact', setPublicPage);
+  };
+
+  return (
+    <div className="rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] px-5 py-5 sm:px-7 sm:py-6 flex flex-col min-[769px]:flex-row items-center justify-between gap-5 text-xs">
+      <div className="flex flex-col items-center text-center min-[769px]:items-start min-[769px]:text-left gap-2 w-full min-[769px]:w-auto">
+        <div className="flex flex-col min-[769px]:flex-row min-[769px]:flex-wrap items-center min-[769px]:items-baseline gap-x-2.5 gap-y-1">
+          <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+            Atención directa del equipo Setmio
+          </span>
+          <span className="hidden min-[769px]:inline text-slate-300 dark:text-slate-400">·</span>
+          <span className="text-xs text-slate-600 dark:text-slate-300">
+            Respuesta habitual en menos de 24 h laborables
+          </span>
+        </div>
+
+        <p className="text-xs text-[#64748B] dark:text-slate-300">
+          Formulario y preguntas frecuentes en la página de Contacto
+        </p>
+
+        <a
+          href={`mailto:${contactEmail}`}
+          className="inline-flex items-center justify-center min-[769px]:justify-start gap-2 text-xs sm:text-sm font-semibold text-[#0B1A2D] dark:text-white hover:text-[#6D28D9] dark:hover:text-[#B7F229] transition-colors"
+        >
+          <Mail className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+          <span>{contactEmail}</span>
+        </a>
+      </div>
+
+      <div className="w-full max-w-[480px] mx-auto min-[769px]:mx-0 min-[769px]:w-auto min-[769px]:max-w-none shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-center min-[769px]:justify-end gap-2.5">
+        <a
+          href="/contacto"
+          onClick={handleGoContact}
+          className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug"
+        >
+          <span>Solicitar asesoramiento</span>
+          <ArrowRight className="w-4 h-4 shrink-0" />
+        </a>
+        <a
+          href="/contacto"
+          onClick={handleGoContact}
+          className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border border-slate-300 dark:border-white/30 bg-transparent hover:bg-slate-100 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug"
+        >
+          <span>Ir a Contacto</span>
+        </a>
+      </div>
+    </div>
+  );
+};

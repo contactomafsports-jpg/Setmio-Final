@@ -208,7 +208,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     whiteLabel: {
       title: 'Marca blanca',
       description:
-        'El administrador del club ve Setmio. Su personal y sus clientes solo ven la marca de su club, nunca Setmio.',
+        'El administrador del club ve Setmio. Su personal y sus clientes solo ven la marca de su club, nunca Setmio. Tu web, tu portal y tu app de marca blanca para tus clientes (distinta de Setmio Player).',
       adminLabel: 'Administrador del club',
       clubViewLabel: 'Personal y clientes',
       sampleClubName: 'Club Pádel San Mateo',
@@ -228,7 +228,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     appCard: {
       title: 'App para clientes y personal',
       description:
-        'Fichas de socios, monedero, reservas, turnos y permisos desde el móvil para clientes y equipo bajo la marca blanca del club.',
+        'Fichas de socios, monedero, reservas, turnos y permisos desde el móvil para clientes y equipo bajo la marca blanca del club. Es la app de tu club, con tu marca. No es Setmio Player.',
       clientsLabel: 'App Clientes',
       staffLabel: 'App Personal',
     },
@@ -430,7 +430,8 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   },
   playerSection: {
     title: 'Setmio Player. Tu pádel, siempre contigo.',
-    subtitle: 'Para jugadores aficionados. Datos, entrenamientos y facilidades para mejorar.',
+    subtitle:
+      'Setmio Player es un producto independiente de Setmio Pro, hecho para el jugador. No es la app de tu club: es la app del jugador, que funciona con cualquier club.',
     backgroundImageUrl: '/media/player-court.jpg',
     backgroundImageAlt: 'Jugador de pádel en pista de cristal mirando a cámara con su pala',
     points: [
@@ -542,6 +543,11 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
       whiteLabel: {
         ...base.platformSection.whiteLabel,
         ...(partial.platformSection?.whiteLabel || {}),
+        description:
+          partial.platformSection?.whiteLabel?.description ===
+          'El administrador del club ve Setmio. Su personal y sus clientes solo ven la marca de su club, nunca Setmio.'
+            ? base.platformSection.whiteLabel.description
+            : partial.platformSection?.whiteLabel?.description || base.platformSection.whiteLabel.description,
       },
       publicWeb: {
         ...base.platformSection.publicWeb,
@@ -562,6 +568,11 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
       appCard: {
         ...base.platformSection.appCard,
         ...(partial.platformSection?.appCard || {}),
+        description:
+          partial.platformSection?.appCard?.description ===
+          'Fichas de socios, monedero, reservas, turnos y permisos desde el móvil para clientes y equipo bajo la marca blanca del club.'
+            ? base.platformSection.appCard.description
+            : partial.platformSection?.appCard?.description || base.platformSection.appCard.description,
       },
       aiAgent: {
         ...base.platformSection.aiAgent,
@@ -632,6 +643,11 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
     playerSection: {
       ...base.playerSection,
       ...(partial.playerSection || {}),
+      subtitle:
+        partial.playerSection?.subtitle ===
+        'Para jugadores aficionados. Datos, entrenamientos y facilidades para mejorar.'
+          ? base.playerSection.subtitle
+          : partial.playerSection?.subtitle || base.playerSection.subtitle,
       points:
         Array.isArray(partial.playerSection?.points) && partial.playerSection.points.length > 0
           ? partial.playerSection.points

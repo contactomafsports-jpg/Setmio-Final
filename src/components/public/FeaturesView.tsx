@@ -19,13 +19,14 @@ import { useApp, PublicPage } from '../../context/AppContext';
 import { RoleSelectorModal } from '../common/RoleSelectorModal';
 import {
   CorporateContainer,
+  CorporateDirectAttentionBand,
   CorporateEyebrow,
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
 import { CORPORATE_MODULES, FeatureModuleDetail } from './corporate/corporateData';
 import { FeatureModulePreview } from './corporate/FeatureModulePreview';
 
-function usePrefersReducedMotion(): boolean {
+export function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -42,7 +43,7 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-const FeaturesRevealBlock: React.FC<{
+export const FeaturesRevealBlock: React.FC<{
   children: React.ReactNode;
   className?: string;
   delayMs?: number;
@@ -99,7 +100,7 @@ const FEATURES_BTN_PRIMARY_BASE =
 const FEATURES_BTN_SECONDARY_ON_DARK =
   'inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
 
-const FeaturesPrimaryButton: React.FC<
+export const FeaturesPrimaryButton: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: React.ReactNode }
 > = ({ children, className = '', icon, ...props }) => (
   <button
@@ -112,7 +113,7 @@ const FeaturesPrimaryButton: React.FC<
   </button>
 );
 
-const FeaturesSecondaryButton: React.FC<
+export const FeaturesSecondaryButton: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: React.ReactNode }
 > = ({ children, className = '', icon, ...props }) => (
   <button
@@ -125,7 +126,7 @@ const FeaturesSecondaryButton: React.FC<
   </button>
 );
 
-const FeaturesCtaBanner: React.FC<{
+export const FeaturesCtaBanner: React.FC<{
   eyebrow?: string;
   title: string;
   subtitle: string;
@@ -181,20 +182,21 @@ interface FeaturesViewProps {
   onOpenDemo?: () => void;
 }
 
-const MODULE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+export const MODULE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   'cuadrante-reservas': Calendar,
   'escuela-academias': GraduationCap,
   'torneos-ligas': Trophy,
   'equipos-convocatorias': Shield,
   'pagos-divididos': CreditCard,
   'tpv-facturacion': ShoppingBag,
-  'copiloto-ia': Bot,
+  'asistente-ia': Bot,
   'marca-blanca': Globe,
+  'domotica-accesos': Cpu,
 };
 
 type ModuleFilter = 'all' | FeatureModuleDetail['category'];
 
-const RelatedModulesCarousel: React.FC<{
+export const RelatedModulesCarousel: React.FC<{
   modules: FeatureModuleDetail[];
   onSelectModule: (id: string) => void;
   onBackToCatalog: () => void;
@@ -269,9 +271,14 @@ const RelatedModulesCarousel: React.FC<{
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
-          Otros módulos relacionados
-        </h2>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
+            Otros módulos relacionados
+          </h2>
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            De {CORPORATE_MODULES.length} módulos
+          </span>
+        </div>
         <button
           type="button"
           onClick={onBackToCatalog}
@@ -303,10 +310,11 @@ const RelatedModulesCarousel: React.FC<{
         >
           {modules.map((mod) => {
             const ModIcon = MODULE_ICONS[mod.id] || Calendar;
+            const modHref = mod.id === 'domotica-accesos' ? '/domotica' : `/modulos/${mod.id}`;
             return (
               <a
                 key={mod.id}
-                href={`/modulos/${mod.id}`}
+                href={modHref}
                 onClick={(e) => {
                   e.preventDefault();
                   onSelectModule(mod.id);
@@ -417,6 +425,15 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
           .replace(/^\/(modulos|funcionalidades)\//, '')
           .replace(/\/+$/, '')
           .trim();
+        if (slug === 'copiloto-ia') {
+          window.history.replaceState({}, '', '/modulos/asistente-ia');
+          setSelectedModuleId('asistente-ia');
+          return;
+        }
+        if (slug === 'domotica' || slug === 'domotica-accesos') {
+          navigateCorporateRoute('/domotica', 'modules', setPublicPage);
+          return;
+        }
         const found = CORPORATE_MODULES.find((m) => m.id === slug);
         setSelectedModuleId(found ? found.id : null);
       } else {
@@ -426,13 +443,17 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
     syncFromPath();
     window.addEventListener('popstate', syncFromPath);
     return () => window.removeEventListener('popstate', syncFromPath);
-  }, []);
+  }, [setPublicPage]);
 
   const navigate = (path: string, page: PublicPage) => {
     navigateCorporateRoute(path, page, setPublicPage);
   };
 
   const handleSelectModule = (id: string) => {
+    if (id === 'domotica-accesos') {
+      navigate('/domotica', 'modules');
+      return;
+    }
     setSelectedModuleId(id);
     if (typeof window !== 'undefined') {
       window.history.pushState({}, '', `/modulos/${id}`);
@@ -479,21 +500,9 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
   // LEVEL 3 MODULE DETAIL VIEW
   if (selectedModule) {
     const Icon = MODULE_ICONS[selectedModule.id] || Calendar;
-    const currentIdx = CORPORATE_MODULES.findIndex((m) => m.id === selectedModule.id);
-    const sameCategory = CORPORATE_MODULES.filter(
-      (m) => m.id !== selectedModule.id && m.category === selectedModule.category
+    const siblingModules = CORPORATE_MODULES.filter((m) => m.id !== selectedModule.id).sort(
+      (a, b) => Number(a.order) - Number(b.order)
     );
-    const rotated = [
-      ...CORPORATE_MODULES.slice(currentIdx + 1),
-      ...CORPORATE_MODULES.slice(0, currentIdx),
-    ].filter((m) => m.id !== selectedModule.id && m.category !== selectedModule.category);
-    const siblingModules = [...sameCategory, ...rotated]
-      .slice(0, 3)
-      .sort((a, b) => Number(a.order) - Number(b.order));
-    const showsDomoticaCrossLink =
-      selectedModule.category === 'operacion' ||
-      selectedModule.category === 'ingresos' ||
-      selectedModule.category === 'ia';
 
     return (
       <div
@@ -535,7 +544,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                     <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0">
                       <Icon className="w-5 h-5" />
                     </span>
-                    <CorporateEyebrow accent={selectedModule.id === 'copiloto-ia' ? 'violet' : 'lime'}>
+                    <CorporateEyebrow accent={selectedModule.id === 'asistente-ia' ? 'violet' : 'lime'}>
                       {selectedModule.order} · {selectedModule.categoryLabel}
                     </CorporateEyebrow>
                   </div>
@@ -618,42 +627,12 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                 reducedMotion={reducedMotion}
               />
             </FeaturesRevealBlock>
-
-            {showsDomoticaCrossLink && (
-              <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
-                <div className="rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/90 dark:border-white/[0.16] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
-                      <Cpu className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300 mb-0.5">
-                        Funcionalidad transversal · /domotica
-                      </div>
-                      <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
-                        Domótica e Iluminación conectada al cuadrante
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                        Sincroniza cerraduras con PIN dinámico, tornos y encendido de pistas con cada reserva confirmada.
-                      </p>
-                    </div>
-                  </div>
-
-                  <FeaturesSecondaryButton
-                    onClick={() => navigate('/domotica', 'modules')}
-                    className="shrink-0 text-xs px-5 py-2.5 min-h-[40px]"
-                  >
-                    Ver Domótica y Accesos
-                  </FeaturesSecondaryButton>
-                </div>
-              </FeaturesRevealBlock>
-            )}
           </CorporateContainer>
         </section>
 
-        {/* 3. CLOSING DARK CTA BANNER */}
+        {/* 3. CLOSING DARK CTA BANNER & DIRECT ATTENTION */}
         <section id="cta-final" className="pt-16 sm:pt-20 pb-14 sm:pb-18 scroll-mt-24">
-          <CorporateContainer>
+          <CorporateContainer className="space-y-5">
             <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
               <FeaturesCtaBanner
                 eyebrow="Setmio Pro · Suscripción modular con alta guiada"
@@ -664,6 +643,9 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                 secondaryLabel="Explorar demo por perfil"
                 onSecondary={handleOpenDemoClick}
               />
+            </FeaturesRevealBlock>
+            <FeaturesRevealBlock delayMs={80} reducedMotion={reducedMotion}>
+              <CorporateDirectAttentionBand />
             </FeaturesRevealBlock>
           </CorporateContainer>
         </section>
@@ -727,12 +709,12 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
 
           <FeaturesRevealBlock reducedMotion={reducedMotion}>
             <div className="max-w-3xl space-y-3">
-              <CorporateEyebrow accent="lime">Setmio Pro · Ecosistema Modular</CorporateEyebrow>
+              <CorporateEyebrow accent="lime">Setmio Pro · 09 módulos conectados</CorporateEyebrow>
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
                 Módulos conectados para operar cada área de tu organización.
               </h1>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                Activa reservas, escuelas, torneos, gestión de equipos, TPV, pagos divididos, asistente IA y marca blanca sobre una base unificada.
+                Activa reservas, domótica y accesos, escuelas, torneos, gestión de equipos, TPV, pagos divididos, asistente IA y marca blanca sobre una base unificada.
               </p>
             </div>
           </FeaturesRevealBlock>
@@ -840,7 +822,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
 
                     <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-start">
                       <a
-                        href={`/modulos/${mod.id}`}
+                        href={mod.id === 'domotica-accesos' ? '/domotica' : `/modulos/${mod.id}`}
                         onClick={(e) => {
                           e.preventDefault();
                           handleSelectModule(mod.id);
@@ -856,41 +838,12 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               );
             })}
           </div>
-
-          {/* Slim Architectural Cross-Link to Hardware / Domótica */}
-          <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
-            <div className="rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/90 dark:border-white/[0.16] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
-                  <Cpu className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300 mb-0.5">
-                    Funcionalidad transversal · /domotica
-                  </div>
-                  <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
-                    Domótica e Iluminación conectada al cuadrante
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                    Automatiza focos LED, cerraduras PIN y tornos de acceso para operar franjas sin recepción presencial.
-                  </p>
-                </div>
-              </div>
-
-              <FeaturesSecondaryButton
-                onClick={() => navigate('/domotica', 'modules')}
-                className="shrink-0 text-xs px-5 py-2.5 min-h-[40px]"
-              >
-                Ver Domótica y Accesos
-              </FeaturesSecondaryButton>
-            </div>
-          </FeaturesRevealBlock>
         </CorporateContainer>
       </section>
 
-      {/* 3. CLOSING DARK CTA BANNER — Aligned with Setmio Subscription & Guided Setup */}
+      {/* 3. CLOSING DARK CTA BANNER & DIRECT ATTENTION */}
       <section id="cta-final" className="pt-16 sm:pt-20 pb-14 sm:pb-18 scroll-mt-24">
-        <CorporateContainer>
+        <CorporateContainer className="space-y-5">
           <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
             <FeaturesCtaBanner
               eyebrow="Setmio Pro · Suscripción modular con alta guiada"
@@ -901,6 +854,9 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               secondaryLabel="Explorar demo por perfil"
               onSecondary={handleOpenDemoClick}
             />
+          </FeaturesRevealBlock>
+          <FeaturesRevealBlock delayMs={80} reducedMotion={reducedMotion}>
+            <CorporateDirectAttentionBand />
           </FeaturesRevealBlock>
         </CorporateContainer>
       </section>

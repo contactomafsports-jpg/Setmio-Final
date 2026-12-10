@@ -91,7 +91,7 @@ const PRICING_TIERS: PricingTier[] = [
     badge: 'Marca Blanca + Control de Pistas',
     name: 'Pro 360',
     profiles: 'Clubes grandes, Cadenas multi-sede y Academias Pro',
-    modulesSummary: 'Ecosistema completo (8 módulos + control de pistas)',
+    modulesSummary: 'Ecosistema completo (9 módulos)',
     priceMonthly: 249,
     priceYearly: 199,
     desc: 'Para instalaciones que operan bajo dominio propio, automatización 24/7 sin recepción, TPV completo y atención inteligente.',

@@ -75,7 +75,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
 }) => {
   const renderBody = () => {
     switch (module.id) {
-      case 'copiloto-ia':
+      case 'asistente-ia':
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             {/* Conversación realista en marca blanca del club */}

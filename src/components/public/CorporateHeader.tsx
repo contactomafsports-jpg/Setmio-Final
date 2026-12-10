@@ -229,18 +229,23 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                     ))}
                   </div>
 
-                  <div className="mt-2 pt-2 border-t border-slate-100 dark:border-[#1A314D]">
+                  <div className="mt-2.5 pt-2.5 border-t border-slate-200 dark:border-[#1A314D] space-y-1.5">
+                    <div className="px-3 flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6] dark:text-[#A78BFA]">
+                        Setmio Player · Producto independiente
+                      </span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => navigate('/para-jugadores', 'players_app')}
-                      className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-left bg-[#F7F9FC] dark:bg-[#0B1A2D] hover:border-[#B7F229]/60 border border-transparent transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-left bg-[#F7F9FC] dark:bg-[#0B1A2D] hover:border-[#8B5CF6]/60 border border-slate-200/70 dark:border-[#1A314D] transition-colors cursor-pointer"
                     >
                       <div>
                         <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
                           Setmio Player
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Estadísticas, análisis e historial con tu club
+                          App independiente del jugador, válida en cualquier club
                         </div>
                       </div>
                       <ArrowRight className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
@@ -490,14 +495,19 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                       );
                     })}
 
-                    <div className="pt-2 mt-2 border-t border-slate-200/80 dark:border-[#1A314D]">
+                    <div className="pt-2.5 mt-2.5 border-t border-slate-200 dark:border-[#1A314D] space-y-1.5">
+                      <div className="px-2.5">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6] dark:text-[#A78BFA]">
+                          Setmio Player · Producto independiente
+                        </span>
+                      </div>
                       <a
                         href="/para-jugadores"
                         onClick={(e) => navigate('/para-jugadores', 'players_app', e)}
-                        className={`flex items-center justify-between rounded-xl px-2.5 py-2.5 transition-colors ${
+                        className={`flex items-center justify-between rounded-xl px-2.5 py-2.5 border transition-colors ${
                           publicPage === 'players_app'
-                            ? 'bg-[#0B1A2D] text-white dark:bg-[#132A45]'
-                            : 'bg-[#F7F9FC] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45]'
+                            ? 'bg-[#0B1A2D] text-white border-[#8B5CF6] dark:bg-[#132A45]'
+                            : 'bg-[#F7F9FC] dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45]'
                         }`}
                       >
                         <div className="min-w-0">
@@ -517,7 +527,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                                 : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
-                            Estadísticas, análisis y clubes
+                            App propia del jugador, distinta del club
                           </div>
                         </div>
                         <ArrowRight

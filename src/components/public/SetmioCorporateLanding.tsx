@@ -1321,10 +1321,10 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
             <div className="pt-1 flex justify-center">
               <a
-                href="/modulos/copiloto-ia"
+                href="/modulos/asistente-ia"
                 onClick={(e) => {
                   e.preventDefault();
-                  navigate('/modulos/copiloto-ia', 'features');
+                  navigate('/modulos/asistente-ia', 'features');
                 }}
                 className={INICIO_TEXT_LINK}
               >
@@ -1336,15 +1336,29 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         </CorporateContainer>
       </section>
 
-      {/* 5. DISEÑADO PARA CADA ESTRUCTURA PROFESIONAL — 7 ROLES, sistema unificado de tarjeta, icono lima 40 px y enlace de texto */}
+      {/* 5. DISEÑADO PARA CADA ESTRUCTURA PROFESIONAL — 8 PERFILES, sistema unificado de tarjeta, icono lima 40 px y enlace siempre visible */}
       <section className="py-16 sm:py-24 bg-white dark:bg-[#0A1626] border-b border-slate-200/80 dark:border-white/[0.10]">
         <CorporateContainer className="space-y-8 sm:space-y-10">
-          <RevealBlock className="space-y-3 max-w-2xl">
-            <CorporateEyebrow>Soluciones por perfil</CorporateEyebrow>
-            <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] text-balance font-display">
-              {content.proSection.rolesTitle}
-            </h2>
-          </RevealBlock>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <RevealBlock className="space-y-3 max-w-2xl">
+              <CorporateEyebrow>Soluciones por perfil</CorporateEyebrow>
+              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] text-balance font-display">
+                {content.proSection.rolesTitle}
+              </h2>
+            </RevealBlock>
+
+            <a
+              href="/soluciones"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/soluciones', 'solutions');
+              }}
+              className="group inline-flex items-center gap-1.5 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4 cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2 rounded-md"
+            >
+              <span>Ver los 8 perfiles</span>
+              <ArrowRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
+            </a>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {content.proSection.roles.map((role, idx) => {

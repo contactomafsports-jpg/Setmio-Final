@@ -5,8 +5,10 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   GraduationCap,
+  Info,
   Landmark,
   Medal,
   Play,
@@ -24,6 +26,7 @@ import {
 } from './corporate/CorporatePrimitives';
 import {
   SETMIO_PRO_SEGMENTS,
+  SetmioProSegment,
   SetmioProSegmentId,
 } from './corporate/corporateData';
 import { SolutionMockup } from './corporate/SolutionMockup';
@@ -162,6 +165,226 @@ const SolucionesCtaBanner: React.FC<{
   </section>
 );
 
+const CapabilityMediaBanner: React.FC<{
+  imageUrl?: string;
+  imageAlt?: string;
+  indexLabel: string;
+}> = ({ imageUrl, imageAlt, indexLabel }) => {
+  const [hasError, setHasError] = useState(false);
+  if (!imageUrl) return null;
+
+  return (
+    <div className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-[#E5E7EB]/90 dark:border-white/[0.1] bg-[#0B1A2D]">
+      {hasError ? (
+        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#071220] via-[#0B1A2D] to-[#132A45]">
+          <span className="font-mono text-xs font-bold tracking-[0.18em] text-[#B7F229]">
+            {indexLabel}
+          </span>
+        </div>
+      ) : (
+        <img
+          src={imageUrl}
+          alt={imageAlt || ''}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setHasError(true)}
+          className="w-full h-full object-cover object-[50%_22%]"
+        />
+      )}
+    </div>
+  );
+};
+
+const OtherProfilesCarousel: React.FC<{
+  segments: SetmioProSegment[];
+  onSelectRole: (id: SetmioProSegmentId) => void;
+  onViewAll: () => void;
+  reducedMotion: boolean;
+}> = ({ segments, onSelectRole, onViewAll, reducedMotion }) => {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [totalStops, setTotalStops] = useState(1);
+  const [isScrollable, setIsScrollable] = useState(false);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
+
+  const syncScrollState = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const left = el.scrollLeft;
+    const scrollable = maxScroll > 8 && segments.length > 1;
+    setIsScrollable(scrollable);
+    setCanPrev(scrollable && left > 6);
+    setCanNext(scrollable && maxScroll - left > 6);
+
+    if (!scrollable) {
+      setTotalStops(1);
+      setActiveIdx(0);
+      return;
+    }
+
+    const firstCard = el.firstElementChild as HTMLElement | null;
+    const cardWidth = firstCard ? firstCard.getBoundingClientRect().width : 300;
+    const gap = 16;
+    const stride = Math.max(1, cardWidth + gap);
+    const stops = Math.max(2, Math.min(segments.length, Math.round(maxScroll / stride) + 1));
+    setTotalStops(stops);
+
+    if (maxScroll - left <= 12) {
+      setActiveIdx(stops - 1);
+      return;
+    }
+    const step = maxScroll / Math.max(1, stops - 1);
+    const computed = Math.round(left / step);
+    setActiveIdx(Math.min(stops - 1, Math.max(0, computed)));
+  };
+
+  useEffect(() => {
+    setActiveIdx(0);
+    if (trackRef.current) {
+      trackRef.current.scrollTo({ left: 0, behavior: 'auto' });
+    }
+    syncScrollState();
+    window.addEventListener('resize', syncScrollState);
+    return () => window.removeEventListener('resize', syncScrollState);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [segments.map((s) => s.id).join(',')]);
+
+  const scrollToIndex = (targetIdx: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const clamped = Math.min(totalStops - 1, Math.max(0, targetIdx));
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const targetLeft =
+      clamped === totalStops - 1
+        ? maxScroll
+        : (maxScroll * clamped) / Math.max(1, totalStops - 1);
+    el.scrollTo({
+      left: targetLeft,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+    setActiveIdx(clamped);
+  };
+
+  return (
+    <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
+          Otros perfiles de Setmio Pro
+        </h2>
+        <button
+          type="button"
+          onClick={onViewAll}
+          className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
+        >
+          Ver los 8 perfiles
+        </button>
+      </div>
+
+      <div className="flex items-center gap-3 md:gap-4">
+        {isScrollable && (
+          <button
+            type="button"
+            onClick={() => scrollToIndex(activeIdx - 1)}
+            disabled={!canPrev}
+            aria-label="Perfil anterior"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+        )}
+
+        <div
+          ref={trackRef}
+          onScroll={syncScrollState}
+          role="region"
+          aria-label="Carrusel de otros perfiles de Setmio Pro"
+          className="flex-1 min-w-0 flex items-stretch gap-4 overflow-x-auto snap-x snap-mandatory hide-scrollbar py-1"
+        >
+          {segments.map((seg) => {
+            const SegIcon = SEGMENT_ICONS[seg.id];
+            return (
+              <a
+                key={seg.id}
+                href={seg.path}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSelectRole(seg.id);
+                }}
+                className="w-[272px] sm:w-[310px] lg:w-[calc((100%-2.5rem)/3.15)] shrink-0 snap-start text-left p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
+              >
+                <div className="space-y-3 min-w-0">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono font-bold">
+                    <span className="inline-flex items-center gap-2 text-[#0B1A2D] dark:text-[#B7F229]">
+                      <span className="w-7 h-7 rounded-lg bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0">
+                        <SegIcon className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="tabular-nums">{seg.order}</span>
+                    </span>
+                    <span className="font-sans font-medium text-[#64748B] dark:text-slate-300 truncate">
+                      {seg.recommendedPlan}
+                    </span>
+                  </div>
+                  <div className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
+                    {seg.shortTitle}
+                  </div>
+                  <p className="text-xs text-[#64748B] dark:text-slate-300 line-clamp-2 leading-relaxed">
+                    {seg.headline}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                  <span>Ver solución</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none" />
+                </span>
+              </a>
+            );
+          })}
+        </div>
+
+        {isScrollable && (
+          <button
+            type="button"
+            onClick={() => scrollToIndex(activeIdx + 1)}
+            disabled={!canNext}
+            aria-label="Siguiente perfil"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {isScrollable && totalStops > 1 && (
+        <div className="flex items-center justify-center gap-3 pt-1">
+          <div className="flex items-center gap-1.5">
+            {Array.from({ length: totalStops }).map((_, idx) => {
+              const active = idx === activeIdx;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => scrollToIndex(idx)}
+                  aria-label={`Ir a posición ${idx + 1} de ${totalStops}`}
+                  aria-current={active ? 'true' : undefined}
+                  className={`h-2 rounded-full transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
+                    active
+                      ? 'w-6 bg-[#0B1A2D] dark:bg-[#B7F229]'
+                      : 'w-2 bg-slate-300 dark:bg-[#244163] hover:bg-slate-400 dark:hover:bg-slate-500'
+                  }`}
+                />
+              );
+            })}
+          </div>
+          <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-400">
+            {activeIdx + 1} / {totalStops}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export function SolucionesPage({
   onBack: _onBack,
   onOpenDemo,
@@ -244,6 +467,7 @@ export function SolucionesPage({
     onOpenRegister?.();
   };
 
+  const reducedMotion = usePrefersReducedMotion();
   const activeSegment = selectedRoleKey
     ? SETMIO_PRO_SEGMENTS.find((s) => s.id === selectedRoleKey) || null
     : null;
@@ -256,7 +480,7 @@ export function SolucionesPage({
       { id: 'workflow', label: 'Flujo operativo' },
       { id: 'deployment', label: 'Implantación y alcance' },
     ];
-    const otherSegments = SETMIO_PRO_SEGMENTS.filter((s) => s.id !== activeSegment.id).slice(0, 3);
+    const otherSegments = SETMIO_PRO_SEGMENTS.filter((s) => s.id !== activeSegment.id);
 
     return (
       <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
@@ -355,10 +579,28 @@ export function SolucionesPage({
 
         {/* 1.5 ROLE-SPECIFIC PRODUCT MOCKUP */}
         <section className="py-8 sm:py-12 bg-white dark:bg-[#0B1A2D] border-b border-[#E5E7EB] dark:border-[#1A314D]">
-          <CorporateContainer>
+          <CorporateContainer className="space-y-5">
             <SolutionReveal>
               <SolutionMockup segmentId={activeSegment.id} />
             </SolutionReveal>
+
+            {activeSegment.id === 'clubes' && (
+              <SolutionReveal>
+                <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239] p-5 sm:p-6 flex items-start gap-3.5">
+                  <div className="w-9 h-9 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0 mt-0.5">
+                    <Info className="w-4 h-4" />
+                  </div>
+                  <div className="space-y-1 text-xs sm:text-sm min-w-0">
+                    <p className="font-bold text-[#0B1A2D] dark:text-white">
+                      Esta es tu app de marca blanca. Setmio Player es otra app, independiente, para el jugador.
+                    </p>
+                    <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
+                      ¿Quieres ofrecer Setmio Player a tus jugadores? Modelo de comercialización pendiente de definir.
+                    </p>
+                  </div>
+                </div>
+              </SolutionReveal>
+            )}
           </CorporateContainer>
         </section>
 
@@ -397,26 +639,33 @@ export function SolucionesPage({
                   {activeSegment.capabilities.map((cap, idx) => (
                     <article
                       key={cap.title}
-                      className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-4 min-w-0"
+                      className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-5 min-w-0"
                     >
-                      <div className="space-y-3 min-w-0">
-                        <span className="font-mono text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                          0{idx + 1}
-                        </span>
-                        <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                          {cap.title}
-                        </h2>
-                        <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
-                          {cap.desc}
-                        </p>
-                        <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-slate-200">
-                          {cap.bullets.map((b) => (
-                            <li key={b} className="flex items-start gap-2 leading-relaxed">
-                              <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
-                              <span>{b}</span>
-                            </li>
-                          ))}
-                        </ul>
+                      <div className="space-y-4 min-w-0">
+                        <CapabilityMediaBanner
+                          imageUrl={cap.imageUrl}
+                          imageAlt={cap.imageAlt}
+                          indexLabel={`0${idx + 1}`}
+                        />
+                        <div className="space-y-3 min-w-0">
+                          <span className="font-mono text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                            0{idx + 1}
+                          </span>
+                          <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
+                            {cap.title}
+                          </h2>
+                          <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+                            {cap.desc}
+                          </p>
+                          <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-slate-200">
+                            {cap.bullets.map((b) => (
+                              <li key={b} className="flex items-start gap-2 leading-relaxed">
+                                <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
+                                <span>{b}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
                       </div>
 
                       <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-medium text-[#64748B] dark:text-slate-300">
@@ -503,53 +752,20 @@ export function SolucionesPage({
               )}
             </div>
 
-            {/* Clean Lateral Navigation to Other Profiles */}
+            {/* Horizontal Carousel to the 7 Other Profiles */}
             <SolutionReveal>
-              <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
-                <div className="flex items-center justify-between gap-4">
-                  <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white font-display">
-                    Otros perfiles de Setmio Pro
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={handleBackToHub}
-                    className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
-                  >
-                    Ver los 8 perfiles
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {otherSegments.map((seg) => (
-                    <button
-                      key={seg.id}
-                      type="button"
-                      onClick={() => handleSelectRole(seg.id)}
-                      className="text-left p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none space-y-2 cursor-pointer group"
-                    >
-                      <div className="flex items-center justify-between text-[11px] font-mono font-bold">
-                        <span className="text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                          {seg.order}
-                        </span>
-                        <span className="font-sans font-medium text-[#64748B] dark:text-slate-300">
-                          {seg.recommendedPlan}
-                        </span>
-                      </div>
-                      <div className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white font-display group-hover:underline">
-                        {seg.shortTitle}
-                      </div>
-                      <p className="text-xs text-[#64748B] dark:text-slate-300 line-clamp-2 leading-relaxed">
-                        {seg.headline}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <OtherProfilesCarousel
+                segments={otherSegments}
+                onSelectRole={handleSelectRole}
+                onViewAll={handleBackToHub}
+                reducedMotion={reducedMotion}
+              />
             </SolutionReveal>
           </CorporateContainer>
         </section>
 
         {/* 3. CLOSING DARK CTA BANNER */}
-        <section className="py-14 sm:py-18">
+        <section id="cta-final" className="pt-16 sm:pt-20 pb-14 sm:pb-18 scroll-mt-24">
           <CorporateContainer>
             <SolutionReveal>
               <SolucionesCtaBanner
@@ -594,7 +810,7 @@ export function SolucionesPage({
               Soluciones adaptadas a cada perfil del pádel.
             </h1>
             <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
-              Selecciona tu tipo de entidad en Setmio Pro para consultar sus capacidades, flujo operativo y conexión directa con la experiencia individual de Setmio Player.
+              Selecciona tu perfil en Setmio Pro para consultar sus capacidades y su flujo operativo. Tu app de club o escuela es tu marca blanca; Setmio Player es la app independiente del jugador.
             </p>
           </div>
         </CorporateContainer>
@@ -614,7 +830,7 @@ export function SolucionesPage({
                 </h2>
               </div>
               <span className="text-xs font-medium text-[#64748B] dark:text-slate-300">
-                8 perfiles conectados nativamente con Setmio Player
+                8 perfiles de Setmio Pro · Compatibles con Setmio Player
               </span>
             </div>
           </SolutionReveal>
@@ -675,25 +891,25 @@ export function SolucionesPage({
             })}
           </div>
 
-          {/* Setmio Player Connection Block */}
+          {/* Setmio Player Independent Product Block */}
           <SolutionReveal>
             <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 sm:p-8">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-10">
                 <div className="space-y-3 max-w-2xl min-w-0">
                   <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6]">
                     <Users className="w-4 h-4 shrink-0" />
-                    <span>Setmio Player · Conexión directa con tus socios y jugadores</span>
+                    <span>Setmio Player · Producto independiente para el jugador</span>
                   </div>
                   <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                    Estadísticas personales, análisis de rivales y enlace directo a tu club.
+                    Setmio Player es la app propia del jugador, independiente de tu club o escuela.
                   </h2>
                   <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
-                    Todos los perfiles de Setmio Pro conectan nativamente con Setmio Player para que el jugador consulte sus partidos, reciba pautas tácticas con{' '}
+                    Los perfiles de Setmio Pro pueden trabajar con Setmio Player, la app independiente del jugador con pautas de{' '}
                     <span className="inline-flex items-center gap-1 font-semibold text-[#0B1A2D] dark:text-white">
                       <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6]" />
                       Asistente IA
-                    </span>{' '}
-                    y reserve directamente bajo tu marca sin intermediarios.
+                    </span>
+                    . La app de cada club o escuela es su app de marca blanca, no Setmio Player.
                   </p>
                 </div>
 
@@ -714,7 +930,7 @@ export function SolucionesPage({
       </section>
 
       {/* 3. CLOSING DARK CTA BANNER */}
-      <section className="py-14 sm:py-18">
+      <section id="cta-final" className="pt-16 sm:pt-20 pb-14 sm:pb-18 scroll-mt-24">
         <CorporateContainer>
           <SolutionReveal>
             <SolucionesCtaBanner

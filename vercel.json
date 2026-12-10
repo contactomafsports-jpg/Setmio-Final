@@ -7,7 +7,15 @@
     { "source": "/soluciones/entrenadores", "destination": "/soluciones/profesores", "permanent": true },
     { "source": "/soluciones/entrenadores/", "destination": "/soluciones/profesores", "permanent": true },
     { "source": "/soluciones/jugador-profesional", "destination": "/soluciones/jugadores-profesionales", "permanent": true },
-    { "source": "/soluciones/jugador-profesional/", "destination": "/soluciones/jugadores-profesionales", "permanent": true }
+    { "source": "/soluciones/jugador-profesional/", "destination": "/soluciones/jugadores-profesionales", "permanent": true },
+    { "source": "/modulos/copiloto-ia", "destination": "/modulos/asistente-ia", "permanent": true },
+    { "source": "/modulos/copiloto-ia/", "destination": "/modulos/asistente-ia", "permanent": true },
+    { "source": "/funcionalidades/copiloto-ia", "destination": "/modulos/asistente-ia", "permanent": true },
+    { "source": "/funcionalidades/copiloto-ia/", "destination": "/modulos/asistente-ia", "permanent": true },
+    { "source": "/modulos/domotica", "destination": "/domotica", "permanent": true },
+    { "source": "/modulos/domotica/", "destination": "/domotica", "permanent": true },
+    { "source": "/modulos/domotica-accesos", "destination": "/domotica", "permanent": true },
+    { "source": "/modulos/domotica-accesos/", "destination": "/domotica", "permanent": true }
   ],
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }
