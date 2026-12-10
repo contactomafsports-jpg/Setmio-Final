@@ -92,6 +92,84 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 'Plataforma de marca blanca para clubes, escuelas, entrenadores, administraciones públicas, federaciones, equipos y jugadores.'
               )}
             </p>
+
+            {/* Redes sociales en una sola fila (Instagram, Facebook, X, LinkedIn, WhatsApp) */}
+            <div className="flex items-center gap-3 pt-1">
+              {/* TODO: sustituir por el perfil real de Setmio cuando exista */}
+              <a
+                href="https://www.instagram.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                title="Instagram"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-transparent text-white hover:border-[#B7F229] hover:text-[#B7F229] transition-colors"
+              >
+                <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                </svg>
+              </a>
+
+              {/* TODO: sustituir por el perfil real de Setmio cuando exista */}
+              <a
+                href="https://www.facebook.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                title="Facebook"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-transparent text-white hover:border-[#B7F229] hover:text-[#B7F229] transition-colors"
+              >
+                <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                </svg>
+              </a>
+
+              {/* TODO: sustituir por el perfil real de Setmio cuando exista */}
+              <a
+                href="https://x.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="X"
+                title="X"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-transparent text-white hover:border-[#B7F229] hover:text-[#B7F229] transition-colors"
+              >
+                <svg className="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </a>
+
+              {/* TODO: sustituir por el perfil real de Setmio cuando exista */}
+              <a
+                href="https://www.linkedin.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn"
+                title="LinkedIn"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-transparent text-white hover:border-[#B7F229] hover:text-[#B7F229] transition-colors"
+              >
+                <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+                  <rect width="4" height="12" x="2" y="9" />
+                  <circle cx="4" cy="4" r="2" />
+                </svg>
+              </a>
+
+              {/* TODO: sustituir por el perfil real de Setmio cuando exista */}
+              <a
+                href="https://www.whatsapp.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+                title="WhatsApp"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-transparent text-white hover:border-[#B7F229] hover:text-[#B7F229] transition-colors"
+              >
+                <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21" />
+                  <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1" />
+                </svg>
+              </a>
+            </div>
           </div>
 
           {/* Column 2: Setmio Pro & Setmio Player */}

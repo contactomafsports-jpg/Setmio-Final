@@ -32,7 +32,8 @@
   /* PALETA OFICIAL */
   --color-setmio-dark: #0B1A2D;       /* Azul profundo: Fondo principal, base corporativa, modo oscuro */
   --color-setmio-violet: #8B5CF6;     /* Violeta: Acento SaaS, elementos activos */
-  --color-setmio-lime: #B7F229;       /* Verde lima: Acento deportivo, botones de acción principal/CTAs */
+  --color-setmio-lime: #B7F229;       /* Verde lima: Acento deportivo, botones de acción principal/CTAs y texto en oscuro */
+  --color-setmio-lime-text: #3F6212;  /* Lima texto en claro: Verde oliva oscuro WCAG AA (>= 4,5:1) sobre fondo blanco/claro */
   --color-setmio-white: #FFFFFF;      /* Blanco: Textos principales, fondos de tarjetas claras */
   --color-setmio-bg: #F5F7F8;         /* Gris claro de fondo app */
   --color-setmio-gray-light: #E5E7EB; /* Gris claro: Superficies secundarias */
@@ -42,6 +43,7 @@
   --color-brand-ink: #0B1A2D;
   --color-brand-moss: #8B5CF6;
   --color-brand-lime: #B7F229;
+  --color-brand-lime-text: #3F6212;
   --color-brand-paper: #FFFFFF;
 }
 

@@ -220,8 +220,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     },
     aiAgentCard: {
       title: 'Agente IA omnicanal',
-      description:
-        'Atiende 24/7 en tu web, WhatsApp, Instagram y Facebook con el mismo calendario y la marca blanca de tu club.',
+      description: 'En tu web, WhatsApp, Instagram y Facebook, con la marca blanca de tu club.',
       highlightNote: 'Conectado a reservas y precios reales',
     },
     appCard: {
@@ -524,6 +523,10 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
       aiAgentCard: {
         ...base.platformSection.aiAgentCard,
         ...(partial.platformSection?.aiAgentCard || {}),
+        description:
+          partial.platformSection?.aiAgentCard?.description?.startsWith('Atiende 24/7 en tu web')
+            ? base.platformSection.aiAgentCard.description
+            : partial.platformSection?.aiAgentCard?.description || base.platformSection.aiAgentCard.description,
       },
       appCard: {
         ...base.platformSection.appCard,

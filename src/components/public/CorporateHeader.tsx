@@ -292,8 +292,8 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
 
           {/* Desktop & Mobile Right Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Language Switcher */}
-            <div ref={langRef} className="relative">
+            {/* 1. Language Switcher */}
+            <div ref={langRef} className="relative order-1">
               <button
                 type="button"
                 onClick={() => {
@@ -303,10 +303,10 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                 aria-expanded={languageMenuOpen}
                 aria-label={t('nav.language', 'Idioma')}
                 title={t('nav.language', 'Idioma')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-2 sm:px-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#244163] transition-colors cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-2 md:px-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#244163] transition-colors cursor-pointer"
               >
                 <OfficialFlag code={language} />
-                <span className="hidden sm:inline uppercase font-mono text-[11px]">{language}</span>
+                <span className="hidden md:inline uppercase font-mono text-[11px]">{language}</span>
               </button>
 
               {languageMenuOpen && (
@@ -334,18 +334,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               )}
             </div>
 
-            {/* Theme Toggle */}
-            <button
-              type="button"
-              onClick={toggleCorporateTheme}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer"
-              aria-label={corporateTheme === 'dark' ? t('nav.themeLight', 'Modo claro') : t('nav.themeDark', 'Modo oscuro')}
-              title={corporateTheme === 'dark' ? t('nav.themeLight', 'Modo claro') : t('nav.themeDark', 'Modo oscuro')}
-            >
-              {corporateTheme === 'dark' ? <Sun className="h-4 w-4 text-[#B7F229]" /> : <Moon className="h-4 w-4" />}
-            </button>
-
-            {/* AI Assistant Trigger — Global Secondary outline pill (violet reserved strictly for inner icon) */}
+            {/* 2 (móvil) / 3 (escritorio). AI Assistant Trigger: circular 44x44 solo icono en móvil (<768px), píldora intacta en escritorio */}
             <button
               type="button"
               onClick={() => {
@@ -354,19 +343,30 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                   window.dispatchEvent(new CustomEvent('setmio:toggle-corporate-ai'));
                 }
               }}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 px-3 text-[11px] sm:text-xs font-semibold text-[#0B1A2D] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
-              aria-label={t('nav.aiAssistant', 'Abrir Asistente IA Setmio')}
-              title={t('nav.aiAssistant', 'Asistente IA Setmio')}
+              className="order-2 md:order-3 inline-flex h-11 w-11 md:h-9 md:w-auto items-center justify-center md:gap-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] md:border-[1.5px] md:border-[#0B1A2D] md:dark:border-white bg-transparent hover:bg-slate-100/70 dark:hover:bg-white/10 md:hover:bg-[#0B1A2D]/5 md:dark:hover:bg-white/10 p-0 md:px-3 md:text-xs md:font-semibold text-[#0B1A2D] dark:text-[#B7F229] md:text-[#0B1A2D] md:dark:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              aria-label="Asistente IA"
+              title="Asistente IA"
             >
-              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#8B5CF6] dark:text-[#A78BFA]" />
-              <span>Asistente IA</span>
+              <Sparkles className="h-[18px] w-[18px] md:h-3.5 md:w-3.5 shrink-0 text-[#0B1A2D] dark:text-[#B7F229] md:text-[#8B5CF6] md:dark:text-[#A78BFA]" />
+              <span className="hidden md:inline">Asistente IA</span>
+            </button>
+
+            {/* 3 (móvil) / 2 (escritorio). Theme Toggle */}
+            <button
+              type="button"
+              onClick={toggleCorporateTheme}
+              className="order-3 md:order-2 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer shrink-0"
+              aria-label={corporateTheme === 'dark' ? t('nav.themeLight', 'Modo claro') : t('nav.themeDark', 'Modo oscuro')}
+              title={corporateTheme === 'dark' ? t('nav.themeLight', 'Modo claro') : t('nav.themeDark', 'Modo oscuro')}
+            >
+              {corporateTheme === 'dark' ? <Sun className="h-4 w-4 text-[#B7F229]" /> : <Moon className="h-4 w-4" />}
             </button>
 
             {/* Desktop Action Buttons */}
             <button
               type="button"
               onClick={onOpenDemo}
-              className="hidden xl:inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 px-4 text-xs font-semibold text-[#0B1A2D] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="order-4 hidden xl:inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 px-4 text-xs font-semibold text-[#0B1A2D] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
             >
               <Play className="w-3 h-3 fill-current shrink-0" />
               <span>{t('nav.demo', 'Ver demo')}</span>
@@ -375,7 +375,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             <button
               type="button"
               onClick={onOpenAuth}
-              className="hidden lg:inline-flex h-9 items-center gap-1.5 px-2 text-xs font-semibold text-[#0B1A2D] dark:text-white hover:underline transition-colors cursor-pointer whitespace-nowrap"
+              className="order-5 hidden lg:inline-flex h-9 items-center gap-1.5 px-2 text-xs font-semibold text-[#0B1A2D] dark:text-white hover:underline transition-colors cursor-pointer whitespace-nowrap"
               aria-label={accessLabel}
             >
               <span>{accessLabel}</span>
@@ -385,7 +385,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             <button
               type="button"
               onClick={handleRegisterClick}
-              className="hidden sm:inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-4 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="order-6 hidden md:inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-4 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               <span>{t('nav.register', 'Solicitar alta')}</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -399,7 +399,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                 setSolutionsOpen(false);
                 setMobileOpen((v) => !v);
               }}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-slate-300 dark:hover:border-[#244163] transition-colors lg:hidden cursor-pointer"
+              className="order-7 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-slate-300 dark:hover:border-[#244163] transition-colors lg:hidden cursor-pointer shrink-0"
               aria-label={mobileOpen ? t('nav.closeMenu', 'Cerrar menú') : t('nav.openMenu', 'Abrir menú')}
               aria-expanded={mobileOpen}
             >

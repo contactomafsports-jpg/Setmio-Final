@@ -9,6 +9,7 @@ import {
   Calendar,
   CalendarCheck,
   Check,
+  ChevronDown,
   Clock,
   CreditCard,
   Dumbbell,
@@ -57,7 +58,7 @@ const INICIO_BTN_SECONDARY_ADAPTIVE =
   'inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] transition-colors cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
 
 const INICIO_TEXT_LINK =
-  'group inline-flex items-center gap-1.5 text-sm font-semibold text-[#4D7C0F] dark:text-[#B7F229] hover:underline cursor-pointer';
+  'group inline-flex items-center gap-1.5 text-sm font-semibold text-setmio-lime-text dark:text-setmio-lime hover:underline cursor-pointer';
 
 interface SetmioCorporateLandingProps {
   onOpenAuth: () => void;
@@ -296,6 +297,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
+  const [mobileProActivityOpen, setMobileProActivityOpen] = useState(false);
   const [clubName, setClubName] = useState('');
   const [clubSlug, setClubSlug] = useState('');
   const [clubCourts, setClubCourts] = useState(4);
@@ -773,15 +775,15 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-white dark:bg-[#1B3657] border border-slate-200 dark:border-white/[0.12] divide-y divide-slate-200/70 dark:divide-white/[0.10]">
+              <div className="grid grid-cols-2 md:grid-cols-1 gap-2.5 md:gap-0 md:rounded-2xl md:bg-white md:dark:bg-[#1B3657] md:border md:border-slate-200 md:dark:border-white/[0.12] md:divide-y md:divide-slate-200/70 md:dark:divide-white/[0.10]">
                 {displayedChannels.map((ch) => {
                   const isWhatsapp = ch.id === 'whatsapp';
                   return (
                     <div
                       key={ch.id}
-                      className="px-3.5 py-2.5 flex items-center justify-between gap-2.5 min-w-0"
+                      className="p-3 md:px-3.5 md:py-2.5 rounded-2xl md:rounded-none bg-white dark:bg-[#1B3657] md:bg-transparent md:dark:bg-transparent border border-slate-200 dark:border-white/[0.12] md:border-0 flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-2.5 min-w-0"
                     >
-                      <div className="flex items-center gap-2 min-w-0 shrink-0">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span
                           className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
                             isWhatsapp
@@ -791,17 +793,17 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                         >
                           {renderChannelIcon(ch.id, 'w-3.5 h-3.5')}
                         </span>
-                        <span className="text-xs font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap">
+                        <span className="text-xs font-bold text-[#0B1A2D] dark:text-white leading-tight whitespace-nowrap">
                           {ch.name}
                         </span>
                       </div>
 
                       {isWhatsapp ? (
-                        <span className="text-[10px] font-bold uppercase tracking-wider bg-[#B7F229] text-[#0B1A2D] px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+                        <span className="self-start md:self-auto text-[10px] font-bold uppercase tracking-wider bg-[#B7F229] text-[#0B1A2D] px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
                           {ch.badge}
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-500 dark:text-slate-300 truncate text-right">
+                        <span className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug md:text-right">
                           {ch.badge}
                         </span>
                       )}
@@ -884,7 +886,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
             </div>
 
             <div className="space-y-3">
-              <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#4D7C0F] dark:text-[#B7F229]">
+              <div className="text-xs font-bold uppercase tracking-[0.18em] text-setmio-lime-text dark:text-setmio-lime">
                 {content.platformSection.aiAgent.agentName}
               </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] text-balance font-display">
@@ -1055,7 +1057,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     </aside>
 
                     {/* Pantalla interna SIEMPRE en modo claro (captura real de la app) */}
-                    <div className="p-5 sm:p-6 space-y-4 bg-[#F5F7F8] text-[#0B1A2D]">
+                    <div className="p-4 sm:p-6 space-y-3 sm:space-y-4 bg-[#F5F7F8] text-[#0B1A2D]">
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <div className="text-[11px] font-semibold text-slate-500">
@@ -1070,40 +1072,40 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                        <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
                           <div className="text-[11px] text-slate-500">
                             {content.proSection.laptopMockup.bookingsTodayLabel}
                           </div>
-                          <div className="mt-1 text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
+                          <div className="mt-0.5 sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
                             {content.proSection.laptopMockup.bookingsTodayValue}
                           </div>
                         </div>
-                        <div className="p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                        <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
                           <div className="text-[11px] text-slate-500">
                             {content.proSection.laptopMockup.activePlayersLabel}
                           </div>
-                          <div className="mt-1 text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
+                          <div className="mt-0.5 sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
                             {content.proSection.laptopMockup.activePlayersValue}
                           </div>
                         </div>
-                        <div className="p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                        <div className="col-span-2 sm:col-span-1 p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between sm:block">
                           <div className="text-[11px] text-slate-500">
                             {content.proSection.laptopMockup.monthlyRevenueLabel}
                           </div>
-                          <div className="mt-1 text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
+                          <div className="sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
                             {content.proSection.laptopMockup.monthlyRevenueValue}
                           </div>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
-                        <div className="md:col-span-5 p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between gap-2.5">
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+                        <div className="md:col-span-5 p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between gap-2">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-bold text-[#0B1A2D]">Ocupación</span>
                             <span className="text-[11px] font-mono font-bold text-[#0B1A2D]">86%</span>
                           </div>
-                          <div className="flex items-end justify-between gap-2 h-16 pt-1">
+                          <div className="flex items-end justify-between gap-2 h-11 sm:h-16 pt-1">
                             {[58, 72, 68, 84, 92, 96, 80].map((val, idx) => (
                               <div key={idx} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
                                 <div
@@ -1120,8 +1122,27 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                           </div>
                         </div>
 
-                        <div className="md:col-span-7 p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs space-y-2">
-                          <div className="flex items-center justify-between gap-2">
+                        <div className="md:col-span-7 p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs space-y-2">
+                          <button
+                            type="button"
+                            onClick={() => setMobileProActivityOpen((v) => !v)}
+                            aria-expanded={mobileProActivityOpen}
+                            className="w-full flex items-center justify-between gap-2 sm:hidden text-left cursor-pointer"
+                          >
+                            <span className="text-xs font-bold text-[#0B1A2D]">
+                              {content.proSection.laptopMockup.recentActivityTitle}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#6D28D9]">
+                              <span>{mobileProActivityOpen ? 'Ocultar' : 'Ver actividad'}</span>
+                              <ChevronDown
+                                className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                                  mobileProActivityOpen ? 'rotate-180' : ''
+                                }`}
+                              />
+                            </span>
+                          </button>
+
+                          <div className="hidden sm:flex items-center justify-between gap-2">
                             <span className="text-xs font-bold text-[#0B1A2D]">
                               {content.proSection.laptopMockup.recentActivityTitle}
                             </span>
@@ -1129,7 +1150,12 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                               Tiempo real
                             </span>
                           </div>
-                          <ul className="divide-y divide-slate-100 text-[11px]">
+
+                          <ul
+                            className={`divide-y divide-slate-100 text-[11px] ${
+                              mobileProActivityOpen ? 'block pt-1' : 'hidden sm:block'
+                            }`}
+                          >
                             {content.proSection.laptopMockup.recentActivity.map((act, i) => (
                               <li key={i} className="py-1.5 first:pt-0 last:pb-0 text-slate-700 font-medium">
                                 {act}
@@ -1144,9 +1170,9 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               </div>
 
               {/* Móvil: App Club (pantalla clara dentro de marco oscuro) */}
-              <div className="lg:col-span-4 rounded-[24px] border border-slate-200/90 dark:border-white/[0.12] bg-[#0B1A2D] dark:bg-[#142A45] text-white p-5 sm:p-6 shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex flex-col justify-between gap-4">
+              <div className="lg:col-span-4 rounded-[24px] border border-slate-200/90 dark:border-white/[0.12] bg-[#0B1A2D] dark:bg-[#142A45] text-white p-4 sm:p-6 shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex flex-col justify-between gap-3 sm:gap-4">
                 {content.proSection.mobileMockup.imageUrl ? (
-                  <div className="flex-1 min-h-[280px] rounded-2xl overflow-hidden bg-[#0F2138]">
+                  <div className="flex-1 min-h-[240px] sm:min-h-[280px] rounded-2xl overflow-hidden bg-[#0F2138]">
                     <img
                       src={content.proSection.mobileMockup.imageUrl}
                       alt={content.proSection.mobileMockup.matchesTitle}
@@ -1156,15 +1182,15 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   </div>
                 ) : (
                   <>
-                    <div className="flex items-center justify-between pb-3 border-b border-white/[0.12]">
+                    <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-white/[0.12]">
                       <span className="font-bold text-xs text-white">
                         {content.proSection.laptopMockup.clubName}
                       </span>
                       <span className="text-[11px] font-mono text-[#B7F229]">App Club</span>
                     </div>
 
-                    <div className="rounded-2xl bg-[#F5F7F8] p-3.5 space-y-3 flex-1 text-[#0B1A2D]">
-                      <div className="p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2 shadow-2xs">
+                    <div className="rounded-2xl bg-[#F5F7F8] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3 flex-1 text-[#0B1A2D]">
+                      <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-1.5 sm:space-y-2 shadow-2xs">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-bold text-[#6D28D9] bg-[#EDE9FE] px-2 py-0.5 rounded-full">
                             {content.proSection.mobileMockup.matchesTitle}
@@ -1181,14 +1207,14 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                         </div>
                       </div>
 
-                      <div className="p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2.5 shadow-2xs">
+                      <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2 sm:space-y-2.5 shadow-2xs">
                         <div className="text-xs font-bold text-[#0B1A2D]">
                           {content.proSection.mobileMockup.bookingTitle}
                         </div>
                         <div className="text-xs text-slate-600">
                           {content.proSection.mobileMockup.availableSlot}
                         </div>
-                        <div className="w-full py-2.5 px-4 rounded-xl bg-[#B7F229] text-[#0B1A2D] text-xs font-extrabold text-center">
+                        <div className="w-full py-2 sm:py-2.5 px-4 rounded-xl bg-[#B7F229] text-[#0B1A2D] text-xs font-extrabold text-center">
                           Reservar pista
                         </div>
                       </div>
@@ -1422,7 +1448,6 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 className={INICIO_TEXT_LINK}
               >
                 <span>Solicitar asesoramiento</span>
-                <ArrowRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
               </a>
             </div>
           </div>
