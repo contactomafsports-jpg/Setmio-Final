@@ -18,6 +18,8 @@ import {
   Landmark,
   Award,
   Medal,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 
@@ -156,8 +158,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [preferredPosition, setPreferredPosition] = useState<'drive' | 'reves' | 'both'>('reves');
   const [isTeamCaptain, setIsTeamCaptain] = useState(false);
 
-  const [acceptTerms, setAcceptTerms] = useState(true);
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [notifyWhatsapp, setNotifyWhatsapp] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -166,6 +171,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setMode(initialMode);
     setRegisterStep(1);
     setAuthError(null);
+    setAcceptTerms(false);
+    setRememberMe(false);
+    setShowLoginPassword(false);
+    setShowRegisterPassword(false);
 
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -433,25 +442,42 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <div className="relative">
                   <Lock className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
                   <input
-                    type="password"
+                    type={showLoginPassword ? 'text' : 'password'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full min-h-[44px] pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full min-h-[44px] pl-9 pr-10 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((prev) => !prev)}
+                    aria-label={showLoginPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                  >
+                    {showLoginPassword ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
                 </div>
               </div>
 
               <div className="flex items-center justify-between gap-2 text-xs">
                 <label className="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300">
-                  <input type="checkbox" defaultChecked className="rounded accent-[#0B1A2D]" />
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="rounded accent-[#0B1A2D]"
+                  />
                   <span>{t('auth.rememberMe', 'Recordarme')}</span>
                 </label>
                 <button
                   type="button"
                   onClick={handleAutocompleteDemoLogin}
-                  className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-slate-200 underline-offset-2 hover:underline transition-colors cursor-pointer"
+                  className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-slate-200 underline-offset-2 hover:underline transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                 >
                   {t('auth.demoAutoFill', 'Autocompletar demo')}
                 </button>
@@ -460,7 +486,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-[46px] py-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[46px] py-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs sm:text-sm transition-colors duration-200 motion-reduce:transition-none flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading ? t('auth.loading', 'Iniciando sesión...') : t('auth.submit', 'Entrar a mi Cuenta')}
                 <ArrowRight className="w-4 h-4" />
@@ -469,7 +495,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           ) : (
             <>
               {registerStep === 1 && (
-                <div key="step-1" className="space-y-4 animate-float-in">
+                <div key="step-1" className="space-y-4 animate-float-in motion-reduce:animate-none">
                   {urlPlan && (
                     <div className="p-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-[#8B5CF6]/35 text-xs text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
                       <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#A78BFA] shrink-0" />
@@ -628,7 +654,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               )}
 
               {registerStep === 2 && (
-                <div key="step-2" className="space-y-4 animate-float-in">
+                <div key="step-2" className="space-y-4 animate-float-in motion-reduce:animate-none">
                   <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] px-3.5 py-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 border border-slate-200/90 dark:border-[#1A314D]">
                     <span className="truncate">
                       {t('register.roleBadge', 'Rol:')}{' '}
@@ -701,13 +727,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <div className="relative">
                       <Lock className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
                       <input
-                        type="password"
+                        type={showRegisterPassword ? 'text' : 'password'}
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={t('register.passwordMin', 'Mínimo 6 caracteres')}
-                        className="w-full min-h-[42px] pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                        className="w-full min-h-[42px] pl-9 pr-10 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegisterPassword((prev) => !prev)}
+                        aria-label={showRegisterPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                      >
+                        {showRegisterPassword ? (
+                          <EyeOff className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                          <Eye className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </button>
                     </div>
                   </div>
 
@@ -743,7 +781,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               )}
 
               {registerStep === 3 && (
-                <div key="step-3" className="space-y-4 animate-float-in">
+                <div key="step-3" className="space-y-4 animate-float-in motion-reduce:animate-none">
                   {ecosystemTrack === 'pro' && isFacilityProfile && (
                     <div className="space-y-3.5 text-left">
                       <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs">
@@ -1181,7 +1219,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               )}
 
               {registerStep === 4 && (
-                <div key="step-4" className="space-y-4 animate-float-in">
+                <div key="step-4" className="space-y-4 animate-float-in motion-reduce:animate-none">
                   <div className="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] space-y-2.5 text-xs text-left">
                     <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />

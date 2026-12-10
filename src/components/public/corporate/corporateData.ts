@@ -1091,7 +1091,7 @@ export const SETMIO_PRO_CORE_SEGMENTS = SETMIO_PRO_SEGMENTS;
 
 export interface FeatureModuleDetail {
   id: string;
-  category: 'operacion' | 'escuela' | 'ingresos' | 'ia';
+  category: 'operacion' | 'competicion' | 'escuela' | 'ingresos' | 'ia';
   categoryLabel: string;
   order: string;
   title: string;
@@ -1102,6 +1102,17 @@ export interface FeatureModuleDetail {
   applicableProfiles: string[];
   workflowNotes: string[];
 }
+
+export const LEGACY_MODULE_SLUG_REDIRECTS: Record<string, string> = {
+  reservas: 'cuadrante-reservas',
+  escuelas: 'escuela-academias',
+  torneos: 'torneos-ligas',
+  equipos: 'equipos-convocatorias',
+  pagos: 'pagos-divididos',
+  tpv: 'tpv-facturacion',
+  'copiloto-ia': 'asistente-ia',
+  domotica: 'domotica-accesos',
+};
 
 export const CORPORATE_MODULES: FeatureModuleDetail[] = [
   {
@@ -1150,8 +1161,8 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
   },
   {
     id: 'torneos-ligas',
-    category: 'escuela',
-    categoryLabel: 'Escuela y Equipos',
+    category: 'competicion',
+    categoryLabel: 'Competición y Torneos',
     order: '03',
     title: 'Torneos, Ligas y Circuitos',
     breadcrumbTitle: 'Torneos y Ligas',

@@ -161,7 +161,7 @@ const RelatedBlogCarousel: React.FC<{
             onClick={() => scrollToIndex(activeIdx - 1)}
             disabled={!canPrev}
             aria-label="Artículo anterior"
-            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -225,7 +225,7 @@ const RelatedBlogCarousel: React.FC<{
             onClick={() => scrollToIndex(activeIdx + 1)}
             disabled={!canNext}
             aria-label="Siguiente artículo"
-            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -937,7 +937,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
               </span>
             </nav>
 
-            <header className="max-w-3xl space-y-4 animate-float-in">
+            <header className="max-w-3xl space-y-4 animate-float-in motion-reduce:animate-none">
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                   {selectedArticle.category}
@@ -1089,7 +1089,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
             </span>
           </nav>
 
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 animate-float-in">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 animate-float-in motion-reduce:animate-none">
             <div className="max-w-2xl space-y-3">
               <CorporateEyebrow accent="lime">Publicaciones Setmio</CorporateEyebrow>
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
@@ -1100,32 +1100,46 @@ export const BlogView: React.FC<BlogViewProps> = ({
               </p>
             </div>
 
-            <div className="w-full lg:w-80 shrink-0">
+            <form
+              role="search"
+              onSubmit={(e) => e.preventDefault()}
+              className="w-full lg:w-[376px] shrink-0"
+            >
               <label htmlFor="corporate-blog-search" className="sr-only">
                 Buscar publicaciones
               </label>
-              <div className="relative flex items-center">
-                <Search className="pointer-events-none absolute left-3.5 w-4 h-4 text-slate-400 dark:text-slate-400" />
-                <input
-                  id="corporate-blog-search"
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar artículo o tema..."
-                  className="w-full min-h-[44px] pl-10 pr-9 py-2.5 bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-sm text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
-                />
-                {search && (
-                  <button
-                    type="button"
-                    onClick={() => setSearch('')}
-                    aria-label="Limpiar búsqueda"
-                    className="absolute right-2.5 p-1 rounded-md text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 min-w-0 flex items-center">
+                  <input
+                    id="corporate-blog-search"
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Buscar artículo o tema..."
+                    className="w-full min-h-[44px] pl-4 pr-9 py-2.5 bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] rounded-full text-sm text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                  />
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch('')}
+                      aria-label="Limpiar búsqueda"
+                      className="absolute right-2.5 p-1 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  aria-label="Buscar publicaciones"
+                  className="min-h-[44px] px-4 sm:px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors duration-150 motion-reduce:transition-none shrink-0 cursor-pointer whitespace-nowrap"
+                >
+                  <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Buscar</span>
+                </button>
               </div>
-            </div>
+            </form>
           </div>
 
           {/* Wrapped Multi-line Category Filters — Fully Visible Without Clipping */}
@@ -1172,7 +1186,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
       <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]">
         <CorporateContainer>
           {filteredPosts.length === 0 ? (
-            <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-8 sm:p-12 text-center space-y-4 animate-float-in">
+            <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-8 sm:p-12 text-center space-y-4 animate-float-in motion-reduce:animate-none">
               <div className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display">
                 No hay publicaciones que coincidan con tu búsqueda.
               </div>

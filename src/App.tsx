@@ -28,7 +28,7 @@ import { ClubContactFAQView } from './components/public/ClubContactFAQView';
 import { LegalView } from './components/public/LegalView';
 import { SetmioCorporateLanding } from './components/public/SetmioCorporateLanding';
 import { FeaturesView } from './components/public/FeaturesView';
-import { CORPORATE_MODULES } from './components/public/corporate/corporateData';
+import { CORPORATE_MODULES, LEGACY_MODULE_SLUG_REDIRECTS } from './components/public/corporate/corporateData';
 import { CORPORATE_BLOG_POSTS } from './data/corporateBlogData';
 import { PricingView } from './components/public/PricingView';
 import { ModulosDomoticaPage } from './components/public/ModulosDomoticaPage';
@@ -145,11 +145,12 @@ export function App() {
           currentPath.startsWith('/funcionalidades/')
         ) {
           const slug = currentPath.replace(/^\/(modulos|funcionalidades)\//, '').trim();
-          const matchedModule = CORPORATE_MODULES.find((m) => m.id === slug);
-          if (matchedModule) {
-            document.title = `${matchedModule.title} — Setmio`;
-            return;
-          }
+          const canonicalId = LEGACY_MODULE_SLUG_REDIRECTS[slug] || slug;
+          const matchedModule = CORPORATE_MODULES.find((m) => m.id === canonicalId);
+          document.title = matchedModule
+            ? `${matchedModule.title} — Setmio`
+            : 'Módulo no encontrado — Setmio';
+          return;
         }
         document.title = 'Funcionalidades — Setmio';
         return;
@@ -395,31 +396,35 @@ export function App() {
         setPublicPage('features');
         return;
       }
-      if (
-        normalizedPath === '/modulos/copiloto-ia' ||
-        normalizedPath === '/funcionalidades/copiloto-ia'
-      ) {
-        if (typeof window !== 'undefined') {
-          window.history.replaceState({}, '', '/modulos/asistente-ia');
-        }
-        setIsCorporateLanding(true);
-        setCurrentView('public');
-        setPublicPage('features');
-        return;
-      }
-      if (
-        normalizedPath === '/modulos/domotica' ||
-        normalizedPath === '/modulos/domotica-accesos'
-      ) {
-        if (typeof window !== 'undefined') {
-          window.history.replaceState({}, '', '/domotica');
-        }
-        setIsCorporateLanding(true);
-        setCurrentView('public');
-        setPublicPage('modules');
-        return;
-      }
       if (normalizedPath.startsWith('/modulos/') || normalizedPath.startsWith('/funcionalidades/')) {
+        const slug = normalizedPath.replace(/^\/(modulos|funcionalidades)\//, '').trim();
+        const mappedId = LEGACY_MODULE_SLUG_REDIRECTS[slug];
+        if (mappedId === 'domotica-accesos' || slug === 'domotica-accesos') {
+          if (typeof window !== 'undefined') {
+            window.history.replaceState({}, '', '/domotica');
+          }
+          setIsCorporateLanding(true);
+          setCurrentView('public');
+          setPublicPage('modules');
+          return;
+        }
+        if (mappedId) {
+          if (typeof window !== 'undefined') {
+            window.history.replaceState({}, '', `/modulos/${mappedId}`);
+          }
+          setIsCorporateLanding(true);
+          setCurrentView('public');
+          setPublicPage('features');
+          return;
+        }
+        if (
+          normalizedPath.startsWith('/funcionalidades/') &&
+          CORPORATE_MODULES.some((m) => m.id === slug)
+        ) {
+          if (typeof window !== 'undefined') {
+            window.history.replaceState({}, '', `/modulos/${slug}`);
+          }
+        }
         setIsCorporateLanding(true);
         setCurrentView('public');
         setPublicPage('features');

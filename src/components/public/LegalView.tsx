@@ -112,7 +112,7 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => handleSelectTab(tab.id)}
-                className={`min-h-[38px] px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer border ${
+                className={`min-h-[38px] px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                   isSelected
                     ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                     : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -124,7 +124,10 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           })}
         </div>
 
-        <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div
+          key={activeTab}
+          className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-sm text-slate-600 dark:text-slate-300 leading-relaxed animate-float-in motion-reduce:animate-none"
+        >
           {showSection('notice') && (
             <section className="p-6 sm:p-8 space-y-3">
               <div className="flex items-center gap-2.5 text-base font-bold text-[#0B1A2D] dark:text-white">

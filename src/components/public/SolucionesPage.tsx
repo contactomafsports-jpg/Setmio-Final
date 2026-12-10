@@ -289,7 +289,7 @@ const OtherProfilesCarousel: React.FC<{
             onClick={() => scrollToIndex(activeIdx - 1)}
             disabled={!canPrev}
             aria-label="Perfil anterior"
-            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -348,7 +348,7 @@ const OtherProfilesCarousel: React.FC<{
             onClick={() => scrollToIndex(activeIdx + 1)}
             disabled={!canNext}
             aria-label="Siguiente perfil"
-            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -633,7 +633,7 @@ export function SolucionesPage({
               })}
             </div>
 
-            <div key={activeL3Tab} className="animate-float-in">
+            <div key={activeL3Tab} className="animate-float-in motion-reduce:animate-none">
               {activeL3Tab === 'capabilities' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch">
                   {activeSegment.capabilities.map((cap, idx) => (

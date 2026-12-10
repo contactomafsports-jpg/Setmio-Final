@@ -352,7 +352,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
   const mockupActiveModules = [
     { order: '01', name: 'Cuadrante y Reservas', tier: 'Club & Academia / Pro 360' },
     { order: '02', name: 'Escuelas y Niveles', tier: 'Club & Academia / Pro 360' },
+    { order: '03', name: 'Torneos y Ligas', tier: 'Club & Academia / Pro 360' },
+    { order: '04', name: 'Gestión de Equipos', tier: 'Esencial / Club & Academia' },
     { order: '05', name: 'Pagos Divididos 1/4', tier: 'Club & Academia / Pro 360' },
+    { order: '06', name: 'TPV y Facturación', tier: 'Pro 360' },
     { order: '07', name: 'Asistente IA 24/7', tier: 'Pro 360' },
     { order: '08', name: 'Marca Blanca y Dominio', tier: 'Pro 360' },
     { order: '09', name: 'Domótica y Accesos', tier: 'Pro 360' },
@@ -377,7 +380,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
             </span>
           </nav>
 
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 animate-float-in">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 animate-float-in motion-reduce:animate-none">
             <div className="max-w-2xl space-y-3.5">
               <CorporateEyebrow accent="lime">Setmio Pro · Suscripción Modular</CorporateEyebrow>
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
@@ -763,7 +766,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                   <button
                     type="button"
                     onClick={() => navigate('/contacto', 'contact')}
-                    className="w-full min-h-[44px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1B385C] dark:border dark:border-[#2A4A70] font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full min-h-[44px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1B385C] dark:border dark:border-[#2A4A70] font-bold text-sm transition-colors duration-150 motion-reduce:transition-none flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>Solicitar consulta</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
@@ -893,7 +896,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                   <button
                     type="button"
                     onClick={() => navigate('/para-jugadores', 'players_app')}
-                    className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-xs px-5 py-2.5 transition-colors cursor-pointer"
+                    className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-xs px-5 py-2.5 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                   >
                     <span>Conocer Setmio Player</span>
                     <ArrowRight className="w-3.5 h-3.5 shrink-0" />

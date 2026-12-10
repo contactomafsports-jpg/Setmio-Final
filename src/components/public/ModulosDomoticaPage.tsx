@@ -342,13 +342,17 @@ export function ModulosDomoticaPage({
                   </CorporateEyebrow>
                 </div>
 
-                <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-                  Domótica y Accesos
-                </h1>
+                <FeaturesRevealBlock reducedMotion={reducedMotion}>
+                  <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
+                    Domótica y Accesos
+                  </h1>
+                </FeaturesRevealBlock>
 
-                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                  Capa de ejecución física para focos LED, cerraduras con PIN dinámico y lectores QR conectada al cuadrante de reservas: cada partido o clase confirmada en el módulo 01 ejecuta automáticamente la apertura y la iluminación de la pista sin recepción presencial.
-                </p>
+                <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
+                  <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                    Capa de ejecución física para focos LED, cerraduras con PIN dinámico y lectores QR conectada al cuadrante de reservas: cada partido o clase confirmada en el módulo 01 ejecuta automáticamente la apertura y la iluminación de la pista sin recepción presencial.
+                  </p>
+                </FeaturesRevealBlock>
 
                 <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                   <FeaturesPrimaryButton onClick={handleOpenRegisterClick}>
@@ -569,7 +573,7 @@ export function ModulosDomoticaPage({
 
             <div
               key={selectedCategory}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch animate-float-in"
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch animate-float-in motion-reduce:animate-none"
             >
               {visibleItems.map((item) => {
                 const Icon = item.icon;

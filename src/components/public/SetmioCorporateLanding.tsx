@@ -73,7 +73,7 @@ const INICIO_BTN_PRIMARY_BASE =
 const INICIO_BTN_PRIMARY = `${INICIO_BTN_PRIMARY_BASE} w-full sm:w-auto`;
 
 const INICIO_BTN_SECONDARY_ON_DARK_BASE =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-white bg-transparent hover:bg-white/10 text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug';
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-white bg-transparent hover:bg-white/10 text-white font-semibold text-sm px-6 py-[14px] transition-[transform,color,background-color,border-color] duration-200 ease-out md:hover:-translate-y-[1px] motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer whitespace-normal text-center leading-snug';
 
 const INICIO_BTN_SECONDARY_ON_DARK = `${INICIO_BTN_SECONDARY_ON_DARK_BASE} w-full sm:w-auto`;
 
@@ -161,12 +161,7 @@ const CountUpMetric: React.FC<{ value: string }> = ({ value }) => {
   const reducedMotion = usePrefersReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
   const hasAnimatedRef = useRef(false);
-  const [display, setDisplay] = useState<string>(() => {
-    if (typeof window === 'undefined') return value;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return value;
-    if (!('IntersectionObserver' in window)) return value;
-    return parseMetricFormat(value)?.formatAt(0) ?? value;
-  });
+  const [display, setDisplay] = useState<string>(value);
 
   useEffect(() => {
     if (reducedMotion || typeof window === 'undefined' || !('IntersectionObserver' in window)) {
@@ -192,14 +187,15 @@ const CountUpMetric: React.FC<{ value: string }> = ({ value }) => {
     const startAnimation = () => {
       if (hasAnimatedRef.current) return;
       hasAnimatedRef.current = true;
-      const duration = 900;
+      const duration = 700;
       const startTime = performance.now();
-      setDisplay(parsed.formatAt(0));
+      const startProgress = 0.85;
+      setDisplay(parsed.formatAt(startProgress));
 
       const tick = (now: number) => {
         const elapsed = now - startTime;
         const t = Math.min(elapsed / duration, 1);
-        const eased = 1 - Math.pow(1 - t, 3);
+        const eased = startProgress + (1 - startProgress) * (1 - Math.pow(1 - t, 3));
         setDisplay(parsed.formatAt(eased));
         if (t < 1) {
           rafId = window.requestAnimationFrame(tick);
@@ -593,19 +589,11 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
           0% { transform: scale(1); }
           100% { transform: scale(1.06); }
         }
-        @keyframes setmio-desliza-float {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(5px); }
-        }
         .setmio-hero-kenburns {
           animation: setmio-hero-zoom 12s ease-in-out infinite alternate;
         }
-        .setmio-desliza-float {
-          animation: setmio-desliza-float 2.4s ease-in-out infinite;
-        }
         @media (prefers-reduced-motion: reduce) {
-          .setmio-hero-kenburns,
-          .setmio-desliza-float {
+          .setmio-hero-kenburns {
             animation: none !important;
             transform: none !important;
           }
@@ -681,23 +669,33 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         {/* Espaciador superior sutil para equilibrar el centrado vertical con el indicador inferior */}
         <div className="h-6 sm:h-10 shrink-0" aria-hidden="true" />
 
-        {/* Contenido centrado verticalmente — sin mover el texto */}
+        {/* Contenido centrado verticalmente — entrada suave en título y subtítulo */}
         <div className="flex-1 flex items-center py-8 sm:py-12">
           <CorporateContainer>
-            <div
-              className={`max-w-3xl space-y-6 sm:space-y-8 min-w-0 transition-opacity duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 ${
-                heroVisible ? 'opacity-100' : 'opacity-0'
-              }`}
-            >
-              <h1 className="text-[36px] sm:text-5xl lg:text-[56px] font-extrabold tracking-tight text-white leading-[1.08] text-balance font-display">
+            <div className="max-w-3xl space-y-6 sm:space-y-8 min-w-0">
+              <h1
+                className={`text-[36px] sm:text-5xl lg:text-[56px] font-extrabold tracking-tight text-white leading-[1.08] text-balance font-display transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+                  heroVisible || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
+                }`}
+              >
                 {content.hero.title}
               </h1>
 
-              <p className="text-base sm:text-xl text-slate-200 leading-relaxed max-w-2xl font-normal">
+              <p
+                style={!reducedMotion ? { transitionDelay: '80ms' } : undefined}
+                className={`text-base sm:text-xl text-slate-200 leading-relaxed max-w-2xl font-normal transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+                  heroVisible || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
+                }`}
+              >
                 {content.hero.subtitle}
               </p>
 
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3.5 pt-1">
+              <div
+                style={!reducedMotion ? { transitionDelay: '140ms' } : undefined}
+                className={`flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3.5 pt-1 transition-opacity duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 ${
+                  heroVisible || reducedMotion ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={handleOpenRegister}
@@ -720,7 +718,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
           </CorporateContainer>
         </div>
 
-        {/* Indicador discreto de scroll hacia la siguiente sección — rebote suave y lento solo en la flecha */}
+        {/* Indicador discreto de scroll hacia la siguiente sección */}
         <div className="pb-6 sm:pb-8 flex justify-center shrink-0">
           <button
             type="button"
@@ -730,11 +728,11 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 block: 'start',
               });
             }}
-            className="group inline-flex flex-col items-center gap-1.5 text-white/80 hover:text-[#B7F229] transition-colors cursor-pointer focus-visible:outline-none"
+            className="group inline-flex flex-col items-center gap-1.5 text-white/80 hover:text-[#B7F229] transition-colors duration-200 motion-reduce:transition-none cursor-pointer focus-visible:outline-none"
             aria-label="Deslizar hacia abajo"
           >
             <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Desliza</span>
-            <span className="w-8 h-8 rounded-full border border-white/30 group-hover:border-[#B7F229] bg-[#0B1A2D]/50 backdrop-blur-xs flex items-center justify-center transition-colors duration-200 setmio-desliza-float">
+            <span className="w-8 h-8 rounded-full border border-white/30 group-hover:border-[#B7F229] bg-[#0B1A2D]/50 backdrop-blur-xs flex items-center justify-center transition-[border-color,transform] duration-200 ease-out md:group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
               <ArrowDown className="w-4 h-4" />
             </span>
           </button>
