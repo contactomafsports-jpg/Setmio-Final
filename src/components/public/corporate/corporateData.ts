@@ -738,6 +738,7 @@ export interface FeatureModuleDetail {
   categoryLabel: string;
   order: string;
   title: string;
+  breadcrumbTitle?: string;
   shortDesc: string;
   fullDesc: string;
   bullets: string[];
@@ -752,6 +753,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     categoryLabel: 'Operación y Pistas',
     order: '01',
     title: 'Cuadrante Inteligente y Reservas',
+    breadcrumbTitle: 'Cuadrante y Reservas',
     shortDesc: 'Agenda visual multi-sede con tarifas dinámicas, bloqueos rápidos y reglas por perfil de usuario.',
     fullDesc:
       'Motor de reservas diseñado para evitar solapamientos y reducir el trabajo manual en recepción. Permite definir tarifas por horario, duración, tipo de pista y categoría de socio o vecino.',
@@ -773,6 +775,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     categoryLabel: 'Escuela y Equipos',
     order: '02',
     title: 'Escuelas, Clases y Evaluaciones',
+    breadcrumbTitle: 'Escuelas y Clases',
     shortDesc: 'Grupos por nivel y edad, control de asistencia desde pista, recuperaciones y cobro recurrente.',
     fullDesc:
       'Coordina toda la actividad formativa sin hojas de cálculo: asigna pistas y profesores, gestiona recuperaciones ordenadas y automatiza las cuotas mensuales o trimestrales.',
@@ -794,6 +797,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     categoryLabel: 'Escuela y Equipos',
     order: '03',
     title: 'Torneos, Ligas y Circuitos',
+    breadcrumbTitle: 'Torneos y Ligas',
     shortDesc: 'Inscripciones online, cuadros automáticos, consolación, orden de juego y rankings vivos.',
     fullDesc:
       'Automatiza desde un pozo social de fin de semana hasta un circuito federado multi-sede. Publica cuadros, horarios y marcadores en vivo accesibles desde cualquier móvil.',
@@ -815,6 +819,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     categoryLabel: 'Escuela y Equipos',
     order: '04',
     title: 'Gestión de Equipos y Alineaciones',
+    breadcrumbTitle: 'Gestión de Equipos',
     shortDesc: 'Plantillas, encuestas de disponibilidad, armado de parejas, bote común y estadísticas de equipo.',
     fullDesc:
       'Módulo específico tanto para clubes con varios equipos de liga como para equipos independientes que contratan Setmio para organizar su temporada.',
@@ -836,12 +841,13 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     categoryLabel: 'Ingresos y TPV',
     order: '05',
     title: 'Pagos Divididos, Monedero y SEPA',
+    breadcrumbTitle: 'Pagos y Monedero',
     shortDesc: 'Cobro fraccionado por jugador, monedero de club bonificado y liquidación directa en tu cuenta.',
     fullDesc:
       'Asegura el cobro íntegro de cada pista antes del partido sin intermediarios que retengan tus ingresos. Soporta Bizum, tarjeta, monedero interno y domiciliaciones SEPA.',
     bullets: [
       'Cobro dividido automático para que cada jugador pague su parte',
-      'Liquidación directa en el IBAN de la entidad sin comisiones sobre reserva',
+      'Liquidación directa en el IBAN de la entidad sin comisiones por pista',
       'Bonos prepago y recargas de monedero con saldo incentivado',
       'Remesas bancarias SEPA para cuotas sociales y escuela',
       'Veri*factu (solo España) para cumplimiento de facturación y registro fiscal',
@@ -859,6 +865,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     categoryLabel: 'Ingresos y TPV',
     order: '06',
     title: 'TPV Bar, Tienda y Facturación',
+    breadcrumbTitle: 'TPV y Facturación',
     shortDesc: 'Punto de venta táctil, inventario de tienda pro-shop, test de palas y facturación fiscal certificada.',
     fullDesc:
       'Unifica la caja de recepción, la barra del bar y la tienda de material deportivo en un TPV ágil que permite anotar consumiciones directamente sobre una pista activa.',
@@ -880,6 +887,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     categoryLabel: 'IA y Marca Blanca',
     order: '07',
     title: 'Asistente IA de Atención y Reservas',
+    breadcrumbTitle: 'Asistente IA',
     shortDesc: 'Atención automática 24/7 en web y WhatsApp para consultar disponibilidad y responder dudas.',
     fullDesc:
       'Reduce el volumen de llamadas y mensajes manuales resolviendo consultas sobre horarios, precios, normativa del centro y disponibilidad de pistas en segundos.',
@@ -901,6 +909,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     categoryLabel: 'IA y Marca Blanca',
     order: '08',
     title: 'Marca Blanca y Dominio Propio',
+    breadcrumbTitle: 'Marca Blanca',
     shortDesc: 'Web pública, portal de socios y app instalable con tu identidad visual, dominio seguro y cero ruido ajeno.',
     fullDesc:
       'Toda la relación digital sucede bajo el nombre de tu club, federación o ayuntamiento. Tus usuarios nunca ven ofertas de centros competidores ni redirecciones externas.',

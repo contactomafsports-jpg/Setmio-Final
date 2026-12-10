@@ -139,7 +139,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
               aria-label="Ruta de navegación"
-              className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
+              className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
             >
               <button
                 type="button"
@@ -157,8 +157,8 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                 Funcionalidades
               </button>
               <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
-              <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
-                {selectedModule.title}
+              <span className="font-semibold text-[#0B1A2D] dark:text-white">
+                {selectedModule.breadcrumbTitle || selectedModule.title}
               </span>
             </nav>
 
@@ -311,7 +311,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
             </div>
 
             {showsDomoticaCrossLink && (
-              <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/90 dark:border-white/[0.16] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start sm:items-center gap-3.5 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                     <Cpu className="w-5 h-5" />
@@ -437,7 +437,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   onClick={() => setFilter(cat.id)}
                   className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                     active
-                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                      ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
                       : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
@@ -445,7 +445,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   <span
                     className={`font-mono text-[10px] tabular-nums ${
                       active
-                        ? 'text-[#B7F229] dark:text-[#0B1A2D]/80'
+                        ? 'text-[#0B1A2D]'
                         : 'text-slate-400 dark:text-slate-400'
                     }`}
                   >
@@ -506,17 +506,20 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   </div>
 
                   <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
-                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate min-w-0">
                       {mod.applicableProfiles[0]}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectModule(mod.id)}
-                      className="group inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline transition-colors cursor-pointer shrink-0"
+                    <a
+                      href={`/modulos/${mod.id}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleSelectModule(mod.id);
+                      }}
+                      className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4 transition-colors cursor-pointer shrink-0 bg-transparent border-0 p-0"
                     >
                       <span>Ver detalle técnico</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
-                    </button>
+                      <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                    </a>
                   </div>
                 </article>
               );
@@ -524,7 +527,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
           </div>
 
           {/* Slim Architectural Cross-Link to Hardware / Domótica */}
-          <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/90 dark:border-white/[0.16] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-3.5 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                 <Cpu className="w-5 h-5" />
