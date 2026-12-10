@@ -49,13 +49,16 @@ import {
 
 // Sistema global de botones para Inicio (3 estilos exclusivos)
 const INICIO_BTN_PRIMARY =
-  'inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-colors cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
+  'inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B7F229] text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer whitespace-normal text-center leading-snug';
 
 const INICIO_BTN_SECONDARY_ON_DARK =
-  'inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-white bg-transparent hover:bg-white/10 text-white font-semibold text-sm px-6 py-[14px] transition-colors cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
+  'inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-white bg-transparent hover:bg-white/10 text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug';
 
 const INICIO_BTN_SECONDARY_ADAPTIVE =
-  'inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] transition-colors cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
+  'inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug';
+
+const INICIO_BTN_CONTACT_OUTLINE =
+  'inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-[#B7F229] font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug';
 
 const INICIO_TEXT_LINK =
   'group inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer';
@@ -68,11 +71,136 @@ interface SetmioCorporateLandingProps {
   onOpenFeatures?: () => void;
 }
 
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return reduced;
+}
+
+function formatGroupedThousands(intStr: string): string {
+  return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+const CountUpMetric: React.FC<{ value: string }> = ({ value }) => {
+  const reducedMotion = usePrefersReducedMotion();
+  const ref = useRef<HTMLSpanElement>(null);
+  const [display, setDisplay] = useState<string>(value);
+  const hasAnimatedRef = useRef(false);
+
+  useEffect(() => {
+    if (reducedMotion || typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      setDisplay(value);
+      return;
+    }
+
+    const match = value.match(/^([^\d+-]*)([+-]?)([\d.,]+)(.*)$/);
+    if (!match) {
+      setDisplay(value);
+      return;
+    }
+
+    const [, prefix, sign, rawNumber, suffix] = match;
+    const hasThousandsDot = /\.\d{3}/.test(rawNumber);
+    const commaIdx = rawNumber.lastIndexOf(',');
+    const hasCommaDecimal = commaIdx !== -1;
+    const decimalPart = hasCommaDecimal ? rawNumber.slice(commaIdx + 1) : '';
+    const decimalPlaces = hasCommaDecimal ? decimalPart.length : 0;
+    const normalized = rawNumber.replace(/\./g, '').replace(',', '.');
+    const target = Number.parseFloat(normalized);
+
+    if (!Number.isFinite(target) || target === 0) {
+      setDisplay(value);
+      return;
+    }
+
+    if (hasAnimatedRef.current) {
+      setDisplay(value);
+      return;
+    }
+
+    const fixedTrailingDecimals = hasCommaDecimal && /^0+$/.test(decimalPart);
+    const formatProgress = (progress: number) => {
+      if (progress >= 1) return value;
+      const current = target * progress;
+      if (fixedTrailingDecimals) {
+        const roundedInt = Math.round(current);
+        const intFormatted = hasThousandsDot
+          ? formatGroupedThousands(String(roundedInt))
+          : String(roundedInt);
+        return `${prefix}${sign}${intFormatted},${decimalPart}${suffix}`;
+      }
+      if (decimalPlaces > 0) {
+        const fixed = current.toFixed(decimalPlaces);
+        const [intRaw, decRaw] = fixed.split('.');
+        const intFormatted = hasThousandsDot ? formatGroupedThousands(intRaw) : intRaw;
+        return `${prefix}${sign}${intFormatted},${decRaw}${suffix}`;
+      }
+      const roundedInt = Math.round(current);
+      const intFormatted = hasThousandsDot
+        ? formatGroupedThousands(String(roundedInt))
+        : String(roundedInt);
+      return `${prefix}${sign}${intFormatted}${suffix}`;
+    };
+
+    const el = ref.current;
+    if (!el) return;
+
+    let rafId = 0;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        if (hasAnimatedRef.current) return;
+        hasAnimatedRef.current = true;
+
+        const duration = 900;
+        const startTime = performance.now();
+        setDisplay(formatProgress(0));
+
+        const tick = (now: number) => {
+          const elapsed = now - startTime;
+          const t = Math.min(elapsed / duration, 1);
+          const eased = 1 - Math.pow(1 - t, 3);
+          setDisplay(formatProgress(eased));
+          if (t < 1) {
+            rafId = window.requestAnimationFrame(tick);
+          } else {
+            setDisplay(value);
+          }
+        };
+
+        rafId = window.requestAnimationFrame(tick);
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [value, reducedMotion]);
+
+  return <span ref={ref}>{reducedMotion ? value : display}</span>;
+};
+
 const RevealBlock: React.FC<{
   children: React.ReactNode;
   className?: string;
   delayMs?: number;
 }> = ({ children, className = '', delayMs = 0 }) => {
+  const reducedMotion = usePrefersReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -81,6 +209,10 @@ const RevealBlock: React.FC<{
   });
 
   useEffect(() => {
+    if (reducedMotion) {
+      setVisible(true);
+      return;
+    }
     if (visible || typeof window === 'undefined') return;
     const el = ref.current;
     if (!el) return;
@@ -97,14 +229,16 @@ const RevealBlock: React.FC<{
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [visible]);
+  }, [visible, reducedMotion]);
+
+  const effectiveVisible = reducedMotion || visible;
 
   return (
     <div
       ref={ref}
-      style={delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`transition-[opacity,transform] duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+      style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        effectiveVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       } ${className}`}
     >
       {children}
@@ -115,6 +249,7 @@ const RevealBlock: React.FC<{
 const StaggeredProModules: React.FC<{
   modules: HomeContent['proSection']['modules'];
 }> = ({ modules }) => {
+  const reducedMotion = usePrefersReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const [revealed, setRevealed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -123,6 +258,10 @@ const StaggeredProModules: React.FC<{
   });
 
   useEffect(() => {
+    if (reducedMotion) {
+      setRevealed(true);
+      return;
+    }
     if (revealed || typeof window === 'undefined') return;
     const el = containerRef.current;
     if (!el) return;
@@ -139,29 +278,34 @@ const StaggeredProModules: React.FC<{
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [revealed]);
+  }, [revealed, reducedMotion]);
+
+  const isVisible = reducedMotion || revealed;
 
   return (
     <div ref={containerRef} className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
       {modules.map((mod, idx) => {
         const Icon = MODULE_ICONS[idx % MODULE_ICONS.length];
+        const rowDelayMs = !reducedMotion && isVisible ? (idx % 4) * 55 : 0;
         return (
           <div
             key={mod.id}
-            style={{ transitionDelay: revealed ? `${idx * 65}ms` : '0ms' }}
-            className={`p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] space-y-2.5 sm:space-y-3 transition-[opacity,transform] duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-              revealed ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5'
+            style={{ transitionDelay: `${rowDelayMs}ms` }}
+            className={`flex transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
             }`}
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#F5F7F8] dark:bg-[#1B3657] border border-slate-200/80 dark:border-white/[0.12] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center">
-              <Icon className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+            <div className="w-full p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] space-y-2.5 sm:space-y-3 transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[2px] md:hover:shadow-md dark:md:hover:shadow-[0_12px_28px_rgba(0,0,0,0.42)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#B7F229] dark:bg-[#1B3657] border border-transparent dark:border-white/[0.12] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center">
+                <Icon className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+              </div>
+              <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                {mod.title}
+              </h3>
+              <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                {mod.description}
+              </p>
             </div>
-            <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white leading-snug">
-              {mod.title}
-            </h3>
-            <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
-              {mod.description}
-            </p>
           </div>
         );
       })}
@@ -172,6 +316,7 @@ const StaggeredProModules: React.FC<{
 const StaggeredPlayerList: React.FC<{
   points: HomeContent['playerSection']['points'];
 }> = ({ points }) => {
+  const reducedMotion = usePrefersReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const [revealed, setRevealed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -180,6 +325,10 @@ const StaggeredPlayerList: React.FC<{
   });
 
   useEffect(() => {
+    if (reducedMotion) {
+      setRevealed(true);
+      return;
+    }
     if (revealed || typeof window === 'undefined') return;
     const el = containerRef.current;
     if (!el) return;
@@ -196,30 +345,35 @@ const StaggeredPlayerList: React.FC<{
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [revealed]);
+  }, [revealed, reducedMotion]);
+
+  const isVisible = reducedMotion || revealed;
 
   return (
     <div ref={containerRef} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
       {points.map((point, idx) => {
         const Icon = PLAYER_ICONS[idx % PLAYER_ICONS.length];
+        const rowDelayMs = !reducedMotion && isVisible ? (idx % 2) * 60 : 0;
         return (
           <div
             key={point.id}
-            style={{ transitionDelay: revealed ? `${idx * 80}ms` : '0ms' }}
-            className={`p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex items-start gap-3.5 transition-[opacity,transform] duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-              revealed ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
+            style={{ transitionDelay: `${rowDelayMs}ms` }}
+            className={`flex transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
             }`}
           >
-            <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#1B3657] text-[#8B5CF6] dark:text-[#A78BFA] border border-slate-200/80 dark:border-white/[0.12] flex items-center justify-center shrink-0">
-              <Icon className="w-4.5 h-4.5" />
-            </div>
-            <div className="space-y-0.5 min-w-0">
-              <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug">
-                {point.title}
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                {point.description}
-              </p>
+            <div className="w-full p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex items-start gap-3.5 transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[2px] md:hover:shadow-sm dark:md:hover:shadow-[0_12px_28px_rgba(0,0,0,0.42)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+              <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#1B3657] text-[#8B5CF6] dark:text-[#A78BFA] border border-slate-200/80 dark:border-white/[0.12] flex items-center justify-center shrink-0">
+                <Icon className="w-4.5 h-4.5" />
+              </div>
+              <div className="space-y-0.5 min-w-0">
+                <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                  {point.title}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {point.description}
+                </p>
+              </div>
             </div>
           </div>
         );
@@ -289,6 +443,9 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
     return !loadHomeContent().introBrand.enabled;
   });
 
+  const reducedMotion = usePrefersReducedMotion();
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const heroParallaxRef = useRef<HTMLDivElement>(null);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
   const [heroVideoFailed, setHeroVideoFailed] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
@@ -329,6 +486,41 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
       playPromise.catch(() => {});
     }
   }, [resolvedHeroVideoUrl]);
+
+  // Parallax sutil (<= 8%) solo en la capa multimedia del hero, sin mover textos y respetando prefers-reduced-motion
+  useEffect(() => {
+    const parallaxEl = heroParallaxRef.current;
+    if (!parallaxEl || typeof window === 'undefined') return;
+    if (reducedMotion) {
+      parallaxEl.style.transform = 'none';
+      return;
+    }
+
+    let rafId = 0;
+    const updateParallax = () => {
+      rafId = 0;
+      const sectionEl = heroSectionRef.current;
+      const targetEl = heroParallaxRef.current;
+      if (!sectionEl || !targetEl) return;
+      const heroHeight = sectionEl.offsetHeight || 720;
+      const maxOffset = Math.round(heroHeight * 0.08);
+      const offset = Math.min(Math.max(window.scrollY * 0.14, 0), maxOffset);
+      targetEl.style.transform = `translate3d(0, ${offset}px, 0)`;
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateParallax);
+      }
+    };
+
+    updateParallax();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [reducedMotion]);
 
   // 0. Animación de inicio (logo oficial horizontal, 800 ms entrada + 1,6 s pausa + 500 ms salida ≈ 3,0 s, saltable)
   useEffect(() => {
@@ -459,9 +651,15 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
       )}
 
       {/* 1. HERO — Pantalla completa (100svh bajo cabecera), vídeo de fondo sin sonido, texto centrado verticalmente y flecha de scroll */}
-      <section className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[calc(100svh-4rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col justify-between border-b border-white/[0.12]">
-        {/* Capa multimedia de fondo */}
-        <div className="absolute inset-0 -z-20 bg-[#0B1A2D] pointer-events-none">
+      <section
+        ref={heroSectionRef}
+        className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[calc(100svh-4rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col justify-between border-b border-white/[0.12]"
+      >
+        {/* Capa multimedia de fondo con parallax sutil (<= 8%) */}
+        <div
+          ref={heroParallaxRef}
+          className="absolute inset-x-0 -top-[8%] -bottom-[8%] -z-20 bg-[#0B1A2D] pointer-events-none will-change-transform motion-reduce:transform-none"
+        >
           {!heroImgFailed && content.hero.imageUrl && (
             <img
               src={content.hero.imageUrl}
@@ -506,30 +704,20 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         {/* Contenido centrado verticalmente */}
         <div className="flex-1 flex items-center py-8 sm:py-12">
           <CorporateContainer>
-            <div className="max-w-3xl space-y-6 sm:space-y-8 min-w-0">
-              <h1
-                className={`text-[36px] sm:text-5xl lg:text-[56px] font-extrabold tracking-tight text-white leading-[1.08] text-balance font-display transition-[opacity,transform] duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-                  heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
-                }`}
-              >
+            <div
+              className={`max-w-3xl space-y-6 sm:space-y-8 min-w-0 transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+                heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+              }`}
+            >
+              <h1 className="text-[36px] sm:text-5xl lg:text-[56px] font-extrabold tracking-tight text-white leading-[1.08] text-balance font-display">
                 {content.hero.title}
               </h1>
 
-              <p
-                style={{ transitionDelay: heroVisible ? '120ms' : '0ms' }}
-                className={`text-base sm:text-xl text-slate-200 leading-relaxed max-w-2xl font-normal transition-[opacity,transform] duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-                  heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
-                }`}
-              >
+              <p className="text-base sm:text-xl text-slate-200 leading-relaxed max-w-2xl font-normal">
                 {content.hero.subtitle}
               </p>
 
-              <div
-                style={{ transitionDelay: heroVisible ? '240ms' : '0ms' }}
-                className={`flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3.5 pt-1 transition-[opacity,transform] duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-                  heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
-                }`}
-              >
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3.5 pt-1">
                 <button
                   type="button"
                   onClick={handleOpenRegister}
@@ -557,13 +745,16 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
           <button
             type="button"
             onClick={() => {
-              document.getElementById('tarjetas-acceso')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              document.getElementById('tarjetas-acceso')?.scrollIntoView({
+                behavior: reducedMotion ? 'auto' : 'smooth',
+                block: 'start',
+              });
             }}
             className="group inline-flex flex-col items-center gap-1.5 text-white/80 hover:text-[#B7F229] transition-colors cursor-pointer focus-visible:outline-none"
             aria-label="Deslizar hacia abajo"
           >
             <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Desliza</span>
-            <span className="w-8 h-8 rounded-full border border-white/30 group-hover:border-[#B7F229] bg-[#0B1A2D]/50 backdrop-blur-xs flex items-center justify-center animate-bounce [animation-duration:1.5s] motion-reduce:animate-none">
+            <span className="w-8 h-8 rounded-full border border-white/30 group-hover:border-[#B7F229] bg-[#0B1A2D]/50 backdrop-blur-xs flex items-center justify-center transition-colors duration-200">
               <ArrowDown className="w-4 h-4" />
             </span>
           </button>
@@ -582,7 +773,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               <button
                 type="button"
                 onClick={() => navigate('/soluciones', 'solutions')}
-                className="group relative w-full min-h-[256px] sm:min-h-[270px] md:min-h-0 md:aspect-[16/9] md:max-h-[300px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.12] text-left shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:transform-none cursor-pointer focus-visible:outline-none"
+                className="group relative w-full min-h-[256px] sm:min-h-[270px] md:min-h-0 md:aspect-[16/9] md:max-h-[300px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.12] text-left shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[2px] md:hover:shadow-lg dark:md:hover:shadow-[0_14px_32px_rgba(0,0,0,0.45)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer focus-visible:outline-none"
               >
                 {!proImgFailed && (
                   <img
@@ -590,7 +781,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     alt={content.splitCards.pro.imageAlt}
                     onError={() => setProImgFailed(true)}
                     referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transform-none"
+                    className="absolute inset-0 w-full h-full object-cover object-center"
                   />
                 )}
                 <div
@@ -612,20 +803,20 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     </p>
                   </div>
 
-                  <span className="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B7F229] group-hover:bg-[#c5f64e] text-[#0B1A2D] px-6 py-[14px] text-sm font-semibold transition-colors whitespace-normal text-center leading-snug">
+                  <span className="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B7F229] text-[#0B1A2D] px-6 py-[14px] text-sm font-semibold transition-[transform,box-shadow] duration-200 ease-out md:group-hover:-translate-y-[1px] md:group-hover:shadow-[0_10px_24px_rgba(11,26,45,0.22)] motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 whitespace-normal text-center leading-snug">
                     <span>{content.splitCards.pro.ctaLabel}</span>
-                    <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                    <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 md:group-hover:translate-x-0.5 motion-reduce:transform-none" />
                   </span>
                 </div>
               </button>
             </RevealBlock>
 
             {/* Tarjeta Setmio Player -> /para-jugadores */}
-            <RevealBlock delayMs={80} className="flex">
+            <RevealBlock delayMs={60} className="flex">
               <button
                 type="button"
                 onClick={() => navigate('/para-jugadores', 'players_app')}
-                className="group relative w-full min-h-[256px] sm:min-h-[270px] md:min-h-0 md:aspect-[16/9] md:max-h-[300px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.12] text-left shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:transform-none cursor-pointer focus-visible:outline-none"
+                className="group relative w-full min-h-[256px] sm:min-h-[270px] md:min-h-0 md:aspect-[16/9] md:max-h-[300px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.12] text-left shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[2px] md:hover:shadow-lg dark:md:hover:shadow-[0_14px_32px_rgba(0,0,0,0.45)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer focus-visible:outline-none"
               >
                 {!playerImgFailed && (
                   <img
@@ -633,7 +824,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     alt={content.splitCards.player.imageAlt}
                     onError={() => setPlayerImgFailed(true)}
                     referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transform-none"
+                    className="absolute inset-0 w-full h-full object-cover object-center"
                   />
                 )}
                 <div
@@ -655,9 +846,9 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     </p>
                   </div>
 
-                  <span className="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-white bg-transparent group-hover:bg-white/10 text-white px-6 py-[14px] text-sm font-semibold transition-colors whitespace-normal text-center leading-snug">
+                  <span className="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-white bg-transparent group-hover:bg-white/10 text-white px-6 py-[14px] text-sm font-semibold transition-colors duration-200 whitespace-normal text-center leading-snug">
                     <span>{content.splitCards.player.ctaLabel}</span>
-                    <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                    <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 md:group-hover:translate-x-0.5 motion-reduce:transform-none" />
                   </span>
                 </div>
               </button>
@@ -682,7 +873,8 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
           {/* 4 tarjetas en cuadrícula 2x2 equilibrada */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* 1. Marca blanca */}
-            <RevealBlock className="p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex flex-col justify-between gap-6">
+            <RevealBlock className="flex">
+              <div className="w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex flex-col justify-between gap-6 transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[2px] md:hover:shadow-md dark:md:hover:shadow-[0_12px_28px_rgba(0,0,0,0.42)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
               <div className="space-y-2.5">
                 <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
                   {content.platformSection.whiteLabel.title}
@@ -724,13 +916,12 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   </div>
                 </div>
               </div>
+              </div>
             </RevealBlock>
 
             {/* 2. Web pública del club o profesional */}
-            <RevealBlock
-              delayMs={60}
-              className="p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex flex-col justify-between gap-6"
-            >
+            <RevealBlock delayMs={60} className="flex">
+              <div className="w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex flex-col justify-between gap-6 transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[2px] md:hover:shadow-md dark:md:hover:shadow-[0_12px_28px_rgba(0,0,0,0.42)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
               <div className="space-y-2.5">
                 <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
                   {content.platformSection.publicWeb.title}
@@ -759,13 +950,12 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   </div>
                 </div>
               </div>
+              </div>
             </RevealBlock>
 
             {/* 3. Agente IA omnicanal (4 canales en 1 línea cada uno, WhatsApp destacado) */}
-            <RevealBlock
-              delayMs={120}
-              className="p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex flex-col justify-between gap-5"
-            >
+            <RevealBlock className="flex">
+              <div className="w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex flex-col justify-between gap-5 transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[2px] md:hover:shadow-md dark:md:hover:shadow-[0_12px_28px_rgba(0,0,0,0.42)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
               <div className="space-y-2.5">
                 <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
                   {content.platformSection.aiAgentCard.title}
@@ -811,13 +1001,12 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   );
                 })}
               </div>
+              </div>
             </RevealBlock>
 
             {/* 4. App para clientes y personal */}
-            <RevealBlock
-              delayMs={180}
-              className="p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex flex-col justify-between gap-6"
-            >
+            <RevealBlock delayMs={60} className="flex">
+              <div className="w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex flex-col justify-between gap-6 transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[2px] md:hover:shadow-md dark:md:hover:shadow-[0_12px_28px_rgba(0,0,0,0.42)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
               <div className="space-y-2.5">
                 <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
                   {content.platformSection.appCard.title}
@@ -857,6 +1046,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     Socios, escuela y caja
                   </div>
                 </div>
+              </div>
               </div>
             </RevealBlock>
           </div>
@@ -903,7 +1093,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 return (
                   <div
                     key={cap.id}
-                    className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex items-start gap-3"
+                    className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex items-start gap-3 transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[2px] md:hover:shadow-sm dark:md:hover:shadow-[0_12px_28px_rgba(0,0,0,0.42)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                   >
                     <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#1B3657] text-[#0B1A2D] dark:text-[#B7F229] border border-slate-200/80 dark:border-white/[0.12] flex items-center justify-center shrink-0">
                       <Icon className="w-4 h-4" />
@@ -944,26 +1134,27 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
       {/* 5. DISEÑADO PARA CADA ESTRUCTURA PROFESIONAL — 7 ROLES, sistema unificado de tarjeta, icono lima 40 px y enlace de texto */}
       <section className="py-16 sm:py-24 bg-white dark:bg-[#0A1626] border-b border-slate-200/80 dark:border-white/[0.10]">
-        <CorporateContainer>
-          <RevealBlock className="space-y-8 sm:space-y-10">
-            <div className="space-y-3 max-w-2xl">
-              <CorporateEyebrow>Soluciones por perfil</CorporateEyebrow>
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] text-balance font-display">
-                {content.proSection.rolesTitle}
-              </h2>
-            </div>
+        <CorporateContainer className="space-y-8 sm:space-y-10">
+          <RevealBlock className="space-y-3 max-w-2xl">
+            <CorporateEyebrow>Soluciones por perfil</CorporateEyebrow>
+            <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] text-balance font-display">
+              {content.proSection.rolesTitle}
+            </h2>
+          </RevealBlock>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {content.proSection.roles.map((role, idx) => {
-                const RoleIcon = roleIconFor(role.id);
-                const centerLastItemClass =
-                  idx === 6 && content.proSection.roles.length === 7 ? 'lg:col-start-2' : '';
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {content.proSection.roles.map((role, idx) => {
+              const RoleIcon = roleIconFor(role.id);
+              const centerLastItemClass =
+                idx === 6 && content.proSection.roles.length === 7 ? 'lg:col-start-2' : '';
 
-                return (
-                  <div
-                    key={role.id}
-                    className={`p-6 sm:p-7 rounded-[24px] flex flex-col justify-between gap-6 bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] text-[#0B1A2D] dark:text-white ${centerLastItemClass}`}
-                  >
+              return (
+                <RevealBlock
+                  key={role.id}
+                  delayMs={(idx % 3) * 55}
+                  className={`flex ${centerLastItemClass}`}
+                >
+                  <div className="w-full p-6 sm:p-7 rounded-[24px] flex flex-col justify-between gap-6 bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] text-[#0B1A2D] dark:text-white transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[2px] md:hover:shadow-md dark:md:hover:shadow-[0_12px_28px_rgba(0,0,0,0.42)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                     <div className="space-y-4">
                       <div className="w-10 h-10 rounded-xl bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center shrink-0">
                         <RoleIcon className="w-5 h-5" />
@@ -990,10 +1181,10 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                       </button>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          </RevealBlock>
+                </RevealBlock>
+              );
+            })}
+          </div>
         </CorporateContainer>
       </section>
 
@@ -1078,7 +1269,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                             {content.proSection.laptopMockup.bookingsTodayLabel}
                           </div>
                           <div className="mt-0.5 sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
-                            {content.proSection.laptopMockup.bookingsTodayValue}
+                            <CountUpMetric value={content.proSection.laptopMockup.bookingsTodayValue} />
                           </div>
                         </div>
                         <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
@@ -1086,7 +1277,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                             {content.proSection.laptopMockup.activePlayersLabel}
                           </div>
                           <div className="mt-0.5 sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
-                            {content.proSection.laptopMockup.activePlayersValue}
+                            <CountUpMetric value={content.proSection.laptopMockup.activePlayersValue} />
                           </div>
                         </div>
                         <div className="col-span-2 sm:col-span-1 p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between sm:block">
@@ -1094,7 +1285,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                             {content.proSection.laptopMockup.monthlyRevenueLabel}
                           </div>
                           <div className="sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
-                            {content.proSection.laptopMockup.monthlyRevenueValue}
+                            <CountUpMetric value={content.proSection.laptopMockup.monthlyRevenueValue} />
                           </div>
                         </div>
                       </div>
@@ -1103,7 +1294,9 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                         <div className="md:col-span-5 p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between gap-2">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-bold text-[#0B1A2D]">Ocupación</span>
-                            <span className="text-[11px] font-mono font-bold text-[#0B1A2D]">86%</span>
+                            <span className="text-[11px] font-mono tabular-nums font-bold text-[#0B1A2D]">
+                              <CountUpMetric value="86%" />
+                            </span>
                           </div>
                           <div className="flex items-end justify-between gap-2 h-11 sm:h-16 pt-1">
                             {[58, 72, 68, 84, 92, 96, 80].map((val, idx) => (
@@ -1275,7 +1468,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
             {/* 2. Foto real en pista con puertas de cristal + Mockup móvil Setmio Player superpuesto abajo a la derecha */}
             <RevealBlock
-              delayMs={80}
+              delayMs={60}
               className="lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 lg:self-center min-w-0"
             >
               <div className="relative rounded-[24px] overflow-hidden bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.12] shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
@@ -1311,8 +1504,8 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                           <span className="text-white">Setmio </span>
                           <span className="text-[#8B5CF6]">Player</span>
                         </span>
-                        <span className="text-[11px] font-mono font-bold text-[#B7F229]">
-                          {content.playerSection.mockup.levelLabel}
+                        <span className="text-[11px] font-mono tabular-nums font-bold text-[#B7F229]">
+                          <CountUpMetric value={content.playerSection.mockup.levelLabel} />
                         </span>
                       </div>
 
@@ -1339,7 +1532,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                             {content.playerSection.mockup.winRateLabel}
                           </span>
                           <span className="text-xs font-extrabold font-mono tabular-nums text-white">
-                            {content.playerSection.mockup.winRateValue}
+                            <CountUpMetric value={content.playerSection.mockup.winRateValue} />
                           </span>
                         </div>
                         <div className="px-3 py-2 rounded-xl bg-[#142A45] border border-white/[0.12] flex items-center justify-between gap-1">
@@ -1347,7 +1540,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                             {content.playerSection.mockup.streakLabel}
                           </span>
                           <span className="text-xs font-extrabold font-mono tabular-nums text-[#B7F229]">
-                            {content.playerSection.mockup.streakValue}
+                            <CountUpMetric value={content.playerSection.mockup.streakValue} />
                           </span>
                         </div>
                       </div>
@@ -1419,38 +1612,41 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
             </div>
           </RevealBlock>
 
-          <div className="rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] px-5 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-bold text-[#0B1A2D] dark:text-white">
-                Atención directa del equipo Setmio
-              </span>
-              <span className="hidden sm:inline text-slate-300 dark:text-slate-300">·</span>
-              <span className="text-slate-600 dark:text-slate-300">
-                Respuesta habitual en menos de 24 h laborables
-              </span>
-            </div>
+          <RevealBlock>
+            <div className="rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] px-5 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-bold text-[#0B1A2D] dark:text-white">
+                  Atención directa del equipo Setmio
+                </span>
+                <span className="hidden sm:inline text-slate-300 dark:text-slate-300">·</span>
+                <span className="text-slate-600 dark:text-slate-300">
+                  Respuesta habitual en menos de 24 h laborables
+                </span>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-4 shrink-0">
-              <a
-                href={`mailto:${content.ctaSection.contactEmail}`}
-                className="inline-flex items-center gap-2 font-semibold text-[#0B1A2D] dark:text-white hover:text-[#6D28D9] dark:hover:text-[#B7F229] transition-colors"
-              >
-                <Mail className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>{content.ctaSection.contactEmail}</span>
-              </a>
+              <div className="flex flex-col items-stretch sm:items-end gap-2.5 shrink-0">
+                <a
+                  href={`mailto:${content.ctaSection.contactEmail}`}
+                  className="inline-flex items-center justify-center sm:justify-end gap-2 font-semibold text-[#0B1A2D] dark:text-white hover:text-[#6D28D9] dark:hover:text-[#B7F229] transition-colors"
+                >
+                  <Mail className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                  <span>{content.ctaSection.contactEmail}</span>
+                </a>
 
-              <a
-                href="/contacto"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate('/contacto', 'contact');
-                }}
-                className={INICIO_TEXT_LINK}
-              >
-                <span>Solicitar asesoramiento</span>
-              </a>
+                <a
+                  href="/contacto"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/contacto', 'contact');
+                  }}
+                  className={INICIO_BTN_CONTACT_OUTLINE}
+                >
+                  <span>Solicitar asesoramiento</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </a>
+              </div>
             </div>
-          </div>
+          </RevealBlock>
         </CorporateContainer>
       </section>
 
