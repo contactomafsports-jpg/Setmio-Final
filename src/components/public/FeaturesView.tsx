@@ -18,13 +18,92 @@ import { useApp, PublicPage } from '../../context/AppContext';
 import { RoleSelectorModal } from '../common/RoleSelectorModal';
 import {
   CorporateContainer,
-  CorporateCtaBanner,
   CorporateEyebrow,
-  CorporatePrimaryButton,
-  CorporateSecondaryButton,
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
 import { CORPORATE_MODULES, FeatureModuleDetail } from './corporate/corporateData';
+
+const FEATURES_BTN_PRIMARY_BASE =
+  'inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed whitespace-normal text-center leading-snug';
+
+const FEATURES_BTN_SECONDARY_ON_DARK =
+  'inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/10 text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
+
+const FeaturesPrimaryButton: React.FC<
+  React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: React.ReactNode }
+> = ({ children, className = '', icon, ...props }) => (
+  <button
+    type="button"
+    {...props}
+    className={`${FEATURES_BTN_PRIMARY_BASE} ${className}`}
+  >
+    <span>{children}</span>
+    {icon !== undefined ? icon : <ArrowRight className="w-4 h-4 shrink-0" />}
+  </button>
+);
+
+const FeaturesSecondaryButton: React.FC<
+  React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: React.ReactNode }
+> = ({ children, className = '', icon, ...props }) => (
+  <button
+    type="button"
+    {...props}
+    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-slate-300/90 dark:border-[#244163] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/60 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-60 whitespace-normal text-center leading-snug ${className}`}
+  >
+    {icon}
+    <span>{children}</span>
+  </button>
+);
+
+const FeaturesCtaBanner: React.FC<{
+  eyebrow?: string;
+  title: string;
+  subtitle: string;
+  primaryLabel: string;
+  onPrimary: () => void;
+  secondaryLabel?: string;
+  onSecondary?: () => void;
+}> = ({
+  eyebrow = 'Setmio Pro · Suscripción modular con alta guiada',
+  title,
+  subtitle,
+  primaryLabel,
+  onPrimary,
+  secondaryLabel,
+  onSecondary,
+}) => (
+  <section className="rounded-3xl bg-[#0B1A2D] dark:bg-[#071220] border border-[#1A314D] p-7 sm:p-12 lg:p-14 text-white">
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+      <div className="space-y-3.5 max-w-2xl">
+        <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B7F229]">
+          <span className="h-[2px] w-4 bg-[#B7F229]" aria-hidden="true" />
+          <span>{eyebrow}</span>
+        </div>
+        <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.12] text-white text-balance font-display">
+          {title}
+        </h2>
+        <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+          {subtitle}
+        </p>
+      </div>
+
+      <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-3 shrink-0">
+        <FeaturesPrimaryButton onClick={onPrimary}>
+          {primaryLabel}
+        </FeaturesPrimaryButton>
+        {secondaryLabel && onSecondary && (
+          <button
+            type="button"
+            onClick={onSecondary}
+            className={FEATURES_BTN_SECONDARY_ON_DARK}
+          >
+            <span>{secondaryLabel}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  </section>
+);
 
 interface FeaturesViewProps {
   onBack?: () => void;
@@ -185,15 +264,15 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                 </p>
 
                 <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
-                  <CorporatePrimaryButton onClick={handleOpenOnboardingClick}>
+                  <FeaturesPrimaryButton onClick={handleOpenOnboardingClick}>
                     {t('nav.register', 'Solicitar alta')}
-                  </CorporatePrimaryButton>
-                  <CorporateSecondaryButton
+                  </FeaturesPrimaryButton>
+                  <FeaturesSecondaryButton
                     onClick={handleOpenDemoClick}
                     icon={<Play className="w-3.5 h-3.5 fill-current shrink-0" />}
                   >
                     Explorar demo
-                  </CorporateSecondaryButton>
+                  </FeaturesSecondaryButton>
                 </div>
               </div>
 
@@ -326,12 +405,12 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   </div>
                 </div>
 
-                <CorporateSecondaryButton
+                <FeaturesSecondaryButton
                   onClick={() => navigate('/domotica', 'modules')}
-                  className="shrink-0 text-xs px-4 py-2.5 min-h-[40px]"
+                  className="shrink-0 text-xs px-5 py-2.5 min-h-[40px]"
                 >
                   Ver Domótica y Accesos
-                </CorporateSecondaryButton>
+                </FeaturesSecondaryButton>
               </div>
             )}
           </CorporateContainer>
@@ -340,7 +419,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
         {/* 3. CLOSING DARK CTA BANNER */}
         <section className="py-14 sm:py-18">
           <CorporateContainer>
-            <CorporateCtaBanner
+            <FeaturesCtaBanner
               eyebrow="Setmio Pro · Suscripción modular con alta guiada"
               title="Activa la plataforma completa bajo tu propia marca"
               subtitle="Todos los módulos comparten una única base de socios, pistas y facturación con instalación inicial asistida y sin comisiones por pista."
@@ -419,6 +498,15 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
             </p>
           </div>
 
+          <div className="w-full aspect-[16/9] sm:aspect-[21/9] max-h-[220px] sm:max-h-[300px] lg:max-h-[340px] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/[0.14] bg-[#0B1A2D]">
+            <img
+              src="/media/instalacion.jpg"
+              alt="Interior arquitectónico de club con recepción, zona lounge y pista indoor acristalada"
+              loading="eager"
+              className="w-full h-full object-cover object-[50%_58%]"
+            />
+          </div>
+
           {/* Compact Multi-line Wrapped Category Filters — Fully Visible Without Horizontal Clipping */}
           <div
             role="tablist"
@@ -435,10 +523,10 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setFilter(cat.id)}
-                  className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
+                  className={`inline-flex items-center gap-1.5 min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                     active
                       ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                      : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
+                      : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-[#1A314D] hover:border-[#0B1A2D]/50 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
                   <span>{cat.label}</span>
@@ -446,7 +534,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                     className={`font-mono text-[10px] tabular-nums ${
                       active
                         ? 'text-[#0B1A2D]'
-                        : 'text-slate-400 dark:text-slate-400'
+                        : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {String(cat.count).padStart(2, '0')}
@@ -505,17 +593,14 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                     </ul>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
-                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate min-w-0">
-                      {mod.applicableProfiles[0]}
-                    </span>
+                  <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-start">
                     <a
                       href={`/modulos/${mod.id}`}
                       onClick={(e) => {
                         e.preventDefault();
                         handleSelectModule(mod.id);
                       }}
-                      className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4 transition-colors cursor-pointer shrink-0 bg-transparent border-0 p-0"
+                      className="group inline-flex items-center gap-1.5 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4 transition-colors cursor-pointer shrink-0 bg-transparent border-0 p-0"
                     >
                       <span>Ver detalle técnico</span>
                       <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
@@ -542,12 +627,12 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               </div>
             </div>
 
-            <CorporateSecondaryButton
+            <FeaturesSecondaryButton
               onClick={() => navigate('/domotica', 'modules')}
-              className="shrink-0 text-xs px-4 py-2.5 min-h-[40px]"
+              className="shrink-0 text-xs px-5 py-2.5 min-h-[40px]"
             >
               Ver Domótica y Accesos
-            </CorporateSecondaryButton>
+            </FeaturesSecondaryButton>
           </div>
         </CorporateContainer>
       </section>
@@ -555,7 +640,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
       {/* 3. CLOSING DARK CTA BANNER — Aligned with Setmio Subscription & Guided Setup */}
       <section className="py-14 sm:py-18">
         <CorporateContainer>
-          <CorporateCtaBanner
+          <FeaturesCtaBanner
             eyebrow="Setmio Pro · Suscripción modular con alta guiada"
             title="Activa la plataforma completa bajo tu propia marca"
             subtitle="Configuramos tu entidad bajo dominio propio con migración asistida de datos, puesta en marcha guiada y sin comisiones por pista."
