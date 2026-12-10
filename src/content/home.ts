@@ -14,6 +14,8 @@ export interface HomeRoleItem {
     | 'solution_schools'
     | 'solution_coaches'
     | 'solution_pro_players'
+    | 'solution_teams'
+    | 'solution_event_organizers'
     | 'features'
     | 'solution_federations'
     | 'solution_councils';
@@ -384,10 +386,31 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
       },
       {
         id: 'profesores',
-        title: 'Profesores / Entrenadores',
+        title: 'Profesores',
         description: 'Agenda personal, bonos de clases y seguimiento técnico de cada alumno.',
         path: '/soluciones/profesores',
         pageKey: 'solution_coaches',
+      },
+      {
+        id: 'administraciones',
+        title: 'Administraciones Públicas',
+        description: 'Pistas municipales con validación de empadronados, tasas públicas y acceso por PIN.',
+        path: '/soluciones/administraciones',
+        pageKey: 'solution_councils',
+      },
+      {
+        id: 'federaciones',
+        title: 'Federaciones',
+        description: 'Licencias oficiales, circuitos federados, actas arbitrales y rankings conectados en tiempo real.',
+        path: '/soluciones/federaciones',
+        pageKey: 'solution_federations',
+      },
+      {
+        id: 'equipos',
+        title: 'Equipos',
+        description: 'Plantillas, disponibilidad por jornada, alineaciones, bote común y estadísticas de liga.',
+        path: '/soluciones/equipos',
+        pageKey: 'solution_teams',
       },
       {
         id: 'profesionales',
@@ -400,22 +423,8 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         id: 'organizador-eventos',
         title: 'Organizador de eventos',
         description: 'Torneos, inscripciones, cuadros, software de competición, circuitos, rankings, web y app de marca blanca.',
-        path: '/modulos/torneos-ligas',
-        pageKey: 'features',
-      },
-      {
-        id: 'federaciones',
-        title: 'Federaciones',
-        description: 'Licencias oficiales, circuitos federados, actas arbitrales y rankings conectados en tiempo real.',
-        path: '/soluciones/federaciones',
-        pageKey: 'solution_federations',
-      },
-      {
-        id: 'administraciones',
-        title: 'Administraciones Públicas y Ayuntamientos',
-        description: 'Pistas municipales con validación de empadronados, tasas públicas y acceso por PIN.',
-        path: '/soluciones/administraciones',
-        pageKey: 'solution_councils',
+        path: '/soluciones/organizador-eventos',
+        pageKey: 'solution_event_organizers',
       },
     ],
   },
@@ -606,7 +615,17 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
         ...(partial.proSection?.mobileMockup || {}),
       },
       roles:
-        Array.isArray(partial.proSection?.roles) && partial.proSection.roles.length > 0
+        Array.isArray(partial.proSection?.roles) &&
+        partial.proSection.roles.length === base.proSection.roles.length &&
+        partial.proSection.roles.every(
+          (r) =>
+            r.id !== 'organizador-eventos' || r.path === '/soluciones/organizador-eventos'
+        ) &&
+        !partial.proSection.roles.some(
+          (r) =>
+            r.title === 'Profesores / Entrenadores' ||
+            r.title === 'Administraciones Públicas y Ayuntamientos'
+        )
           ? partial.proSection.roles
           : base.proSection.roles,
     },

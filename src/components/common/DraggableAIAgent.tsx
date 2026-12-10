@@ -198,12 +198,12 @@ export const DraggableAIAgent: React.FC = () => {
               if (!isDragging) setIsOpen(true);
             }}
             className="group relative flex items-center gap-2 cursor-grab active:cursor-grabbing p-3 sm:px-4 rounded-full bg-[#0B1A2D] border border-white/15 text-white shadow-[0_14px_36px_rgba(11,26,45,0.45)] hover:border-[#B7F229]/60 hover:scale-[1.03] transition-all touch-none"
-            title="Arrastra para mover o haz clic para abrir el Copiloto IA"
-            aria-label="Abrir Copiloto IA"
+            title="Arrastra para mover o haz clic para abrir el Asistente IA"
+            aria-label="Abrir Asistente IA"
           >
             <Sparkles className="w-5 h-5 text-[#B7F229] shrink-0" />
             <span className="hidden sm:inline text-xs font-bold tracking-tight pr-0.5">
-              Copiloto IA
+              Asistente IA
             </span>
             <div className="opacity-40 group-hover:opacity-100 transition-opacity">
               <Move className="w-3.5 h-3.5 text-slate-300" />

@@ -122,6 +122,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     publicPage === 'solution_federations' ||
     publicPage === 'solution_teams' ||
     publicPage === 'solution_pro_players' ||
+    publicPage === 'solution_event_organizers' ||
     publicPage === 'players_app';
 
   const navLinkClass = (active: boolean) =>
@@ -193,7 +194,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               </button>
 
               {solutionsOpen && (
-                <div className="absolute left-0 top-10 z-50 w-[340px] rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] p-3 shadow-xl shadow-[#0B1A2D]/10 dark:shadow-[#040B14]/60">
+                <div className="absolute left-0 top-10 z-50 w-[340px] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] p-3 shadow-xl shadow-[#0B1A2D]/10 dark:shadow-[#040B14]/60">
                   <div className="px-3 py-1.5 flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] mb-2">
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
                       Setmio Pro · Gestión Profesional

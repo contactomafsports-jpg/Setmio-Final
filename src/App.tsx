@@ -197,6 +197,7 @@ export function App() {
       '/soluciones/equipos': 'solution_teams',
       '/soluciones/jugadores': 'players_app',
       '/soluciones/jugadores-profesionales': 'solution_pro_players',
+      '/soluciones/organizador-eventos': 'solution_event_organizers',
       '/para-jugadores': 'players_app',
       '/jugadores': 'players_app',
       '/domotica': 'modules',
@@ -206,6 +207,15 @@ export function App() {
       '/contacto': 'contact',
       '/legal': 'legal',
       '/precios': 'pricing',
+    };
+    const legacySolutionRedirects: Record<string, { path: string; page: PublicPage }> = {
+      '/soluciones/clubes-padel': { path: '/soluciones/clubes', page: 'solution_clubs' },
+      '/soluciones/academias-escuelas': { path: '/soluciones/escuelas', page: 'solution_schools' },
+      '/soluciones/entrenadores': { path: '/soluciones/profesores', page: 'solution_coaches' },
+      '/soluciones/jugador-profesional': {
+        path: '/soluciones/jugadores-profesionales',
+        page: 'solution_pro_players',
+      },
     };
     const syncRoute = () => {
       const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
@@ -522,15 +532,43 @@ export function App() {
         return;
       }
 
-      const page = routeToPage[pathname];
+      const legacyTarget = legacySolutionRedirects[normalizedPath];
+      if (legacyTarget) {
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', legacyTarget.path);
+        }
+        setIsCorporateLanding(true);
+        setCurrentView('public');
+        setPublicPage(legacyTarget.page);
+        return;
+      }
+
+      if (normalizedPath === '/soluciones' || normalizedPath.startsWith('/soluciones/')) {
+        const matchedSolution = routeToPage[normalizedPath];
+        if (matchedSolution) {
+          setIsCorporateLanding(true);
+          setCurrentView('public');
+          setPublicPage(matchedSolution);
+          return;
+        }
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', '/soluciones');
+        }
+        setIsCorporateLanding(true);
+        setCurrentView('public');
+        setPublicPage('solutions');
+        return;
+      }
+
+      const page = routeToPage[normalizedPath];
       if (page === 'demo') {
         setPublicPage('demo');
       } else if (page) {
         setPublicPage(page);
-        if (pathname === '/registro') {
+        if (normalizedPath === '/registro') {
           setRegistrationOpen(true);
           setAuthOpen(true);
-        } else if (pathname === '/login') {
+        } else if (normalizedPath === '/login') {
           setRegistrationOpen(false);
           setAuthOpen(true);
         }
@@ -655,7 +693,8 @@ export function App() {
       case 'solution_federations':
       case 'solution_teams':
       case 'solution_players':
-      case 'solution_pro_players': {
+      case 'solution_pro_players':
+      case 'solution_event_organizers': {
         const roleIdMap: Partial<Record<typeof publicPage, string>> = {
           solution_clubs: 'clubes',
           solution_schools: 'escuelas',
@@ -665,6 +704,7 @@ export function App() {
           solution_teams: 'equipos',
           solution_players: 'jugadores',
           solution_pro_players: 'profesionales',
+          solution_event_organizers: 'organizador-eventos',
         };
         const pageMap: Record<string, PublicPage> = {
           clubes: 'solution_clubs',
@@ -675,6 +715,7 @@ export function App() {
           equipos: 'solution_teams',
           jugadores: 'players_app',
           profesionales: 'solution_pro_players',
+          'organizador-eventos': 'solution_event_organizers',
         };
         return (
           <SolucionesPage

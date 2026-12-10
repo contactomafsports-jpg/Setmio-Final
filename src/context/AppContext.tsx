@@ -157,6 +157,7 @@ export type PublicPage =
   | 'solution_teams'
   | 'solution_players'
   | 'solution_pro_players'
+  | 'solution_event_organizers'
   | 'players_app'
   | 'modules'
   | 'demo'
@@ -193,6 +194,7 @@ const PUBLIC_ROUTES: Record<string, PublicPage> = {
   '/soluciones/equipos': 'solution_teams',
   '/soluciones/jugadores': 'players_app',
   '/soluciones/jugadores-profesionales': 'solution_pro_players',
+  '/soluciones/organizador-eventos': 'solution_event_organizers',
   '/jugadores-app': 'players_app',
   '/para-jugadores': 'players_app',
   '/demo': 'demo',
@@ -224,6 +226,7 @@ const routeForPage: Record<PublicPage, string> = {
   solution_teams: '/soluciones/equipos',
   solution_players: '/para-jugadores',
   solution_pro_players: '/soluciones/jugadores-profesionales',
+  solution_event_organizers: '/soluciones/organizador-eventos',
   players_app: '/para-jugadores',
   modules: '/domotica',
   demo: '/demo',

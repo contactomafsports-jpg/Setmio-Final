@@ -89,7 +89,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
             <p className="text-slate-300 leading-relaxed text-xs max-w-xs">
               {t(
                 'footer.description',
-                'Plataforma de marca blanca para clubes, escuelas, entrenadores, administraciones públicas, federaciones, equipos y jugadores.'
+                'Software de Marca Blanca integral para profesionales del pádel. Incluye Web Pública, App de Gestión Interna, App para Personal y Clientes, y Asistente IA para web y redes.'
               )}
             </p>
 
@@ -182,11 +182,12 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 {[
                   { id: 'clubes', label: 'Clubes', path: '/soluciones/clubes', pageKey: 'solution_clubs' as PublicPage },
                   { id: 'escuelas', label: 'Escuelas', path: '/soluciones/escuelas', pageKey: 'solution_schools' as PublicPage },
-                  { id: 'profesores', label: 'Profesores / Entrenadores', path: '/soluciones/profesores', pageKey: 'solution_coaches' as PublicPage },
-                  { id: 'profesionales', label: 'Jugador Profesional', path: '/soluciones/jugadores-profesionales', pageKey: 'solution_pro_players' as PublicPage },
-                  { id: 'organizador-eventos', label: 'Organizador de eventos', path: '/modulos/torneos-ligas', pageKey: 'features' as PublicPage },
+                  { id: 'profesores', label: 'Profesores', path: '/soluciones/profesores', pageKey: 'solution_coaches' as PublicPage },
+                  { id: 'administraciones', label: 'Administraciones Públicas', path: '/soluciones/administraciones', pageKey: 'solution_councils' as PublicPage },
                   { id: 'federaciones', label: 'Federaciones', path: '/soluciones/federaciones', pageKey: 'solution_federations' as PublicPage },
-                  { id: 'administraciones', label: 'Administraciones Públicas y Ayuntamientos', path: '/soluciones/administraciones', pageKey: 'solution_councils' as PublicPage },
+                  { id: 'equipos', label: 'Equipos', path: '/soluciones/equipos', pageKey: 'solution_teams' as PublicPage },
+                  { id: 'profesionales', label: 'Jugador Profesional', path: '/soluciones/jugadores-profesionales', pageKey: 'solution_pro_players' as PublicPage },
+                  { id: 'organizador-eventos', label: 'Organizador de eventos', path: '/soluciones/organizador-eventos', pageKey: 'solution_event_organizers' as PublicPage },
                 ].map((role) => (
                   <li key={role.id}>
                     <button

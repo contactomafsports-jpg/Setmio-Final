@@ -365,7 +365,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </p>
 
           {mode === 'register' && (
-            <div className="mt-4 grid grid-cols-4 gap-1.5 w-full">
+            <div className="mt-4 grid grid-cols-2 min-[520px]:grid-cols-4 gap-1.5 w-full">
               {[
                 { step: 1, label: t('register.steps.role', '1. Rol') },
                 { step: 2, label: t('register.steps.account', '2. Cuenta') },
@@ -374,7 +374,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               ].map((s) => (
                 <div
                   key={s.step}
-                  className={`min-w-0 truncate text-center px-1.5 py-2 rounded-lg text-[10px] sm:text-[11px] font-mono font-semibold transition-colors motion-reduce:transition-none border ${
+                  className={`flex items-center justify-center text-center px-2 py-2 rounded-lg text-[11px] font-mono font-semibold leading-tight transition-colors motion-reduce:transition-none border ${
                     registerStep === s.step
                       ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
                       : registerStep > s.step

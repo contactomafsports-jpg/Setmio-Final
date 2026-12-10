@@ -17,6 +17,7 @@ import {
   Instagram,
   Landmark,
   Mail,
+  Medal,
   MessageCircle,
   Play,
   Shield,
@@ -571,12 +572,14 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         return GraduationCap;
       case 'profesores':
         return UserCheck;
+      case 'equipos':
+        return Shield;
       case 'profesionales':
         return Award;
       case 'organizador-eventos':
         return Trophy;
       case 'federaciones':
-        return Shield;
+        return Medal;
       case 'administraciones':
       default:
         return Landmark;
@@ -1343,17 +1346,15 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
             </h2>
           </RevealBlock>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {content.proSection.roles.map((role, idx) => {
               const RoleIcon = roleIconFor(role.id);
-              const centerLastItemClass =
-                idx === 6 && content.proSection.roles.length === 7 ? 'lg:col-start-2' : '';
 
               return (
                 <RevealBlock
                   key={role.id}
-                  delayMs={(idx % 3) * 80}
-                  className={`flex ${centerLastItemClass}`}
+                  delayMs={(idx % 4) * 70}
+                  className="flex"
                 >
                   <div className="w-full p-6 sm:p-7 rounded-[24px] flex flex-col justify-between gap-6 bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] text-[#0B1A2D] dark:text-white">
                     <div className="space-y-4">

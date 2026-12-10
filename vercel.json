@@ -1,4 +1,14 @@
 {
+  "redirects": [
+    { "source": "/soluciones/clubes-padel", "destination": "/soluciones/clubes", "permanent": true },
+    { "source": "/soluciones/clubes-padel/", "destination": "/soluciones/clubes", "permanent": true },
+    { "source": "/soluciones/academias-escuelas", "destination": "/soluciones/escuelas", "permanent": true },
+    { "source": "/soluciones/academias-escuelas/", "destination": "/soluciones/escuelas", "permanent": true },
+    { "source": "/soluciones/entrenadores", "destination": "/soluciones/profesores", "permanent": true },
+    { "source": "/soluciones/entrenadores/", "destination": "/soluciones/profesores", "permanent": true },
+    { "source": "/soluciones/jugador-profesional", "destination": "/soluciones/jugadores-profesionales", "permanent": true },
+    { "source": "/soluciones/jugador-profesional/", "destination": "/soluciones/jugadores-profesionales", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]

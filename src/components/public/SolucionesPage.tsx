@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowRight,
+  Award,
   Building2,
   Check,
   CheckCircle2,
@@ -18,18 +19,14 @@ import {
 import { useApp, PublicPage } from '../../context/AppContext';
 import {
   CorporateContainer,
-  CorporateCtaBanner,
   CorporateEyebrow,
-  CorporateNavyButton,
-  CorporatePrimaryButton,
-  CorporateSecondaryButton,
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
 import {
-  SETMIO_PRO_CORE_SEGMENTS,
   SETMIO_PRO_SEGMENTS,
   SetmioProSegmentId,
 } from './corporate/corporateData';
+import { SolutionMockup } from './corporate/SolutionMockup';
 
 export interface SolucionesPageProps {
   onBack?: () => void;
@@ -46,10 +43,124 @@ const SEGMENT_ICONS: Record<SetmioProSegmentId, React.ComponentType<{ className?
   administraciones: Landmark,
   federaciones: Medal,
   equipos: Shield,
-  profesionales: Trophy,
+  profesionales: Award,
+  'organizador-eventos': Trophy,
 };
 
 type L3Tab = 'capabilities' | 'workflow' | 'deployment';
+
+const SOLUCIONES_BTN_PRIMARY =
+  'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow,background-color] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
+
+const SOLUCIONES_BTN_SECONDARY_ADAPTIVE =
+  'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 motion-reduce:transition-none cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
+
+const SOLUCIONES_BTN_SECONDARY_ON_DARK =
+  'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 motion-reduce:transition-none cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return reduced;
+}
+
+const SolutionReveal: React.FC<{
+  children: React.ReactNode;
+  delayMs?: number;
+  className?: string;
+}> = ({ children, delayMs = 0, className = '' }) => {
+  const reducedMotion = usePrefersReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
+    return !('IntersectionObserver' in window);
+  });
+
+  useEffect(() => {
+    if (reducedMotion || visible || typeof window === 'undefined') {
+      if (reducedMotion) setVisible(true);
+      return;
+    }
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -24px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [reducedMotion, visible]);
+
+  const show = reducedMotion || visible;
+
+  return (
+    <div
+      ref={ref}
+      style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+};
+
+const SolucionesCtaBanner: React.FC<{
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  primaryLabel: string;
+  onPrimary: () => void;
+  secondaryLabel: string;
+  onSecondary: () => void;
+}> = ({ eyebrow, title, subtitle, primaryLabel, onPrimary, secondaryLabel, onSecondary }) => (
+  <section className="rounded-3xl bg-[#0B1A2D] dark:bg-[#193352] border border-[#1A314D] dark:border-white/25 dark:shadow-[0_16px_36px_rgba(0,0,0,0.45)] pt-10 sm:pt-14 lg:pt-16 pb-8 sm:pb-12 lg:pb-14 px-7 sm:px-12 lg:px-14 text-white">
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+      <div className="space-y-3.5 max-w-2xl">
+        <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B7F229]">
+          <span className="h-[2px] w-4 bg-[#B7F229]" aria-hidden="true" />
+          <span>{eyebrow}</span>
+        </div>
+        <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.12] text-white text-balance font-display">
+          {title}
+        </h2>
+        <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+          {subtitle}
+        </p>
+      </div>
+
+      <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-3 shrink-0">
+        <button type="button" onClick={onPrimary} className={SOLUCIONES_BTN_PRIMARY}>
+          <span>{primaryLabel}</span>
+          <ArrowRight className="w-4 h-4 shrink-0" />
+        </button>
+        <button type="button" onClick={onSecondary} className={SOLUCIONES_BTN_SECONDARY_ON_DARK}>
+          <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+          <span>{secondaryLabel}</span>
+        </button>
+      </div>
+    </div>
+  </section>
+);
 
 export function SolucionesPage({
   onBack: _onBack,
@@ -64,9 +175,13 @@ export function SolucionesPage({
 
   const resolveRole = (incoming?: string): SetmioProSegmentId | null => {
     if (!incoming) return null;
-    if (incoming === 'clubes') return 'clubes';
-    if (incoming === 'escuelas' || incoming === 'schools') return 'escuelas';
-    if (incoming === 'profesores' || incoming === 'coaches') return 'profesores';
+    if (incoming === 'clubes' || incoming === 'clubes-padel') return 'clubes';
+    if (incoming === 'escuelas' || incoming === 'academias-escuelas' || incoming === 'schools') {
+      return 'escuelas';
+    }
+    if (incoming === 'profesores' || incoming === 'entrenadores' || incoming === 'coaches') {
+      return 'profesores';
+    }
     if (
       incoming === 'administraciones' ||
       incoming === 'ayuntamientos' ||
@@ -76,7 +191,20 @@ export function SolucionesPage({
     }
     if (incoming === 'federaciones' || incoming === 'federations') return 'federaciones';
     if (incoming === 'equipos' || incoming === 'teams') return 'equipos';
-    if (incoming === 'profesionales' || incoming === 'pro_players') return 'profesionales';
+    if (
+      incoming === 'profesionales' ||
+      incoming === 'jugador-profesional' ||
+      incoming === 'pro_players'
+    ) {
+      return 'profesionales';
+    }
+    if (
+      incoming === 'organizador-eventos' ||
+      incoming === 'event_organizers' ||
+      incoming === 'eventos'
+    ) {
+      return 'organizador-eventos';
+    }
     return null;
   };
 
@@ -120,7 +248,7 @@ export function SolucionesPage({
     ? SETMIO_PRO_SEGMENTS.find((s) => s.id === selectedRoleKey) || null
     : null;
 
-  // LEVEL 2 & LEVEL 3: SEGMENT DETAIL VIEW (No duplicate horizontal role bar)
+  // LEVEL 2 & LEVEL 3: SEGMENT DETAIL VIEW
   if (activeSegment) {
     const ActiveIcon = SEGMENT_ICONS[activeSegment.id];
     const l3Labels: { id: L3Tab; label: string }[] = [
@@ -133,7 +261,7 @@ export function SolucionesPage({
     return (
       <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
         {/* 1. COMPACT HERO & SUMMARY */}
-        <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
+        <section className="border-b border-[#E5E7EB] dark:border-[#1A314D] py-7 sm:py-11">
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
               aria-label="Ruta de navegación"
@@ -142,19 +270,19 @@ export function SolucionesPage({
               <button
                 type="button"
                 onClick={() => navigate('/', 'home')}
-                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer shrink-0"
               >
                 Inicio
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToHub}
-                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer shrink-0"
               >
                 Soluciones
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
                 {activeSegment.shortTitle}
               </span>
@@ -175,31 +303,38 @@ export function SolucionesPage({
                   {activeSegment.headline}
                 </h1>
 
-                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
                   {activeSegment.heroDetail}
                 </p>
 
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
-                  <CorporatePrimaryButton onClick={handleRegisterClick}>
-                    {t('nav.register', 'Solicitar alta')}
-                  </CorporatePrimaryButton>
-                  <CorporateSecondaryButton
-                    onClick={onOpenDemo}
-                    icon={<Play className="w-3.5 h-3.5 fill-current shrink-0" />}
+                  <button
+                    type="button"
+                    onClick={handleRegisterClick}
+                    className={SOLUCIONES_BTN_PRIMARY}
                   >
-                    Explorar demo por perfil
-                  </CorporateSecondaryButton>
+                    <span>{t('nav.register', 'Solicitar alta')}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenDemo}
+                    className={SOLUCIONES_BTN_SECONDARY_ADAPTIVE}
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                    <span>Explorar demo por perfil</span>
+                  </button>
                 </div>
               </div>
 
-              <aside className="lg:col-span-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-5 sm:p-6 space-y-3.5 min-w-0">
-                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
+              <aside className="lg:col-span-4 rounded-2xl bg-[#E5E7EB]/35 dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 sm:p-6 space-y-3.5 min-w-0">
+                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300">
                   Resumen del perfil
                 </div>
                 <div className="text-base font-bold text-[#0B1A2D] dark:text-white font-display">
                   {activeSegment.title}
                 </div>
-                <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300 pt-2.5 border-t border-slate-200/80 dark:border-[#1A314D]">
+                <ul className="space-y-2 text-xs text-[#0B1A2D] dark:text-slate-200 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">
                   {activeSegment.highlights.map((h) => (
                     <li key={h} className="flex items-start gap-2 leading-relaxed">
                       <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -207,8 +342,8 @@ export function SolucionesPage({
                     </li>
                   ))}
                 </ul>
-                <div className="pt-3 border-t border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400">Plan recomendado</span>
+                <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[#64748B] dark:text-slate-300">Plan recomendado</span>
                   <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] text-right">
                     {activeSegment.recommendedPlan}
                   </span>
@@ -218,13 +353,22 @@ export function SolucionesPage({
           </CorporateContainer>
         </section>
 
+        {/* 1.5 ROLE-SPECIFIC PRODUCT MOCKUP */}
+        <section className="py-8 sm:py-12 bg-white dark:bg-[#0B1A2D] border-b border-[#E5E7EB] dark:border-[#1A314D]">
+          <CorporateContainer>
+            <SolutionReveal>
+              <SolutionMockup segmentId={activeSegment.id} />
+            </SolutionReveal>
+          </CorporateContainer>
+        </section>
+
         {/* 2. INTERACTIVE ARCHITECTURAL TABS & RELATED PROFILES */}
-        <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]">
+        <section className="py-10 sm:py-16 bg-[#E5E7EB]/30 dark:bg-[#081424] border-b border-[#E5E7EB] dark:border-[#1A314D]">
           <CorporateContainer className="space-y-8 sm:space-y-10">
             <div
               role="tablist"
               aria-label="Secciones de la solución"
-              className="flex flex-wrap items-center gap-1.5 sm:gap-2"
+              className="flex flex-wrap items-center gap-2"
             >
               {l3Labels.map((tab) => {
                 const isSelected = activeL3Tab === tab.id;
@@ -235,10 +379,10 @@ export function SolucionesPage({
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => setActiveL3Tab(tab.id)}
-                    className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
+                    className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none cursor-pointer border-2 ${
                       isSelected
                         ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                        : 'bg-white dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
+                        : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/60 hover:text-[#0B1A2D] dark:hover:text-white'
                     }`}
                   >
                     {tab.label}
@@ -253,7 +397,7 @@ export function SolucionesPage({
                   {activeSegment.capabilities.map((cap, idx) => (
                     <article
                       key={cap.title}
-                      className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-4 min-w-0"
+                      className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-4 min-w-0"
                     >
                       <div className="space-y-3 min-w-0">
                         <span className="font-mono text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
@@ -262,10 +406,10 @@ export function SolucionesPage({
                         <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
                           {cap.title}
                         </h2>
-                        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
                           {cap.desc}
                         </p>
-                        <ul className="space-y-2 pt-3 border-t border-slate-100 dark:border-[#1A314D] text-xs text-slate-700 dark:text-slate-300">
+                        <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-slate-200">
                           {cap.bullets.map((b) => (
                             <li key={b} className="flex items-start gap-2 leading-relaxed">
                               <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -275,7 +419,7 @@ export function SolucionesPage({
                         </ul>
                       </div>
 
-                      <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-medium text-[#64748B] dark:text-slate-300">
                         {cap.specLabel}
                       </div>
                     </article>
@@ -284,7 +428,7 @@ export function SolucionesPage({
               )}
 
               {activeL3Tab === 'workflow' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-slate-200/90 dark:border-[#1A314D] rounded-2xl divide-y sm:divide-y-0 sm:divide-x divide-slate-200/90 dark:divide-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#E5E7EB] dark:border-[#1A314D] rounded-2xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] dark:divide-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
                   {activeSegment.workflow.map((step) => (
                     <div key={step.number} className="p-6 sm:p-7 space-y-2.5">
                       <span className="font-mono text-lg font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
@@ -293,7 +437,7 @@ export function SolucionesPage({
                       <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white font-display">
                         {step.title}
                       </h2>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
                         {step.desc}
                       </p>
                     </div>
@@ -303,31 +447,43 @@ export function SolucionesPage({
 
               {activeL3Tab === 'deployment' && (
                 <div className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
                     {activeSegment.deployment.map((item) => (
                       <div
                         key={item.label}
-                        className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] space-y-2"
+                        className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-4 min-w-0"
                       >
-                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                          {item.label}
+                        <div className="space-y-2">
+                          <div className="text-xs font-semibold text-[#64748B] dark:text-slate-300">
+                            {item.label}
+                          </div>
+                          <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] font-display">
+                            {item.value}
+                          </div>
+                          <p className="text-xs text-[#64748B] dark:text-slate-300 leading-relaxed">
+                            {item.detail}
+                          </p>
                         </div>
-                        <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] font-display">
-                          {item.value}
-                        </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                          {item.detail}
-                        </p>
+                        {item.points && item.points.length > 0 && (
+                          <ul className="space-y-1.5 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-slate-200">
+                            {item.points.map((pt) => (
+                              <li key={pt} className="flex items-start gap-2 leading-relaxed">
+                                <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
+                                <span>{pt}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
                     ))}
                   </div>
 
-                  <div className="p-6 sm:p-7 rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] space-y-4">
+                  <div className="p-6 sm:p-7 rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display">
                         {activeSegment.outcomeTitle}
                       </h2>
-                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      <span className="text-xs font-medium text-[#64748B] dark:text-slate-300">
                         Suscripción modular con instalación inicial guiada
                       </span>
                     </div>
@@ -335,7 +491,7 @@ export function SolucionesPage({
                       {activeSegment.outcomes.map((outcome) => (
                         <div
                           key={outcome}
-                          className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
+                          className="flex items-start gap-2.5 text-xs sm:text-sm text-[#0B1A2D] dark:text-slate-200 leading-relaxed"
                         >
                           <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                           <span>{outcome}</span>
@@ -348,60 +504,64 @@ export function SolucionesPage({
             </div>
 
             {/* Clean Lateral Navigation to Other Profiles */}
-            <div className="pt-4 border-t border-slate-200/80 dark:border-[#1A314D] space-y-4">
-              <div className="flex items-center justify-between gap-4">
-                <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white font-display">
-                  Otros perfiles de Setmio Pro
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleBackToHub}
-                  className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
-                >
-                  Ver los 7 perfiles
-                </button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {otherSegments.map((seg) => (
+            <SolutionReveal>
+              <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                  <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white font-display">
+                    Otros perfiles de Setmio Pro
+                  </h3>
                   <button
-                    key={seg.id}
                     type="button"
-                    onClick={() => handleSelectRole(seg.id)}
-                    className="text-left p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none space-y-2 cursor-pointer group"
+                    onClick={handleBackToHub}
+                    className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
                   >
-                    <div className="flex items-center justify-between text-[11px] font-mono font-bold">
-                      <span className="text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                        {seg.order}
-                      </span>
-                      <span className="font-sans font-medium text-slate-500 dark:text-slate-400">
-                        {seg.recommendedPlan}
-                      </span>
-                    </div>
-                    <div className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white font-display group-hover:underline">
-                      {seg.shortTitle}
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                      {seg.headline}
-                    </p>
+                    Ver los 8 perfiles
                   </button>
-                ))}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {otherSegments.map((seg) => (
+                    <button
+                      key={seg.id}
+                      type="button"
+                      onClick={() => handleSelectRole(seg.id)}
+                      className="text-left p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none space-y-2 cursor-pointer group"
+                    >
+                      <div className="flex items-center justify-between text-[11px] font-mono font-bold">
+                        <span className="text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                          {seg.order}
+                        </span>
+                        <span className="font-sans font-medium text-[#64748B] dark:text-slate-300">
+                          {seg.recommendedPlan}
+                        </span>
+                      </div>
+                      <div className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white font-display group-hover:underline">
+                        {seg.shortTitle}
+                      </div>
+                      <p className="text-xs text-[#64748B] dark:text-slate-300 line-clamp-2 leading-relaxed">
+                        {seg.headline}
+                      </p>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            </SolutionReveal>
           </CorporateContainer>
         </section>
 
         {/* 3. CLOSING DARK CTA BANNER */}
         <section className="py-14 sm:py-18">
           <CorporateContainer>
-            <CorporateCtaBanner
-              eyebrow={`Setmio Pro · ${activeSegment.shortTitle}`}
-              title={`Activa Setmio Pro para ${activeSegment.shortTitle.toLowerCase()}`}
-              subtitle="Inicia el alta de tu suscripción modular con puesta en marcha asistida o explora la plataforma aplicada a tu perfil."
-              primaryLabel={t('nav.register', 'Solicitar alta')}
-              onPrimary={handleRegisterClick}
-              secondaryLabel="Explorar demo por perfil"
-              onSecondary={onOpenDemo}
-            />
+            <SolutionReveal>
+              <SolucionesCtaBanner
+                eyebrow={`Setmio Pro · ${activeSegment.shortTitle}`}
+                title={`Activa Setmio Pro para ${activeSegment.shortTitle.toLowerCase()}`}
+                subtitle="Inicia el alta de tu suscripción modular con puesta en marcha asistida o explora la plataforma aplicada a tu perfil."
+                primaryLabel={t('nav.register', 'Solicitar alta')}
+                onPrimary={handleRegisterClick}
+                secondaryLabel="Explorar demo por perfil"
+                onSecondary={onOpenDemo}
+              />
+            </SolutionReveal>
           </CorporateContainer>
         </section>
       </div>
@@ -409,22 +569,20 @@ export function SolucionesPage({
   }
 
   // LEVEL 1 HUB: /soluciones
-  const proPlayerSegment = SETMIO_PRO_SEGMENTS.find((s) => s.id === 'profesionales');
-
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
       {/* 1. COMPACT HERO */}
-      <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
+      <section className="border-b border-[#E5E7EB] dark:border-[#1A314D] py-7 sm:py-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
           <nav aria-label="Ruta de navegación" className="flex items-center gap-1.5 text-xs whitespace-nowrap">
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
-              className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
+              className="font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer"
             >
               Inicio
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
               Soluciones
             </span>
@@ -435,167 +593,140 @@ export function SolucionesPage({
             <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
               Soluciones adaptadas a cada perfil del pádel.
             </h1>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+            <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
               Selecciona tu tipo de entidad en Setmio Pro para consultar sus capacidades, flujo operativo y conexión directa con la experiencia individual de Setmio Player.
             </p>
           </div>
         </CorporateContainer>
       </section>
 
-      {/* 2. SETMIO PRO (7 PROFILES) + SETMIO PLAYER CONNECTION */}
-      <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]">
+      {/* 2. SETMIO PRO (8 PROFILES) + SETMIO PLAYER CONNECTION */}
+      <section className="py-10 sm:py-16 bg-[#E5E7EB]/30 dark:bg-[#081424] border-b border-[#E5E7EB] dark:border-[#1A314D]">
         <CorporateContainer className="space-y-8 sm:space-y-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200/80 dark:border-[#1A314D] pb-4">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
-                Setmio Pro · Gestión Profesional y Marca Blanca
+          <SolutionReveal>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#1A314D] pb-4">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300">
+                  Setmio Pro · Gestión Profesional y Marca Blanca
+                </span>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white mt-1 font-display">
+                  Ocho perfiles profesionales en un ecosistema unificado
+                </h2>
+              </div>
+              <span className="text-xs font-medium text-[#64748B] dark:text-slate-300">
+                8 perfiles conectados nativamente con Setmio Player
               </span>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white mt-1 font-display">
-                Siete perfiles profesionales en un ecosistema unificado
-              </h2>
             </div>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Conectado nativamente con Setmio Player
-            </span>
-          </div>
+          </SolutionReveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
-            {SETMIO_PRO_CORE_SEGMENTS.map((seg) => {
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+            {SETMIO_PRO_SEGMENTS.map((seg, idx) => {
               const Icon = SEGMENT_ICONS[seg.id];
               return (
-                <article
-                  key={seg.id}
-                  className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col min-w-0 group"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleSelectRole(seg.id)}
-                    className="w-full h-full p-5 sm:p-6 text-left flex flex-col justify-between gap-5 cursor-pointer"
-                  >
-                    <div className="space-y-3.5 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
-                          <Icon className="w-5 h-5" />
+                <SolutionReveal key={seg.id} delayMs={(idx % 2) * 60} className="flex">
+                  <article className="w-full rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col min-w-0 group">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectRole(seg.id)}
+                      className="w-full h-full p-5 sm:p-6 text-left flex flex-col justify-between gap-5 cursor-pointer"
+                    >
+                      <div className="space-y-3.5 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+                            <Icon className="w-5 h-5" />
+                          </div>
+                          <span className="font-mono text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                            {seg.order}
+                          </span>
                         </div>
-                        <span className="font-mono text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                          {seg.order}
+
+                        <div className="space-y-1.5">
+                          <h3 className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white font-display leading-snug group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
+                            {seg.title}
+                          </h3>
+                          <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+                            {seg.summary}
+                          </p>
+                        </div>
+
+                        <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-slate-200">
+                          {seg.highlights.slice(0, 3).map((h) => (
+                            <li key={h} className="flex items-start gap-2 leading-relaxed">
+                              <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
+                              <span>{h}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="w-full pt-3.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 text-xs">
+                        <span className="text-[#64748B] dark:text-slate-300 font-medium truncate min-w-0">
+                          {seg.recommendedPlan}
+                        </span>
+                        <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                          <span>Ver solución</span>
+                          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-0.5 motion-reduce:transform-none" />
                         </span>
                       </div>
-
-                      <div className="space-y-1.5">
-                        <h3 className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white font-display leading-snug group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
-                          {seg.title}
-                        </h3>
-                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                          {seg.summary}
-                        </p>
-                      </div>
-
-                      <ul className="space-y-2 pt-3 border-t border-slate-100 dark:border-[#1A314D] text-xs text-slate-700 dark:text-slate-300">
-                        {seg.highlights.slice(0, 3).map((h) => (
-                          <li key={h} className="flex items-start gap-2 leading-relaxed">
-                            <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="w-full pt-3.5 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3 text-xs">
-                      <span className="text-slate-500 dark:text-slate-400 font-medium truncate min-w-0">
-                        {seg.recommendedPlan}
-                      </span>
-                      <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                        <span>Ver solución</span>
-                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
-                      </span>
-                    </div>
-                  </button>
-                </article>
+                    </button>
+                  </article>
+                </SolutionReveal>
               );
             })}
           </div>
 
-          {/* 07 · Jugador Profesional */}
-          {proPlayerSegment && (
-            <article className="rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none group">
-              <div className="p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="flex items-start gap-4 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
-                    <Trophy className="w-5 h-5" />
+          {/* Setmio Player Connection Block */}
+          <SolutionReveal>
+            <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 sm:p-8">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-10">
+                <div className="space-y-3 max-w-2xl min-w-0">
+                  <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6]">
+                    <Users className="w-4 h-4 shrink-0" />
+                    <span>Setmio Player · Conexión directa con tus socios y jugadores</span>
                   </div>
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
-                      <span className="font-mono text-[#0B1A2D] dark:text-[#B7F229] mr-1.5">
-                        {proPlayerSegment.order}
-                      </span>
-                      · {proPlayerSegment.badge}
-                    </div>
-                    <h3 className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white font-display">
-                      {proPlayerSegment.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-                      {proPlayerSegment.summary}
-                    </p>
-                  </div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-display leading-snug">
+                    Estadísticas personales, análisis de rivales y enlace directo a tu club.
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+                    Todos los perfiles de Setmio Pro conectan nativamente con Setmio Player para que el jugador consulte sus partidos, reciba pautas tácticas con{' '}
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#0B1A2D] dark:text-white">
+                      <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                      Asistente IA
+                    </span>{' '}
+                    y reserve directamente bajo tu marca sin intermediarios.
+                  </p>
                 </div>
 
-                <CorporateNavyButton
-                  onClick={() => handleSelectRole('profesionales')}
-                  className="shrink-0 w-full lg:w-auto text-xs px-5 py-2.5 min-h-[42px]"
-                >
-                  Ver Jugador Profesional
-                </CorporateNavyButton>
+                <div className="shrink-0 w-full lg:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/para-jugadores', 'players_app')}
+                    className={SOLUCIONES_BTN_SECONDARY_ADAPTIVE}
+                  >
+                    <span>Explorar Setmio Player</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </button>
+                </div>
               </div>
             </article>
-          )}
-
-          {/* Setmio Player Connection Block */}
-          <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-8">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-10">
-              <div className="space-y-3 max-w-2xl min-w-0">
-                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#0B1A2D] dark:text-[#B7F229]">
-                  <Users className="w-4 h-4 shrink-0" />
-                  <span>Setmio Player · Conexión directa con tus socios y jugadores</span>
-                </div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                  Estadísticas personales, análisis de rivales y enlace directo a tu club.
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Todos los perfiles de Setmio Pro conectan nativamente con Setmio Player para que el jugador consulte sus partidos, reciba pautas tácticas con{' '}
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#0B1A2D] dark:text-white">
-                    <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#A78BFA]" />
-                    asistente IA
-                  </span>{' '}
-                  y reserve directamente bajo tu marca sin intermediarios.
-                </p>
-              </div>
-
-              <div className="shrink-0">
-                <CorporateSecondaryButton
-                  onClick={() => navigate('/para-jugadores', 'players_app')}
-                  className="w-full lg:w-auto text-xs px-5 py-2.5 min-h-[44px]"
-                >
-                  Explorar Setmio Player
-                </CorporateSecondaryButton>
-              </div>
-            </div>
-          </article>
+          </SolutionReveal>
         </CorporateContainer>
       </section>
 
       {/* 3. CLOSING DARK CTA BANNER */}
       <section className="py-14 sm:py-18">
         <CorporateContainer>
-          <CorporateCtaBanner
-            eyebrow="Setmio Pro · Suscripción modular con alta guiada"
-            title="Activa la solución adecuada para tu entidad"
-            subtitle="Configuramos tu plataforma con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
-            primaryLabel={t('nav.register', 'Solicitar alta')}
-            onPrimary={handleRegisterClick}
-            secondaryLabel="Explorar demo por perfil"
-            onSecondary={onOpenDemo}
-          />
+          <SolutionReveal>
+            <SolucionesCtaBanner
+              eyebrow="Setmio Pro · Suscripción modular con alta guiada"
+              title="Activa la solución adecuada para tu entidad"
+              subtitle="Configuramos tu plataforma con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
+              primaryLabel={t('nav.register', 'Solicitar alta')}
+              onPrimary={handleRegisterClick}
+              secondaryLabel="Explorar demo por perfil"
+              onSecondary={onOpenDemo}
+            />
+          </SolutionReveal>
         </CorporateContainer>
       </section>
     </div>

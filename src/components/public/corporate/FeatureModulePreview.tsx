@@ -304,7 +304,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
                       </span>
                     </div>
                     <div className="font-bold text-[#0B1A2D] dark:text-white">
-                      {match.pairA} vs {match.pairB}
+                      {`${match.pairA} vs ${match.pairB}`}
                     </div>
                     <div className="text-[11px] text-slate-600 dark:text-slate-300">{match.state}</div>
                   </div>

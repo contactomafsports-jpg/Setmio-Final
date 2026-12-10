@@ -7,7 +7,8 @@ export type SetmioProSegmentId =
   | 'administraciones'
   | 'federaciones'
   | 'equipos'
-  | 'profesionales';
+  | 'profesionales'
+  | 'organizador-eventos';
 
 export interface SegmentCapability {
   title: string;
@@ -26,6 +27,7 @@ export interface SegmentDeploymentItem {
   label: string;
   value: string;
   detail: string;
+  points?: string[];
 }
 
 export interface SetmioProSegment {
@@ -54,9 +56,9 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
     order: '01',
     pageKey: 'solution_clubs',
     path: '/soluciones/clubes',
-    shortTitle: 'Clubes de Pádel',
-    badge: 'Setmio Pro · Instalaciones',
-    title: 'Clubes de Pádel',
+    shortTitle: 'Clubes',
+    badge: 'Setmio Pro · Clubes',
+    title: 'Clubes',
     headline: 'Operación integral de pistas, cobros y socios bajo tu propia marca.',
     summary:
       'Centraliza el cuadrante multi-sede, elimina la morosidad mediante pagos divididos directos al IBAN y automatiza iluminación y accesos 24/7.',
@@ -133,9 +135,33 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       },
     ],
     deployment: [
-      { label: 'Migración inicial', value: '24 - 48 h', detail: 'Importación asistida de socios, bonos y saldos' },
-      { label: 'Dominio y marca', value: '100% Propio', detail: 'Dominio personalizado y colores del club' },
-      { label: 'Comisión por reserva', value: '0%', detail: 'Suscripción fija sin peajes por pista' },
+      {
+        label: 'Traspaso de base actual',
+        value: 'Migración guiada',
+        detail: 'Incorporación ordenada de socios, tarifas, bonos y saldos activos antes de abrir.',
+        points: [
+          'Revisión conjunta del catálogo de pistas',
+          'Validación previa del cuadrante antes del lanzamiento',
+        ],
+      },
+      {
+        label: 'Identidad del club',
+        value: 'Dominio propio',
+        detail: 'Web de reservas y app instalable con logotipo, colores y dominio corporativo.',
+        points: [
+          'Sin presencia de otros clubes en tu canal',
+          'Asistente IA entrenado con tus reglas y tarifas',
+        ],
+      },
+      {
+        label: 'Liquidación de cobros',
+        value: '0% por pista',
+        detail: 'Suscripción modular con ingreso directo al IBAN del club en cada reserva o TPV.',
+        points: [
+          'Pago dividido entre los 4 jugadores',
+          'Facturación preparada para AEAT y VeriFactu (solo España)',
+        ],
+      },
     ],
     outcomeTitle: 'Impacto operativo en clubes activos',
     outcomes: [
@@ -151,9 +177,9 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
     order: '02',
     pageKey: 'solution_schools',
     path: '/soluciones/escuelas',
-    shortTitle: 'Academias y Escuelas',
-    badge: 'Setmio Pro · Formación',
-    title: 'Academias y Escuelas',
+    shortTitle: 'Escuelas',
+    badge: 'Setmio Pro · Escuelas',
+    title: 'Escuelas',
     headline: 'Organiza grupos, niveles, monitores y cuotas recurrentes sin hojas de cálculo.',
     summary:
       'Diseñado para escuelas de pádel con volumen alto de alumnos, trimestres estructurados, recuperaciones de clase y remesas bancarias automáticas.',
@@ -230,9 +256,33 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       },
     ],
     deployment: [
-      { label: 'Alta de grupos', value: 'Importación CSV', detail: 'Carga rápida de alumnos y horarios actuales' },
-      { label: 'Cobros recurrentes', value: 'SEPA + Tarjeta', detail: 'Remesas bancarias y domiciliación digital' },
-      { label: 'Pistas vinculadas', value: 'Multi-sede', detail: 'Para escuelas dentro de uno o varios clubes' },
+      {
+        label: 'Estructura docente',
+        value: 'Por niveles',
+        detail: 'Configuración de grupos infantiles, adultos y tecnificación enlazada a las pistas del centro.',
+        points: [
+          'Asignación fija de monitores por temporada',
+          'Control móvil de asistencia y recuperaciones',
+        ],
+      },
+      {
+        label: 'Gestión de recibos',
+        value: 'Cuotas al día',
+        detail: 'Cobros mensuales o trimestrales automatizados con descuentos familiares y control de bajas.',
+        points: [
+          'Recibos periódicos vinculados a cada alumno',
+          'Listas de espera con aviso automático de plaza',
+        ],
+      },
+      {
+        label: 'Relación con familias',
+        value: 'Portal alumno',
+        detail: 'Consulta de horario, recuperaciones disponibles e informes periódicos desde el móvil.',
+        points: [
+          'Comunicación directa con tutores y jugadores',
+          'Histórico de evaluaciones por trimestre',
+        ],
+      },
     ],
     outcomeTitle: 'Control docente y administrativo',
     outcomes: [
@@ -248,9 +298,9 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
     order: '03',
     pageKey: 'solution_coaches',
     path: '/soluciones/profesores',
-    shortTitle: 'Entrenadores y Profesores',
-    badge: 'Setmio Pro · Entrenadores',
-    title: 'Entrenadores y Profesores',
+    shortTitle: 'Profesores',
+    badge: 'Setmio Pro · Profesores',
+    title: 'Profesores',
     headline: 'Tu agenda profesional, bonos de alumnos y seguimiento técnico en un solo lugar.',
     summary:
       'Para entrenadores independientes o directores técnicos que necesitan ordenar sus clases particulares, bonos de sesiones y progreso de sus jugadores.',
@@ -327,9 +377,33 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       },
     ],
     deployment: [
-      { label: 'Puesta en marcha', value: 'Mismo día', detail: 'Configuración guiada de horario y bonos' },
-      { label: 'Infraestructura', value: 'Sin pistas propias', detail: 'Válido trabajando en uno o varios clubes' },
-      { label: 'Portal incluido', value: 'App + Web', detail: 'Vista limpia para ti y tus alumnos' },
+      {
+        label: 'Inicio de actividad',
+        value: 'Agenda lista',
+        detail: 'Publicación de franjas libres, tarifas por clase y bonos personales en un enlace propio.',
+        points: [
+          'Compatible con clases sueltas, dúos o grupos',
+          'Reglas claras de antelación y cancelación',
+        ],
+      },
+      {
+        label: 'Operativa móvil',
+        value: 'Sin sede fija',
+        detail: 'Trabaja con tus alumnos aunque impartas sesiones en distintos clubes o pistas.',
+        points: [
+          'Bloqueo automático de tiempos de desplazamiento',
+          'Control visual de sesiones restantes por bono',
+        ],
+      },
+      {
+        label: 'Marca personal',
+        value: 'Ficha técnica',
+        detail: 'Espacio profesional para mostrar tu trayectoria, metodología y notas de evolución.',
+        points: [
+          'Resumen post-clase accesible para el alumno',
+          'Registro ordenado de ingresos mensuales',
+        ],
+      },
     ],
     outcomeTitle: 'Ventajas para el entrenador',
     outcomes: [
@@ -346,8 +420,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
     pageKey: 'solution_councils',
     path: '/soluciones/administraciones',
     shortTitle: 'Administraciones Públicas',
-    badge: 'Setmio Pro · Sector Público',
-    title: 'Administraciones Públicas y Ayuntamientos',
+    badge: 'Setmio Pro · Administraciones Públicas',
+    title: 'Administraciones Públicas',
     headline: 'Pistas municipales accesibles, trazables y automatizadas sin personal permanente.',
     summary:
       'Digitaliza instalaciones deportivas municipales con validación de empadronamiento, tasas públicas diferenciadas, apertura autónoma por PIN y control contable completo.',
@@ -366,7 +440,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
         bullets: [
           'Validación de perfil residente o abonado deportivo municipal',
           'Límites de antelación y reservas activas para evitar acaparamiento',
-          'Reserva reservada para escuelas municipales y asociaciones',
+          'Reserva de pistas para escuelas municipales y asociaciones',
         ],
         specLabel: 'Adaptable a ordenanzas fiscales municipales',
       },
@@ -424,9 +498,33 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       },
     ],
     deployment: [
-      { label: 'Contratación', value: 'Licitación / Menor', detail: 'Documentación técnica y memoria preparadas' },
-      { label: 'Alojamiento', value: 'UE Certificado', detail: 'Cumplimiento estricto RGPD y cifrado' },
-      { label: 'Soporte', value: 'Instaladores locales', detail: 'Compatible con electricistas homologados' },
+      {
+        label: 'Marco público',
+        value: 'Ordenanzas',
+        detail: 'Adaptación fiel de tasas públicas, bonificaciones a empadronados y cupos de reserva.',
+        points: [
+          'Validación de perfil residente o abonado',
+          'Cupos reservados para escuelas municipales',
+        ],
+      },
+      {
+        label: 'Acceso y energía',
+        value: 'PIN autónomo',
+        detail: 'Apertura de pistas sin conserje presencial y encendido de focos solo durante el uso.',
+        points: [
+          'Compatible con electricistas e instaladores locales',
+          'Registro auditable de accesos y consumos',
+        ],
+      },
+      {
+        label: 'Seguridad y datos',
+        value: 'RGPD Europeo',
+        detail: 'Alojamiento en la Unión Europea y exportación clara para intervención municipal.',
+        points: [
+          'Desglose por instalación, tasa y franja',
+          'Soporte multilingüe nativo para la ciudadanía',
+        ],
+      },
     ],
     outcomeTitle: 'Beneficios para el municipio',
     outcomes: [
@@ -443,8 +541,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
     pageKey: 'solution_federations',
     path: '/soluciones/federaciones',
     shortTitle: 'Federaciones',
-    badge: 'Setmio Pro · Organismos',
-    title: 'Federaciones Territoriales y Nacionales',
+    badge: 'Setmio Pro · Federaciones',
+    title: 'Federaciones',
     headline: 'Licencias, circuitos oficiales, ligas interclubes y rankings conectados en tiempo real.',
     summary:
       'Infraestructura centralizada para federaciones que coordinan clubes afiliados, jueces árbitros, pruebas puntuables y selecciones autonómicas o nacionales.',
@@ -521,9 +619,33 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       },
     ],
     deployment: [
-      { label: 'Alcance', value: 'Multi-club', detail: 'Sincronización directa con sedes afiliadas' },
-      { label: 'Migración', value: 'Histórico + Censo', detail: 'Importación de rankings y licencias previas' },
-      { label: 'Gobernanza', value: 'Roles y Árbitros', detail: 'Permisos granulares por comité y juez' },
+      {
+        label: 'Censo federativo',
+        value: 'Licencias',
+        detail: 'Base centralizada de jugadores, clubes afiliados, técnicos y vigencia competitiva.',
+        points: [
+          'Comprobación automática al inscribirse a prueba',
+          'Gestión unificada por delegaciones territoriales',
+        ],
+      },
+      {
+        label: 'Competición oficial',
+        value: 'Circuito vivo',
+        detail: 'Publicación de calendarios, cabezas de serie por ranking y actas arbitrales en directo.',
+        points: [
+          'Coordinación de torneos en clubes sede',
+          'Actualización inmediata de puntos tras cada cuadro',
+        ],
+      },
+      {
+        label: 'Permisos por rol',
+        value: 'Comités',
+        detail: 'Accesos diferenciados para comité de competición, jueces árbitros y directivos.',
+        points: [
+          'Control de W.O., incidencias y sanciones',
+          'Portal institucional bajo dominio federativo',
+        ],
+      },
     ],
     outcomeTitle: 'Solidez institucional y competitiva',
     outcomes: [
@@ -540,8 +662,8 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
     pageKey: 'solution_teams',
     path: '/soluciones/equipos',
     shortTitle: 'Equipos',
-    badge: 'Setmio Pro · Colectivos y Ligas',
-    title: 'Equipos Independientes y Colectivos Competitivos',
+    badge: 'Setmio Pro · Equipos',
+    title: 'Equipos',
     headline: 'Organiza plantillas, convocatorias, alineaciones y cuotas de equipo sin depender de un club.',
     summary:
       'Solución dedicada para equipos de liga interclubes, colectivos corporativos o grupos competitivos que contratan Setmio directamente para gestionar su temporada.',
@@ -618,9 +740,33 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       },
     ],
     deployment: [
-      { label: 'Activación', value: 'Inmediata', detail: 'Sin instalación física ni infraestructura de pistas' },
-      { label: 'Contratación', value: 'Directa por equipo', detail: 'Independiente de que un club use Setmio' },
-      { label: 'Integración', value: 'Setmio Player', detail: 'Los jugadores ven su convocatoria en su app' },
+      {
+        label: 'Puesta en marcha',
+        value: 'Autónomo',
+        detail: 'Crea tu plantilla e invita a los jugadores sin depender de que un club use la plataforma.',
+        points: [
+          'Definición de posición drive/revés y categoría',
+          'Encuestas rápidas de disponibilidad por jornada',
+        ],
+      },
+      {
+        label: 'Preparación de cruce',
+        value: 'Alineaciones',
+        detail: 'Ordena las parejas respetando ranking de liga y comparte la convocatoria oficial.',
+        points: [
+          'Rotación equilibrada de partidos jugados',
+          'Historial conjunto de resultados por pareja',
+        ],
+      },
+      {
+        label: 'Organización interna',
+        value: 'Bote común',
+        detail: 'Reparto transparente de inscripciones, pistas de entreno y entrega de equipaciones.',
+        points: [
+          'Control claro de pagos pendientes por jugador',
+          'Convocatorias visibles desde Setmio Player',
+        ],
+      },
     ],
     outcomeTitle: 'Por qué los equipos eligen Setmio',
     outcomes: [
@@ -637,7 +783,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
     pageKey: 'solution_pro_players',
     path: '/soluciones/jugadores-profesionales',
     shortTitle: 'Jugador Profesional',
-    badge: 'Setmio Pro · Atletas',
+    badge: 'Setmio Pro · Jugador Profesional',
     title: 'Jugador Profesional',
     headline: 'Tu oficina digital de carrera deportiva, patrocinadores, clinics y presencia propia.',
     summary:
@@ -715,9 +861,33 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
       },
     ],
     deployment: [
-      { label: 'Dominio', value: 'Atleta propio', detail: 'Web oficial personal bajo tu nombre' },
-      { label: 'Idiomas', value: 'Multilingüe', detail: 'Preparado para giras internacionales' },
-      { label: 'Gestión', value: 'Autónoma', detail: 'Editado por el atleta o su equipo' },
+      {
+        label: 'Presencia oficial',
+        value: 'Web de atleta',
+        detail: 'Dominio propio con palmarés, ranking y dossier estructurado para marcas colaboradoras.',
+        points: [
+          'Imagen sobria bajo tu nombre o agencia',
+          'Gestión autónoma desde móvil o equipo técnico',
+        ],
+      },
+      {
+        label: 'Activaciones',
+        value: 'Clinics',
+        detail: 'Publicación de fechas disponibles para exhibiciones, pro-ams y eventos privados.',
+        points: [
+          'Solicitudes directas de clubes y patrocinadores',
+          'Control de aforo y coordinación con sede anfitriona',
+        ],
+      },
+      {
+        label: 'Alcance global',
+        value: 'Gira activa',
+        detail: 'Calendario internacional multidioma, material oficial y resumen actualizado de temporada.',
+        points: [
+          'Escaparate dedicado para partners técnicos',
+          'Actualización continua durante todo el circuito',
+        ],
+      },
     ],
     outcomeTitle: 'Valor para el atleta y su equipo',
     outcomes: [
@@ -728,9 +898,130 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
     ],
     recommendedPlan: 'Esencial',
   },
+  {
+    id: 'organizador-eventos',
+    order: '08',
+    pageKey: 'solution_event_organizers',
+    path: '/soluciones/organizador-eventos',
+    shortTitle: 'Organizador de eventos',
+    badge: 'Setmio Pro · Organizador de eventos',
+    title: 'Organizador de eventos',
+    headline: 'Software gestor de competiciones, inscripciones, cuadros y circuitos bajo tu propia marca.',
+    summary:
+      'Centraliza inscripciones online, pagos por pareja, cuadros automáticos, órdenes de juego, rankings y web y app de marca blanca para torneos, ligas y circuitos.',
+    heroDetail:
+      'Pensado para promotores de torneos, circuitos territoriales y ligas privadas que operan en una o varias sedes. Automatiza inscripciones, sorteos y marcadores en directo desde un gestor completo con tu propia web y app.',
+    highlights: [
+      'Inscripciones online y cobros por pareja sin comisiones',
+      'Software gestor de competiciones y cuadros automáticos',
+      'Circuitos multi-prueba con rankings actualizados en directo',
+      'Web propia del evento y app de marca blanca para jugadores',
+    ],
+    capabilities: [
+      {
+        title: 'Inscripciones online y cobro por pareja',
+        desc: 'Publica categorías, cupos máximos, cierres automáticos y restricciones horarias desde tu portal de competición.',
+        bullets: [
+          'Pago íntegro o dividido entre ambos integrantes de la pareja',
+          'Validación automática de categoría, nivel o licencia',
+          'Listas de espera y sustituciones ágiles antes del cierre de cuadro',
+        ],
+        specLabel: 'Liquidación directa sin comisiones por inscripción',
+      },
+      {
+        title: 'Software gestor de competiciones y cuadros',
+        desc: 'Genera cuadros eliminatorios, fases de grupos, cuadros de consolación, americanos y ligas por jornadas sin hojas manuales.',
+        bullets: [
+          'Cálculo automático de cabezas de serie y cruces sin solapes',
+          'Asignación inteligente de orden de juego por pista, club y franja',
+          'Control de incompatibilidades horarias entre jugadores con varias categorías',
+        ],
+        specLabel: 'Motor preparado para pruebas de 16 a más de 300 parejas',
+      },
+      {
+        title: 'Circuitos multi-sede y rankings vivos',
+        desc: 'Conecta todas las pruebas de tu circuito en una clasificación unificada y registra marcadores en tiempo real desde pista.',
+        bullets: [
+          'Reglas de puntuación configurables por prueba, ronda y categoría',
+          'Mesa arbitral móvil para introducir resultados y W.O. al instante',
+          'Histórico completo de ediciones, campeones y enfrentamientos',
+        ],
+        specLabel: 'Actualización automática en cuanto finaliza cada partido',
+      },
+      {
+        title: 'Web propia y app de marca blanca',
+        desc: 'Presenta tu torneo o circuito bajo tu dominio y aplicación propia, con visibilidad dedicada para patrocinadores.',
+        bullets: [
+          'Dominio propio con cuadros interactivos, horarios y sede asignada',
+          'Avisos automáticos a cada jugador con pista, hora y rival',
+          'Espacios integrados para marcas colaboradoras y reglamento oficial',
+        ],
+        specLabel: 'Identidad 100% del organizador sin marcas de terceros',
+      },
+    ],
+    workflow: [
+      {
+        number: '01',
+        title: 'Publica categorías y web propia',
+        desc: 'Configura sedes, fechas, premios, categorías y reglamento en tu web y app de marca blanca en minutos.',
+      },
+      {
+        number: '02',
+        title: 'Abre inscripciones y pagos',
+        desc: 'Las parejas se inscriben online, indican disponibilidad horaria y abonan la cuota directamente en tu cuenta.',
+      },
+      {
+        number: '03',
+        title: 'Sortea cuadros y orden de juego',
+        desc: 'El gestor genera grupos, cuadros y horarios respetando restricciones y evitando cruces imposibles.',
+      },
+      {
+        number: '04',
+        title: 'Publica resultados y ranking',
+        desc: 'Los marcadores introducidos en pista actualizan automáticamente cuadros siguientes y clasificación del circuito.',
+      },
+    ],
+    deployment: [
+      {
+        label: 'Inscripción abierta',
+        value: 'Por pareja',
+        detail: 'Categorías, restricciones horarias y cobro directo sin peajes por jugador inscrito.',
+        points: [
+          'Listas de espera y sustituciones antes del cierre',
+          'Liquidación directa de cuotas e inscripciones',
+        ],
+      },
+      {
+        label: 'Motor de torneo',
+        value: 'Cuadros',
+        detail: 'Generación automática de grupos, eliminatorias, consolación y órdenes de juego.',
+        points: [
+          'Evita solapes en jugadores inscritos en dos cuadros',
+          'Marcadores de pista con actualización instantánea',
+        ],
+      },
+      {
+        label: 'Escaparate propio',
+        value: 'Circuito',
+        detail: 'Web oficial y app del torneo con visibilidad prioritaria para patrocinadores y sedes.',
+        points: [
+          'Ranking acumulado entre todas las pruebas',
+          'Avisos automáticos de pista, hora y rival',
+        ],
+      },
+    ],
+    outcomeTitle: 'Ventajas para el organizador de eventos',
+    outcomes: [
+      'Ahorro completo de horas cuadrando horarios y evitando solapes manuales',
+      'Experiencia profesional para participantes con cuadros y horarios siempre al día',
+      'Continuidad de marca entre pruebas para consolidar tu propio circuito y ranking',
+      'Control financiero unificado de inscripciones, patrocinios y premios',
+    ],
+    recommendedPlan: 'Pro 360',
+  },
 ];
 
-export const SETMIO_PRO_CORE_SEGMENTS = SETMIO_PRO_SEGMENTS.slice(0, 6);
+export const SETMIO_PRO_CORE_SEGMENTS = SETMIO_PRO_SEGMENTS;
 
 export interface FeatureModuleDetail {
   id: string;
