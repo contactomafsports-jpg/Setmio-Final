@@ -97,7 +97,7 @@ const FEATURES_BTN_PRIMARY_BASE =
   'inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed whitespace-normal text-center leading-snug';
 
 const FEATURES_BTN_SECONDARY_ON_DARK =
-  'inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/10 text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
+  'inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
 
 const FeaturesPrimaryButton: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: React.ReactNode }
@@ -142,7 +142,7 @@ const FeaturesCtaBanner: React.FC<{
   secondaryLabel,
   onSecondary,
 }) => (
-  <section className="rounded-3xl bg-[#0B1A2D] dark:bg-[#071220] border border-[#1A314D] p-7 sm:p-12 lg:p-14 text-white">
+  <section className="rounded-3xl bg-[#0B1A2D] dark:bg-[#193352] border border-[#1A314D] dark:border-white/25 dark:shadow-[0_16px_36px_rgba(0,0,0,0.45)] pt-10 sm:pt-14 lg:pt-16 pb-8 sm:pb-12 lg:pb-14 px-7 sm:px-12 lg:px-14 text-white">
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
       <div className="space-y-3.5 max-w-2xl">
         <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B7F229]">
@@ -202,28 +202,41 @@ const RelatedModulesCarousel: React.FC<{
 }> = ({ modules, onSelectModule, onBackToCatalog, reducedMotion }) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [totalStops, setTotalStops] = useState(1);
+  const [isScrollable, setIsScrollable] = useState(false);
   const [canPrev, setCanPrev] = useState(false);
-  const [canNext, setCanNext] = useState(modules.length > 1);
+  const [canNext, setCanNext] = useState(false);
 
   const syncScrollState = () => {
     const el = trackRef.current;
     if (!el) return;
     const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
     const left = el.scrollLeft;
-    setCanPrev(left > 6);
-    setCanNext(maxScroll - left > 6);
+    const scrollable = maxScroll > 8 && modules.length > 1;
+    setIsScrollable(scrollable);
+    setCanPrev(scrollable && left > 6);
+    setCanNext(scrollable && maxScroll - left > 6);
 
-    if (maxScroll <= 4 || modules.length <= 1) {
+    if (!scrollable) {
+      setTotalStops(1);
       setActiveIdx(0);
       return;
     }
+
+    const firstCard = el.firstElementChild as HTMLElement | null;
+    const cardWidth = firstCard ? firstCard.getBoundingClientRect().width : 300;
+    const gap = 20;
+    const stride = Math.max(1, cardWidth + gap);
+    const stops = Math.max(2, Math.min(modules.length, Math.round(maxScroll / stride) + 1));
+    setTotalStops(stops);
+
     if (maxScroll - left <= 12) {
-      setActiveIdx(modules.length - 1);
+      setActiveIdx(stops - 1);
       return;
     }
-    const cardStep = maxScroll / Math.max(1, modules.length - 1);
-    const computed = Math.round(left / cardStep);
-    setActiveIdx(Math.min(modules.length - 1, Math.max(0, computed)));
+    const step = maxScroll / Math.max(1, stops - 1);
+    const computed = Math.round(left / step);
+    setActiveIdx(Math.min(stops - 1, Math.max(0, computed)));
   };
 
   useEffect(() => {
@@ -240,12 +253,12 @@ const RelatedModulesCarousel: React.FC<{
   const scrollToIndex = (targetIdx: number) => {
     const el = trackRef.current;
     if (!el) return;
-    const clamped = Math.min(modules.length - 1, Math.max(0, targetIdx));
+    const clamped = Math.min(totalStops - 1, Math.max(0, targetIdx));
     const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
     const targetLeft =
-      clamped === modules.length - 1
+      clamped === totalStops - 1
         ? maxScroll
-        : (maxScroll * clamped) / Math.max(1, modules.length - 1);
+        : (maxScroll * clamped) / Math.max(1, totalStops - 1);
     el.scrollTo({
       left: targetLeft,
       behavior: reducedMotion ? 'auto' : 'smooth',
@@ -269,15 +282,17 @@ const RelatedModulesCarousel: React.FC<{
       </div>
 
       <div className="flex items-center gap-3 md:gap-4">
-        <button
-          type="button"
-          onClick={() => scrollToIndex(activeIdx - 1)}
-          disabled={!canPrev}
-          aria-label="Módulo relacionado anterior"
-          className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
+        {isScrollable && (
+          <button
+            type="button"
+            onClick={() => scrollToIndex(activeIdx - 1)}
+            disabled={!canPrev}
+            aria-label="Módulo relacionado anterior"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+        )}
 
         <div
           ref={trackRef}
@@ -296,7 +311,7 @@ const RelatedModulesCarousel: React.FC<{
                   e.preventDefault();
                   onSelectModule(mod.id);
                 }}
-                className="w-[288px] sm:w-[340px] lg:w-[356px] shrink-0 snap-start text-left p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
+                className="w-[288px] sm:w-[330px] lg:w-[calc((100%-2.5rem)/3)] shrink-0 snap-start text-left p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
               >
                 <div className="space-y-3 min-w-0">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono font-bold">
@@ -326,41 +341,45 @@ const RelatedModulesCarousel: React.FC<{
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={() => scrollToIndex(activeIdx + 1)}
-          disabled={!canNext}
-          aria-label="Siguiente módulo relacionado"
-          className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
+        {isScrollable && (
+          <button
+            type="button"
+            onClick={() => scrollToIndex(activeIdx + 1)}
+            disabled={!canNext}
+            aria-label="Siguiente módulo relacionado"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
-      <div className="flex items-center justify-center gap-3 pt-1">
-        <div className="flex items-center gap-1.5">
-          {modules.map((mod, idx) => {
-            const active = idx === activeIdx;
-            return (
-              <button
-                key={mod.id}
-                type="button"
-                onClick={() => scrollToIndex(idx)}
-                aria-label={`Ir al módulo relacionado ${idx + 1}: ${mod.title}`}
-                aria-current={active ? 'true' : undefined}
-                className={`h-2 rounded-full transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
-                  active
-                    ? 'w-6 bg-[#0B1A2D] dark:bg-[#B7F229]'
-                    : 'w-2 bg-slate-300 dark:bg-[#244163] hover:bg-slate-400 dark:hover:bg-slate-500'
-                }`}
-              />
-            );
-          })}
+      {isScrollable && totalStops > 1 && (
+        <div className="flex items-center justify-center gap-3 pt-1">
+          <div className="flex items-center gap-1.5">
+            {Array.from({ length: totalStops }).map((_, idx) => {
+              const active = idx === activeIdx;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => scrollToIndex(idx)}
+                  aria-label={`Ir a posición ${idx + 1} de ${totalStops}`}
+                  aria-current={active ? 'true' : undefined}
+                  className={`h-2 rounded-full transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
+                    active
+                      ? 'w-6 bg-[#0B1A2D] dark:bg-[#B7F229]'
+                      : 'w-2 bg-slate-300 dark:bg-[#244163] hover:bg-slate-400 dark:hover:bg-slate-500'
+                  }`}
+                />
+              );
+            })}
+          </div>
+          <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-400">
+            {activeIdx + 1} / {totalStops}
+          </span>
         </div>
-        <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-400">
-          {activeIdx + 1} / {modules.length}
-        </span>
-      </div>
+      )}
     </div>
   );
 };
@@ -468,7 +487,9 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
       ...CORPORATE_MODULES.slice(currentIdx + 1),
       ...CORPORATE_MODULES.slice(0, currentIdx),
     ].filter((m) => m.id !== selectedModule.id && m.category !== selectedModule.category);
-    const siblingModules = [...sameCategory, ...rotated].slice(0, 3);
+    const siblingModules = [...sameCategory, ...rotated]
+      .slice(0, 3)
+      .sort((a, b) => Number(a.order) - Number(b.order));
     const showsDomoticaCrossLink =
       selectedModule.category === 'operacion' ||
       selectedModule.category === 'ingresos' ||
@@ -606,6 +627,9 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                       <Cpu className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
+                      <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300 mb-0.5">
+                        Funcionalidad transversal · /domotica
+                      </div>
                       <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
                         Domótica e Iluminación conectada al cuadrante
                       </div>
@@ -628,7 +652,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
         </section>
 
         {/* 3. CLOSING DARK CTA BANNER */}
-        <section className="py-14 sm:py-18">
+        <section id="cta-final" className="pt-16 sm:pt-20 pb-14 sm:pb-18 scroll-mt-24">
           <CorporateContainer>
             <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
               <FeaturesCtaBanner
@@ -637,7 +661,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                 subtitle="Todos los módulos comparten una única base de socios, pistas y facturación con instalación inicial asistida y sin comisiones por pista."
                 primaryLabel={t('nav.register', 'Solicitar alta')}
                 onPrimary={handleOpenOnboardingClick}
-                secondaryLabel="Explorar demo"
+                secondaryLabel="Explorar demo por perfil"
                 onSecondary={handleOpenDemoClick}
               />
             </FeaturesRevealBlock>
@@ -841,6 +865,9 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   <Cpu className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300 mb-0.5">
+                    Funcionalidad transversal · /domotica
+                  </div>
                   <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
                     Domótica e Iluminación conectada al cuadrante
                   </div>
@@ -862,7 +889,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
       </section>
 
       {/* 3. CLOSING DARK CTA BANNER — Aligned with Setmio Subscription & Guided Setup */}
-      <section className="py-14 sm:py-18">
+      <section id="cta-final" className="pt-16 sm:pt-20 pb-14 sm:pb-18 scroll-mt-24">
         <CorporateContainer>
           <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
             <FeaturesCtaBanner

@@ -55,7 +55,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
 
           <div className="flex items-center gap-4 text-[11px]">
             <span>
-              {`© ${new Date().getFullYear()} Setmio Pádel Pro. ${t('footer.allRightsReserved', 'Todos los derechos reservados.')}`}
+              {`© ${new Date().getFullYear()} Setmio. ${t('footer.allRightsReserved', 'Todos los derechos reservados.')}`}
             </span>
             <span className="text-slate-300 dark:text-[#1A314D]">·</span>
             <button
@@ -331,7 +331,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
 
         <div className="mt-14 pt-7 border-t border-[#1A314D] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left text-[11px] text-slate-300">
           <div>
-            {`© ${new Date().getFullYear()} SETMIO PÁDEL PRO. ${t('footer.allRightsReserved', 'Todos los derechos reservados.')}`}
+            {`© ${new Date().getFullYear()} Setmio. ${t('footer.allRightsReserved', 'Todos los derechos reservados.')}`}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <button

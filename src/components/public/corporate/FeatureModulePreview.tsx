@@ -87,7 +87,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
                   </span>
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-white truncate">
-                      Club Pádel Alameda · Asistente IA
+                      Club Pádel Norte · Asistente IA
                     </div>
                     <div className="text-[11px] text-slate-300">
                       WhatsApp oficial y widget web · Marca blanca
@@ -105,9 +105,9 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
                 <div className="flex justify-end">
                   <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-br-sm bg-[#0B1A2D] dark:bg-[#1B3657] text-white px-4 py-3 space-y-1 shadow-xs">
                     <p className="leading-relaxed">
-                      Hola, ¿tenéis pista libre hoy a las 19:30 y cuánto cuesta para socios?
+                      Buenos días, ¿qué horario tenéis libre mañana a las 11:00 para una pista cubierta?
                     </p>
-                    <div className="text-[10px] text-slate-300 text-right font-mono">17:14</div>
+                    <div className="text-[10px] text-slate-300 text-right font-mono">10:22</div>
                   </div>
                 </div>
 
@@ -119,19 +119,19 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
                     </span>
                     <div className="max-w-[90%] sm:max-w-[82%] rounded-2xl rounded-tl-sm bg-white dark:bg-[#142A45] border border-slate-200/90 dark:border-white/[0.12] text-[#0B1A2D] dark:text-white px-4 py-3 space-y-3 shadow-xs">
                       <p className="leading-relaxed text-slate-700 dark:text-slate-200">
-                        ¡Hola! Hoy a las <strong className="text-[#0B1A2D] dark:text-white">19:30</strong> tienes disponibles la <strong className="text-[#0B1A2D] dark:text-white">Pista 3 Indoor</strong> y la <strong className="text-[#0B1A2D] dark:text-white">Pista 5 Cristal</strong>. La tarifa socio en franja punta es de <strong className="text-[#0B1A2D] dark:text-white">22,00 €</strong> (5,50 € por jugador con pago dividido).
+                        ¡Buenos días! Mañana a las <strong className="text-[#0B1A2D] dark:text-white">11:00</strong> tienes disponible la <strong className="text-[#0B1A2D] dark:text-white">Pista 2 Cubierta</strong> y la <strong className="text-[#0B1A2D] dark:text-white">Pista 4 Panorámica</strong>. La tarifa socio en franja valle es de <strong className="text-[#0B1A2D] dark:text-white">18,00 €</strong> (4,50 € por jugador con pago dividido).
                       </p>
                       <div className="flex flex-wrap gap-2 pt-0.5">
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B7F229] text-[#0B1A2D] px-3 py-1.5 text-[11px] font-bold">
                           <Check className="w-3 h-3 shrink-0" />
-                          <span>Reservar Pista 3 · 19:30</span>
+                          <span>Reservar Pista 2 · 11:00</span>
                         </span>
                         <span className="inline-flex items-center rounded-full border border-slate-300 dark:border-white/20 px-3 py-1.5 text-[11px] font-semibold text-[#0B1A2D] dark:text-slate-200">
-                          Ver tarifas valle
+                          Ver tarifas punta
                         </span>
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                        17:14 · Respuesta automática según cuadrante del club
+                        10:22 · Respuesta automática según cuadrante del club
                       </div>
                     </div>
                   </div>
@@ -161,7 +161,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
               <div className="pt-3 border-t border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                 <span>Identidad del club</span>
                 <span className="font-mono font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
-                  clubpadelalameda.es
+                  clubpadelnorte.es
                 </span>
               </div>
             </div>

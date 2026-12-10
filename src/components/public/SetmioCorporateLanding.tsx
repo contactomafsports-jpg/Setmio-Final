@@ -6,24 +6,20 @@ import {
   Award,
   BarChart3,
   Building2,
-  Calendar,
   CalendarCheck,
   Check,
   ChevronDown,
   Clock,
-  CreditCard,
   Dumbbell,
   Facebook,
   Globe,
   GraduationCap,
   Instagram,
   Landmark,
-  Lock,
   Mail,
   MessageCircle,
   Play,
   Shield,
-  ShoppingBag,
   Smartphone,
   Sparkles,
   Swords,
@@ -284,73 +280,6 @@ const RevealBlock: React.FC<{
   );
 };
 
-const StaggeredProModules: React.FC<{
-  modules: HomeContent['proSection']['modules'];
-}> = ({ modules }) => {
-  const reducedMotion = usePrefersReducedMotion();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [revealed, setRevealed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
-    return !('IntersectionObserver' in window);
-  });
-
-  useEffect(() => {
-    if (reducedMotion) {
-      setRevealed(true);
-      return;
-    }
-    if (revealed || typeof window === 'undefined') return;
-    const el = containerRef.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setRevealed(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -48px 0px' }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [revealed, reducedMotion]);
-
-  const isVisible = reducedMotion || revealed;
-
-  return (
-    <div ref={containerRef} className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-      {modules.map((mod, idx) => {
-        const Icon = MODULE_ICONS[idx % MODULE_ICONS.length];
-        const rowDelayMs = !reducedMotion && isVisible ? (idx % 4) * 80 : 0;
-        return (
-          <div
-            key={mod.id}
-            style={{ transitionDelay: `${rowDelayMs}ms` }}
-            className={`flex transition-[opacity,transform] duration-[550ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3.5'
-            }`}
-          >
-            <div className="w-full p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] space-y-2.5 sm:space-y-3">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#B7F229] dark:bg-[#1B3657] border border-transparent dark:border-white/[0.12] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center">
-                <Icon className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
-              </div>
-              <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white leading-snug">
-                {mod.title}
-              </h3>
-              <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                {mod.description}
-              </p>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-};
-
 const StaggeredPlayerList: React.FC<{
   points: HomeContent['playerSection']['points'];
 }> = ({ points }) => {
@@ -419,17 +348,6 @@ const StaggeredPlayerList: React.FC<{
     </div>
   );
 };
-
-const MODULE_ICONS = [
-  Calendar,
-  GraduationCap,
-  Trophy,
-  CreditCard,
-  Users,
-  Lock,
-  ShoppingBag,
-  Globe,
-];
 
 const PLAYER_ICONS = [
   BarChart3,
@@ -916,8 +834,11 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         </CorporateContainer>
       </section>
 
-      {/* 3. LA ÚNICA PLATAFORMA QUE NECESITAS — 4 tarjetas equilibradas + botón primario justo debajo antes de Agente IA */}
-      <section className="py-16 sm:py-24 bg-white dark:bg-[#0A1626] border-b border-slate-200/80 dark:border-white/[0.10]">
+      {/* 3. SETMIO PRO UNIFICADA — Eyebrow SETMIO PRO + panel de gestión principal + 4 tarjetas + CTA Funcionalidades */}
+      <section
+        id="setmio-pro"
+        className="scroll-mt-24 py-16 sm:py-24 bg-white dark:bg-[#0A1626] border-b border-slate-200/80 dark:border-white/[0.10]"
+      >
         <CorporateContainer className="space-y-10 sm:space-y-12">
           <RevealBlock className="max-w-3xl space-y-3">
             <CorporateEyebrow>{content.platformSection.eyebrow}</CorporateEyebrow>
@@ -927,6 +848,229 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
             <p className="text-sm sm:text-base font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
               {content.platformSection.subtitle}
             </p>
+          </RevealBlock>
+
+          {/* Pieza visual principal: panel de gestión Club Pádel San Mateo / Hola, Mateo + App Club */}
+          <RevealBlock>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
+              {/* Portátil: Resumen del club fiel a ClubDashboard */}
+              <div className="lg:col-span-8 rounded-[24px] border border-slate-200/90 dark:border-white/[0.12] bg-[#0B1A2D] dark:bg-[#142A45] text-white overflow-hidden shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex flex-col">
+                <div className="px-5 py-3 border-b border-white/[0.12] flex items-center justify-between gap-3 bg-[#081424] dark:bg-[#0F2138]">
+                  <SetmioLogo variant="horizontal" theme="dark" size="xs" showSubtitle={false} />
+                  <span className="text-[11px] font-medium text-slate-300 truncate">
+                    {content.proSection.laptopMockup.clubName}
+                  </span>
+                </div>
+
+                {content.proSection.laptopMockup.imageUrl ? (
+                  <div className="flex-1 min-h-[280px] bg-[#0B1A2D]">
+                    <img
+                      src={content.proSection.laptopMockup.imageUrl}
+                      alt={content.proSection.laptopMockup.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-[164px_1fr] flex-1">
+                    <aside className="hidden sm:flex flex-col justify-between p-3.5 border-r border-white/[0.12] bg-[#081424] dark:bg-[#0F2138]">
+                      <div className="space-y-1 text-xs">
+                        {[
+                          { label: 'Resumen', active: true },
+                          { label: 'Reservas', active: false },
+                          { label: 'Pistas', active: false },
+                          { label: 'Escuela', active: false },
+                          { label: 'TPV y Caja', active: false },
+                          { label: 'Clientes', active: false },
+                        ].map((nav) => (
+                          <div
+                            key={nav.label}
+                            className={`px-3 py-2 rounded-xl font-semibold ${
+                              nav.active ? 'bg-[#B7F229] text-[#0B1A2D]' : 'text-slate-300'
+                            }`}
+                          >
+                            {nav.label}
+                          </div>
+                        ))}
+                      </div>
+                      <div className="text-[11px] text-slate-300 px-2">Panel de Club</div>
+                    </aside>
+
+                    {/* Pantalla interna SIEMPRE en modo claro (captura real de la app) */}
+                    <div className="p-4 sm:p-6 space-y-3 sm:space-y-4 bg-[#F5F7F8] text-[#0B1A2D]">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-[11px] font-semibold text-slate-500">
+                            {content.proSection.laptopMockup.title}
+                          </div>
+                          <h3 className="text-base sm:text-lg font-extrabold tracking-tight text-[#0B1A2D]">
+                            Hola, Mateo
+                          </h3>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-[#F0FCCF] border border-[#B7F229]/60 text-[10px] font-bold text-[#0B1A2D]">
+                          Hoy · Hora Punta
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                        <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                          <div className="text-[11px] text-slate-500">
+                            {content.proSection.laptopMockup.bookingsTodayLabel}
+                          </div>
+                          <div className="mt-0.5 sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
+                            <CountUpMetric value={content.proSection.laptopMockup.bookingsTodayValue} />
+                          </div>
+                        </div>
+                        <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                          <div className="text-[11px] text-slate-500">
+                            {content.proSection.laptopMockup.activePlayersLabel}
+                          </div>
+                          <div className="mt-0.5 sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
+                            <CountUpMetric value={content.proSection.laptopMockup.activePlayersValue} />
+                          </div>
+                        </div>
+                        <div className="col-span-2 sm:col-span-1 p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between sm:block">
+                          <div className="text-[11px] text-slate-500">
+                            {content.proSection.laptopMockup.monthlyRevenueLabel}
+                          </div>
+                          <div className="sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
+                            <CountUpMetric value={content.proSection.laptopMockup.monthlyRevenueValue} />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+                        <div className="md:col-span-5 p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between gap-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[#0B1A2D]">Ocupación</span>
+                            <span className="text-[11px] font-mono tabular-nums font-bold text-[#0B1A2D]">
+                              <CountUpMetric value="86%" />
+                            </span>
+                          </div>
+                          <div className="flex items-end justify-between gap-2 h-11 sm:h-16 pt-1">
+                            {[58, 72, 68, 84, 92, 96, 80].map((val, idx) => (
+                              <div key={idx} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+                                <div
+                                  className={`w-full rounded-t-md ${
+                                    idx === 5 ? 'bg-[#B7F229]' : 'bg-[#0B1A2D]'
+                                  }`}
+                                  style={{ height: `${val}%` }}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                          <div className="flex justify-between text-[10px] font-mono text-slate-500">
+                            <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+                          </div>
+                        </div>
+
+                        <div className="md:col-span-7 p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs space-y-2">
+                          <button
+                            type="button"
+                            onClick={() => setMobileProActivityOpen((v) => !v)}
+                            aria-expanded={mobileProActivityOpen}
+                            className="w-full flex items-center justify-between gap-2 sm:hidden text-left cursor-pointer"
+                          >
+                            <span className="text-xs font-bold text-[#0B1A2D]">
+                              {content.proSection.laptopMockup.recentActivityTitle}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#6D28D9]">
+                              <span>{mobileProActivityOpen ? 'Ocultar' : 'Ver actividad'}</span>
+                              <ChevronDown
+                                className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                                  mobileProActivityOpen ? 'rotate-180' : ''
+                                }`}
+                              />
+                            </span>
+                          </button>
+
+                          <div className="hidden sm:flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[#0B1A2D]">
+                              {content.proSection.laptopMockup.recentActivityTitle}
+                            </span>
+                            <span className="text-[10px] font-bold text-[#6D28D9] bg-[#EDE9FE] px-2 py-0.5 rounded-full">
+                              Tiempo real
+                            </span>
+                          </div>
+
+                          <ul
+                            className={`divide-y divide-slate-100 text-[11px] ${
+                              mobileProActivityOpen ? 'block pt-1' : 'hidden sm:block'
+                            }`}
+                          >
+                            {content.proSection.laptopMockup.recentActivity.map((act, i) => (
+                              <li key={i} className="py-1.5 first:pt-0 last:pb-0 text-slate-700 font-medium">
+                                {act}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Móvil: App Club (pantalla clara dentro de marco oscuro) */}
+              <div className="lg:col-span-4 rounded-[24px] border border-slate-200/90 dark:border-white/[0.12] bg-[#0B1A2D] dark:bg-[#142A45] text-white p-4 sm:p-6 shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex flex-col justify-between gap-3 sm:gap-4">
+                {content.proSection.mobileMockup.imageUrl ? (
+                  <div className="flex-1 min-h-[240px] sm:min-h-[280px] rounded-2xl overflow-hidden bg-[#0F2138]">
+                    <img
+                      src={content.proSection.mobileMockup.imageUrl}
+                      alt={content.proSection.mobileMockup.matchesTitle}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-white/[0.12]">
+                      <span className="font-bold text-xs text-white">
+                        {content.proSection.laptopMockup.clubName}
+                      </span>
+                      <span className="text-[11px] font-mono text-[#B7F229]">App Club</span>
+                    </div>
+
+                    <div className="rounded-2xl bg-[#F5F7F8] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3 flex-1 text-[#0B1A2D]">
+                      <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-1.5 sm:space-y-2 shadow-2xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-[#6D28D9] bg-[#EDE9FE] px-2 py-0.5 rounded-full">
+                            {content.proSection.mobileMockup.matchesTitle}
+                          </span>
+                          <span className="text-[10px] font-bold bg-[#F0FCCF] border border-[#B7F229]/60 text-[#0B1A2D] px-2 py-0.5 rounded-full">
+                            PAGADO
+                          </span>
+                        </div>
+                        <div className="text-sm font-extrabold text-[#0B1A2D]">
+                          {content.proSection.mobileMockup.nextMatchCourt}
+                        </div>
+                        <div className="text-xs font-mono text-slate-600">
+                          {content.proSection.mobileMockup.nextMatchTime}
+                        </div>
+                      </div>
+
+                      <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2 sm:space-y-2.5 shadow-2xs">
+                        <div className="text-xs font-bold text-[#0B1A2D]">
+                          {content.proSection.mobileMockup.bookingTitle}
+                        </div>
+                        <div className="text-xs text-slate-600">
+                          {content.proSection.mobileMockup.availableSlot}
+                        </div>
+                        <div className="w-full py-2 sm:py-2.5 px-4 rounded-xl bg-[#B7F229] text-[#0B1A2D] text-xs font-extrabold text-center">
+                          Reservar pista
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.12] text-[11px] text-center text-slate-300 font-semibold">
+                      <span className="text-[#B7F229]">Pistas</span>
+                      <span>Partidas</span>
+                      <span>Mi perfil</span>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
           </RevealBlock>
 
           {/* 4 tarjetas en cuadrícula 2x2 equilibrada */}
@@ -961,11 +1105,11 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-300">
                     {content.platformSection.whiteLabel.clubViewLabel}
                   </div>
-                  <div className="flex items-center gap-1.5 min-w-0 h-5">
-                    <span className="w-4 h-4 rounded-md bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] text-[9px] font-black flex items-center justify-center shrink-0">
+                  <div className="flex items-start gap-1.5 min-w-0 min-h-[1.25rem]">
+                    <span className="w-4 h-4 rounded-md bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] text-[9px] font-black flex items-center justify-center shrink-0 mt-0.5">
                       C
                     </span>
-                    <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                    <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-white leading-tight">
                       {content.platformSection.whiteLabel.sampleClubName}
                     </span>
                   </div>
@@ -1245,263 +1389,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         </CorporateContainer>
       </section>
 
-      {/* 6. SETMIO PRO — Título -> Mockups fieles a la app (siempre pantalla clara) ANTES de módulos -> 8 Módulos -> CTA secundario */}
-      <section
-        id="setmio-pro"
-        className="py-16 sm:py-24 bg-[#F5F7F8] dark:bg-[#0D1B2E] border-b border-slate-200/80 dark:border-white/[0.10]"
-      >
-        <CorporateContainer className="space-y-12 sm:space-y-14">
-          <RevealBlock className="max-w-3xl space-y-3">
-            <CorporateEyebrow>Setmio Pro</CorporateEyebrow>
-            <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] text-balance font-display">
-              {content.proSection.title}
-            </h2>
-          </RevealBlock>
-
-          {/* Mockups en código fieles a la app real del club (paneles internos siempre en claro, incluso en modo oscuro) */}
-          <RevealBlock>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
-              {/* Portátil: Resumen del club fiel a ClubDashboard */}
-              <div className="lg:col-span-8 rounded-[24px] border border-slate-200/90 dark:border-white/[0.12] bg-[#0B1A2D] dark:bg-[#142A45] text-white overflow-hidden shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex flex-col">
-                <div className="px-5 py-3 border-b border-white/[0.12] flex items-center justify-between gap-3 bg-[#081424] dark:bg-[#0F2138]">
-                  <SetmioLogo variant="horizontal" theme="dark" size="xs" showSubtitle={false} />
-                  <span className="text-[11px] font-medium text-slate-300 truncate">
-                    {content.proSection.laptopMockup.clubName}
-                  </span>
-                </div>
-
-                {content.proSection.laptopMockup.imageUrl ? (
-                  <div className="flex-1 min-h-[280px] bg-[#0B1A2D]">
-                    <img
-                      src={content.proSection.laptopMockup.imageUrl}
-                      alt={content.proSection.laptopMockup.title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-[164px_1fr] flex-1">
-                    <aside className="hidden sm:flex flex-col justify-between p-3.5 border-r border-white/[0.12] bg-[#081424] dark:bg-[#0F2138]">
-                      <div className="space-y-1 text-xs">
-                        {[
-                          { label: 'Resumen', active: true },
-                          { label: 'Reservas', active: false },
-                          { label: 'Pistas', active: false },
-                          { label: 'Escuela', active: false },
-                          { label: 'TPV y Caja', active: false },
-                          { label: 'Clientes', active: false },
-                        ].map((nav) => (
-                          <div
-                            key={nav.label}
-                            className={`px-3 py-2 rounded-xl font-semibold ${
-                              nav.active ? 'bg-[#B7F229] text-[#0B1A2D]' : 'text-slate-300'
-                            }`}
-                          >
-                            {nav.label}
-                          </div>
-                        ))}
-                      </div>
-                      <div className="text-[11px] text-slate-300 px-2">Panel de Club</div>
-                    </aside>
-
-                    {/* Pantalla interna SIEMPRE en modo claro (captura real de la app) */}
-                    <div className="p-4 sm:p-6 space-y-3 sm:space-y-4 bg-[#F5F7F8] text-[#0B1A2D]">
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <div className="text-[11px] font-semibold text-slate-500">
-                            {content.proSection.laptopMockup.title}
-                          </div>
-                          <h3 className="text-base sm:text-lg font-extrabold tracking-tight text-[#0B1A2D]">
-                            Hola, Mateo
-                          </h3>
-                        </div>
-                        <span className="px-2.5 py-1 rounded-full bg-[#F0FCCF] border border-[#B7F229]/60 text-[10px] font-bold text-[#0B1A2D]">
-                          Hoy · Hora Punta
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-                        <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
-                          <div className="text-[11px] text-slate-500">
-                            {content.proSection.laptopMockup.bookingsTodayLabel}
-                          </div>
-                          <div className="mt-0.5 sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
-                            <CountUpMetric value={content.proSection.laptopMockup.bookingsTodayValue} />
-                          </div>
-                        </div>
-                        <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
-                          <div className="text-[11px] text-slate-500">
-                            {content.proSection.laptopMockup.activePlayersLabel}
-                          </div>
-                          <div className="mt-0.5 sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
-                            <CountUpMetric value={content.proSection.laptopMockup.activePlayersValue} />
-                          </div>
-                        </div>
-                        <div className="col-span-2 sm:col-span-1 p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between sm:block">
-                          <div className="text-[11px] text-slate-500">
-                            {content.proSection.laptopMockup.monthlyRevenueLabel}
-                          </div>
-                          <div className="sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
-                            <CountUpMetric value={content.proSection.laptopMockup.monthlyRevenueValue} />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-stretch">
-                        <div className="md:col-span-5 p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between gap-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-[#0B1A2D]">Ocupación</span>
-                            <span className="text-[11px] font-mono tabular-nums font-bold text-[#0B1A2D]">
-                              <CountUpMetric value="86%" />
-                            </span>
-                          </div>
-                          <div className="flex items-end justify-between gap-2 h-11 sm:h-16 pt-1">
-                            {[58, 72, 68, 84, 92, 96, 80].map((val, idx) => (
-                              <div key={idx} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
-                                <div
-                                  className={`w-full rounded-t-md ${
-                                    idx === 5 ? 'bg-[#B7F229]' : 'bg-[#0B1A2D]'
-                                  }`}
-                                  style={{ height: `${val}%` }}
-                                />
-                              </div>
-                            ))}
-                          </div>
-                          <div className="flex justify-between text-[10px] font-mono text-slate-500">
-                            <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
-                          </div>
-                        </div>
-
-                        <div className="md:col-span-7 p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs space-y-2">
-                          <button
-                            type="button"
-                            onClick={() => setMobileProActivityOpen((v) => !v)}
-                            aria-expanded={mobileProActivityOpen}
-                            className="w-full flex items-center justify-between gap-2 sm:hidden text-left cursor-pointer"
-                          >
-                            <span className="text-xs font-bold text-[#0B1A2D]">
-                              {content.proSection.laptopMockup.recentActivityTitle}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#6D28D9]">
-                              <span>{mobileProActivityOpen ? 'Ocultar' : 'Ver actividad'}</span>
-                              <ChevronDown
-                                className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                                  mobileProActivityOpen ? 'rotate-180' : ''
-                                }`}
-                              />
-                            </span>
-                          </button>
-
-                          <div className="hidden sm:flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-[#0B1A2D]">
-                              {content.proSection.laptopMockup.recentActivityTitle}
-                            </span>
-                            <span className="text-[10px] font-bold text-[#6D28D9] bg-[#EDE9FE] px-2 py-0.5 rounded-full">
-                              Tiempo real
-                            </span>
-                          </div>
-
-                          <ul
-                            className={`divide-y divide-slate-100 text-[11px] ${
-                              mobileProActivityOpen ? 'block pt-1' : 'hidden sm:block'
-                            }`}
-                          >
-                            {content.proSection.laptopMockup.recentActivity.map((act, i) => (
-                              <li key={i} className="py-1.5 first:pt-0 last:pb-0 text-slate-700 font-medium">
-                                {act}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Móvil: App Club (pantalla clara dentro de marco oscuro) */}
-              <div className="lg:col-span-4 rounded-[24px] border border-slate-200/90 dark:border-white/[0.12] bg-[#0B1A2D] dark:bg-[#142A45] text-white p-4 sm:p-6 shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex flex-col justify-between gap-3 sm:gap-4">
-                {content.proSection.mobileMockup.imageUrl ? (
-                  <div className="flex-1 min-h-[240px] sm:min-h-[280px] rounded-2xl overflow-hidden bg-[#0F2138]">
-                    <img
-                      src={content.proSection.mobileMockup.imageUrl}
-                      alt={content.proSection.mobileMockup.matchesTitle}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-white/[0.12]">
-                      <span className="font-bold text-xs text-white">
-                        {content.proSection.laptopMockup.clubName}
-                      </span>
-                      <span className="text-[11px] font-mono text-[#B7F229]">App Club</span>
-                    </div>
-
-                    <div className="rounded-2xl bg-[#F5F7F8] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3 flex-1 text-[#0B1A2D]">
-                      <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-1.5 sm:space-y-2 shadow-2xs">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-[#6D28D9] bg-[#EDE9FE] px-2 py-0.5 rounded-full">
-                            {content.proSection.mobileMockup.matchesTitle}
-                          </span>
-                          <span className="text-[10px] font-bold bg-[#F0FCCF] border border-[#B7F229]/60 text-[#0B1A2D] px-2 py-0.5 rounded-full">
-                            PAGADO
-                          </span>
-                        </div>
-                        <div className="text-sm font-extrabold text-[#0B1A2D]">
-                          {content.proSection.mobileMockup.nextMatchCourt}
-                        </div>
-                        <div className="text-xs font-mono text-slate-600">
-                          {content.proSection.mobileMockup.nextMatchTime}
-                        </div>
-                      </div>
-
-                      <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2 sm:space-y-2.5 shadow-2xs">
-                        <div className="text-xs font-bold text-[#0B1A2D]">
-                          {content.proSection.mobileMockup.bookingTitle}
-                        </div>
-                        <div className="text-xs text-slate-600">
-                          {content.proSection.mobileMockup.availableSlot}
-                        </div>
-                        <div className="w-full py-2 sm:py-2.5 px-4 rounded-xl bg-[#B7F229] text-[#0B1A2D] text-xs font-extrabold text-center">
-                          Reservar pista
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.12] text-[11px] text-center text-slate-300 font-semibold">
-                      <span className="text-[#B7F229]">Pistas</span>
-                      <span>Partidas</span>
-                      <span>Mi perfil</span>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          </RevealBlock>
-
-          {/* 8 Módulos: animación sutil por tarjeta; 1 col a 390 px, 2 col >= 420 px, 4 col escritorio */}
-          <StaggeredProModules modules={content.proSection.modules} />
-
-          {/* Botón secundario global debajo de los 8 módulos hacia /soluciones/clubes */}
-          <div className="flex justify-stretch sm:justify-center">
-            <a
-              href="/soluciones/clubes"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/soluciones/clubes', 'solution_clubs');
-              }}
-              className={INICIO_BTN_SECONDARY_ADAPTIVE}
-            >
-              <span>Ver solución para clubes</span>
-              <ArrowRight className="w-4 h-4 shrink-0" />
-            </a>
-          </div>
-        </CorporateContainer>
-      </section>
-
-      {/* 7. SETMIO PLAYER — Foto real de jugador en pista de cristal + mockup móvil superpuesto + botón secundario unificado */}
+      {/* 6. SETMIO PLAYER — Foto real de jugador en pista de cristal + mockup móvil superpuesto + botón secundario unificado */}
       <section
         id="setmio-player"
         className="py-16 sm:py-24 bg-white dark:bg-[#0A1626] border-b border-slate-200/80 dark:border-white/[0.10]"
@@ -1627,11 +1515,14 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         </CorporateContainer>
       </section>
 
-      {/* 8. CTA FINAL + BANDA COMPACTA DE CONTACTO (móvil <=768 px todo centrado; escritorio >=769 px dos columnas / una fila) */}
-      <section className="py-16 sm:py-20 bg-[#F5F7F8] dark:bg-[#0D1B2E]">
+      {/* 7. CTA FINAL + BANDA COMPACTA DE CONTACTO (móvil <=768 px todo centrado; escritorio >=769 px dos columnas / una fila) */}
+      <section
+        id="cta-final"
+        className="scroll-mt-24 pt-16 sm:pt-20 pb-16 sm:pb-20 bg-[#F5F7F8] dark:bg-[#0D1B2E]"
+      >
         <CorporateContainer className="space-y-5">
           <RevealBlock>
-            <div className="rounded-3xl bg-[#0B1A2D] dark:bg-[#142A45] border border-[#1A314D] dark:border-white/[0.12] dark:shadow-[0_12px_32px_rgba(0,0,0,0.4)] p-7 sm:p-12 lg:p-14 text-white">
+            <div className="rounded-3xl bg-[#0B1A2D] dark:bg-[#193352] border border-[#1A314D] dark:border-white/25 dark:shadow-[0_16px_36px_rgba(0,0,0,0.45)] pt-10 sm:pt-14 lg:pt-16 pb-8 sm:pb-12 lg:pb-14 px-7 sm:px-12 lg:px-14 text-white">
               <div className="flex flex-col min-[769px]:flex-row min-[769px]:items-center justify-between gap-8">
                 <div className="flex flex-col items-center text-center min-[769px]:items-start min-[769px]:text-left space-y-3.5 w-full min-[769px]:w-[62%] min-[769px]:max-w-2xl">
                   <div className="inline-flex items-center justify-center min-[769px]:justify-start gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B7F229]">
@@ -1658,7 +1549,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   <button
                     type="button"
                     onClick={handleOpenDemo}
-                    className={`${INICIO_BTN_SECONDARY_ON_DARK_BASE} w-full min-[769px]:w-[248px]`}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug w-full min-[769px]:w-[248px]"
                   >
                     <span>{content.ctaSection.secondaryLabel}</span>
                   </button>
@@ -1680,6 +1571,10 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   </span>
                 </div>
 
+                <p className="text-xs text-[#64748B] dark:text-slate-300">
+                  Formulario y preguntas frecuentes en la página de Contacto
+                </p>
+
                 <a
                   href={`mailto:${content.ctaSection.contactEmail}`}
                   className="inline-flex items-center justify-center min-[769px]:justify-start gap-2 text-xs sm:text-sm font-semibold text-[#0B1A2D] dark:text-white hover:text-[#6D28D9] dark:hover:text-[#B7F229] transition-colors"
@@ -1689,7 +1584,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 </a>
               </div>
 
-              <div className="w-full max-w-[480px] mx-auto min-[769px]:mx-0 min-[769px]:w-auto min-[769px]:max-w-none shrink-0 flex justify-center min-[769px]:justify-end">
+              <div className="w-full max-w-[480px] mx-auto min-[769px]:mx-0 min-[769px]:w-auto min-[769px]:max-w-none shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-center min-[769px]:justify-end gap-2.5">
                 <a
                   href="/contacto"
                   onClick={(e) => {
@@ -1700,6 +1595,16 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 >
                   <span>Solicitar asesoramiento</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
+                </a>
+                <a
+                  href="/contacto"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/contacto', 'contact');
+                  }}
+                  className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border border-slate-300 dark:border-white/30 bg-transparent hover:bg-slate-100 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug"
+                >
+                  <span>Ir a Contacto</span>
                 </a>
               </div>
             </div>

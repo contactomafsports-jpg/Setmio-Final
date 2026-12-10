@@ -198,8 +198,8 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     },
   },
   platformSection: {
-    eyebrow: 'Todo lo necesario, en una plataforma.',
-    title: 'La única plataforma que necesitas para controlar todo tu negocio.',
+    eyebrow: 'Setmio Pro',
+    title: 'Setmio Pro. La única plataforma que necesitas para controlar todo tu negocio.',
     subtitle:
       'Reservas, escuela, cobros, domótica, marca blanca, web pública, app para clientes y personal, y asistente IA. Todo en una sola plataforma.',
     featuresCtaLabel: 'Ver todas las funcionalidades',
@@ -516,6 +516,15 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
     platformSection: {
       ...base.platformSection,
       ...(partial.platformSection || {}),
+      eyebrow:
+        partial.platformSection?.eyebrow === 'Todo lo necesario, en una plataforma.'
+          ? base.platformSection.eyebrow
+          : partial.platformSection?.eyebrow || base.platformSection.eyebrow,
+      title:
+        partial.platformSection?.title ===
+        'La única plataforma que necesitas para controlar todo tu negocio.'
+          ? base.platformSection.title
+          : partial.platformSection?.title || base.platformSection.title,
       subtitle:
         partial.platformSection?.subtitle ===
         'Reservas, escuela, cobros, domótica, marca blanca, web pública, app para clientes y personal, y agente IA. Todo en una sola plataforma.'
