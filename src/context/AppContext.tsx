@@ -214,7 +214,7 @@ const PUBLIC_ROUTES: Record<string, PublicPage> = {
 
 const routeForPage: Record<PublicPage, string> = {
   home: '/',
-  features: '/modulos',
+  features: '/funcionalidades',
   solutions: '/soluciones',
   solution_clubs: '/soluciones/clubes',
   solution_schools: '/soluciones/escuelas',
@@ -1567,17 +1567,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (typeof window === 'undefined') return;
     if (isCorporateLanding) {
       const corporatePath = routeForPage[publicPage];
+      const currentPath = window.location.pathname;
+      const normalizedCurrentPath = currentPath.replace(/\/+$/, '') || '/';
+      const hasModuleDetailSlug = /^\/(modulos|funcionalidades)\/[^/]+/.test(normalizedCurrentPath);
       if (
-        window.location.pathname !== '/registro' &&
-        window.location.pathname !== '/login' &&
-        window.location.pathname !== corporatePath &&
-        !window.location.pathname.startsWith('/blog/') &&
-        !window.location.pathname.startsWith('/modulos/') &&
-        !window.location.pathname.startsWith('/funcionalidades/') &&
-        !window.location.pathname.startsWith('/club/') &&
-        !window.location.pathname.startsWith('/p/')
+        normalizedCurrentPath !== '/registro' &&
+        normalizedCurrentPath !== '/login' &&
+        normalizedCurrentPath !== corporatePath &&
+        !currentPath.startsWith('/blog/') &&
+        !hasModuleDetailSlug &&
+        !currentPath.startsWith('/club/') &&
+        !currentPath.startsWith('/p/')
       ) {
-        window.history.pushState({}, '', corporatePath);
+        if (normalizedCurrentPath === '/modulos' && corporatePath === '/funcionalidades') {
+          window.history.replaceState({}, '', corporatePath);
+        } else {
+          window.history.pushState({}, '', corporatePath);
+        }
       }
       return;
     }

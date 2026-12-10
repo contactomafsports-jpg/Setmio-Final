@@ -250,8 +250,8 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             </div>
 
             <a
-              href="/modulos"
-              onClick={(e) => navigate('/modulos', 'features', e)}
+              href="/funcionalidades"
+              onClick={(e) => navigate('/funcionalidades', 'features', e)}
               className={navLinkClass(publicPage === 'features')}
             >
               {t('nav.features', 'Módulos')}
@@ -534,8 +534,8 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
 
               <div className="py-1">
                 <a
-                  href="/modulos"
-                  onClick={(e) => navigate('/modulos', 'features', e)}
+                  href="/funcionalidades"
+                  onClick={(e) => navigate('/funcionalidades', 'features', e)}
                   className={mobileLinkClass(publicPage === 'features')}
                 >
                   <span>{t('nav.features', 'Funcionalidades')}</span>

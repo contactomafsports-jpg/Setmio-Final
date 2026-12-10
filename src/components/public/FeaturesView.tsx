@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  ArrowLeft,
   ArrowRight,
   Bot,
   Calendar,
@@ -395,7 +394,10 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
       if (typeof window === 'undefined') return;
       const path = window.location.pathname;
       if (path.startsWith('/modulos/') || path.startsWith('/funcionalidades/')) {
-        const slug = path.replace(/^\/(modulos|funcionalidades)\//, '').trim();
+        const slug = path
+          .replace(/^\/(modulos|funcionalidades)\//, '')
+          .replace(/\/+$/, '')
+          .trim();
         const found = CORPORATE_MODULES.find((m) => m.id === slug);
         setSelectedModuleId(found ? found.id : null);
       } else {
@@ -448,6 +450,13 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
     ? CORPORATE_MODULES.find((m) => m.id === selectedModuleId) || null
     : null;
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.title = selectedModule
+      ? `${selectedModule.title} — Setmio`
+      : 'Funcionalidades — Setmio';
+  }, [selectedModule]);
+
   // LEVEL 3 MODULE DETAIL VIEW
   if (selectedModule) {
     const Icon = MODULE_ICONS[selectedModule.id] || Calendar;
@@ -470,49 +479,33 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
         key={selectedModule.id}
         className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip"
       >
-        {/* 1. BREADCRUMB, RETURN LINK & HERO SUMMARY */}
+        {/* 1. BREADCRUMB & HERO SUMMARY */}
         <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
           <CorporateContainer className="space-y-6 sm:space-y-8">
-            <div className="space-y-2.5">
-              <nav
-                aria-label="Ruta de navegación"
-                className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
+            <nav
+              aria-label="Ruta de navegación"
+              className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
+            >
+              <button
+                type="button"
+                onClick={() => navigate('/', 'home')}
+                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
-                <button
-                  type="button"
-                  onClick={() => navigate('/', 'home')}
-                  className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
-                >
-                  Inicio
-                </button>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
-                <button
-                  type="button"
-                  onClick={handleBackToCatalog}
-                  className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
-                >
-                  Funcionalidades
-                </button>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
-                <span className="font-semibold text-[#0B1A2D] dark:text-white">
-                  {selectedModule.breadcrumbTitle || selectedModule.title}
-                </span>
-              </nav>
-
-              <div>
-                <a
-                  href="/funcionalidades"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleBackToCatalog();
-                  }}
-                  className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4 cursor-pointer"
-                >
-                  <ArrowLeft className="w-4 h-4 shrink-0 transition-transform duration-150 md:group-hover:-translate-x-0.5 motion-reduce:transform-none" />
-                  <span>Volver a Funcionalidades</span>
-                </a>
-              </div>
-            </div>
+                Inicio
+              </button>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={handleBackToCatalog}
+                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              >
+                Funcionalidades
+              </button>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <span className="font-semibold text-[#0B1A2D] dark:text-white">
+                {selectedModule.breadcrumbTitle || selectedModule.title}
+              </span>
+            </nav>
 
             <FeaturesRevealBlock reducedMotion={reducedMotion}>
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">

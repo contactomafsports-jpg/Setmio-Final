@@ -28,6 +28,7 @@ import { ClubContactFAQView } from './components/public/ClubContactFAQView';
 import { LegalView } from './components/public/LegalView';
 import { SetmioCorporateLanding } from './components/public/SetmioCorporateLanding';
 import { FeaturesView } from './components/public/FeaturesView';
+import { CORPORATE_MODULES } from './components/public/corporate/corporateData';
 import { PricingView } from './components/public/PricingView';
 import { ModulosDomoticaPage } from './components/public/ModulosDomoticaPage';
 import { SolucionesPage } from './components/public/SolucionesPage';
@@ -127,6 +128,23 @@ export function App() {
       return;
     }
     if (currentView === 'public') {
+      if (isCorporateLanding && publicPage === 'features') {
+        const currentPath =
+          typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : '';
+        if (
+          currentPath.startsWith('/modulos/') ||
+          currentPath.startsWith('/funcionalidades/')
+        ) {
+          const slug = currentPath.replace(/^\/(modulos|funcionalidades)\//, '').trim();
+          const matchedModule = CORPORATE_MODULES.find((m) => m.id === slug);
+          if (matchedModule) {
+            document.title = `${matchedModule.title} — Setmio`;
+            return;
+          }
+        }
+        document.title = 'Funcionalidades — Setmio';
+        return;
+      }
       document.title = isCorporateLanding
         ? 'Setmio Pádel — Software de marca blanca para la gestión integral del pádel'
         : `${clubName} — Reservas online, escuela y tienda`;
@@ -181,7 +199,6 @@ export function App() {
       '/soluciones/jugadores-profesionales': 'solution_pro_players',
       '/para-jugadores': 'players_app',
       '/jugadores': 'players_app',
-      '/modulos': 'features',
       '/domotica': 'modules',
       '/modulos-domotica': 'modules',
       '/demo': 'demo',
@@ -192,6 +209,7 @@ export function App() {
     };
     const syncRoute = () => {
       const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+      const normalizedPath = pathname.replace(/\/+$/, '') || '/';
 
       // Arranque predeterminado: La aplicación debe cargar por defecto en la página de inicio de la web pública de Setmio
       if (pathname === '/' || pathname === '') {
@@ -314,7 +332,17 @@ export function App() {
         setPublicPage('blog');
         return;
       }
-      if (pathname.startsWith('/modulos/') || pathname.startsWith('/funcionalidades/')) {
+      if (normalizedPath === '/modulos') {
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', '/funcionalidades');
+        }
+        setIsCorporateLanding(true);
+        setCurrentView('public');
+        setPublicPage('features');
+        return;
+      }
+      if (normalizedPath.startsWith('/modulos/') || normalizedPath.startsWith('/funcionalidades/')) {
+        setIsCorporateLanding(true);
         setCurrentView('public');
         setPublicPage('features');
         return;

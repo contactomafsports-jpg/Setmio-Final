@@ -201,7 +201,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     eyebrow: 'Todo lo necesario, en una plataforma.',
     title: 'La única plataforma que necesitas para controlar todo tu negocio.',
     subtitle:
-      'Reservas, escuela, cobros, domótica, marca blanca, web pública, app para clientes y personal, y agente IA. Todo en una sola plataforma.',
+      'Reservas, escuela, cobros, domótica, marca blanca, web pública, app para clientes y personal, y asistente IA. Todo en una sola plataforma.',
     featuresCtaLabel: 'Ver todas las funcionalidades',
     whiteLabel: {
       title: 'Marca blanca',
@@ -219,7 +219,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
       sampleHeading: 'Reserva tu pista sin intermediarios',
     },
     aiAgentCard: {
-      title: 'Agente IA omnicanal',
+      title: 'Asistente IA omnicanal',
       description: 'En tu web, WhatsApp, Instagram y Facebook, con la marca blanca de tu club.',
       highlightNote: 'Conectado a reservas y precios reales',
     },
@@ -231,17 +231,17 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
       staffLabel: 'App Personal',
     },
     aiAgent: {
-      agentName: 'Agente IA',
+      agentName: 'Asistente IA',
       welcomeMessage:
         'Hola, te ayudo a consultar disponibilidad, reservar pista, ver tarifas de escuela o inscribirte en torneos.',
-      title: 'Tu Agente IA, en tu web y en tus canales.',
+      title: 'Tu Asistente IA, en tu web y en tus canales.',
       subtitle:
         'Responde 24/7, reserva pistas, informa de precios, clases y torneos, y deriva al equipo cuando hace falta.',
-      ctaLabel: 'Ver cómo funciona el agente',
+      ctaLabel: 'Ver cómo funciona el asistente',
       disclaimer:
         'Solo información en Inicio. El chat no es funcional todavía en esta página, es una muestra de cómo funciona.',
       whiteLabelNote:
-        'El mismo agente, el mismo conocimiento y el mismo tono en los 4 canales, conectado a reservas, precios y calendario. Con marca blanca: en los canales del club responde con la marca del club, no con Setmio.',
+        'El mismo asistente, el mismo conocimiento y el mismo tono en los 4 canales, conectado a reservas, precios y calendario. Con marca blanca: en los canales del club responde con la marca del club, no con Setmio.',
       capabilities: [
         {
           id: 'cap-247',
@@ -516,6 +516,11 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
     platformSection: {
       ...base.platformSection,
       ...(partial.platformSection || {}),
+      subtitle:
+        partial.platformSection?.subtitle ===
+        'Reservas, escuela, cobros, domótica, marca blanca, web pública, app para clientes y personal, y agente IA. Todo en una sola plataforma.'
+          ? base.platformSection.subtitle
+          : partial.platformSection?.subtitle || base.platformSection.subtitle,
       whiteLabel: {
         ...base.platformSection.whiteLabel,
         ...(partial.platformSection?.whiteLabel || {}),
@@ -527,6 +532,10 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
       aiAgentCard: {
         ...base.platformSection.aiAgentCard,
         ...(partial.platformSection?.aiAgentCard || {}),
+        title:
+          partial.platformSection?.aiAgentCard?.title === 'Agente IA omnicanal'
+            ? base.platformSection.aiAgentCard.title
+            : partial.platformSection?.aiAgentCard?.title || base.platformSection.aiAgentCard.title,
         description:
           partial.platformSection?.aiAgentCard?.description?.startsWith('Atiende 24/7 en tu web')
             ? base.platformSection.aiAgentCard.description
@@ -539,6 +548,22 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
       aiAgent: {
         ...base.platformSection.aiAgent,
         ...(partial.platformSection?.aiAgent || {}),
+        agentName:
+          partial.platformSection?.aiAgent?.agentName === 'Agente IA'
+            ? base.platformSection.aiAgent.agentName
+            : partial.platformSection?.aiAgent?.agentName || base.platformSection.aiAgent.agentName,
+        title:
+          partial.platformSection?.aiAgent?.title === 'Tu Agente IA, en tu web y en tus canales.'
+            ? base.platformSection.aiAgent.title
+            : partial.platformSection?.aiAgent?.title || base.platformSection.aiAgent.title,
+        ctaLabel:
+          partial.platformSection?.aiAgent?.ctaLabel === 'Ver cómo funciona el agente'
+            ? base.platformSection.aiAgent.ctaLabel
+            : partial.platformSection?.aiAgent?.ctaLabel || base.platformSection.aiAgent.ctaLabel,
+        whiteLabelNote:
+          partial.platformSection?.aiAgent?.whiteLabelNote?.startsWith('El mismo agente,')
+            ? base.platformSection.aiAgent.whiteLabelNote
+            : partial.platformSection?.aiAgent?.whiteLabelNote || base.platformSection.aiAgent.whiteLabelNote,
         capabilities:
           Array.isArray(partial.platformSection?.aiAgent?.capabilities) &&
           partial.platformSection.aiAgent.capabilities.length > 0
