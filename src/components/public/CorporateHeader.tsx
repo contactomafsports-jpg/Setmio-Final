@@ -343,11 +343,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                   window.dispatchEvent(new CustomEvent('setmio:toggle-corporate-ai'));
                 }
               }}
-              className="order-2 md:order-3 inline-flex h-11 w-11 md:h-9 md:w-auto items-center justify-center md:gap-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] md:border-[1.5px] md:border-[#0B1A2D] md:dark:border-white bg-transparent hover:bg-slate-100/70 dark:hover:bg-white/10 md:hover:bg-[#0B1A2D]/5 md:dark:hover:bg-white/10 p-0 md:px-3 md:text-xs md:font-semibold text-[#0B1A2D] dark:text-[#B7F229] md:text-[#0B1A2D] md:dark:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="order-2 md:order-3 inline-flex h-11 w-11 md:h-9 md:w-auto items-center justify-center md:gap-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] md:border-[1.5px] md:border-[#0B1A2D] md:dark:border-white bg-transparent hover:bg-slate-100/70 dark:hover:bg-white/10 md:hover:bg-[#0B1A2D]/5 md:dark:hover:bg-white/10 p-0 md:px-3 md:text-xs md:font-semibold text-[#8B5CF6] md:text-[#0B1A2D] md:dark:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
               aria-label="Asistente IA"
               title="Asistente IA"
             >
-              <Sparkles className="h-[18px] w-[18px] md:h-3.5 md:w-3.5 shrink-0 text-[#0B1A2D] dark:text-[#B7F229] md:text-[#8B5CF6] md:dark:text-[#A78BFA]" />
+              <Sparkles className="h-[18px] w-[18px] md:h-3.5 md:w-3.5 shrink-0 text-[#8B5CF6] dark:text-[#8B5CF6] md:text-[#8B5CF6] md:dark:text-[#A78BFA]" />
               <span className="hidden md:inline">Asistente IA</span>
             </button>
 

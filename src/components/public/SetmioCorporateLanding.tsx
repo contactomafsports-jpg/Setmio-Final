@@ -58,7 +58,7 @@ const INICIO_BTN_SECONDARY_ADAPTIVE =
   'inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] transition-colors cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
 
 const INICIO_TEXT_LINK =
-  'group inline-flex items-center gap-1.5 text-sm font-semibold text-setmio-lime-text dark:text-setmio-lime hover:underline cursor-pointer';
+  'group inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer';
 
 interface SetmioCorporateLandingProps {
   onOpenAuth: () => void;
@@ -886,7 +886,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
             </div>
 
             <div className="space-y-3">
-              <div className="text-xs font-bold uppercase tracking-[0.18em] text-setmio-lime-text dark:text-setmio-lime">
+              <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#0B1A2D] dark:text-[#B7F229]">
                 {content.platformSection.aiAgent.agentName}
               </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] text-balance font-display">
