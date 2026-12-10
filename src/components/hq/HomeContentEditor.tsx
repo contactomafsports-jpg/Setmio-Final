@@ -19,8 +19,8 @@ import {
   Laptop,
   Bot,
   Sparkles,
-  Film,
 } from 'lucide-react';
+import { HeroMediaManager } from './HeroMediaManager';
 
 interface HomeContentEditorProps {
   onSaved?: (title: string, description: string, type?: 'success' | 'info' | 'warning') => void;
@@ -306,9 +306,26 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="space-y-4">
+          <HeroMediaManager
+            fallbackPosterUrl={draft.hero.imageUrl || DEFAULT_HOME_CONTENT.hero.imageUrl}
+            onDraftVideoUrlChange={(nextVideoUrl) =>
+              setDraft((prev) => ({
+                ...prev,
+                hero: { ...prev.hero, videoUrl: nextVideoUrl },
+              }))
+            }
+            onDraftImageUrlChange={(nextImageUrl) =>
+              setDraft((prev) => ({
+                ...prev,
+                hero: { ...prev.hero, imageUrl: nextImageUrl },
+              }))
+            }
+            onNotify={onSaved}
+          />
+
           <ImageSlotField
-            label="Imagen de respaldo del Hero (si no hay vídeo o falla la carga)"
+            label="Imagen de respaldo local del Hero (si no hay imagen ni vídeo en Supabase)"
             targetPathHint="public/media/hero.jpg"
             value={draft.hero.imageUrl}
             defaultValue={DEFAULT_HOME_CONTENT.hero.imageUrl}
@@ -322,90 +339,6 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
               })
             }
           />
-
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-xs font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
-                  <Film className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                  <span>Vídeo de fondo del Hero (sin sonido)</span>
-                </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                  public/media/hero-setmio.mp4
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer transition">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Subir vídeo</span>
-                  <input
-                    type="file"
-                    accept="video/mp4,video/webm"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      if (file.size > 2_500_000) {
-                        onSaved?.(
-                          'Vídeo demasiado pesado para navegador',
-                          'Para vídeos mayores de 2,5 MB, súbelo a public/media/hero-setmio.mp4 o pega su URL pública abajo.',
-                          'warning'
-                        );
-                        e.target.value = '';
-                        return;
-                      }
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        if (typeof reader.result === 'string') {
-                          setDraft((prev) => ({
-                            ...prev,
-                            hero: { ...prev.hero, videoUrl: reader.result as string },
-                          }));
-                        }
-                      };
-                      reader.readAsDataURL(file);
-                      e.target.value = '';
-                    }}
-                    className="sr-only"
-                  />
-                </label>
-                {draft.hero.videoUrl !== DEFAULT_HOME_CONTENT.hero.videoUrl && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDraft({
-                        ...draft,
-                        hero: { ...draft.hero, videoUrl: DEFAULT_HOME_CONTENT.hero.videoUrl },
-                      })
-                    }
-                    className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#1A314D] text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
-                  >
-                    Restaurar
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                URL pública del vídeo MP4 / WebM (por defecto /media/hero-setmio.mp4)
-              </label>
-              <input
-                type="text"
-                value={draft.hero.videoUrl.startsWith('data:') ? '/media/hero-setmio.mp4' : draft.hero.videoUrl}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    hero: { ...draft.hero, videoUrl: e.target.value },
-                  })
-                }
-                placeholder="/media/hero-setmio.mp4"
-                className="w-full rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs font-mono text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-              />
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Guarda la URL pública en el repositorio o CDN para que todos los visitantes vean el vídeo en bucle silenciado; la imagen superior queda como póster y respaldo.
-              </p>
-            </div>
-          </div>
         </div>
       </div>
 

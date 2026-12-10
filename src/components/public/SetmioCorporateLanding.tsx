@@ -46,6 +46,28 @@ import {
   loadHomeContent,
   subscribeHomeContent,
 } from '../../content/home';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+
+function isSafeHeroMediaUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/')) {
+    return !trimmed.startsWith('//') && !trimmed.includes('..') && !trimmed.includes('\0');
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:') return true;
+    if (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
 
 // Sistema global de botones para Inicio (3 estilos exclusivos)
 const INICIO_BTN_PRIMARY_BASE =
@@ -461,6 +483,9 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
   const reducedMotion = usePrefersReducedMotion();
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [heroVideoFailed, setHeroVideoFailed] = useState(false);
+  const [remoteHeroVideoUrl, setRemoteHeroVideoUrl] = useState('');
+  const [remoteHeroImageUrl, setRemoteHeroImageUrl] = useState('');
   const [proImgFailed, setProImgFailed] = useState(false);
   const [playerImgFailed, setPlayerImgFailed] = useState(false);
 
@@ -481,6 +506,57 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
       setProImgFailed(false);
       setPlayerImgFailed(false);
     });
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadHeroFromSupabase = async () => {
+      try {
+        if (isSupabaseConfigured && supabase) {
+          const { data, error } = await supabase
+            .from('site_content')
+            .select('key, value, media_url, updated_at')
+            .eq('page', 'inicio')
+            .eq('section', 'hero');
+
+          if (!error && Array.isArray(data)) {
+            const videoRow = data.find((r) => r.key === 'video_url');
+            const imageRow = data.find((r) => r.key === 'image_url');
+            const nextVideo = String(videoRow?.media_url || videoRow?.value || '').trim();
+            const nextImage = String(imageRow?.media_url || imageRow?.value || '').trim();
+            if (!active) return;
+            setRemoteHeroVideoUrl(isSafeHeroMediaUrl(nextVideo) ? nextVideo : '');
+            setHeroVideoFailed(false);
+            if (isSafeHeroMediaUrl(nextImage)) {
+              setRemoteHeroImageUrl(nextImage);
+              setHeroImgFailed(false);
+            }
+            return;
+          }
+        }
+
+        const res = await fetch('/api/hero-media', { cache: 'no-store' });
+        if (!res.ok) return;
+        const payload = (await res.json()) as { videoUrl?: string; imageUrl?: string };
+        if (!active) return;
+        const nextVideo = String(payload.videoUrl || '').trim();
+        const nextImage = String(payload.imageUrl || '').trim();
+        setRemoteHeroVideoUrl(isSafeHeroMediaUrl(nextVideo) ? nextVideo : '');
+        setHeroVideoFailed(false);
+        if (isSafeHeroMediaUrl(nextImage)) {
+          setRemoteHeroImageUrl(nextImage);
+          setHeroImgFailed(false);
+        }
+      } catch {
+        // Mantiene póster por defecto si no hay conexión a Supabase
+      }
+    };
+
+    void loadHeroFromSupabase();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // 0. Animación de inicio (logo oficial horizontal, 800 ms entrada + 1,6 s pausa + 500 ms salida ≈ 3,0 s, saltable)
@@ -635,17 +711,38 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         </div>
       )}
 
-      {/* 1. HERO — Pantalla completa (100svh bajo cabecera), foto de fondo con zoom lento 1,00->1,06 en 12 s, texto quieto y flecha DESLIZA con rebote suave */}
+      {/* 1. HERO — Pantalla completa (100svh bajo cabecera), vídeo desde site_content si tiene URL o foto póster con zoom lento */}
       <section className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[calc(100svh-4rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col justify-between border-b border-white/[0.12]">
-        {/* Foto de fondo con zoom muy lento (1,00 a 1,06 en 12 s, bucle suave) */}
+        {/* Foto póster de fondo y vídeo opcional desde public.site_content (page='inicio', section='hero', key='video_url') */}
         <div className="absolute inset-0 -z-20 bg-[#0B1A2D] pointer-events-none overflow-hidden">
           {!heroImgFailed && (
             <img
-              src={content.hero.imageUrl || '/media/hero.jpg'}
+              src={remoteHeroImageUrl || content.hero.imageUrl || '/media/hero.jpg'}
               alt={content.hero.imageAlt}
               onError={() => setHeroImgFailed(true)}
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover object-center setmio-hero-kenburns will-change-transform"
+            />
+          )}
+          {remoteHeroVideoUrl && !heroVideoFailed && (
+            <video
+              key={remoteHeroVideoUrl}
+              ref={(el) => {
+                if (el) {
+                  el.defaultMuted = true;
+                  el.muted = true;
+                }
+              }}
+              src={remoteHeroVideoUrl}
+              poster={remoteHeroImageUrl || content.hero.imageUrl || '/media/hero.jpg'}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+              onError={() => setHeroVideoFailed(true)}
+              className="absolute inset-0 w-full h-full object-cover object-center"
             />
           )}
         </div>

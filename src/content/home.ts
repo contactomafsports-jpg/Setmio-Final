@@ -175,7 +175,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     secondaryCta: 'Explorar demo por perfil',
     imageUrl: '/media/hero.jpg',
     imageAlt: 'Pista de pádel contemporánea gestionada con Setmio Pro',
-    videoUrl: '/media/hero-setmio.mp4',
+    videoUrl: '',
   },
   splitCards: {
     pro: {
@@ -503,7 +503,11 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
     hero: {
       ...base.hero,
       ...(partial.hero || {}),
-      videoUrl: partial.hero?.videoUrl?.trim() ? partial.hero.videoUrl : base.hero.videoUrl,
+      videoUrl:
+        typeof partial.hero?.videoUrl === 'string' &&
+        !partial.hero.videoUrl.trim().startsWith('data:video/')
+          ? partial.hero.videoUrl.trim()
+          : '',
     },
     splitCards: {
       pro: { ...base.splitCards.pro, ...(partial.splitCards?.pro || {}) },
