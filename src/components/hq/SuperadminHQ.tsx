@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { supabase } from '../../lib/supabase';
 import { Tenant, Plan, PlanTier } from '../../types/database';
 import {
   ShieldAlert,
@@ -47,13 +48,39 @@ export const SuperadminHQ: React.FC = () => {
     currentUser,
     switchUserRole,
     logoutOrExitDemo,
+    authenticatedAdminEmail,
+    authSessionChecked,
     saasInvoices,
     syncSaasInvoiceVerifactu,
     theme,
     toggleTheme,
   } = useApp();
 
-  const [activeHqTab, setActiveHqTab] = useState<'overview' | 'tenants' | 'billing' | 'plans' | 'domains' | 'audit' | 'home_editor'>('overview');
+  const [activeHqTab, setActiveHqTab] = useState<'overview' | 'tenants' | 'billing' | 'plans' | 'domains' | 'audit' | 'home_editor'>('home_editor');
+  const [sessionConfirmed, setSessionConfirmed] = useState(
+    () => authenticatedAdminEmail === 'contactomafsports@gmail.com'
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (!supabase) {
+      setSessionConfirmed(false);
+      return;
+    }
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        const email = (data.session?.user?.email || '').trim().toLowerCase();
+        setSessionConfirmed(email === 'contactomafsports@gmail.com');
+      })
+      .catch(() => {
+        if (active) setSessionConfirmed(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authenticatedAdminEmail]);
   const [tenantSearch, setTenantSearch] = useState('');
   const [billingSearch, setBillingSearch] = useState('');
   const [billingStatusFilter, setBillingStatusFilter] = useState<'all' | 'paid' | 'pending'>('all');
@@ -89,13 +116,17 @@ export const SuperadminHQ: React.FC = () => {
     setNewCity('');
   };
 
+  if (!authSessionChecked || !sessionConfirmed || authenticatedAdminEmail !== 'contactomafsports@gmail.com') {
+    return null;
+  }
+
   return (
     <div data-hq-shell className="min-h-screen bg-slate-50 text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-slate-100 p-4 pt-20 sm:p-6 sm:pt-6 lg:p-8 space-y-6 sm:space-y-8 overflow-x-hidden transition-colors duration-200">
       <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur-md dark:border-[#1A314D] dark:bg-[#0B1A2D]/95 sm:hidden">
         <SetmioLogo variant="horizontal" size="sm" theme="auto" />
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-[#B7F229]/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">HQ</span>
-          <button type="button" onClick={logoutOrExitDemo} aria-label="Salir del demo" className="rounded-xl p-2 text-[#64748B] hover:bg-slate-100 dark:hover:bg-[#0E2239]"><LogOut className="h-4 w-4" /></button>
+          <button type="button" onClick={logoutOrExitDemo} aria-label="Cerrar sesión" className="rounded-xl p-2 text-[#64748B] hover:bg-slate-100 dark:hover:bg-[#0E2239]"><LogOut className="h-4 w-4" /></button>
         </div>
       </header>
 
@@ -160,14 +191,14 @@ export const SuperadminHQ: React.FC = () => {
             <span>Nuevo Club</span>
           </button>
 
-          {/* Cerrar Sesión / Salir Demo */}
+          {/* Cerrar Sesión */}
           <button
             onClick={logoutOrExitDemo}
             className="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-xs flex items-center gap-1.5 transition"
-            title="Cerrar Sesión / Salir Demo"
+            title="Cerrar Sesión"
           >
             <LogOut className="w-4 h-4 text-rose-400" />
-            <span>Salir Demo</span>
+            <span>Cerrar sesión</span>
           </button>
         </div>
       </div>

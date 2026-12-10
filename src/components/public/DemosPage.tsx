@@ -6,7 +6,6 @@ import {
   ChevronRight,
   GraduationCap,
   Layers,
-  ShieldCheck,
   Sparkles,
   Trophy,
   User,
@@ -35,7 +34,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
   };
 
   const handleLaunch = (
-    demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player' | 'superadmin',
+    demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player',
     subRole?: string
   ) => {
     switchDemoAccount(demoId, subRole);
@@ -50,9 +49,9 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
   };
 
   const filters: { id: DemoFilter; label: string; count: string }[] = [
-    { id: 'all', label: 'Todas las demos', count: '07' },
+    { id: 'all', label: 'Todas las demos', count: '06' },
     { id: 'business', label: 'Clubes, Eventos y Profesionales', count: '05' },
-    { id: 'player_hq', label: 'Setmio Player y Superadmin', count: '02' },
+    { id: 'player_hq', label: 'Setmio Player', count: '01' },
   ];
 
   return (
@@ -491,44 +490,6 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
               </article>
             )}
           </div>
-
-          {/* 07. SUPERADMINISTRADOR — SOBER TECHNICAL PLATFORM ENTRY */}
-          {(activeFilter === 'all' || activeFilter === 'player_hq') && (
-            <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 animate-float-in">
-              <div className="flex items-start gap-4 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] border border-[#1A314D] text-white flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5 text-[#B7F229]" />
-                </div>
-                <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                    <span className="font-bold text-[#0B1A2D] dark:text-slate-200">07</span>
-                    <span>·</span>
-                    <span className="uppercase tracking-wider">Acceso técnico de plataforma · Consola Central</span>
-                  </div>
-                  <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white font-display">
-                    Superadministrador Multi-Club
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                    Entorno interno de alta de entidades, planes para clubes, dominios y supervisión global del ecosistema.
-                  </p>
-                </div>
-              </div>
-
-              <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 px-3 py-1.5 rounded-lg bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] text-center">
-                  Control Global Central
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleLaunch('superadmin')}
-                  className="min-h-[42px] px-5 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1B385C] border border-[#0B1A2D] dark:border-[#244163] font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <span>Entrar a Superadmin HQ</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                </button>
-              </div>
-            </article>
-          )}
 
           <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-4 sm:p-5 flex items-start sm:items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
             <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5 sm:mt-0" />

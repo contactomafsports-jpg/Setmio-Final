@@ -84,6 +84,9 @@ export function App() {
     setIsCorporateLanding,
     navigateToClub,
     currentUser,
+    authSessionChecked,
+    hasSupabaseSession,
+    authenticatedAdminEmail,
     navigateToCorporate,
     isWhiteLabelPlayerPreview,
   } = useApp();
@@ -521,6 +524,45 @@ export function App() {
     };
   }, [setPublicPage, setCurrentView, setAdminTab]);
 
+  // Protección estricta de ruta Superadministrador (/hq y /superadmin)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !authSessionChecked) return;
+    const pathname = window.location.pathname;
+    const isHqPath =
+      pathname === '/hq' ||
+      pathname.startsWith('/hq/') ||
+      pathname === '/superadmin' ||
+      pathname.startsWith('/superadmin/') ||
+      /^\/(p|club)\/[^/]+\/(hq|superadmin)(\/|$)/.test(pathname);
+
+    if (currentView !== 'hq' && !isHqPath) return;
+    if (authenticatedAdminEmail === 'contactomafsports@gmail.com') {
+      return;
+    }
+
+    if (hasSupabaseSession) {
+      window.history.replaceState({}, '', '/demo');
+      setIsCorporateLanding(true);
+      setCurrentView('public');
+      setPublicPage('demo');
+    } else {
+      window.history.replaceState({}, '', '/login');
+      setIsCorporateLanding(true);
+      setCurrentView('public');
+      setPublicPage('home');
+      setRegistrationOpen(false);
+      setAuthOpen(true);
+    }
+  }, [
+    authSessionChecked,
+    hasSupabaseSession,
+    authenticatedAdminEmail,
+    currentView,
+    setIsCorporateLanding,
+    setCurrentView,
+    setPublicPage,
+  ]);
+
   // Scroll Reset Obligatorio: Al cambiar de página, vista o pestaña, forzar scroll arriba
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -802,7 +844,15 @@ export function App() {
 
   {currentView === 'coach' && <CoachPortal />}
 
-  {currentView === 'hq' && (
+  {currentView === 'hq' && !authSessionChecked && (
+    <div className="min-h-screen bg-[#0B1A2D] text-white flex items-center justify-center p-6">
+      <div className="text-xs font-semibold text-slate-300">Verificando sesión de administrador...</div>
+    </div>
+  )}
+
+  {currentView === 'hq' &&
+    authSessionChecked &&
+    authenticatedAdminEmail === 'contactomafsports@gmail.com' && (
     <AppErrorBoundary>
       <SuperadminHQ />
     </AppErrorBoundary>
@@ -825,7 +875,16 @@ export function App() {
       <AuthModal
         isOpen={authOpen}
         initialMode={registrationOpen ? 'register' : 'login'}
-        onClose={registrationOpen ? closeRegistration : () => setAuthOpen(false)}
+        onClose={
+          registrationOpen
+            ? closeRegistration
+            : () => {
+                setAuthOpen(false);
+                if (typeof window !== 'undefined' && window.location.pathname === '/login') {
+                  navigatePublic('/');
+                }
+              }
+        }
         onOpenRoleModal={() => setRoleSelectorOpen(true)}
       />
       <RoleSelectorModal

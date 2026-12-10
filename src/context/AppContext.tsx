@@ -809,6 +809,9 @@ interface AppContextType {
 
   // Auth & Roles & Permissions
   currentUser: UserSession;
+  authSessionChecked: boolean;
+  hasSupabaseSession: boolean;
+  authenticatedAdminEmail: string | null;
   loginUser: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   switchUserRole: (role: UserRole) => void;
   logoutOrExitDemo: () => void;
@@ -824,9 +827,9 @@ interface AppContextType {
   exitWhiteLabelPlayerPreview: () => void;
 
   // Main Demo Accounts & Nested Roles
-  activeDemoAccount: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player' | 'superadmin';
+  activeDemoAccount: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player';
   switchDemoAccount: (
-    demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player' | 'superadmin',
+    demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player',
     subRole?: string
   ) => void;
 
@@ -1554,6 +1557,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => window.removeEventListener('popstate', onPopState);
   }, [tenants]);
 
+  const [authSessionChecked, setAuthSessionChecked] = useState<boolean>(
+    () => !isSupabaseConfigured || !supabase
+  );
+  const [hasSupabaseSession, setHasSupabaseSession] = useState<boolean>(false);
+  const [authenticatedAdminEmail, setAuthenticatedAdminEmail] = useState<string | null>(null);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (isCorporateLanding) {
@@ -1572,6 +1581,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return;
     }
+    if (currentView === 'hq') {
+      if (authenticatedAdminEmail === 'contactomafsports@gmail.com') {
+        const nextUrl = `/hq${window.location.search}${window.location.hash}`;
+        if (window.location.pathname !== '/hq') window.history.pushState({}, '', nextUrl);
+      }
+      return;
+    }
+
     const currentPath = window.location.pathname;
     const isPRoute = currentPath.startsWith('/p/');
     const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
@@ -1581,14 +1598,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ? `${prefix}${routeForPlayerTab[playerTab]}`
         : currentView === 'coach'
           ? `${prefix}/profesor`
-          : currentView === 'hq'
-            ? `${prefix}/hq`
-            : publicPage === 'home'
-              ? prefix
-              : `${prefix}${routeForPage[publicPage]}`;
+          : publicPage === 'home'
+            ? prefix
+            : `${prefix}${routeForPage[publicPage]}`;
     const nextUrl = `${path}${window.location.search}${window.location.hash}`;
     if (window.location.pathname !== path) window.history.pushState({}, '', nextUrl);
-  }, [isCorporateLanding, currentTenant.slug, currentView, publicPage, adminTab, playerTab]);
+  }, [isCorporateLanding, currentTenant.slug, currentView, publicPage, adminTab, playerTab, authenticatedAdminEmail]);
 
   // Persistencia de última ruta activa para recuperación ante segundo plano
   useEffect(() => {
@@ -1624,6 +1639,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         const saved = getLastActiveRoute();
         if (saved && saved.view && saved.view !== 'public') {
+          if (saved.view === 'hq' && authenticatedAdminEmail !== 'contactomafsports@gmail.com') {
+            return;
+          }
           if (currentView !== saved.view) {
             setCurrentViewState(saved.view);
           }
@@ -1645,7 +1663,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('pageshow', handleVisibility);
     };
-  }, [currentView, adminTab, playerTab, isCorporateLanding]);
+  }, [currentView, adminTab, playerTab, isCorporateLanding, authenticatedAdminEmail]);
 
   const updateCurrentTenant = (updated: Partial<Tenant>) => {
     // Check if locked demo
@@ -1741,12 +1759,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const cleanEmail = (email || '').trim().toLowerCase();
     const normalized = (rawRole || '').trim().toLowerCase();
 
-    if (
-      normalized === 'superadmin' ||
-      normalized === 'super_admin' ||
-      cleanEmail === 'contactomafsports@gmail.com'
-    ) {
+    if (cleanEmail === 'contactomafsports@gmail.com') {
       return 'SUPERADMIN';
+    }
+    if (normalized === 'superadmin' || normalized === 'super_admin') {
+      return 'PLAYER';
     }
     if (normalized === 'tenant_owner' || normalized === 'owner') return 'TENANT_OWNER';
     if (
@@ -1836,56 +1853,96 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Hydrate Supabase session on startup if a real authenticated session already exists
   useEffect(() => {
     const sb = supabase;
-    if (!isSupabaseConfigured || !sb) return;
+    if (!isSupabaseConfigured || !sb) {
+      setAuthSessionChecked(true);
+      setHasSupabaseSession(false);
+      setAuthenticatedAdminEmail(null);
+      return;
+    }
     let isMounted = true;
+
+    const syncFromUser = async (
+      user: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null,
+      navigateIfHqPath: boolean
+    ) => {
+      if (!isMounted) return;
+      if (!user) {
+        setHasSupabaseSession(false);
+        setAuthenticatedAdminEmail(null);
+        setAuthSessionChecked(true);
+        return;
+      }
+
+      const cleanEmail = (user.email || '').trim().toLowerCase();
+      const isVerifiedAdmin = cleanEmail === 'contactomafsports@gmail.com';
+      setHasSupabaseSession(true);
+      setAuthenticatedAdminEmail(isVerifiedAdmin ? cleanEmail : null);
+
+      const { data: profileData, error: profileError } = await sb
+        .from('profiles')
+        .select('role, sede_id, full_name')
+        .eq('id', user.id)
+        .single();
+
+      if (profileError && !isVerifiedAdmin) {
+        console.error('Error al obtener perfil:', profileError);
+      }
+
+      if (!isMounted) return;
+      const resolvedRole = applyAuthenticatedProfile({
+        userId: user.id,
+        email: cleanEmail,
+        fullName:
+          (profileData?.full_name as string | undefined) ||
+          (typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : undefined),
+        role:
+          (profileData?.role as string | undefined) ||
+          (typeof user.user_metadata?.role === 'string' ? user.user_metadata.role : undefined),
+        sedeId: profileData?.sede_id as string | undefined,
+        navigateToView: false,
+      });
+
+      if (
+        navigateIfHqPath &&
+        resolvedRole === 'SUPERADMIN' &&
+        isVerifiedAdmin &&
+        typeof window !== 'undefined' &&
+        (/^\/(hq|superadmin)(\/|$)/.test(window.location.pathname) ||
+          /^\/(p|club)\/[^/]+\/(hq|superadmin)(\/|$)/.test(window.location.pathname))
+      ) {
+        setIsCorporateLanding(false);
+        setCurrentViewState('hq');
+      }
+      setAuthSessionChecked(true);
+    };
 
     const hydrateSession = async () => {
       try {
         const { data } = await sb.auth.getSession();
-        const user = data.session?.user;
-        if (!user || !isMounted) return;
-
-        const { data: profileData, error: profileError } = await sb
-          .from('profiles')
-          .select('role, sede_id, full_name')
-          .eq('id', user.id)
-          .single();
-
-        if (profileError) {
-          console.error('Error al obtener perfil:', profileError);
-        }
-
-        if (!isMounted) return;
-        const resolvedRole = applyAuthenticatedProfile({
-          userId: user.id,
-          email: user.email || '',
-          fullName: profileData?.full_name || user.user_metadata?.full_name,
-          role: profileData?.role || user.user_metadata?.role,
-          sedeId: profileData?.sede_id,
-          navigateToView: false,
-        });
-
-        // Si el usuario autenticado es superadmin y está en /hq o /login, asegurar vista HQ
-        if (
-          resolvedRole === 'SUPERADMIN' &&
-          typeof window !== 'undefined' &&
-          (window.location.pathname === '/hq' || window.location.pathname === '/superadmin')
-        ) {
-          setIsCorporateLanding(false);
-          setCurrentViewState('hq');
-        }
+        await syncFromUser(data.session?.user ?? null, true);
       } catch (err) {
         console.error('Error al restaurar sesión de Supabase:', err);
+        if (isMounted) {
+          setHasSupabaseSession(false);
+          setAuthenticatedAdminEmail(null);
+          setAuthSessionChecked(true);
+        }
       }
     };
 
-    hydrateSession();
+    void hydrateSession();
 
-    const { data: authListener } = sb.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT' && isMounted) {
+    const { data: authListener } = sb.auth.onAuthStateChange((event, session) => {
+      if (!isMounted) return;
+      if (event === 'SIGNED_OUT' || !session?.user) {
+        setHasSupabaseSession(false);
+        setAuthenticatedAdminEmail(null);
         clearAdminSession();
         setCurrentUser(ROLE_PROFILES.PLAYER);
+        setAuthSessionChecked(true);
+        return;
       }
+      void syncFromUser(session.user, false);
     });
 
     return () => {
@@ -1912,6 +1969,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (authError) throw authError;
 
         if (authData.user) {
+          const userEmail = (authData.user.email || cleanEmail).trim().toLowerCase();
+          const isAdmin = userEmail === 'contactomafsports@gmail.com';
+          setHasSupabaseSession(true);
+          setAuthenticatedAdminEmail(isAdmin ? userEmail : null);
+          setAuthSessionChecked(true);
+
           // 2. Consultar el perfil y rol en la tabla public.profiles
           const { data: profileData, error: profileError } = await supabase
             .from('profiles')
@@ -1919,24 +1982,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             .eq('id', authData.user.id)
             .single();
 
-          if (profileError) {
+          if (profileError && !isAdmin) {
             console.error('Error al obtener perfil:', profileError);
           }
 
           // 3. Establecer el rol en el estado global de la app
           const resolvedRole = applyAuthenticatedProfile({
             userId: authData.user.id,
-            email: authData.user.email || cleanEmail,
+            email: userEmail,
             fullName: profileData?.full_name || authData.user.user_metadata?.full_name,
-            role: profileData?.role || authData.user.user_metadata?.role || 'player',
+            role: isAdmin ? 'superadmin' : (profileData?.role || authData.user.user_metadata?.role || 'player'),
             sedeId: profileData?.sede_id,
             navigateToView: true,
           });
 
-          if (resolvedRole === 'SUPERADMIN') {
+          if (resolvedRole === 'SUPERADMIN' && isAdmin) {
             triggerDemoToast(
               'Superadministrador Setmio HQ',
-              `Acceso global verificado para ${authData.user.email || cleanEmail}.`,
+              `Acceso verificado para ${userEmail}.`,
               'success'
             );
           } else {
@@ -1950,26 +2013,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
-      // Fallback local cuando Supabase no está configurado en variables de entorno
-      const matchedDemoProfile = Object.values(ROLE_PROFILES).find(
-        (p) => p.email.toLowerCase() === cleanEmail
-      );
-
       if (cleanEmail === 'contactomafsports@gmail.com') {
-        applyAuthenticatedProfile({
-          userId: ROLE_PROFILES.SUPERADMIN.id,
-          email: cleanEmail,
-          fullName: ROLE_PROFILES.SUPERADMIN.name,
-          role: 'superadmin',
-          navigateToView: true,
-        });
-        triggerDemoToast(
-          'Superadministrador Setmio HQ',
-          'Sesión vinculada a contactomafsports@gmail.com.',
-          'success'
-        );
-        return { success: true };
+        const msg =
+          'No se pudo conectar con Supabase Auth: faltan las variables públicas NEXT_PUBLIC_SUPABASE_URL / VITE_SUPABASE_URL o ANON_KEY.';
+        triggerDemoToast('Error de Autenticación', msg, 'warning');
+        return { success: false, error: msg };
       }
+
+      // Fallback local cuando Supabase no está configurado en variables de entorno para cuentas demo no-admin
+      const matchedDemoProfile = Object.values(ROLE_PROFILES).find(
+        (p) => p.role !== 'SUPERADMIN' && p.email.toLowerCase() === cleanEmail
+      );
 
       if (matchedDemoProfile) {
         applyAuthenticatedProfile({
@@ -2001,10 +2055,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       return { success: true };
     } catch (error: unknown) {
-      const errorMessage =
+      const rawMsg =
         error instanceof Error
           ? error.message
-          : 'No se pudo completar el inicio de sesión.';
+          : typeof error === 'object' && error !== null && 'message' in error
+          ? String((error as { message?: unknown }).message || '')
+          : typeof error === 'object' && error !== null && 'error_description' in error
+          ? String((error as { error_description?: unknown }).error_description || '')
+          : '';
+      const errorMessage = rawMsg.toLowerCase().includes('invalid login credentials')
+        ? 'Correo o contraseña incorrectos en Supabase Auth.'
+        : rawMsg || 'No se pudo completar el inicio de sesión.';
       console.error('Error en el inicio de sesión:', errorMessage);
       triggerDemoToast('Error de Autenticación', errorMessage, 'warning');
       return { success: false, error: errorMessage };
@@ -2012,6 +2073,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const switchUserRole = (role: UserRole) => {
+    if (role === 'SUPERADMIN' && authenticatedAdminEmail !== 'contactomafsports@gmail.com') {
+      return;
+    }
     const profile = ROLE_PROFILES[role] || ROLE_PROFILES.PLAYER;
     setCurrentUser(profile);
     setIsCorporateLanding(false);
@@ -2048,6 +2112,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       localStorage.removeItem(LAST_ACTIVE_ROUTE_KEY);
     } catch {}
+    setHasSupabaseSession(false);
+    setAuthenticatedAdminEmail(null);
     if (isSupabaseConfigured && supabase) {
       supabase.auth.signOut().catch((err) => {
         console.warn('Error closing Supabase session:', err);
@@ -2071,7 +2137,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const isSuperadmin = currentUser.role === 'SUPERADMIN';
+  const isSuperadmin =
+    currentUser.role === 'SUPERADMIN' &&
+    authenticatedAdminEmail === 'contactomafsports@gmail.com';
 
   // Permission check helper
   const can = (action: PermissionAction): PermissionCheckResult => {
@@ -2237,10 +2305,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Main Demo Accounts & Nested Roles
-  const activeDemoAccount: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player' | 'superadmin' =
-    currentUser.role === 'SUPERADMIN' || currentView === 'hq'
-      ? 'superadmin'
-      : currentTenant.type === 'TOURNAMENT_ORGANIZER' || currentUser.role === 'TOURNAMENT_ORGANIZER'
+  const activeDemoAccount: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player' =
+    currentTenant.type === 'TOURNAMENT_ORGANIZER' || currentUser.role === 'TOURNAMENT_ORGANIZER'
       ? 'organizer'
       : currentTenant.type === 'PRO_PLAYER' || currentUser.role === 'PROFESSIONAL_PLAYER'
       ? 'pro_athlete'
@@ -2254,7 +2320,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const switchDemoAccount = useCallback(
     (
-      demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player' | 'superadmin',
+      demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player',
       subRole?: string
     ) => {
       setIsCorporateLanding(false);
@@ -2362,11 +2428,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCurrentUser(ROLE_PROFILES.PLAYER);
         setCurrentViewState('player');
         triggerDemoToast('Demo Setmio Player', 'App neutra B2C para jugador amateur (reserva multiclub, ELO y partidos).', 'success');
-      } else if (demoId === 'superadmin') {
-        setIsWhiteLabelPlayerPreview(false);
-        setCurrentUser(ROLE_PROFILES.SUPERADMIN);
-        setCurrentViewState('hq');
-        triggerDemoToast('Demo Superadministrador Setmio HQ', 'Sesión vinculada a contactomafsports@gmail.com.', 'success');
       }
     },
     [tenants, currentTenant, triggerDemoToast]
@@ -3554,6 +3615,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isConsolidatedView,
 
         currentUser,
+        authSessionChecked,
+        hasSupabaseSession,
+        authenticatedAdminEmail,
         loginUser,
         switchUserRole,
         logoutOrExitDemo,

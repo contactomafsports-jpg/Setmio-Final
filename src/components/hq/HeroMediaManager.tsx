@@ -4,20 +4,20 @@ import {
   CheckCircle2,
   Film,
   Image as ImageIcon,
-  KeyRound,
-  Lock,
   RefreshCw,
   ShieldCheck,
   Trash2,
   Upload,
 } from 'lucide-react';
-import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import { supabase } from '../../lib/supabase';
 
+const SUPERADMIN_EMAIL = 'contactomafsports@gmail.com';
+const HERO_BUCKET = 'media';
+const HERO_PREFIX = 'hero';
 const MAX_VIDEO_BYTES = 15 * 1024 * 1024; // 15 MB
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB
 const MAX_VIDEO_LONG_EDGE = 1920; // 1080p
 const MAX_VIDEO_SHORT_EDGE = 1080;
-const SERVER_ADMIN_TOKEN_STORAGE_KEY = 'setmio_hero_server_admin_token_v1';
 
 export interface HeroMediaFileItem {
   path: string;
@@ -51,7 +51,6 @@ interface HeroMediaInventoryResponse {
   deletedFiles?: number;
   deletedRows?: number;
   error?: string;
-  requiresServerPasscode?: boolean;
 }
 
 interface HeroMediaManagerProps {
@@ -92,6 +91,38 @@ function sanitizeLocalFileName(raw: string, fallbackExt: string): string {
   return cleaned || `hero.${fallbackExt}`;
 }
 
+function normalizeUrlForCompare(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, '');
+  } catch {
+    return trimmed.split('?')[0].trim();
+  }
+}
+
+function inferKind(name: string, mimeType: string): 'video' | 'image' {
+  const lowerMime = mimeType.toLowerCase();
+  if (lowerMime.startsWith('video/')) return 'video';
+  if (lowerMime.startsWith('image/')) return 'image';
+  return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(name) ? 'video' : 'image';
+}
+
+async function safeParseJson<T>(res: Response): Promise<{ ok: boolean; status: number; data: T | null; rawText: string }> {
+  const rawText = await res.text();
+  try {
+    return {
+      ok: res.ok,
+      status: res.status,
+      data: rawText ? (JSON.parse(rawText) as T) : null,
+      rawText,
+    };
+  } catch {
+    return { ok: res.ok, status: res.status, data: null, rawText };
+  }
+}
+
 async function readVideoDimensions(file: File): Promise<{ width: number; height: number }> {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
@@ -125,24 +156,141 @@ async function readVideoDimensions(file: File): Promise<{ width: number; height:
   });
 }
 
-async function getStoredAuthToken(): Promise<{
-  token: string;
-  mode: 'supabase' | 'server_passcode' | 'none';
-}> {
-  if (supabase) {
-    const { data } = await supabase.auth.getSession();
-    const accessToken = data.session?.access_token;
-    if (accessToken) {
-      return { token: accessToken, mode: 'supabase' };
+async function getVerifiedAdminSession(): Promise<{ accessToken: string; email: string }> {
+  if (!supabase) {
+    throw new Error('Supabase Auth no está configurado en el navegador.');
+  }
+  const { data, error } = await supabase.auth.getSession();
+  if (error) {
+    throw new Error(`No se pudo comprobar la sesión de Supabase Auth: ${error.message}`);
+  }
+  const session = data.session;
+  const email = (session?.user?.email || '').trim().toLowerCase();
+  if (!session?.access_token || email !== SUPERADMIN_EMAIL) {
+    throw new Error('No hay sesión activa de superadministrador (contactomafsports@gmail.com).');
+  }
+  return { accessToken: session.access_token, email };
+}
+
+async function loadInventoryViaAuthenticatedClient(): Promise<HeroMediaInventoryResponse> {
+  if (!supabase) {
+    throw new Error('Cliente de Supabase no inicializado.');
+  }
+
+  const { data: rows, error: rowsErr } = await supabase
+    .from('site_content')
+    .select('*')
+    .eq('page', 'inicio')
+    .eq('section', 'hero')
+    .order('updated_at', { ascending: false });
+
+  if (rowsErr) {
+    throw new Error(`Error leyendo public.site_content: ${rowsErr.message}`);
+  }
+
+  const typedRows = (rows || []) as Array<{
+    id?: string | number;
+    key: string;
+    value?: string | null;
+    media_url?: string | null;
+    updated_at?: string | null;
+  }>;
+
+  const videoRow = typedRows.find((r) => r.key === 'video_url') || null;
+  const imageRow = typedRows.find((r) => r.key === 'image_url') || null;
+  const activeVideoUrl = String(videoRow?.media_url || videoRow?.value || '').trim();
+  const activeImageUrl = String(imageRow?.media_url || imageRow?.value || '').trim();
+  const activeVideoNorm = normalizeUrlForCompare(activeVideoUrl);
+  const activeImageNorm = normalizeUrlForCompare(activeImageUrl);
+
+  const collected = new Map<string, HeroMediaFileItem>();
+
+  const addFile = (
+    fullPath: string,
+    item: {
+      name: string;
+      created_at?: string | null;
+      updated_at?: string | null;
+      metadata?: Record<string, unknown> | null;
+    }
+  ) => {
+    if (!supabase) return;
+    const { data: urlData } = supabase.storage.from(HERO_BUCKET).getPublicUrl(fullPath);
+    const publicUrl = urlData.publicUrl;
+    const norm = normalizeUrlForCompare(publicUrl);
+    const mimeType = String(item.metadata?.mimetype || '');
+    const sizeBytes = Number(item.metadata?.size || 0);
+    collected.set(fullPath, {
+      path: fullPath,
+      name: item.name,
+      publicUrl,
+      sizeBytes: Number.isFinite(sizeBytes) ? sizeBytes : 0,
+      mimeType,
+      kind: inferKind(item.name, mimeType),
+      createdAt: item.created_at || null,
+      updatedAt: item.updated_at || item.created_at || null,
+      isActive:
+        (Boolean(activeVideoNorm) && norm === activeVideoNorm) ||
+        (Boolean(activeImageNorm) && norm === activeImageNorm),
+    });
+  };
+
+  const { data: heroItems, error: listErr } = await supabase.storage
+    .from(HERO_BUCKET)
+    .list(HERO_PREFIX, { limit: 200, sortBy: { column: 'created_at', order: 'desc' } });
+
+  if (listErr) {
+    throw new Error(`Error listando bucket media/hero: ${listErr.message}`);
+  }
+
+  for (const item of heroItems || []) {
+    if (!item.name || item.name === '.emptyFolderPlaceholder' || item.id === null) continue;
+    addFile(`${HERO_PREFIX}/${item.name}`, item);
+  }
+
+  const { data: rootItems } = await supabase.storage
+    .from(HERO_BUCKET)
+    .list('', { limit: 200, sortBy: { column: 'created_at', order: 'desc' } });
+
+  for (const item of rootItems || []) {
+    if (!item.name || item.name === '.emptyFolderPlaceholder' || item.id === null) continue;
+    if (item.name.toLowerCase().includes('hero')) {
+      addFile(item.name, item);
     }
   }
-  if (typeof window !== 'undefined') {
-    const serverToken = window.sessionStorage.getItem(SERVER_ADMIN_TOKEN_STORAGE_KEY) || '';
-    if (serverToken) {
-      return { token: serverToken, mode: 'server_passcode' };
-    }
-  }
-  return { token: '', mode: 'none' };
+
+  const files = Array.from(collected.values()).sort((a, b) => {
+    if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+    const tA = Date.parse(a.updatedAt || a.createdAt || '') || 0;
+    const tB = Date.parse(b.updatedAt || b.createdAt || '') || 0;
+    return tB - tA;
+  });
+
+  const siteContentRows: HeroSiteContentRowItem[] = typedRows.map((row) => {
+    const isCanonicalVideo = videoRow && (row.id !== undefined ? row.id === videoRow.id : row === videoRow);
+    const isCanonicalImage =
+      imageRow &&
+      Boolean(activeImageUrl) &&
+      (row.id !== undefined ? row.id === imageRow.id : row === imageRow);
+    return {
+      id: row.id,
+      key: row.key,
+      value: String(row.value || ''),
+      mediaUrl: String(row.media_url || ''),
+      updatedAt: row.updated_at || null,
+      isActive: Boolean(isCanonicalVideo || isCanonicalImage),
+    };
+  });
+
+  return {
+    configured: true,
+    authMode: 'supabase',
+    activeVideoUrl,
+    activeImageUrl,
+    updatedAt: videoRow?.updated_at || imageRow?.updated_at || null,
+    files,
+    siteContentRows,
+  };
 }
 
 export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
@@ -153,17 +301,11 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<
-    null | 'upload_video' | 'upload_image' | 'cleanup' | 'activate' | 'delete' | 'auth'
+    null | 'upload_video' | 'upload_image' | 'cleanup' | 'activate' | 'delete'
   >(null);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [successMsg, setSuccessMsg] = useState<string>('');
-  const [authRequired, setAuthRequired] = useState(false);
-  const [requiresServerPasscode, setRequiresServerPasscode] = useState(false);
-  const [authTab, setAuthTab] = useState<'supabase' | 'passcode'>('supabase');
-  const [authEmail, setAuthEmail] = useState('contactomafsports@gmail.com');
-  const [authPassword, setAuthPassword] = useState('');
-  const [serverPasscode, setServerPasscode] = useState('');
-  const [authMode, setAuthMode] = useState<'supabase' | 'server_passcode' | 'none'>('none');
+  const [activeEmail, setActiveEmail] = useState<string>('');
 
   const [activeVideoUrl, setActiveVideoUrl] = useState('');
   const [activeImageUrl, setActiveImageUrl] = useState('');
@@ -171,52 +313,8 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
   const [siteContentRows, setSiteContentRows] = useState<HeroSiteContentRowItem[]>([]);
   const [manualVideoInput, setManualVideoInput] = useState('');
 
-  const loadInventory = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg('');
-    try {
-      const { token, mode } = await getStoredAuthToken();
-      if (!token) {
-        setAuthMode('none');
-        setAuthRequired(true);
-        // Leer estado público actual (solo lectura) para mostrar URL activa si existe
-        const pubRes = await fetch('/api/hero-media', { cache: 'no-store' });
-        if (pubRes.ok) {
-          const pubData = (await pubRes.json()) as { videoUrl?: string; imageUrl?: string };
-          setActiveVideoUrl(pubData.videoUrl || '');
-          setActiveImageUrl(pubData.imageUrl || '');
-          setManualVideoInput(pubData.videoUrl || '');
-        }
-        setLoading(false);
-        return;
-      }
-
-      const res = await fetch('/api/hero-media?includeFiles=1', {
-        cache: 'no-store',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = (await res.json()) as HeroMediaInventoryResponse;
-
-      if (res.status === 401 || res.status === 403) {
-        if (mode === 'server_passcode' && typeof window !== 'undefined') {
-          window.sessionStorage.removeItem(SERVER_ADMIN_TOKEN_STORAGE_KEY);
-        }
-        setAuthRequired(true);
-        setRequiresServerPasscode(Boolean(data.requiresServerPasscode));
-        setAuthMode('none');
-        setErrorMsg(data.error || 'Sesión requerida para gestionar medios del Hero.');
-        setLoading(false);
-        return;
-      }
-
-      if (!res.ok) {
-        throw new Error(data.error || 'No se pudo cargar el inventario de medios del Hero.');
-      }
-
-      setAuthRequired(false);
-      setAuthMode(data.authMode || mode);
+  const applyInventoryState = useCallback(
+    (data: HeroMediaInventoryResponse) => {
       setActiveVideoUrl(data.activeVideoUrl || '');
       setActiveImageUrl(data.activeImageUrl || '');
       setManualVideoInput(data.activeVideoUrl || '');
@@ -226,93 +324,106 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
       if (data.activeImageUrl) {
         onDraftImageUrlChange?.(data.activeImageUrl);
       }
+    },
+    [onDraftImageUrlChange, onDraftVideoUrlChange]
+  );
+
+  const loadInventory = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const { accessToken, email } = await getVerifiedAdminSession();
+      setActiveEmail(email);
+
+      const res = await fetch('/api/hero-media?includeFiles=1', {
+        cache: 'no-store',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+      const parsed = await safeParseJson<HeroMediaInventoryResponse>(res);
+
+      if (parsed.ok && parsed.data) {
+        applyInventoryState(parsed.data);
+        return;
+      }
+
+      if (parsed.status === 503 || parsed.status === 404 || !parsed.data) {
+        const directInventory = await loadInventoryViaAuthenticatedClient();
+        applyInventoryState(directInventory);
+        return;
+      }
+
+      throw new Error(
+        parsed.data?.error || `Error ${parsed.status} al cargar los medios del Hero.`
+      );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Error cargando medios del Hero.');
     } finally {
       setLoading(false);
     }
-  }, [onDraftImageUrlChange, onDraftVideoUrlChange]);
+  }, [applyInventoryState]);
 
   useEffect(() => {
     void loadInventory();
   }, [loadInventory]);
 
-  const handleSupabaseLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!supabase || !isSupabaseConfigured) {
-      setErrorMsg('Supabase no está configurado en las variables públicas del navegador.');
-      return;
-    }
-    setBusyAction('auth');
-    setErrorMsg('');
-    setSuccessMsg('');
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: authEmail.trim(),
-        password: authPassword,
+  const upsertSiteContentDirect = async (key: 'video_url' | 'image_url', url: string) => {
+    if (!supabase) throw new Error('Supabase no configurado.');
+    const now = new Date().toISOString();
+    const { data: existing, error: selErr } = await supabase
+      .from('site_content')
+      .select('id, key')
+      .eq('page', 'inicio')
+      .eq('section', 'hero')
+      .eq('key', key);
+
+    if (selErr) throw new Error(selErr.message);
+
+    if (existing && existing.length > 0) {
+      const row = existing[0] as { id?: string | number };
+      const q = supabase
+        .from('site_content')
+        .update({ value: url, media_url: url, updated_at: now });
+      const { error: updErr } =
+        row.id !== undefined && row.id !== null
+          ? await q.eq('id', row.id)
+          : await q.eq('page', 'inicio').eq('section', 'hero').eq('key', key);
+      if (updErr) throw new Error(updErr.message);
+    } else {
+      const { error: insErr } = await supabase.from('site_content').insert({
+        page: 'inicio',
+        section: 'hero',
+        key,
+        value: url,
+        media_url: url,
+        updated_at: now,
       });
-      if (error) throw error;
-      setAuthPassword('');
-      setSuccessMsg('Sesión de Supabase Auth verificada.');
-      await loadInventory();
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'No se pudo iniciar sesión en Supabase Auth.');
-    } finally {
-      setBusyAction(null);
+      if (insErr) throw new Error(insErr.message);
     }
   };
 
-  const handlePasscodeUnlock = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusyAction('auth');
-    setErrorMsg('');
-    setSuccessMsg('');
-    try {
-      const res = await fetch('/api/hero-media', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'unlock_admin',
-          passcode: serverPasscode,
-        }),
-      });
-      const data = (await res.json()) as { token?: string; error?: string };
-      if (!res.ok || !data.token) {
-        throw new Error(data.error || 'No se pudo validar la clave de administrador.');
-      }
-      if (typeof window !== 'undefined') {
-        window.sessionStorage.setItem(SERVER_ADMIN_TOKEN_STORAGE_KEY, data.token);
-      }
-      setServerPasscode('');
-      setSuccessMsg('Acceso por ruta segura del servidor activado.');
-      await loadInventory();
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Error validando clave de servidor.');
-    } finally {
-      setBusyAction(null);
-    }
-  };
-
-  const callAdminAction = async (payload: Record<string, unknown>) => {
-    const { token } = await getStoredAuthToken();
-    if (!token) {
-      setAuthRequired(true);
-      throw new Error('Inicia sesión para realizar cambios en los medios del Hero.');
-    }
-
+  const callServerOrDirect = async (
+    payload: Record<string, unknown>,
+    directFallback: () => Promise<HeroMediaInventoryResponse>
+  ): Promise<HeroMediaInventoryResponse> => {
+    const { accessToken } = await getVerifiedAdminSession();
     const res = await fetch('/api/hero-media', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify(payload),
     });
-    const data = (await res.json()) as HeroMediaInventoryResponse;
-    if (!res.ok) {
-      throw new Error(data.error || 'Error en la operación de medios del Hero.');
+    const parsed = await safeParseJson<HeroMediaInventoryResponse>(res);
+    if (parsed.ok && parsed.data) {
+      return parsed.data;
     }
-    return data;
+    if (parsed.status === 503 || parsed.status === 404 || !parsed.data) {
+      return directFallback();
+    }
+    throw new Error(parsed.data?.error || `Error ${parsed.status} en la operación del Hero.`);
   };
 
   const handleUploadMedia = async (file: File, kind: 'video' | 'image') => {
@@ -330,6 +441,11 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
     setBusyAction(kind === 'video' ? 'upload_video' : 'upload_image');
 
     try {
+      await getVerifiedAdminSession();
+      if (!supabase) {
+        throw new Error('Supabase Storage no está configurado en el navegador.');
+      }
+
       let width = 0;
       let height = 0;
 
@@ -351,104 +467,36 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
         throw new Error('Formato de imagen no admitido. Usa JPG, PNG o WebP.');
       }
 
-      const { token, mode } = await getStoredAuthToken();
-      if (!token) {
-        setAuthRequired(true);
-        throw new Error('Debes iniciar sesión antes de subir archivos al bucket media.');
-      }
-
-      let publicUrl = '';
-
-      if (mode === 'supabase' && supabase) {
-        const ext = kind === 'video' ? 'mp4' : 'jpg';
-        const storagePath = `hero/${Date.now()}-${sanitizeLocalFileName(file.name, ext)}`;
-        const { error: uploadErr } = await supabase.storage
-          .from('media')
-          .upload(storagePath, file, {
-            contentType: file.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg'),
-            upsert: false,
-          });
-        if (uploadErr) {
-          throw new Error(`No se pudo subir al bucket media: ${uploadErr.message}`);
-        }
-        const { data: pubUrlData } = supabase.storage.from('media').getPublicUrl(storagePath);
-        publicUrl = pubUrlData.publicUrl;
-      } else {
-        const signedRes = await fetch('/api/hero-media', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            action: 'create_upload_url',
-            kind,
-            fileName: file.name,
-            contentType: file.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg'),
-            fileSize: file.size,
-            width,
-            height,
-          }),
+      const ext = kind === 'video' ? 'mp4' : 'jpg';
+      const storagePath = `${HERO_PREFIX}/${Date.now()}-${sanitizeLocalFileName(file.name, ext)}`;
+      const { error: uploadErr } = await supabase.storage
+        .from(HERO_BUCKET)
+        .upload(storagePath, file, {
+          contentType: file.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg'),
+          upsert: false,
         });
-        const signedData = (await signedRes.json()) as {
-          path?: string;
-          token?: string;
-          signedUrl?: string;
-          publicUrl?: string;
-          error?: string;
-        };
 
-        if (!signedRes.ok || !signedData.signedUrl || !signedData.publicUrl || !signedData.path || !signedData.token) {
-          throw new Error(signedData.error || 'No se pudo preparar la subida al bucket media.');
-        }
-
-        if (supabase) {
-          const { error: signedUploadErr } = await supabase.storage
-            .from('media')
-            .uploadToSignedUrl(signedData.path, signedData.token, file, {
-              contentType: file.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg'),
-            });
-          if (signedUploadErr) {
-            throw new Error(`Error subiendo archivo a Storage: ${signedUploadErr.message}`);
-          }
-        } else {
-          const formData = new FormData();
-          formData.append('cacheControl', '3600');
-          formData.append('', file);
-          const putRes = await fetch(signedData.signedUrl, {
-            method: 'PUT',
-            headers: { 'x-upsert': 'false' },
-            body: formData,
-          });
-          if (!putRes.ok) {
-            throw new Error('Error subiendo archivo al bucket media de Supabase Storage.');
-          }
-        }
-
-        publicUrl = signedData.publicUrl;
+      if (uploadErr) {
+        throw new Error(`No se pudo subir al bucket media: ${uploadErr.message}`);
       }
 
+      const { data: pubUrlData } = supabase.storage.from(HERO_BUCKET).getPublicUrl(storagePath);
+      const publicUrl = pubUrlData.publicUrl;
       const key = kind === 'video' ? 'video_url' : 'image_url';
-      const updated = await callAdminAction({
-        action: 'activate',
-        key,
-        url: publicUrl,
-      });
 
-      setActiveVideoUrl(updated.activeVideoUrl || '');
-      setActiveImageUrl(updated.activeImageUrl || '');
-      setManualVideoInput(updated.activeVideoUrl || '');
-      setFiles(updated.files || []);
-      setSiteContentRows(updated.siteContentRows || []);
-      onDraftVideoUrlChange?.(updated.activeVideoUrl || '');
-      if (updated.activeImageUrl) {
-        onDraftImageUrlChange?.(updated.activeImageUrl);
-      }
+      const updated = await callServerOrDirect(
+        { action: 'activate', key, url: publicUrl },
+        async () => {
+          await upsertSiteContentDirect(key, publicUrl);
+          return loadInventoryViaAuthenticatedClient();
+        }
+      );
 
+      applyInventoryState(updated);
       const okText =
         kind === 'video'
-          ? `Vídeo "${file.name}" (${formatFileSize(file.size)}, ${width}×${height}) subido a Storage y guardado en site_content.`
-          : `Imagen "${file.name}" (${formatFileSize(file.size)}) subida a Storage y guardada en site_content.`;
+          ? `Vídeo "${file.name}" (${formatFileSize(file.size)}, ${width}×${height}) subido al bucket media y guardado en site_content.`
+          : `Imagen "${file.name}" (${formatFileSize(file.size)}) subida al bucket media y guardada en site_content.`;
       setSuccessMsg(okText);
       onNotify?.('Hero actualizado en Supabase', okText, 'success');
     } catch (err) {
@@ -465,22 +513,21 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      const updated = await callAdminAction({
-        action: 'activate',
-        key,
-        url: url.trim(),
-      });
-      setActiveVideoUrl(updated.activeVideoUrl || '');
-      setActiveImageUrl(updated.activeImageUrl || '');
-      setManualVideoInput(updated.activeVideoUrl || '');
-      setFiles(updated.files || []);
-      setSiteContentRows(updated.siteContentRows || []);
-      onDraftVideoUrlChange?.(updated.activeVideoUrl || '');
-      if (key === 'image_url') {
-        onDraftImageUrlChange?.(updated.activeImageUrl || fallbackPosterUrl);
+      const cleanUrl = url.trim();
+      const updated = await callServerOrDirect(
+        { action: 'activate', key, url: cleanUrl },
+        async () => {
+          await upsertSiteContentDirect(key, cleanUrl);
+          return loadInventoryViaAuthenticatedClient();
+        }
+      );
+
+      applyInventoryState(updated);
+      if (key === 'image_url' && !updated.activeImageUrl) {
+        onDraftImageUrlChange?.(fallbackPosterUrl);
       }
       const msg =
-        key === 'video_url' && !url.trim()
+        key === 'video_url' && !cleanUrl
           ? 'Vídeo del Hero desactivado. Inicio mostrará solo la imagen póster.'
           : 'Medio del Hero activado en public.site_content.';
       setSuccessMsg(msg);
@@ -497,12 +544,16 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      const updated = await callAdminAction({
-        action: 'delete_file',
-        path: file.path,
-      });
-      setFiles(updated.files || []);
-      setSiteContentRows(updated.siteContentRows || []);
+      const updated = await callServerOrDirect(
+        { action: 'delete_file', path: file.path },
+        async () => {
+          if (!supabase) throw new Error('Supabase no configurado.');
+          const { error: rmErr } = await supabase.storage.from(HERO_BUCKET).remove([file.path]);
+          if (rmErr) throw new Error(rmErr.message);
+          return loadInventoryViaAuthenticatedClient();
+        }
+      );
+      applyInventoryState(updated);
       setSuccessMsg(`Archivo eliminado del bucket media: ${file.name}`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'No se pudo eliminar el archivo.');
@@ -516,9 +567,32 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      const updated = await callAdminAction({ action: 'cleanup_unused' });
-      setFiles(updated.files || []);
-      setSiteContentRows(updated.siteContentRows || []);
+      const updated = await callServerOrDirect(
+        { action: 'cleanup_unused' },
+        async () => {
+          if (!supabase) throw new Error('Supabase no configurado.');
+          const current = await loadInventoryViaAuthenticatedClient();
+          const unusedPaths = current.files.filter((f) => !f.isActive).map((f) => f.path);
+          let deletedFilesCount = 0;
+          if (unusedPaths.length > 0) {
+            const { error: rmErr } = await supabase.storage.from(HERO_BUCKET).remove(unusedPaths);
+            if (rmErr) throw new Error(rmErr.message);
+            deletedFilesCount = unusedPaths.length;
+          }
+          let deletedRowsCount = 0;
+          for (const row of current.siteContentRows) {
+            if (row.isActive) continue;
+            if (row.id !== undefined && row.id !== null) {
+              const { error: delErr } = await supabase.from('site_content').delete().eq('id', row.id);
+              if (!delErr) deletedRowsCount += 1;
+            }
+          }
+          const next = await loadInventoryViaAuthenticatedClient();
+          return { ...next, deletedFiles: deletedFilesCount, deletedRows: deletedRowsCount };
+        }
+      );
+
+      applyInventoryState(updated);
       const deletedFilesCount = updated.deletedFiles || 0;
       const deletedRowsCount = updated.deletedRows || 0;
       const msg = `Limpieza completada: ${deletedFilesCount} archivo(s) del bucket media y ${deletedRowsCount} fila(s) obsoleta(s) de site_content eliminados.`;
@@ -551,10 +625,10 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {authMode !== 'none' && (
+          {activeEmail && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold border border-[#B7F229]/50">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{authMode === 'supabase' ? 'Sesión Supabase Auth' : 'Ruta servidor service_role'}</span>
+              <span>Sesión activa: {activeEmail}</span>
             </span>
           )}
           <button
@@ -583,7 +657,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
         </div>
       )}
 
-      {/* Vista previa del Hero actual (sin usar localStorage para vídeo) */}
+      {/* Vista previa del Hero actual */}
       <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-4 items-center p-3.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D]">
         <div className="aspect-video rounded-xl overflow-hidden bg-[#0B1A2D] border border-slate-200 dark:border-[#1A314D] relative">
           {activeVideoUrl ? (
@@ -613,302 +687,178 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
             video_url: {activeVideoUrl || '(vacío — Inicio muestra la imagen póster)'}
           </div>
 
-          {!authRequired && (
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6e61f] text-[#0B1A2D] text-xs font-extrabold cursor-pointer transition">
-                <Upload className="w-3.5 h-3.5" />
-                <span>
-                  {busyAction === 'upload_video' ? 'Subiendo vídeo...' : 'Subir vídeo (máx. 1080p / 15 MB)'}
-                </span>
-                <input
-                  type="file"
-                  accept="video/mp4,video/webm"
-                  disabled={busyAction !== null}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void handleUploadMedia(f, 'video');
-                    e.target.value = '';
-                  }}
-                  className="sr-only"
-                />
-              </label>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6e61f] text-[#0B1A2D] text-xs font-extrabold cursor-pointer transition">
+              <Upload className="w-3.5 h-3.5" />
+              <span>
+                {busyAction === 'upload_video' ? 'Subiendo vídeo...' : 'Subir vídeo (máx. 1080p / 15 MB)'}
+              </span>
+              <input
+                type="file"
+                accept="video/mp4,video/webm"
+                disabled={busyAction !== null}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleUploadMedia(f, 'video');
+                  e.target.value = '';
+                }}
+                className="sr-only"
+              />
+            </label>
 
-              <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] text-[#0B1A2D] dark:text-white text-xs font-bold cursor-pointer transition">
-                <ImageIcon className="w-3.5 h-3.5" />
-                <span>{busyAction === 'upload_image' ? 'Subiendo póster...' : 'Subir imagen póster'}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  disabled={busyAction !== null}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void handleUploadMedia(f, 'image');
-                    e.target.value = '';
-                  }}
-                  className="sr-only"
-                />
-              </label>
+            <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] text-[#0B1A2D] dark:text-white text-xs font-bold cursor-pointer transition">
+              <ImageIcon className="w-3.5 h-3.5" />
+              <span>{busyAction === 'upload_image' ? 'Subiendo póster...' : 'Subir imagen póster'}</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={busyAction !== null}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleUploadMedia(f, 'image');
+                  e.target.value = '';
+                }}
+                className="sr-only"
+              />
+            </label>
 
-              {activeVideoUrl && (
-                <button
-                  type="button"
-                  disabled={busyAction !== null}
-                  onClick={() => void handleActivateUrl('video_url', '')}
-                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer disabled:opacity-50"
-                >
-                  Dejar solo imagen póster
-                </button>
-              )}
-            </div>
-          )}
+            {activeVideoUrl && (
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void handleActivateUrl('video_url', '')}
+                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer disabled:opacity-50"
+              >
+                Dejar solo imagen póster
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Panel de autenticación si aún no hay sesión Supabase Auth o clave de servidor */}
-      {authRequired && (
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#0E2239] border border-amber-300/70 dark:border-amber-500/40 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-white">
-              <Lock className="w-4 h-4 text-[#8B5CF6]" />
-              <span>Autenticación de Superadministrador requerida para editar medios del Hero</span>
-            </div>
-            {requiresServerPasscode && (
-              <div className="flex items-center gap-1.5 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => setAuthTab('supabase')}
-                  className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
-                    authTab === 'supabase'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  Supabase Auth
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAuthTab('passcode')}
-                  className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
-                    authTab === 'passcode'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  Clave servidor
-                </button>
-              </div>
-            )}
+      {/* Lista de medios guardados para el Hero + botón de limpieza */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+            Vídeos e imágenes del Hero guardados en Storage (<code className="font-mono">media</code>): {files.length}
           </div>
 
-          {authTab === 'supabase' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2.5 items-end">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Email Superadmin (Supabase Auth)
-                </label>
-                <input
-                  type="email"
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      void handleSupabaseLogin(e);
-                    }
-                  }}
-                  className="w-full rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs text-[#0B1A2D] dark:text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Contraseña Supabase Auth
-                </label>
-                <input
-                  type="password"
-                  value={authPassword}
-                  onChange={(e) => setAuthPassword(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      void handleSupabaseLogin(e);
-                    }
-                  }}
-                  placeholder="••••••••"
-                  className="w-full rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs text-[#0B1A2D] dark:text-white"
-                />
-              </div>
-              <button
-                type="button"
-                disabled={busyAction === 'auth' || !authEmail || !authPassword}
-                onClick={(e) => void handleSupabaseLogin(e)}
-                className="px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer disabled:opacity-50"
-              >
-                {busyAction === 'auth' ? 'Verificando...' : 'Conectar sesión'}
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2.5 items-end">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Clave de administrador del servidor (SUPERADMIN_PASSCODE)
-                </label>
-                <div className="relative">
-                  <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="password"
-                    value={serverPasscode}
-                    onChange={(e) => setServerPasscode(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        void handlePasscodeUnlock(e);
-                      }
-                    }}
-                    placeholder="Introduce la clave configurada en Vercel"
-                    className="w-full rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] pl-8 pr-3 py-2 text-xs text-[#0B1A2D] dark:text-white"
-                  />
-                </div>
-              </div>
-              <button
-                type="button"
-                disabled={busyAction === 'auth' || !serverPasscode}
-                onClick={(e) => void handlePasscodeUnlock(e)}
-                className="px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer disabled:opacity-50"
-              >
-                {busyAction === 'auth' ? 'Validando...' : 'Desbloquear'}
-              </button>
-            </div>
-          )}
+          <button
+            type="button"
+            disabled={busyAction !== null || totalUnusedCount === 0}
+            onClick={() => void handleCleanupUnused()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:bg-slate-200 dark:disabled:bg-[#132944] text-white disabled:text-slate-400 text-xs font-bold cursor-pointer disabled:cursor-not-allowed transition"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>
+              {busyAction === 'cleanup'
+                ? 'Eliminando...'
+                : `Eliminar medios viejos sin usar (${totalUnusedCount})`}
+            </span>
+          </button>
         </div>
-      )}
 
-      {/* Lista de medios guardados para el Hero + botón de limpieza */}
-      {!authRequired && (
-        <>
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                Vídeos e imágenes del Hero guardados en Storage (<code className="font-mono">media</code>): {files.length}
-              </div>
-
-              <button
-                type="button"
-                disabled={busyAction !== null || totalUnusedCount === 0}
-                onClick={() => void handleCleanupUnused()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:bg-slate-200 dark:disabled:bg-[#132944] text-white disabled:text-slate-400 text-xs font-bold cursor-pointer disabled:cursor-not-allowed transition"
+        {files.length === 0 ? (
+          <div className="p-4 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs text-slate-500 dark:text-slate-400">
+            No hay archivos guardados para el Hero todavía en el bucket <code className="font-mono">media</code>.
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-200 dark:divide-[#1A314D] rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] overflow-hidden">
+            {files.map((file) => (
+              <div
+                key={file.path}
+                className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>
-                  {busyAction === 'cleanup'
-                    ? 'Eliminando...'
-                    : `Eliminar medios viejos sin usar (${totalUnusedCount})`}
-                </span>
-              </button>
-            </div>
-
-            {files.length === 0 ? (
-              <div className="p-4 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs text-slate-500 dark:text-slate-400">
-                No hay archivos guardados para el Hero todavía en el bucket <code className="font-mono">media</code>.
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-200 dark:divide-[#1A314D] rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] overflow-hidden">
-                {files.map((file) => (
-                  <div
-                    key={file.path}
-                    className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-14 h-10 rounded-lg overflow-hidden bg-[#0B1A2D] border border-slate-200 dark:border-[#1A314D] shrink-0 flex items-center justify-center">
-                        {file.kind === 'video' ? (
-                          <Film className="w-4 h-4 text-[#B7F229]" />
-                        ) : (
-                          <img src={file.publicUrl} alt={file.name} className="w-full h-full object-cover" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-bold text-[#0B1A2D] dark:text-white truncate max-w-[260px]">
-                            {file.name}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              file.isActive
-                                ? 'bg-[#B7F229] text-[#0B1A2D]'
-                                : 'bg-slate-200 dark:bg-[#132944] text-slate-600 dark:text-slate-300'
-                            }`}
-                          >
-                            {file.isActive ? 'Activo' : 'Sin usar'}
-                          </span>
-                          <span className="text-[10px] uppercase font-mono text-slate-500 dark:text-slate-400">
-                            {file.kind === 'video' ? 'Vídeo' : 'Imagen'}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                          <span>Tamaño: {formatFileSize(file.sizeBytes)}</span>
-                          <span>Fecha: {formatDate(file.updatedAt || file.createdAt)}</span>
-                        </div>
-                      </div>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-14 h-10 rounded-lg overflow-hidden bg-[#0B1A2D] border border-slate-200 dark:border-[#1A314D] shrink-0 flex items-center justify-center">
+                    {file.kind === 'video' ? (
+                      <Film className="w-4 h-4 text-[#B7F229]" />
+                    ) : (
+                      <img src={file.publicUrl} alt={file.name} className="w-full h-full object-cover" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-[#0B1A2D] dark:text-white truncate max-w-[260px]">
+                        {file.name}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          file.isActive
+                            ? 'bg-[#B7F229] text-[#0B1A2D]'
+                            : 'bg-slate-200 dark:bg-[#132944] text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {file.isActive ? 'Activo' : 'Sin usar'}
+                      </span>
+                      <span className="text-[10px] uppercase font-mono text-slate-500 dark:text-slate-400">
+                        {file.kind === 'video' ? 'Vídeo' : 'Imagen'}
+                      </span>
                     </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      {!file.isActive && (
-                        <>
-                          <button
-                            type="button"
-                            disabled={busyAction !== null}
-                            onClick={() =>
-                              void handleActivateUrl(
-                                file.kind === 'video' ? 'video_url' : 'image_url',
-                                file.publicUrl
-                              )
-                            }
-                            className="px-3 py-1.5 rounded-xl bg-[#0B1A2D] hover:bg-[#142D4B] dark:bg-[#B7F229] dark:hover:bg-[#a6e61f] text-white dark:text-[#0B1A2D] text-[11px] font-bold cursor-pointer disabled:opacity-50"
-                          >
-                            Usar como activo
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyAction !== null}
-                            onClick={() => void handleDeleteSingleFile(file)}
-                            aria-label={`Eliminar ${file.name}`}
-                            className="p-1.5 rounded-xl border border-slate-200 dark:border-[#1A314D] text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer disabled:opacity-50"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </>
-                      )}
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                      <span>Tamaño: {formatFileSize(file.sizeBytes)}</span>
+                      <span>Fecha: {formatDate(file.updatedAt || file.createdAt)}</span>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
+                </div>
 
-          {/* Pegar URL pública directa si se desea */}
-          <div className="pt-1 flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
-            <div className="flex-1">
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                URL pública directa en <code className="font-mono">site_content (key=&apos;video_url&apos;)</code>
-              </label>
-              <input
-                type="text"
-                value={manualVideoInput}
-                onChange={(e) => setManualVideoInput(e.target.value)}
-                placeholder="https://...supabase.co/storage/v1/object/public/media/hero/..."
-                className="w-full rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs font-mono text-[#0B1A2D] dark:text-white"
-              />
-            </div>
-            <button
-              type="button"
-              disabled={busyAction !== null}
-              onClick={() => void handleActivateUrl('video_url', manualVideoInput)}
-              className="px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
-            >
-              Guardar URL en site_content
-            </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  {!file.isActive && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busyAction !== null}
+                        onClick={() =>
+                          void handleActivateUrl(
+                            file.kind === 'video' ? 'video_url' : 'image_url',
+                            file.publicUrl
+                          )
+                        }
+                        className="px-3 py-1.5 rounded-xl bg-[#0B1A2D] hover:bg-[#142D4B] dark:bg-[#B7F229] dark:hover:bg-[#a6e61f] text-white dark:text-[#0B1A2D] text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        Usar como activo
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction !== null}
+                        onClick={() => void handleDeleteSingleFile(file)}
+                        aria-label={`Eliminar ${file.name}`}
+                        className="p-1.5 rounded-xl border border-slate-200 dark:border-[#1A314D] text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
-        </>
-      )}
+        )}
+      </div>
+
+      {/* Pegar URL pública directa si se desea */}
+      <div className="pt-1 flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
+        <div className="flex-1">
+          <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+            URL pública directa en <code className="font-mono">site_content (key=&apos;video_url&apos;)</code>
+          </label>
+          <input
+            type="text"
+            value={manualVideoInput}
+            onChange={(e) => setManualVideoInput(e.target.value)}
+            placeholder="https://...supabase.co/storage/v1/object/public/media/hero/..."
+            className="w-full rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs font-mono text-[#0B1A2D] dark:text-white"
+          />
+        </div>
+        <button
+          type="button"
+          disabled={busyAction !== null}
+          onClick={() => void handleActivateUrl('video_url', manualVideoInput)}
+          className="px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+        >
+          Guardar URL en site_content
+        </button>
+      </div>
     </div>
   );
 };

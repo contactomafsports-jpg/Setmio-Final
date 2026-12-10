@@ -4,7 +4,6 @@ import {
   Globe,
   LayoutDashboard,
   User,
-  ShieldAlert,
   ChevronDown,
   Building2,
   Sparkles,
@@ -146,15 +145,6 @@ export const TopBarDemo: React.FC = () => {
       desc: 'Producto B2C para jugador amateur (reserva multi-club, ELO y partidos abiertos).',
       nestedRoles: [],
     },
-    {
-      id: 'superadmin' as const,
-      title: 'Demo Superadministrador',
-      shortTitle: 'Superadmin HQ',
-      badge: 'contactomafsports@gmail.com',
-      color: 'text-purple-400',
-      desc: 'Consola global de administración SaaS, suscripciones de clubes y métricas.',
-      nestedRoles: [],
-    },
   ];
 
   const currentDemoInfo =
@@ -189,7 +179,7 @@ export const TopBarDemo: React.FC = () => {
                   activeDemoAccount === 'academy' ? 'bg-indigo-400' :
                   activeDemoAccount === 'coach' ? 'bg-sky-400' :
                   activeDemoAccount === 'pro_athlete' ? 'bg-rose-400' :
-                  activeDemoAccount === 'setmio_player' ? 'bg-cyan-400' : 'bg-purple-400'
+                  activeDemoAccount === 'setmio_player' ? 'bg-cyan-400' : 'bg-amber-400'
                 }`} />
                 <span className="font-extrabold text-xs text-white">
                   {currentDemoInfo.shortTitle}
@@ -468,13 +458,6 @@ export const TopBarDemo: React.FC = () => {
                 <span>App Neutra Setmio Player (B2C)</span>
               </div>
             )}
-
-            {activeDemoAccount === 'superadmin' && (
-              <div className="flex items-center gap-1 text-[11px] text-purple-300 font-semibold px-1">
-                <ShieldAlert className="w-3.5 h-3.5 text-purple-400" />
-                <span className="font-mono text-[10px]">contactomafsports@gmail.com</span>
-              </div>
-            )}
           </div>
 
           {/* Quick Actions & Utilities */}
@@ -575,16 +558,6 @@ export const TopBarDemo: React.FC = () => {
                 </div>
                 <p className="text-slate-300">
                   Las vistas de administración de club mantienen el entorno de gestión SaaS mientras las vistas de clientes y personal (Jugador Club, Alumno, Profesor de Club, Recepción) renderizan exclusivamente los colores, logos y dominio propio de cada entidad en modo Marca Blanca.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
-                <div className="font-semibold text-slate-100 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-purple-400" />
-                  Superadmin HQ Global
-                </div>
-                <p className="text-slate-300">
-                  Sesión global de superadministración asignada por defecto a <code className="text-purple-300 font-bold">contactomafsports@gmail.com</code> para control de facturación SaaS B2B, aprovisionamiento y métricas.
                 </p>
               </div>
             </div>
