@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   Bot,
   Calendar,
   Check,
+  ChevronLeft,
   ChevronRight,
   Cpu,
   CreditCard,
@@ -22,6 +24,75 @@ import {
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
 import { CORPORATE_MODULES, FeatureModuleDetail } from './corporate/corporateData';
+import { FeatureModulePreview } from './corporate/FeatureModulePreview';
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return reduced;
+}
+
+const FeaturesRevealBlock: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  delayMs?: number;
+  reducedMotion?: boolean;
+}> = ({ children, className = '', delayMs = 0, reducedMotion = false }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState<boolean>(() => {
+    if (reducedMotion || typeof window === 'undefined') return true;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
+    return !('IntersectionObserver' in window);
+  });
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setVisible(true);
+      return;
+    }
+    if (visible || typeof window === 'undefined') return;
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -32px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible, reducedMotion]);
+
+  const show = reducedMotion || visible;
+
+  return (
+    <div
+      ref={ref}
+      style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5'
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+};
 
 const FEATURES_BTN_PRIMARY_BASE =
   'inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed whitespace-normal text-center leading-snug';
@@ -124,17 +195,200 @@ const MODULE_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
 
 type ModuleFilter = 'all' | FeatureModuleDetail['category'];
 
+const RelatedModulesCarousel: React.FC<{
+  modules: FeatureModuleDetail[];
+  onSelectModule: (id: string) => void;
+  onBackToCatalog: () => void;
+  reducedMotion: boolean;
+}> = ({ modules, onSelectModule, onBackToCatalog, reducedMotion }) => {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(modules.length > 1);
+
+  const syncScrollState = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const left = el.scrollLeft;
+    setCanPrev(left > 6);
+    setCanNext(maxScroll - left > 6);
+
+    if (maxScroll <= 4 || modules.length <= 1) {
+      setActiveIdx(0);
+      return;
+    }
+    if (maxScroll - left <= 12) {
+      setActiveIdx(modules.length - 1);
+      return;
+    }
+    const cardStep = maxScroll / Math.max(1, modules.length - 1);
+    const computed = Math.round(left / cardStep);
+    setActiveIdx(Math.min(modules.length - 1, Math.max(0, computed)));
+  };
+
+  useEffect(() => {
+    setActiveIdx(0);
+    if (trackRef.current) {
+      trackRef.current.scrollTo({ left: 0, behavior: 'auto' });
+    }
+    syncScrollState();
+    window.addEventListener('resize', syncScrollState);
+    return () => window.removeEventListener('resize', syncScrollState);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modules.map((m) => m.id).join(',')]);
+
+  const scrollToIndex = (targetIdx: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const clamped = Math.min(modules.length - 1, Math.max(0, targetIdx));
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const targetLeft =
+      clamped === modules.length - 1
+        ? maxScroll
+        : (maxScroll * clamped) / Math.max(1, modules.length - 1);
+    el.scrollTo({
+      left: targetLeft,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+    setActiveIdx(clamped);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
+          Otros módulos relacionados
+        </h2>
+        <button
+          type="button"
+          onClick={onBackToCatalog}
+          className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
+        >
+          Ver todos los módulos
+        </button>
+      </div>
+
+      <div className="flex items-center gap-3 md:gap-4">
+        <button
+          type="button"
+          onClick={() => scrollToIndex(activeIdx - 1)}
+          disabled={!canPrev}
+          aria-label="Módulo relacionado anterior"
+          className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+
+        <div
+          ref={trackRef}
+          onScroll={syncScrollState}
+          role="region"
+          aria-label="Carrusel de módulos relacionados"
+          className="flex-1 min-w-0 flex items-stretch gap-5 overflow-x-auto snap-x snap-mandatory hide-scrollbar py-1"
+        >
+          {modules.map((mod) => {
+            const ModIcon = MODULE_ICONS[mod.id] || Calendar;
+            return (
+              <a
+                key={mod.id}
+                href={`/modulos/${mod.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSelectModule(mod.id);
+                }}
+                className="w-[288px] sm:w-[340px] lg:w-[356px] shrink-0 snap-start text-left p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
+              >
+                <div className="space-y-3 min-w-0">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono font-bold">
+                    <span className="inline-flex items-center gap-2 text-[#0B1A2D] dark:text-[#B7F229]">
+                      <span className="w-7 h-7 rounded-lg bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0">
+                        <ModIcon className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="tabular-nums">{mod.order}</span>
+                    </span>
+                    <span className="font-sans font-medium text-slate-500 dark:text-slate-400 truncate">
+                      {mod.categoryLabel}
+                    </span>
+                  </div>
+                  <div className="text-base font-bold text-[#0B1A2D] dark:text-white font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
+                    {mod.title}
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                    {mod.shortDesc}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                  <span>Ver módulo</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none" />
+                </span>
+              </a>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => scrollToIndex(activeIdx + 1)}
+          disabled={!canNext}
+          aria-label="Siguiente módulo relacionado"
+          className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="flex items-center justify-center gap-3 pt-1">
+        <div className="flex items-center gap-1.5">
+          {modules.map((mod, idx) => {
+            const active = idx === activeIdx;
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                onClick={() => scrollToIndex(idx)}
+                aria-label={`Ir al módulo relacionado ${idx + 1}: ${mod.title}`}
+                aria-current={active ? 'true' : undefined}
+                className={`h-2 rounded-full transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
+                  active
+                    ? 'w-6 bg-[#0B1A2D] dark:bg-[#B7F229]'
+                    : 'w-2 bg-slate-300 dark:bg-[#244163] hover:bg-slate-400 dark:hover:bg-slate-500'
+                }`}
+              />
+            );
+          })}
+        </div>
+        <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-400">
+          {activeIdx + 1} / {modules.length}
+        </span>
+      </div>
+    </div>
+  );
+};
+
 export const FeaturesView: React.FC<FeaturesViewProps> = ({
   onBack: _onBack,
   onOpenOnboarding,
   onOpenDemo,
 }) => {
   const { setPublicPage, t } = useApp();
+  const reducedMotion = usePrefersReducedMotion();
   const [filter, setFilter] = useState<ModuleFilter>('all');
+  const [gridReady, setGridReady] = useState(true);
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
 
   void _onBack;
+
+  const handleFilterChange = (next: ModuleFilter) => {
+    if (next === filter) return;
+    setFilter(next);
+    if (reducedMotion) return;
+    setGridReady(false);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => setGridReady(true));
+    });
+  };
 
   useEffect(() => {
     const syncFromPath = () => {
@@ -212,93 +466,92 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
       selectedModule.category === 'ia';
 
     return (
-      <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-        {/* 1. COMPACT SINGLE-LINE BREADCRUMB & HERO SUMMARY */}
+      <div
+        key={selectedModule.id}
+        className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip"
+      >
+        {/* 1. BREADCRUMB, RETURN LINK & HERO SUMMARY */}
         <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
           <CorporateContainer className="space-y-6 sm:space-y-8">
-            <nav
-              aria-label="Ruta de navegación"
-              className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
-            >
-              <button
-                type="button"
-                onClick={() => navigate('/', 'home')}
-                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+            <div className="space-y-2.5">
+              <nav
+                aria-label="Ruta de navegación"
+                className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
               >
-                Inicio
-              </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={handleBackToCatalog}
-                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
-              >
-                Funcionalidades
-              </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
-              <span className="font-semibold text-[#0B1A2D] dark:text-white">
-                {selectedModule.breadcrumbTitle || selectedModule.title}
-              </span>
-            </nav>
+                <button
+                  type="button"
+                  onClick={() => navigate('/', 'home')}
+                  className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                >
+                  Inicio
+                </button>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={handleBackToCatalog}
+                  className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                >
+                  Funcionalidades
+                </button>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+                <span className="font-semibold text-[#0B1A2D] dark:text-white">
+                  {selectedModule.breadcrumbTitle || selectedModule.title}
+                </span>
+              </nav>
 
-            <div
-              key={selectedModule.id}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start animate-float-in"
-            >
-              <div className="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5" />
-                  </span>
-                  <CorporateEyebrow accent={selectedModule.id === 'copiloto-ia' ? 'violet' : 'lime'}>
-                    {selectedModule.order} · {selectedModule.categoryLabel}
-                  </CorporateEyebrow>
-                </div>
-
-                <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-                  {selectedModule.title}
-                </h1>
-
-                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                  {selectedModule.fullDesc}
-                </p>
-
-                <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
-                  <FeaturesPrimaryButton onClick={handleOpenOnboardingClick}>
-                    {t('nav.register', 'Solicitar alta')}
-                  </FeaturesPrimaryButton>
-                  <FeaturesSecondaryButton
-                    onClick={handleOpenDemoClick}
-                    icon={<Play className="w-3.5 h-3.5 fill-current shrink-0" />}
-                  >
-                    Explorar demo
-                  </FeaturesSecondaryButton>
-                </div>
+              <div>
+                <a
+                  href="/funcionalidades"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleBackToCatalog();
+                  }}
+                  className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4 shrink-0 transition-transform duration-150 md:group-hover:-translate-x-0.5 motion-reduce:transform-none" />
+                  <span>Volver a Funcionalidades</span>
+                </a>
               </div>
+            </div>
 
-              <aside className="lg:col-span-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-5 sm:p-6 space-y-4 min-w-0">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
-                    Roles compatibles
+            <FeaturesRevealBlock reducedMotion={reducedMotion}>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+                <div className="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0">
+                      <Icon className="w-5 h-5" />
+                    </span>
+                    <CorporateEyebrow accent={selectedModule.id === 'copiloto-ia' ? 'violet' : 'lime'}>
+                      {selectedModule.order} · {selectedModule.categoryLabel}
+                    </CorporateEyebrow>
                   </div>
-                  <ul className="mt-3 space-y-2 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200">
-                    {selectedModule.applicableProfiles.map((prof) => (
-                      <li key={prof} className="flex items-center gap-2">
-                        <span
-                          className="h-[2px] w-3 bg-[#0B1A2D] dark:bg-[#B7F229] shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{prof}</span>
-                      </li>
-                    ))}
-                  </ul>
+
+                  <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
+                    {selectedModule.title}
+                  </h1>
+
+                  <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                    {selectedModule.fullDesc}
+                  </p>
+
+                  <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+                    <FeaturesPrimaryButton onClick={handleOpenOnboardingClick}>
+                      {t('nav.register', 'Solicitar alta')}
+                    </FeaturesPrimaryButton>
+                    <FeaturesSecondaryButton
+                      onClick={handleOpenDemoClick}
+                      icon={<Play className="w-3.5 h-3.5 fill-current shrink-0" />}
+                    >
+                      Explorar demo
+                    </FeaturesSecondaryButton>
+                  </div>
                 </div>
 
-                <div className="pt-4 border-t border-slate-200/80 dark:border-[#1A314D]">
+                <aside className="lg:col-span-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-7 space-y-3 min-w-0">
                   <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
                     Ventaja operativa
                   </div>
-                  <ul className="mt-3 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                  <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
                     {selectedModule.workflowNotes.map((note) => (
                       <li key={note} className="flex items-start gap-2 leading-relaxed">
                         <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -306,112 +559,77 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                       </li>
                     ))}
                   </ul>
-                </div>
-              </aside>
-            </div>
+                </aside>
+              </div>
+            </FeaturesRevealBlock>
           </CorporateContainer>
         </section>
 
-        {/* 2. CAPABILITIES & RELATED MODULES */}
+        {/* 2. PRODUCT PREVIEW, CAPABILITIES & RELATED MODULES CAROUSEL */}
         <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]">
           <CorporateContainer className="space-y-10 sm:space-y-12">
-            <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-8 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
-                  Capacidades incluidas en este módulo
-                </h2>
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Integrado en tu suscripción modular
-                </span>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {selectedModule.bullets.map((bullet) => (
-                  <div
-                    key={bullet}
-                    className="p-4 sm:p-5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] flex items-start gap-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed"
-                  >
-                    <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
-                    <span>{bullet}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
+              <FeatureModulePreview module={selectedModule} reducedMotion={reducedMotion} />
+            </FeaturesRevealBlock>
 
-            <div className="space-y-5">
-              <div className="flex items-center justify-between gap-4">
-                <h3 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display">
-                  Otros módulos relacionados
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleBackToCatalog}
-                  className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
-                >
-                  Ver todos los módulos
-                </button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {siblingModules.map((mod) => {
-                  const ModIcon = MODULE_ICONS[mod.id] || Calendar;
-                  return (
-                    <button
-                      key={mod.id}
-                      type="button"
-                      onClick={() => handleSelectModule(mod.id)}
-                      className="text-left p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0"
+            <FeaturesRevealBlock delayMs={80} reducedMotion={reducedMotion}>
+              <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-8 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
+                    Capacidades incluidas en este módulo
+                  </h2>
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Integrado en tu suscripción modular
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {selectedModule.bullets.map((bullet) => (
+                    <div
+                      key={bullet}
+                      className="p-4 sm:p-5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] flex items-start gap-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed"
                     >
-                      <div className="space-y-3 min-w-0">
-                        <div className="flex items-center justify-between gap-2 text-[11px] font-mono font-bold">
-                          <span className="inline-flex items-center gap-2 text-[#0B1A2D] dark:text-[#B7F229]">
-                            <span className="w-7 h-7 rounded-lg bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0">
-                              <ModIcon className="w-3.5 h-3.5" />
-                            </span>
-                            <span className="tabular-nums">{mod.order}</span>
-                          </span>
-                          <span className="font-sans font-medium text-slate-500 dark:text-slate-400 truncate">
-                            {mod.categoryLabel}
-                          </span>
-                        </div>
-                        <div className="text-base font-bold text-[#0B1A2D] dark:text-white font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
-                          {mod.title}
-                        </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                          {mod.shortDesc}
-                        </p>
-                      </div>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                        <span>Ver módulo</span>
-                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
-                      </span>
-                    </button>
-                  );
-                })}
+                      <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
+                      <span>{bullet}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            </FeaturesRevealBlock>
+
+            <FeaturesRevealBlock delayMs={80} reducedMotion={reducedMotion}>
+              <RelatedModulesCarousel
+                modules={siblingModules}
+                onSelectModule={handleSelectModule}
+                onBackToCatalog={handleBackToCatalog}
+                reducedMotion={reducedMotion}
+              />
+            </FeaturesRevealBlock>
 
             {showsDomoticaCrossLink && (
-              <div className="rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/90 dark:border-white/[0.16] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
-                    <Cpu className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
-                      Domótica e Iluminación conectada al cuadrante
+              <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
+                <div className="rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/90 dark:border-white/[0.16] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+                      <Cpu className="w-5 h-5" />
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                      Sincroniza cerraduras con PIN dinámico, tornos y encendido de pistas con cada reserva confirmada.
-                    </p>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
+                        Domótica e Iluminación conectada al cuadrante
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                        Sincroniza cerraduras con PIN dinámico, tornos y encendido de pistas con cada reserva confirmada.
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <FeaturesSecondaryButton
-                  onClick={() => navigate('/domotica', 'modules')}
-                  className="shrink-0 text-xs px-5 py-2.5 min-h-[40px]"
-                >
-                  Ver Domótica y Accesos
-                </FeaturesSecondaryButton>
-              </div>
+                  <FeaturesSecondaryButton
+                    onClick={() => navigate('/domotica', 'modules')}
+                    className="shrink-0 text-xs px-5 py-2.5 min-h-[40px]"
+                  >
+                    Ver Domótica y Accesos
+                  </FeaturesSecondaryButton>
+                </div>
+              </FeaturesRevealBlock>
             )}
           </CorporateContainer>
         </section>
@@ -419,15 +637,17 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
         {/* 3. CLOSING DARK CTA BANNER */}
         <section className="py-14 sm:py-18">
           <CorporateContainer>
-            <FeaturesCtaBanner
-              eyebrow="Setmio Pro · Suscripción modular con alta guiada"
-              title="Activa la plataforma completa bajo tu propia marca"
-              subtitle="Todos los módulos comparten una única base de socios, pistas y facturación con instalación inicial asistida y sin comisiones por pista."
-              primaryLabel={t('nav.register', 'Solicitar alta')}
-              onPrimary={handleOpenOnboardingClick}
-              secondaryLabel="Explorar demo"
-              onSecondary={handleOpenDemoClick}
-            />
+            <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
+              <FeaturesCtaBanner
+                eyebrow="Setmio Pro · Suscripción modular con alta guiada"
+                title="Activa la plataforma completa bajo tu propia marca"
+                subtitle="Todos los módulos comparten una única base de socios, pistas y facturación con instalación inicial asistida y sin comisiones por pista."
+                primaryLabel={t('nav.register', 'Solicitar alta')}
+                onPrimary={handleOpenOnboardingClick}
+                secondaryLabel="Explorar demo"
+                onSecondary={handleOpenDemoClick}
+              />
+            </FeaturesRevealBlock>
           </CorporateContainer>
         </section>
 
@@ -488,24 +708,28 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
             </span>
           </nav>
 
-          <div className="max-w-3xl space-y-3 animate-float-in">
-            <CorporateEyebrow accent="lime">Setmio Pro · Ecosistema Modular</CorporateEyebrow>
-            <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-              Módulos conectados para operar cada área de tu organización.
-            </h1>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-              Activa reservas, escuelas, torneos, gestión de equipos, TPV, pagos divididos, asistente IA y marca blanca sobre una base unificada.
-            </p>
-          </div>
+          <FeaturesRevealBlock reducedMotion={reducedMotion}>
+            <div className="max-w-3xl space-y-3">
+              <CorporateEyebrow accent="lime">Setmio Pro · Ecosistema Modular</CorporateEyebrow>
+              <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
+                Módulos conectados para operar cada área de tu organización.
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                Activa reservas, escuelas, torneos, gestión de equipos, TPV, pagos divididos, asistente IA y marca blanca sobre una base unificada.
+              </p>
+            </div>
+          </FeaturesRevealBlock>
 
-          <div className="w-full aspect-[16/9] sm:aspect-[21/9] max-h-[220px] sm:max-h-[300px] lg:max-h-[340px] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/[0.14] bg-[#0B1A2D]">
-            <img
-              src="/media/instalacion.jpg"
-              alt="Interior arquitectónico de club con recepción, zona lounge y pista indoor acristalada"
-              loading="eager"
-              className="w-full h-full object-cover object-[50%_58%]"
-            />
-          </div>
+          <FeaturesRevealBlock delayMs={80} reducedMotion={reducedMotion}>
+            <div className="w-full aspect-[16/9] sm:aspect-[21/9] max-h-[220px] sm:max-h-[300px] lg:max-h-[340px] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/[0.14] bg-[#0B1A2D]">
+              <img
+                src="/media/instalacion.jpg"
+                alt="Interior arquitectónico de club con recepción, zona lounge y pista indoor acristalada"
+                loading="eager"
+                className="w-full h-full object-cover object-[50%_58%]"
+              />
+            </div>
+          </FeaturesRevealBlock>
 
           {/* Compact Multi-line Wrapped Category Filters — Fully Visible Without Horizontal Clipping */}
           <div
@@ -522,7 +746,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setFilter(cat.id)}
+                  onClick={() => handleFilterChange(cat.id)}
                   className={`inline-flex items-center gap-1.5 min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                     active
                       ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
@@ -550,105 +774,114 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
       <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]">
         <CorporateContainer className="space-y-8">
           <div
-            key={filter}
-            className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch animate-float-in"
+            className={`grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+              gridReady || reducedMotion ? 'opacity-100' : 'opacity-0'
+            }`}
           >
-            {visibleModules.map((mod) => {
+            {visibleModules.map((mod, idx) => {
               const Icon = MODULE_ICONS[mod.id] || Calendar;
 
               return (
-                <article
+                <FeaturesRevealBlock
                   key={mod.id}
-                  className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-6 min-w-0"
+                  delayMs={(idx % 2) * 70}
+                  reducedMotion={reducedMotion}
+                  className="flex"
                 >
-                  <div className="space-y-4 min-w-0">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-right">
-                        <span className="font-mono font-bold tabular-nums mr-1.5 text-[#0B1A2D] dark:text-[#B7F229]">
-                          {mod.order}
+                  <article className="w-full p-6 sm:p-7 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-6 min-w-0">
+                    <div className="space-y-4 min-w-0">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-right">
+                          <span className="font-mono font-bold tabular-nums mr-1.5 text-[#0B1A2D] dark:text-[#B7F229]">
+                            {mod.order}
+                          </span>
+                          · {mod.categoryLabel}
                         </span>
-                        · {mod.categoryLabel}
-                      </span>
+                      </div>
+
+                      <div className="space-y-2">
+                        <h2 className="text-xl font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
+                          {mod.title}
+                        </h2>
+                        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                          {mod.shortDesc}
+                        </p>
+                      </div>
+
+                      <ul className="space-y-2.5 pt-3.5 border-t border-slate-100 dark:border-[#1A314D] text-xs text-slate-700 dark:text-slate-300">
+                        {mod.bullets.slice(0, 3).map((b) => (
+                          <li key={b} className="flex items-start gap-2.5">
+                            <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                            <span className="leading-relaxed">{b}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
 
-                    <div className="space-y-2">
-                      <h2 className="text-xl font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                        {mod.title}
-                      </h2>
-                      <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                        {mod.shortDesc}
-                      </p>
+                    <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-start">
+                      <a
+                        href={`/modulos/${mod.id}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleSelectModule(mod.id);
+                        }}
+                        className="group inline-flex items-center gap-1.5 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4 transition-colors cursor-pointer shrink-0 bg-transparent border-0 p-0"
+                      >
+                        <span>Ver detalle técnico</span>
+                        <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none" />
+                      </a>
                     </div>
-
-                    <ul className="space-y-2.5 pt-3.5 border-t border-slate-100 dark:border-[#1A314D] text-xs text-slate-700 dark:text-slate-300">
-                      {mod.bullets.slice(0, 3).map((b) => (
-                        <li key={b} className="flex items-start gap-2.5">
-                          <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                          <span className="leading-relaxed">{b}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-start">
-                    <a
-                      href={`/modulos/${mod.id}`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handleSelectModule(mod.id);
-                      }}
-                      className="group inline-flex items-center gap-1.5 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4 transition-colors cursor-pointer shrink-0 bg-transparent border-0 p-0"
-                    >
-                      <span>Ver detalle técnico</span>
-                      <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
-                    </a>
-                  </div>
-                </article>
+                  </article>
+                </FeaturesRevealBlock>
               );
             })}
           </div>
 
           {/* Slim Architectural Cross-Link to Hardware / Domótica */}
-          <div className="rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/90 dark:border-white/[0.16] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
-                <Cpu className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
-                  Domótica e Iluminación conectada al cuadrante
+          <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
+            <div className="rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/90 dark:border-white/[0.16] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+                  <Cpu className="w-5 h-5" />
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                  Automatiza focos LED, cerraduras PIN y tornos de acceso para operar franjas sin recepción presencial.
-                </p>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
+                    Domótica e Iluminación conectada al cuadrante
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                    Automatiza focos LED, cerraduras PIN y tornos de acceso para operar franjas sin recepción presencial.
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <FeaturesSecondaryButton
-              onClick={() => navigate('/domotica', 'modules')}
-              className="shrink-0 text-xs px-5 py-2.5 min-h-[40px]"
-            >
-              Ver Domótica y Accesos
-            </FeaturesSecondaryButton>
-          </div>
+              <FeaturesSecondaryButton
+                onClick={() => navigate('/domotica', 'modules')}
+                className="shrink-0 text-xs px-5 py-2.5 min-h-[40px]"
+              >
+                Ver Domótica y Accesos
+              </FeaturesSecondaryButton>
+            </div>
+          </FeaturesRevealBlock>
         </CorporateContainer>
       </section>
 
       {/* 3. CLOSING DARK CTA BANNER — Aligned with Setmio Subscription & Guided Setup */}
       <section className="py-14 sm:py-18">
         <CorporateContainer>
-          <FeaturesCtaBanner
-            eyebrow="Setmio Pro · Suscripción modular con alta guiada"
-            title="Activa la plataforma completa bajo tu propia marca"
-            subtitle="Configuramos tu entidad bajo dominio propio con migración asistida de datos, puesta en marcha guiada y sin comisiones por pista."
-            primaryLabel={t('nav.register', 'Solicitar alta')}
-            onPrimary={handleOpenOnboardingClick}
-            secondaryLabel="Explorar demo por perfil"
-            onSecondary={handleOpenDemoClick}
-          />
+          <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
+            <FeaturesCtaBanner
+              eyebrow="Setmio Pro · Suscripción modular con alta guiada"
+              title="Activa la plataforma completa bajo tu propia marca"
+              subtitle="Configuramos tu entidad bajo dominio propio con migración asistida de datos, puesta en marcha guiada y sin comisiones por pista."
+              primaryLabel={t('nav.register', 'Solicitar alta')}
+              onPrimary={handleOpenOnboardingClick}
+              secondaryLabel="Explorar demo por perfil"
+              onSecondary={handleOpenDemoClick}
+            />
+          </FeaturesRevealBlock>
         </CorporateContainer>
       </section>
 
