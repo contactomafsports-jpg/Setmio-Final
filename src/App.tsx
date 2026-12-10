@@ -29,6 +29,7 @@ import { LegalView } from './components/public/LegalView';
 import { SetmioCorporateLanding } from './components/public/SetmioCorporateLanding';
 import { FeaturesView } from './components/public/FeaturesView';
 import { CORPORATE_MODULES } from './components/public/corporate/corporateData';
+import { CORPORATE_BLOG_POSTS } from './data/corporateBlogData';
 import { PricingView } from './components/public/PricingView';
 import { ModulosDomoticaPage } from './components/public/ModulosDomoticaPage';
 import { SolucionesPage } from './components/public/SolucionesPage';
@@ -96,6 +97,9 @@ export function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [roleSelectorOpen, setRoleSelectorOpen] = useState(false);
   const [registrationOpen, setRegistrationOpen] = useState(false);
+  const [routePath, setRoutePath] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/'
+  );
 
   const navigatePublic = (path: string) => {
     if (typeof window !== 'undefined' && window.location.pathname !== path) {
@@ -128,9 +132,14 @@ export function App() {
       return;
     }
     if (currentView === 'public') {
-      if (isCorporateLanding && publicPage === 'features') {
-        const currentPath =
-          typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : '';
+      if (!isCorporateLanding) {
+        document.title = `${clubName} — Reservas online, escuela y tienda`;
+        return;
+      }
+      const currentPath =
+        (typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : routePath) || '/';
+
+      if (publicPage === 'features') {
         if (
           currentPath.startsWith('/modulos/') ||
           currentPath.startsWith('/funcionalidades/')
@@ -145,9 +154,42 @@ export function App() {
         document.title = 'Funcionalidades — Setmio';
         return;
       }
-      document.title = isCorporateLanding
-        ? 'Setmio Pádel — Software de marca blanca para la gestión integral del pádel'
-        : `${clubName} — Reservas online, escuela y tienda`;
+
+      if (publicPage === 'blog') {
+        if (currentPath.startsWith('/blog/')) {
+          const slug = currentPath.replace(/^\/blog\//, '').trim();
+          const matchedPost = CORPORATE_BLOG_POSTS.find((p) => p.slug === slug || p.id === slug);
+          document.title = matchedPost
+            ? `${matchedPost.title} — Blog Setmio`
+            : 'Artículo no encontrado — Blog Setmio';
+          return;
+        }
+        document.title = 'Blog y Guías Operativas — Setmio';
+        return;
+      }
+
+      const corporateTitles: Partial<Record<PublicPage, string>> = {
+        home: 'Setmio Pádel — Software de marca blanca para la gestión integral del pádel',
+        modules: 'Domótica y Accesos — Setmio',
+        pricing: 'Precios — Setmio',
+        contact: 'Contacto y Soporte — Setmio',
+        legal: 'Aviso Legal y Privacidad — Setmio',
+        solutions: 'Soluciones por perfil — Setmio',
+        solution_clubs: 'Soluciones para Clubes — Setmio',
+        solution_schools: 'Soluciones para Escuelas — Setmio',
+        solution_coaches: 'Soluciones para Profesores — Setmio',
+        solution_councils: 'Soluciones para Administraciones Públicas — Setmio',
+        solution_federations: 'Soluciones para Federaciones — Setmio',
+        solution_teams: 'Soluciones para Equipos — Setmio',
+        solution_pro_players: 'Soluciones para Jugador Profesional — Setmio',
+        solution_event_organizers: 'Soluciones para Organizador de eventos — Setmio',
+        players_app: 'Setmio Player — App independiente para jugadores de pádel',
+        demo: 'Explorar demo por perfil — Setmio',
+      };
+
+      document.title =
+        corporateTitles[publicPage] ||
+        'Setmio Pádel — Software de marca blanca para la gestión integral del pádel';
       return;
     }
     if (currentView === 'player') {
@@ -179,6 +221,7 @@ export function App() {
     currentUser?.role,
     publicPage,
     adminTab,
+    routePath,
   ]);
 
   useEffect(() => {
@@ -220,6 +263,7 @@ export function App() {
     const syncRoute = () => {
       const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
       const normalizedPath = pathname.replace(/\/+$/, '') || '/';
+      setRoutePath(normalizedPath);
 
       // Arranque predeterminado: La aplicación debe cargar por defecto en la página de inicio de la web pública de Setmio
       if (pathname === '/' || pathname === '') {

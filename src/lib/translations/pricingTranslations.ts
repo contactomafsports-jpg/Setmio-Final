@@ -41,7 +41,7 @@ export const PRICING_TIERS_TRANSLATIONS: Record<string, Record<string, string>> 
     "pricing.tiers.club_pro.f4": "Apertura de pistas por PIN y Código QR",
     "pricing.tiers.club_pro.f5": "TPV Táctil de Bar, Cafetería y Tienda",
     "pricing.tiers.club_pro.f6": "Gestor de Torneos, Ligas y Rankings FEP",
-    "pricing.tiers.club_pro.f7": "Copiloto IA 24/7 en WhatsApp oficial",
+    "pricing.tiers.club_pro.f7": "Asistente IA 24/7 en WhatsApp oficial",
     "pricing.tiers.club_pro.cta": "Elegir Plan Pro",
 
     "pricing.tiers.enterprise.badge": "Cadenas & Franquicias",
@@ -153,7 +153,7 @@ export const PRICING_TIERS_TRANSLATIONS: Record<string, Record<string, string>> 
     "pricing.tiers.club_pro.f4": "Apertura de pistas por PIN e Código QR",
     "pricing.tiers.club_pro.f5": "TPV Táctil de Bar, Cafetaría e Tenda",
     "pricing.tiers.club_pro.f6": "Xestor de Torneos, Ligas e Rankings",
-    "pricing.tiers.club_pro.f7": "Copiloto IA 24/7 en WhatsApp oficial",
+    "pricing.tiers.club_pro.f7": "Asistente IA 24/7 en WhatsApp oficial",
     "pricing.tiers.club_pro.cta": "Elixir Plan Pro",
 
     "pricing.tiers.enterprise.badge": "Cadeas & Franquías",

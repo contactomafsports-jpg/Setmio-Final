@@ -148,7 +148,7 @@ export function ParaJugadoresPage({
                   onClick={handleOpenPlayerPortal}
                   icon={<Smartphone className="w-4 h-4 shrink-0" />}
                 >
-                  Abrir Setmio Player
+                  Acceder a Setmio Player
                 </CorporatePrimaryButton>
 
                 <CorporateSecondaryButton
@@ -163,7 +163,7 @@ export function ParaJugadoresPage({
             <div className="lg:col-span-6 min-w-0">
               <CorporateMediaFrame
                 src="/media/para-jugadores.jpg"
-                alt="Equipación y pista de pádel para análisis en Setmio Player"
+                alt="Jugador de pádel de frente con su pala dentro de una pista de cristal con las puertas abiertas"
                 aspectClass="aspect-[4/3]"
                 fallbackLabel="Setmio Player · Rendimiento Individual"
               />
@@ -228,8 +228,8 @@ export function ParaJugadoresPage({
           <CorporateCtaBanner
             eyebrow="Vínculo Directo Club — Jugador"
             title="Conecta tu organización con la experiencia de Setmio Player"
-            subtitle="Activa Setmio Pro bajo tu dominio propio con puesta en marcha asistida o explora la plataforma por perfil."
-            primaryLabel={t('nav.register', 'Solicitar alta')}
+            subtitle="Activa Setmio Pro bajo tu dominio propio con puesta en marcha asistida o explora la plataforma aplicada por perfil."
+            primaryLabel="Solicitar alta de Setmio Pro"
             onPrimary={handleRegisterClick}
             secondaryLabel="Explorar demo por perfil"
             onSecondary={onOpenDemo}

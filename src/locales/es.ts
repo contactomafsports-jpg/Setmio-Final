@@ -737,7 +737,7 @@ export const esLocale: Record<string, string> = {
   "home.corporate.benefitsEyebrow": "Eficiencia y Automatización Real",
   "home.corporate.benefitsList1": "Hasta 40% de ahorro energético en luz de pistas con encendido automático",
   "home.corporate.benefitsList2": "Cobro garantizado del 100% de la pista antes de que los 4 jugadores pisen el césped",
-  "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al copiloto inteligente en WhatsApp oficial",
+  "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al asistente inteligente en WhatsApp oficial",
   "home.corporate.benefitsTitle": "Beneficios operativos reales para la gestión diaria de tu club",
   "home.corporate.demoBtn": "Ver demo",
   "home.corporate.demoDesc": "Comprueba de primera mano el potencial de Setmio antes de decidir. Selecciona tu perfil y prueba el cuadrante táctil, la domótica en directo y el portal web en tiempo real.",

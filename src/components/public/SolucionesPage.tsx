@@ -830,7 +830,7 @@ export function SolucionesPage({
                 </h2>
               </div>
               <span className="text-xs font-medium text-[#64748B] dark:text-slate-300">
-                8 perfiles de Setmio Pro · Compatibles con Setmio Player
+                Los perfiles de Setmio Pro pueden trabajar con Setmio Player, la app independiente del jugador.
               </span>
             </div>
           </SolutionReveal>

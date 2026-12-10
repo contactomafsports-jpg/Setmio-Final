@@ -726,9 +726,12 @@ export const PricingView: React.FC<PricingViewProps> = ({
                   </div>
 
                   <div className="space-y-2">
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
-                      Ayuntamientos, Federaciones y Configuraciones Especiales
+                    <h2 className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-display tracking-tight">
+                      A medida
                     </h2>
+                    <p className="text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 leading-snug">
+                      Ayuntamientos, Federaciones y Configuraciones Especiales
+                    </p>
                     <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
                       Presupuesto modular adaptado al número de instalaciones municipales, red de clubes afiliados o requerimientos específicos de integración e infraestructura.
                     </p>
@@ -749,8 +752,8 @@ export const PricingView: React.FC<PricingViewProps> = ({
 
                 <div className="lg:col-span-4 lg:border-l border-[#E5E7EB] dark:border-[#1A314D] lg:pl-8 flex flex-col justify-between gap-4 min-w-0">
                   <div className="space-y-1">
-                    <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
-                      A medida
+                    <div className="text-lg font-extrabold text-[#0B1A2D] dark:text-white font-display">
+                      Según proyecto
                     </div>
                     <p className="text-xs text-[#64748B] dark:text-slate-300 leading-relaxed">
                       Incluye estudio técnico de implantación. Coste único de instalación: a consultar según tu caso.
@@ -990,6 +993,8 @@ export const PricingView: React.FC<PricingViewProps> = ({
               onPrimary={handleRegisterCta}
               secondaryLabel="Explorar demo por perfil"
               onSecondary={handleOpenDemoClick}
+              tertiaryLabel="Hablar con nuestro equipo →"
+              onTertiary={() => navigate('/contacto', 'contact')}
             />
           </FeaturesRevealBlock>
         </CorporateContainer>

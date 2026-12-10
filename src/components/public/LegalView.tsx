@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Cookie, FileText, Lock, Shield } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SubpageHeaderNav } from './SubpageHeaderNav';
@@ -12,9 +12,48 @@ import { CORPORATE_CONTACT } from '../../config/corporateContact';
 
 type LegalSection = 'all' | 'notice' | 'privacy' | 'cookies' | 'terms';
 
+function getLegalTabFromUrl(): LegalSection {
+  if (typeof window === 'undefined') return 'all';
+  const params = new URLSearchParams(window.location.search);
+  const tabParam = params.get('tab')?.toLowerCase();
+  const hashParam = window.location.hash.replace(/^#/, '').toLowerCase();
+  const candidate = tabParam || hashParam;
+  if (
+    candidate === 'notice' ||
+    candidate === 'privacy' ||
+    candidate === 'cookies' ||
+    candidate === 'terms'
+  ) {
+    return candidate;
+  }
+  return 'all';
+}
+
 export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const { currentTenant, isCorporateLanding, setPublicPage } = useApp();
-  const [activeTab, setActiveTab] = useState<LegalSection>('all');
+  const [activeTab, setActiveTab] = useState<LegalSection>(getLegalTabFromUrl);
+
+  useEffect(() => {
+    const syncFromUrl = () => {
+      setActiveTab(getLegalTabFromUrl());
+    };
+    window.addEventListener('popstate', syncFromUrl);
+    window.addEventListener('hashchange', syncFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('hashchange', syncFromUrl);
+    };
+  }, []);
+
+  const handleSelectTab = (tabId: LegalSection) => {
+    setActiveTab(tabId);
+    if (typeof window !== 'undefined' && isCorporateLanding) {
+      const targetUrl = tabId === 'all' ? '/legal' : `/legal?tab=${tabId}`;
+      if (window.location.pathname + window.location.search !== targetUrl) {
+        window.history.replaceState({}, '', targetUrl);
+      }
+    }
+  };
 
   const entityName = isCorporateLanding ? 'Setmio Pádel Pro' : currentTenant.name;
   const entityEmail = isCorporateLanding ? CORPORATE_CONTACT.emails.general : currentTenant.contactEmail;
@@ -72,7 +111,7 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => handleSelectTab(tab.id)}
                 className={`min-h-[38px] px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer border ${
                   isSelected
                     ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
@@ -102,6 +141,31 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                 La infraestructura tecnológica de marca blanca está provista en la nube por{' '}
                 <strong className="text-[#0B1A2D] dark:text-white">Setmio Pádel Pro</strong> con aislamiento de datos por organización.
               </p>
+              {isCorporateLanding && (
+                <div className="pt-2 space-y-2">
+                  <p className="text-xs font-semibold text-[#64748B] dark:text-slate-300">
+                    Datos identificativos completos de la entidad titular (pendientes de incorporación definitiva):
+                  </p>
+                  <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                    <li>
+                      <strong className="text-[#0B1A2D] dark:text-white">Titular / Denominación social:</strong>{' '}
+                      Setmio Pádel Pro [Razón social: pendiente de completar por Mariano]
+                    </li>
+                    <li>
+                      <strong className="text-[#0B1A2D] dark:text-white">Domicilio social:</strong>{' '}
+                      [Domicilio social: pendiente de completar por Mariano]
+                    </li>
+                    <li>
+                      <strong className="text-[#0B1A2D] dark:text-white">CIF / NIF:</strong>{' '}
+                      [CIF/NIF: pendiente de completar por Mariano]
+                    </li>
+                    <li>
+                      <strong className="text-[#0B1A2D] dark:text-white">Datos registrales:</strong>{' '}
+                      [Datos registrales: pendiente de completar por Mariano]
+                    </li>
+                  </ul>
+                </div>
+              )}
             </section>
           )}
 

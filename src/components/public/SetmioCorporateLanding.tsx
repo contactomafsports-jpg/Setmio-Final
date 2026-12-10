@@ -861,7 +861,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 <div className="px-5 py-3 border-b border-white/[0.12] flex items-center justify-between gap-3 bg-[#081424] dark:bg-[#0F2138]">
                   <SetmioLogo variant="horizontal" theme="dark" size="xs" showSubtitle={false} />
                   <span className="text-[11px] font-medium text-slate-300 truncate">
-                    {content.proSection.laptopMockup.clubName}
+                    {content.proSection.laptopMockup.clubName} · Vista de ejemplo
                   </span>
                 </div>
 
@@ -911,7 +911,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                           </h3>
                         </div>
                         <span className="px-2.5 py-1 rounded-full bg-[#F0FCCF] border border-[#B7F229]/60 text-[10px] font-bold text-[#0B1A2D]">
-                          Hoy · Hora Punta
+                          Datos de ejemplo · Hoy
                         </span>
                       </div>
 
@@ -1028,10 +1028,10 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 ) : (
                   <>
                     <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-white/[0.12]">
-                      <span className="font-bold text-xs text-white">
+                      <span className="font-bold text-xs text-white truncate">
                         {content.proSection.laptopMockup.clubName}
                       </span>
-                      <span className="text-[11px] font-mono text-[#B7F229]">App Club</span>
+                      <span className="text-[11px] font-mono text-[#B7F229] shrink-0">Ejemplo · App Club</span>
                     </div>
 
                     <div className="rounded-2xl bg-[#F5F7F8] p-3 sm:p-3.5 space-y-2.5 sm:space-y-3 flex-1 text-[#0B1A2D]">
@@ -1113,7 +1113,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                       C
                     </span>
                     <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-white leading-tight">
-                      {content.platformSection.whiteLabel.sampleClubName}
+                      {content.platformSection.whiteLabel.sampleClubName} · Ejemplo
                     </span>
                   </div>
                   <div className="space-y-1.5 pt-1">
@@ -1138,9 +1138,14 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               </div>
 
               <div className="rounded-2xl bg-white dark:bg-[#1B3657] border border-slate-200 dark:border-white/[0.12] overflow-hidden">
-                <div className="px-3.5 py-2 border-b border-slate-200 dark:border-white/[0.12] flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-300">
-                  <Globe className="w-3.5 h-3.5 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span className="truncate">{content.platformSection.publicWeb.domainPreview}</span>
+                <div className="px-3.5 py-2 border-b border-slate-200 dark:border-white/[0.12] flex items-center justify-between gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Globe className="w-3.5 h-3.5 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
+                    <span className="truncate">{content.platformSection.publicWeb.domainPreview}</span>
+                  </div>
+                  <span className="text-[10px] font-sans font-semibold text-slate-500 dark:text-slate-300 shrink-0">
+                    Ejemplo
+                  </span>
                 </div>
                 <div className="p-4 space-y-3">
                   <div className="text-xs font-extrabold text-[#0B1A2D] dark:text-white">
@@ -1457,10 +1462,13 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     </div>
                   ) : (
                     <>
-                      <div className="flex items-center justify-between border-b border-white/[0.12] pb-2">
+                      <div className="flex items-center justify-between gap-2 border-b border-white/[0.12] pb-2">
                         <span className="font-display text-xs font-extrabold">
                           <span className="text-white">Setmio </span>
                           <span className="text-[#8B5CF6]">Player</span>
+                        </span>
+                        <span className="text-[10px] font-semibold text-slate-300">
+                          Vista de ejemplo
                         </span>
                         <span className="text-[11px] font-mono tabular-nums font-bold text-[#B7F229]">
                           <CountUpMetric value={content.playerSection.mockup.levelLabel} />

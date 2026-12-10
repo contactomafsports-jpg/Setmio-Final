@@ -194,7 +194,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
       highlight: 'Player',
       subtitle: 'Juega, reserva y mejora tu juego.',
       valueLine: 'Reserva, entrena y sigue tu progreso.',
-      ctaLabel: 'Ir a Setmio Player',
+      ctaLabel: 'Conocer Setmio Player',
       imageUrl: '/media/setmio-player-fondo.jpg',
       imageAlt: 'Jugador de pádel mirando a la red y a la cámara con pelota en el aire',
     },
@@ -521,7 +521,16 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
     },
     splitCards: {
       pro: { ...base.splitCards.pro, ...(partial.splitCards?.pro || {}) },
-      player: { ...base.splitCards.player, ...(partial.splitCards?.player || {}) },
+      player: {
+        ...base.splitCards.player,
+        ...(partial.splitCards?.player || {}),
+        ctaLabel:
+          partial.splitCards?.player?.ctaLabel === 'Ir a Setmio Player' ||
+          partial.splitCards?.player?.ctaLabel === 'Abrir Setmio Player' ||
+          partial.splitCards?.player?.ctaLabel === 'Ver Player'
+            ? base.splitCards.player.ctaLabel
+            : partial.splitCards?.player?.ctaLabel || base.splitCards.player.ctaLabel,
+      },
     },
     platformSection: {
       ...base.platformSection,

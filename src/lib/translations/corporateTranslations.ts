@@ -80,7 +80,7 @@ export const CORPORATE_TRANSLATIONS: Record<string, Record<string, string>> = {
     "home.corporate.benefitsDesc": "Descubre cómo una infraestructura de software moderna ahorra cientos de horas en recepción, elimina las reservas no cobradas mediante pasarelas automatizadas y multiplica la ocupación en horas valle sin intervención manual.",
     "home.corporate.benefitsList1": "Hasta 40% de ahorro energético en luz de pistas con control domótico IoT",
     "home.corporate.benefitsList2": "Cobro garantizado del 100% de la pista antes de que los 4 jugadores pisen el césped",
-    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al copiloto inteligente en WhatsApp oficial",
+    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al asistente inteligente en WhatsApp oficial",
     "home.corporate.demoTitle": "Solicita una Demo Guiada o Prueba el Sistema por Rol",
     "home.corporate.demoDesc": "Comprueba de primera mano el potencial de Setmio antes de tomar cualquier decisión. Selecciona tu perfil y experimenta el cuadrante táctil, la domótica en directo y el portal web en tiempo real.",
     "home.corporate.demoBtn": "Ver demo"
@@ -505,7 +505,7 @@ export const CORPORATE_TRANSLATIONS: Record<string, Record<string, string>> = {
     "home.corporate.benefitsDesc": "Descubre cómo una infraestructura de software moderna ahorra cientos de horas en recepción, elimina las reservas no cobradas mediante pasarelas automatizadas y multiplica la ocupación en horas valle sin intervención manual.",
     "home.corporate.benefitsList1": "Hasta 40% de ahorro energético en luz de pistas con control domótico IoT",
     "home.corporate.benefitsList2": "Cobro garantizado del 100% de la pista antes de que los 4 jugadores pisen el césped",
-    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al copiloto inteligente en WhatsApp oficial",
+    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al asistente inteligente en WhatsApp oficial",
     "home.corporate.demoTitle": "Solicita una Demo Guiada o Prueba el Sistema por Rol",
     "home.corporate.demoDesc": "Comprueba de primera mano el potencial de Setmio antes de tomar cualquier decisión. Selecciona tu perfil y experimenta el cuadrante táctil, la domótica en directo y el portal web en tiempo real.",
     "home.corporate.demoBtn": "Ver demo"
@@ -590,7 +590,7 @@ export const CORPORATE_TRANSLATIONS: Record<string, Record<string, string>> = {
     "home.corporate.benefitsDesc": "Descubre cómo una infraestructura de software moderna ahorra cientos de horas en recepción, elimina las reservas no cobradas mediante pasarelas automatizadas y multiplica la ocupación en horas valle sin intervención manual.",
     "home.corporate.benefitsList1": "Hasta 40% de ahorro energético en luz de pistas con control domótico IoT",
     "home.corporate.benefitsList2": "Cobro garantizado del 100% de la pista antes de que los 4 jugadores pisen el césped",
-    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al copiloto inteligente en WhatsApp oficial",
+    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al asistente inteligente en WhatsApp oficial",
     "home.corporate.demoTitle": "Solicita una Demo Guiada o Prueba el Sistema por Rol",
     "home.corporate.demoDesc": "Comprueba de primera mano el potencial de Setmio antes de tomar cualquier decisión. Selecciona tu perfil y experimenta el cuadrante táctil, la domótica en directo y el portal web en tiempo real.",
     "home.corporate.demoBtn": "Ver demo"
@@ -675,7 +675,7 @@ export const CORPORATE_TRANSLATIONS: Record<string, Record<string, string>> = {
     "home.corporate.benefitsDesc": "Descubre cómo una infraestructura de software moderna ahorra cientos de horas en recepción, elimina las reservas no cobradas mediante pasarelas automatizadas y multiplica la ocupación en horas valle sin intervención manual.",
     "home.corporate.benefitsList1": "Hasta 40% de ahorro energético en luz de pistas con control domótico IoT",
     "home.corporate.benefitsList2": "Cobro garantizado del 100% de la pista antes de que los 4 jugadores pisen el césped",
-    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al copiloto inteligente en WhatsApp oficial",
+    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al asistente inteligente en WhatsApp oficial",
     "home.corporate.demoTitle": "Solicita una Demo Guiada o Prueba el Sistema por Rol",
     "home.corporate.demoDesc": "Comprueba de primera mano el potencial de Setmio antes de tomar cualquier decisión. Selecciona tu perfil y experimenta el cuadrante táctil, la domótica en directo y el portal web en tiempo real.",
     "home.corporate.demoBtn": "Voir démo"
@@ -760,7 +760,7 @@ export const CORPORATE_TRANSLATIONS: Record<string, Record<string, string>> = {
     "home.corporate.benefitsDesc": "Descubre cómo una infraestructura de software moderna ahorra cientos de horas en recepción, elimina las reservas no cobradas mediante pasarelas automatizadas y multiplica la ocupación en horas valle sin intervención manual.",
     "home.corporate.benefitsList1": "Hasta 40% de ahorro energético en luz de pistas con control domótico IoT",
     "home.corporate.benefitsList2": "Cobro garantizado del 100% de la pista antes de que los 4 jugadores pisen el césped",
-    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al copiloto inteligente en WhatsApp oficial",
+    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al asistente inteligente en WhatsApp oficial",
     "home.corporate.demoTitle": "Solicita una Demo Guiada o Prueba el Sistema por Rol",
     "home.corporate.demoDesc": "Comprueba de primera mano el potencial de Setmio antes de tomar cualquier decisión. Selecciona tu perfil y experimenta el cuadrante táctil, la domótica en directo y el portal web en tiempo real.",
     "home.corporate.demoBtn": "Demo ansehen"
@@ -845,7 +845,7 @@ export const CORPORATE_TRANSLATIONS: Record<string, Record<string, string>> = {
     "home.corporate.benefitsDesc": "Descubre cómo una infraestructura de software moderna ahorra cientos de horas en recepción, elimina las reservas no cobradas mediante pasarelas automatizadas y multiplica la ocupación en horas valle sin intervención manual.",
     "home.corporate.benefitsList1": "Hasta 40% de ahorro energético en luz de pistas con control domótico IoT",
     "home.corporate.benefitsList2": "Cobro garantizado del 100% de la pista antes de que los 4 jugadores pisen el césped",
-    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al copiloto inteligente en WhatsApp oficial",
+    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al asistente inteligente en WhatsApp oficial",
     "home.corporate.demoTitle": "Solicita una Demo Guiada o Prueba el Sistema por Rol",
     "home.corporate.demoDesc": "Comprueba de primera mano el potencial de Setmio antes de tomar cualquier decisión. Selecciona tu perfil y experimenta el cuadrante táctil, la domótica en directo y el portal web en tiempo real.",
     "home.corporate.demoBtn": "Vedi demo"
@@ -930,7 +930,7 @@ export const CORPORATE_TRANSLATIONS: Record<string, Record<string, string>> = {
     "home.corporate.benefitsDesc": "Descubre cómo una infraestructura de software moderna ahorra cientos de horas en recepción, elimina las reservas no cobradas mediante pasarelas automatizadas y multiplica la ocupación en horas valle sin intervención manual.",
     "home.corporate.benefitsList1": "Hasta 40% de ahorro energético en luz de pistas con control domótico IoT",
     "home.corporate.benefitsList2": "Cobro garantizado del 100% de la pista antes de que los 4 jugadores pisen el césped",
-    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al copiloto inteligente en WhatsApp oficial",
+    "home.corporate.benefitsList3": "Cero llamadas perdidas gracias al asistente inteligente en WhatsApp oficial",
     "home.corporate.demoTitle": "Solicita una Demo Guiada o Prueba el Sistema por Rol",
     "home.corporate.demoDesc": "Comprueba de primera mano el potencial de Setmio antes de tomar cualquier decisión. Selecciona tu perfil y experimenta el cuadrante táctil, la domótica en directo y el portal web en tiempo real.",
     "home.corporate.demoBtn": "عرض تجريبي"

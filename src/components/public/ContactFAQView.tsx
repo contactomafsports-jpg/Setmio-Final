@@ -27,7 +27,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
   const [formName, setFormName] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formPhone, setFormPhone] = useState('');
-  const [formEntityType, setFormEntityType] = useState('club');
+  const [formEntityType, setFormEntityType] = useState('');
   const [formCourts, setFormCourts] = useState('');
   const [formMessage, setFormMessage] = useState('');
   const [rgpdAccepted, setRgpdAccepted] = useState(false);
@@ -83,6 +83,10 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
       setFormError('Introduce un número de teléfono válido.');
       return;
     }
+    if (!formEntityType) {
+      setFormError('Selecciona tu perfil de entidad.');
+      return;
+    }
     if (!rgpdAccepted) {
       setFormError('Acepta la política de privacidad para enviar la consulta.');
       return;
@@ -100,6 +104,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
       setFormName('');
       setFormEmail('');
       setFormPhone('');
+      setFormEntityType('');
       setFormCourts('');
       setFormMessage('');
       setRgpdAccepted(false);
@@ -125,7 +130,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
             </span>
           </nav>
 
-          <div className="max-w-3xl space-y-3.5 animate-float-in">
+          <div className="max-w-3xl space-y-3.5">
             <CorporateEyebrow accent="lime">Contacto Directo Setmio</CorporateEyebrow>
             <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
               Hablemos sobre la digitalización de tu organización.
@@ -146,7 +151,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
         <CorporateContainer className="space-y-8 sm:space-y-10">
           {/* Direct Channels */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 items-stretch">
-            <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none p-6 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
+            <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
               <div className="space-y-3.5">
                 <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                   <Mail className="w-5 h-5" />
@@ -176,7 +181,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
               </div>
             </article>
 
-            <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none p-6 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
+            <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
               <div className="space-y-3.5">
                 <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                   <Cpu className="w-5 h-5" />
@@ -206,7 +211,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
               </div>
             </article>
 
-            <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none p-6 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
+            <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
               <div className="space-y-3.5">
                 <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                   <Building2 className="w-5 h-5" />
@@ -244,7 +249,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
               </div>
 
               {submitted && (
-                <div className="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#B7F229] flex items-start gap-3 text-xs sm:text-sm animate-float-in">
+                <div className="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#B7F229] flex items-start gap-3 text-xs sm:text-sm">
                   <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                   <div>
                     <div className="font-bold text-[#0B1A2D] dark:text-white">
@@ -326,14 +331,16 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       htmlFor="contact-entity"
                       className="block text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs mb-1.5"
                     >
-                      Perfil de entidad
+                      Perfil de entidad *
                     </label>
                     <select
                       id="contact-entity"
+                      required
                       value={formEntityType}
                       onChange={(e) => setFormEntityType(e.target.value)}
                       className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                     >
+                      <option value="">Selecciona tu perfil</option>
                       <option value="club">Club de pádel / centro deportivo</option>
                       <option value="school">Academia o escuela</option>
                       <option value="coach">Entrenador o profesor</option>

@@ -317,13 +317,20 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                   <span className="font-mono tabular-nums">{CORPORATE_CONTACT.phones.main}</span>
                 </a>
               )}
-              <div className="pt-2">
+              <div className="pt-2 space-y-2">
                 <button
                   type="button"
                   onClick={() => navigateTo('/contacto', 'contact')}
-                  className="text-xs font-semibold text-[#B7F229] hover:underline cursor-pointer"
+                  className="block text-xs font-semibold text-[#B7F229] hover:underline cursor-pointer"
                 >
                   Solicitar asesoramiento →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('/contacto', 'contact')}
+                  className="block text-xs text-slate-300 hover:text-white transition-colors text-left cursor-pointer"
+                >
+                  Contacto
                 </button>
               </div>
             </div>
@@ -345,7 +352,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
             <span className="text-[#244163]">·</span>
             <button
               type="button"
-              onClick={() => navigateTo('/legal', 'legal')}
+              onClick={() => navigateTo('/legal?tab=cookies', 'legal')}
               className="hover:text-white transition-colors cursor-pointer"
             >
               {t('footer.privacy', 'Privacidad y RGPD')}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp, PublicPage } from '../../context/AppContext';
 import { SubpageHeaderNav } from './SubpageHeaderNav';
 import { CORPORATE_BLOG_POSTS } from '../../data/corporateBlogData';
@@ -7,6 +7,7 @@ import { formatDateDdMmYyyy } from '../../lib/format';
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Search,
@@ -16,12 +17,17 @@ import {
 } from 'lucide-react';
 import {
   CorporateContainer,
-  CorporateCtaBanner,
+  CorporateDirectAttentionBand,
   CorporateEyebrow,
   CorporatePrimaryButton,
   CorporateSecondaryButton,
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
+import {
+  FeaturesCtaBanner,
+  FeaturesRevealBlock,
+  usePrefersReducedMotion,
+} from './FeaturesView';
 
 interface BlogViewProps {
   onBack?: () => void;
@@ -59,6 +65,203 @@ const BlogCoverImage: React.FC<{
   );
 };
 
+const RelatedBlogCarousel: React.FC<{
+  articles: typeof CORPORATE_BLOG_POSTS;
+  onSelectArticle: (id: string) => void;
+  onViewAll: () => void;
+  getTitle: (article: (typeof CORPORATE_BLOG_POSTS)[number]) => string;
+  getAuthor: (article: (typeof CORPORATE_BLOG_POSTS)[number]) => string;
+  reducedMotion: boolean;
+}> = ({ articles, onSelectArticle, onViewAll, getTitle, getAuthor, reducedMotion }) => {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [totalStops, setTotalStops] = useState(1);
+  const [isScrollable, setIsScrollable] = useState(false);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
+
+  const syncScrollState = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const left = el.scrollLeft;
+    const scrollable = maxScroll > 8 && articles.length > 1;
+    setIsScrollable(scrollable);
+    setCanPrev(scrollable && left > 6);
+    setCanNext(scrollable && maxScroll - left > 6);
+
+    if (!scrollable) {
+      setTotalStops(1);
+      setActiveIdx(0);
+      return;
+    }
+
+    const firstCard = el.firstElementChild as HTMLElement | null;
+    const cardWidth = firstCard ? firstCard.getBoundingClientRect().width : 300;
+    const gap = 16;
+    const stride = Math.max(1, cardWidth + gap);
+    const stops = Math.max(2, Math.min(articles.length, Math.round(maxScroll / stride) + 1));
+    setTotalStops(stops);
+
+    if (maxScroll - left <= 12) {
+      setActiveIdx(stops - 1);
+      return;
+    }
+    const step = maxScroll / Math.max(1, stops - 1);
+    const computed = Math.round(left / step);
+    setActiveIdx(Math.min(stops - 1, Math.max(0, computed)));
+  };
+
+  useEffect(() => {
+    setActiveIdx(0);
+    if (trackRef.current) {
+      trackRef.current.scrollTo({ left: 0, behavior: 'auto' });
+    }
+    syncScrollState();
+    window.addEventListener('resize', syncScrollState);
+    return () => window.removeEventListener('resize', syncScrollState);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [articles.map((a) => a.id).join(',')]);
+
+  const scrollToIndex = (targetIdx: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const clamped = Math.min(totalStops - 1, Math.max(0, targetIdx));
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const targetLeft =
+      clamped === totalStops - 1
+        ? maxScroll
+        : (maxScroll * clamped) / Math.max(1, totalStops - 1);
+    el.scrollTo({
+      left: targetLeft,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+    setActiveIdx(clamped);
+  };
+
+  return (
+    <div className="pt-4 border-t border-slate-200/80 dark:border-[#1A314D] space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
+          Artículos relacionados
+        </h2>
+        <button
+          type="button"
+          onClick={onViewAll}
+          className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
+        >
+          Ver todos los artículos
+        </button>
+      </div>
+
+      <div className="flex items-center gap-3 md:gap-4">
+        {isScrollable && (
+          <button
+            type="button"
+            onClick={() => scrollToIndex(activeIdx - 1)}
+            disabled={!canPrev}
+            aria-label="Artículo anterior"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+        )}
+
+        <div
+          ref={trackRef}
+          onScroll={syncScrollState}
+          role="region"
+          aria-label="Carrusel de artículos relacionados"
+          className="flex-1 min-w-0 flex items-stretch gap-4 overflow-x-auto snap-x snap-mandatory hide-scrollbar py-1"
+        >
+          {articles.map((article) => {
+            const title = getTitle(article);
+            const author = getAuthor(article);
+            const href = article.slug ? `/blog/${article.slug}` : `/blog?id=${article.id}`;
+            return (
+              <a
+                key={article.id}
+                href={href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSelectArticle(article.id);
+                }}
+                className="w-[272px] sm:w-[310px] lg:w-[calc((100%-2rem)/2.65)] shrink-0 snap-start rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] overflow-hidden md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between group cursor-pointer min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
+              >
+                <div className="w-full">
+                  <BlogCoverImage
+                    src={article.coverImage}
+                    alt={title}
+                    imgClassName="group-hover:scale-[1.02] transition-transform duration-300 motion-reduce:transform-none motion-reduce:transition-none"
+                  />
+                  <div className="p-5 space-y-2">
+                    <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                        {article.category}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono tabular-nums">{article.readingTime} min</span>
+                    </div>
+                    <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white leading-snug font-display line-clamp-2 group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
+                      {title}
+                    </h3>
+                  </div>
+                </div>
+                <div className="w-full px-5 py-3.5 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between text-xs gap-2">
+                  <span className="text-slate-500 dark:text-slate-400 truncate">{author}</span>
+                  <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1 shrink-0">
+                    <span>Leer</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none" />
+                  </span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+
+        {isScrollable && (
+          <button
+            type="button"
+            onClick={() => scrollToIndex(activeIdx + 1)}
+            disabled={!canNext}
+            aria-label="Siguiente artículo"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {isScrollable && totalStops > 1 && (
+        <div className="flex items-center justify-center gap-3 pt-1">
+          <div className="flex items-center gap-1.5">
+            {Array.from({ length: totalStops }).map((_, idx) => {
+              const active = idx === activeIdx;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => scrollToIndex(idx)}
+                  aria-label={`Ir a posición ${idx + 1} de ${totalStops}`}
+                  aria-current={active ? 'true' : undefined}
+                  className={`h-2 rounded-full transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
+                    active
+                      ? 'w-6 bg-[#0B1A2D] dark:bg-[#B7F229]'
+                      : 'w-2 bg-slate-300 dark:bg-[#244163] hover:bg-slate-400 dark:hover:bg-slate-500'
+                  }`}
+                />
+              );
+            })}
+          </div>
+          <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-400">
+            {activeIdx + 1} / {totalStops}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const BlogView: React.FC<BlogViewProps> = ({
   onBack,
   onOpenDemo,
@@ -76,6 +279,8 @@ export const BlogView: React.FC<BlogViewProps> = ({
     isCorporateLanding,
   } = useApp();
 
+  const reducedMotion = usePrefersReducedMotion();
+
   const formatCorporateBlogDate = (isoDate: string) => {
     const parsed = new Date(isoDate);
     if (Number.isNaN(parsed.getTime())) return formatDateDdMmYyyy(isoDate);
@@ -90,21 +295,113 @@ export const BlogView: React.FC<BlogViewProps> = ({
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
+  const [notFoundSlug, setNotFoundSlug] = useState<string | null>(null);
 
   const activeBlogPosts = isCorporateLanding ? CORPORATE_BLOG_POSTS : blogPosts;
 
   const renderFormattedInline = (text: string) => {
-    const parts = text.split(/(\*\*.*?\*\*)/g);
-    return parts.map((part, index) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
+    const tokens = text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*)/g);
+    return tokens.map((token, index) => {
+      if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
         return (
           <strong key={index} className="font-bold text-[#0B1A2D] dark:text-white">
-            {part.slice(2, -2)}
+            {token.slice(2, -2)}
           </strong>
         );
       }
-      return <span key={index}>{part}</span>;
+      if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
+        return (
+          <em key={index} className="italic text-[#0B1A2D] dark:text-slate-100">
+            {token.slice(1, -1)}
+          </em>
+        );
+      }
+      return <React.Fragment key={index}>{token}</React.Fragment>;
     });
+  };
+
+  const renderMarkdownContent = (content: string) => {
+    const lines = content.replace(/\r\n/g, '\n').split('\n');
+    const nodes: React.ReactNode[] = [];
+    let listBuffer: string[] = [];
+    let paraBuffer: string[] = [];
+    let blockKey = 0;
+
+    const flushParagraph = () => {
+      if (paraBuffer.length === 0) return;
+      const text = paraBuffer.join(' ').trim();
+      if (text) {
+        nodes.push(
+          <p key={`p-${blockKey++}`} className="leading-relaxed">
+            {renderFormattedInline(text)}
+          </p>
+        );
+      }
+      paraBuffer = [];
+    };
+
+    const flushList = () => {
+      if (listBuffer.length === 0) return;
+      nodes.push(
+        <ul
+          key={`ul-${blockKey++}`}
+          className="space-y-2.5 my-3 pl-5 list-disc marker:text-[#0B1A2D] dark:marker:text-[#B7F229]"
+        >
+          {listBuffer.map((item, lIdx) => (
+            <li key={lIdx} className="leading-relaxed">
+              {renderFormattedInline(item)}
+            </li>
+          ))}
+        </ul>
+      );
+      listBuffer = [];
+    };
+
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed) {
+        flushParagraph();
+        flushList();
+        continue;
+      }
+      if (trimmed.startsWith('### ')) {
+        flushParagraph();
+        flushList();
+        nodes.push(
+          <h2
+            key={`h3-${blockKey++}`}
+            className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white pt-4 tracking-tight font-display"
+          >
+            {renderFormattedInline(trimmed.slice(4).trim())}
+          </h2>
+        );
+        continue;
+      }
+      if (trimmed.startsWith('## ')) {
+        flushParagraph();
+        flushList();
+        nodes.push(
+          <h2
+            key={`h2-${blockKey++}`}
+            className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white pt-6 tracking-tight font-display"
+          >
+            {renderFormattedInline(trimmed.slice(3).trim())}
+          </h2>
+        );
+        continue;
+      }
+      if (/^[-*]\s+/.test(trimmed)) {
+        flushParagraph();
+        listBuffer.push(trimmed.replace(/^[-*]\s+/, ''));
+        continue;
+      }
+      flushList();
+      paraBuffer.push(trimmed);
+    }
+
+    flushParagraph();
+    flushList();
+    return nodes;
   };
 
   useEffect(() => {
@@ -115,17 +412,31 @@ export const BlogView: React.FC<BlogViewProps> = ({
       const articleIdFromParam = params.get('id');
 
       if (pathname.startsWith('/blog/') && pathname !== '/blog/') {
-        const slug = pathname.replace(/^\/blog\//, '').trim();
+        const slug = pathname.replace(/^\/blog\//, '').replace(/\/+$/, '').trim();
         const found = activeBlogPosts.find((p) => p.slug === slug || p.id === slug);
         if (found) {
+          setNotFoundSlug(null);
           setSelectedArticleId(found.id);
           return;
         }
+        setSelectedArticleId(null);
+        setNotFoundSlug(isCorporateLanding ? slug : null);
+        return;
       }
 
       if (articleIdFromParam) {
-        setSelectedArticleId(articleIdFromParam);
-      } else if (pathname === '/blog') {
+        const foundByParam = activeBlogPosts.find(
+          (p) => p.id === articleIdFromParam || p.slug === articleIdFromParam
+        );
+        if (foundByParam) {
+          setNotFoundSlug(null);
+          setSelectedArticleId(foundByParam.id);
+        } else {
+          setSelectedArticleId(null);
+          setNotFoundSlug(isCorporateLanding ? articleIdFromParam : null);
+        }
+      } else if (pathname === '/blog' || pathname === '/blog/') {
+        setNotFoundSlug(null);
         setSelectedArticleId(null);
       }
     };
@@ -136,7 +447,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
       window.removeEventListener('popstate', syncArticleFromUrl);
       setSelectedArticleId(null);
     };
-  }, [setSelectedArticleId, activeBlogPosts]);
+  }, [setSelectedArticleId, activeBlogPosts, isCorporateLanding]);
 
   const categories = isCorporateLanding
     ? [
@@ -207,16 +518,18 @@ export const BlogView: React.FC<BlogViewProps> = ({
   };
 
   const handleBackToList = () => {
+    setNotFoundSlug(null);
     setSelectedArticleId(null);
     setPublicPage('blog');
     if (typeof window !== 'undefined' && (window.location.pathname !== '/blog' || window.location.search)) {
       window.history.pushState({}, '', '/blog');
+      window.dispatchEvent(new PopStateEvent('popstate'));
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBackFromBlog = () => {
-    if (selectedArticleId) {
+    if (selectedArticleId || notFoundSlug) {
       handleBackToList();
       return;
     }
@@ -231,10 +544,12 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
   const handleSelectArticle = (id: string) => {
     const post = activeBlogPosts.find((p) => p.id === id);
+    setNotFoundSlug(null);
     setSelectedArticleId(id);
     if (typeof window !== 'undefined') {
       const url = post?.slug ? `/blog/${post.slug}` : `/blog?id=${id}`;
       window.history.pushState({ articleId: id }, '', url);
+      window.dispatchEvent(new PopStateEvent('popstate'));
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -273,6 +588,19 @@ export const BlogView: React.FC<BlogViewProps> = ({
         selectedArticle.title
       )
     : '';
+
+  useEffect(() => {
+    if (!isCorporateLanding || typeof document === 'undefined') return;
+    if (notFoundSlug) {
+      document.title = 'Artículo no encontrado — Blog Setmio';
+      return;
+    }
+    if (selectedArticle) {
+      document.title = `${selectedArticleTitle} — Blog Setmio`;
+      return;
+    }
+    document.title = 'Blog y Guías Operativas — Setmio';
+  }, [isCorporateLanding, notFoundSlug, selectedArticle, selectedArticleTitle]);
 
   // CLIENT WHITE-LABEL / DEMO BLOG VIEW (Preserved strictly intact)
   if (!isCorporateLanding) {
@@ -512,6 +840,72 @@ export const BlogView: React.FC<BlogViewProps> = ({
     );
   }
 
+  // PUBLIC CORPORATE SETMIO BLOG 404 FOR UNKNOWN SLUGS
+  if (notFoundSlug) {
+    return (
+      <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
+        <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-10 sm:py-16">
+          <CorporateContainer className="space-y-8">
+            <nav
+              aria-label="Ruta de navegación"
+              className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
+            >
+              <button
+                type="button"
+                onClick={() => navigate('/', 'home')}
+                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              >
+                Inicio
+              </button>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={handleBackToList}
+                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              >
+                Blog
+              </button>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
+                Artículo no encontrado
+              </span>
+            </nav>
+
+            <div className="max-w-2xl rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-8 sm:p-10 space-y-5">
+              <CorporateEyebrow accent="navy">Error 404 · Publicación no disponible</CorporateEyebrow>
+              <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] font-display text-balance">
+                No hemos encontrado el artículo solicitado.
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                La dirección <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-white dark:bg-[#0B1A2D] border border-slate-200 dark:border-[#1A314D]">/blog/{notFoundSlug}</span> no corresponde a ninguna guía publicada actualmente.
+              </p>
+              <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2">
+                <CorporatePrimaryButton
+                  onClick={handleBackToList}
+                  className="rounded-full"
+                >
+                  Ver todas las publicaciones
+                </CorporatePrimaryButton>
+                <CorporateSecondaryButton
+                  onClick={() => navigate('/', 'home')}
+                  className="rounded-full"
+                >
+                  Volver al Inicio
+                </CorporateSecondaryButton>
+              </div>
+            </div>
+          </CorporateContainer>
+        </section>
+
+        <section className="py-14 sm:py-18">
+          <CorporateContainer className="space-y-6">
+            <CorporateDirectAttentionBand />
+          </CorporateContainer>
+        </section>
+      </div>
+    );
+  }
+
   // PUBLIC CORPORATE SETMIO BLOG VIEW (Aligned with Inicio, Funcionalidades, Domótica & Precios)
   if (selectedArticle) {
     return (
@@ -576,7 +970,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleShare(selectedArticleTitle)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-xs font-semibold transition-colors cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   <span>Compartir</span>
@@ -588,152 +982,83 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
         <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]">
           <CorporateContainer className="space-y-12">
-            <article className="max-w-3xl mx-auto rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] overflow-hidden">
-              <BlogCoverImage
-                src={selectedArticle.coverImage}
-                alt={selectedArticleTitle}
-                aspectClass="aspect-[16/9]"
-              />
+            <FeaturesRevealBlock reducedMotion={reducedMotion}>
+              <article className="max-w-3xl mx-auto rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] overflow-hidden">
+                <BlogCoverImage
+                  src={selectedArticle.coverImage}
+                  alt={selectedArticleTitle}
+                  aspectClass="aspect-[16/9]"
+                />
 
-              <div className="p-6 sm:p-10 space-y-5 text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-300">
-                <p className="text-base sm:text-lg font-medium text-[#0B1A2D] dark:text-slate-100 leading-relaxed pb-5 border-b border-slate-100 dark:border-[#1A314D]">
-                  {selectedArticle.summary}
-                </p>
+                <div className="p-6 sm:p-10 space-y-5 text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-300">
+                  <p className="text-base sm:text-lg font-medium text-[#0B1A2D] dark:text-slate-100 leading-relaxed pb-5 border-b border-slate-100 dark:border-[#1A314D]">
+                    {selectedArticle.summary}
+                  </p>
 
-                {selectedArticle.content.split('\n\n').map((block, pIdx) => {
-                  const trimmed = block.trim();
-                  if (trimmed.startsWith('### ')) {
-                    return (
-                      <h2
-                        key={pIdx}
-                        className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white pt-4 tracking-tight font-display"
-                      >
-                        {trimmed.replace('### ', '')}
-                      </h2>
-                    );
-                  }
-                  if (trimmed.startsWith('## ')) {
-                    return (
-                      <h2
-                        key={pIdx}
-                        className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white pt-6 tracking-tight font-display"
-                      >
-                        {trimmed.replace('## ', '')}
-                      </h2>
-                    );
-                  }
-                  const lines = trimmed.split('\n');
-                  const isList =
-                    lines.length > 1 &&
-                    lines.every((line) => line.trim().startsWith('- ') || line.trim().startsWith('* '));
-                  if (isList) {
-                    return (
-                      <ul
-                        key={pIdx}
-                        className="space-y-2.5 my-3 pl-5 list-disc marker:text-[#0B1A2D] dark:marker:text-[#B7F229]"
-                      >
-                        {lines.map((line, lIdx) => (
-                          <li key={lIdx} className="leading-relaxed">
-                            {renderFormattedInline(line.trim().replace(/^[-*]\s+/, ''))}
-                          </li>
-                        ))}
-                      </ul>
-                    );
-                  }
-                  return (
-                    <p key={pIdx} className="leading-relaxed">
-                      {renderFormattedInline(trimmed)}
-                    </p>
-                  );
-                })}
+                  <div className="space-y-4">
+                    {renderMarkdownContent(selectedArticle.content)}
+                  </div>
 
-                <div className="pt-6 mt-6 border-t border-slate-100 dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-4">
-                  <button
-                    type="button"
-                    onClick={handleBackToList}
-                    className="inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Volver a todas las publicaciones</span>
-                  </button>
+                  <div className="pt-6 mt-6 border-t border-slate-100 dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-4">
+                    <button
+                      type="button"
+                      onClick={handleBackToList}
+                      className="inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      <span>Volver a todas las publicaciones</span>
+                    </button>
 
-                  <CorporatePrimaryButton
-                    onClick={handleRegisterCta}
-                    className="text-xs px-4 py-2.5 min-h-[40px]"
-                  >
-                    {t('nav.register', 'Solicitar alta')}
-                  </CorporatePrimaryButton>
+                    <CorporatePrimaryButton
+                      onClick={handleRegisterCta}
+                      className="rounded-full text-xs px-5 py-2.5 min-h-[40px]"
+                    >
+                      {t('nav.register', 'Solicitar alta')}
+                    </CorporatePrimaryButton>
+                  </div>
                 </div>
-              </div>
-            </article>
+              </article>
+            </FeaturesRevealBlock>
 
             {relatedArticles.length > 0 && (
-              <div className="space-y-5">
-                <h3 className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white font-display">
-                  Artículos relacionados
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                  {relatedArticles.map((article) => (
-                    <article
-                      key={article.id}
-                      className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] overflow-hidden hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none group flex flex-col"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleSelectArticle(article.id)}
-                        className="w-full h-full text-left flex flex-col justify-between cursor-pointer"
-                      >
-                        <div className="w-full">
-                          <BlogCoverImage
-                            src={article.coverImage}
-                            alt={article.title}
-                            imgClassName="group-hover:scale-[1.02] transition-transform duration-300 motion-reduce:transform-none motion-reduce:transition-none"
-                          />
-                          <div className="p-5 space-y-2">
-                            <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                              <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                                {article.category}
-                              </span>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-mono tabular-nums">{article.readingTime} min</span>
-                            </div>
-                            <h4 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white leading-snug font-display group-hover:underline">
-                              {article.title}
-                            </h4>
-                          </div>
-                        </div>
-                        <div className="w-full px-5 py-3.5 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between text-xs">
-                          <span className="text-slate-500 dark:text-slate-400 truncate">
-                            {t(
-                              (article as { authorKey?: string }).authorKey || `blog.posts.${article.id}.author`,
-                              article.author
-                            )}
-                          </span>
-                          <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1 shrink-0">
-                            <span>Leer</span>
-                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
-                          </span>
-                        </div>
-                      </button>
-                    </article>
-                  ))}
-                </div>
-              </div>
+              <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
+                <RelatedBlogCarousel
+                  articles={relatedArticles}
+                  onSelectArticle={handleSelectArticle}
+                  onViewAll={handleBackToList}
+                  getTitle={(article) =>
+                    t(
+                      (article as { titleKey?: string }).titleKey || `blog.posts.${article.id}.title`,
+                      article.title
+                    )
+                  }
+                  getAuthor={(article) =>
+                    t(
+                      (article as { authorKey?: string }).authorKey || `blog.posts.${article.id}.author`,
+                      article.author
+                    )
+                  }
+                  reducedMotion={reducedMotion}
+                />
+              </FeaturesRevealBlock>
             )}
           </CorporateContainer>
         </section>
 
         <section className="py-14 sm:py-18">
-          <CorporateContainer>
-            <CorporateCtaBanner
-              eyebrow="Setmio Pro · Suscripción modular con alta guiada"
-              title="Lleva estas prácticas operativas a tu organización"
-              subtitle="Configuramos tu plataforma bajo dominio propio con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
-              primaryLabel={t('nav.register', 'Solicitar alta')}
-              onPrimary={handleRegisterCta}
-              secondaryLabel="Explorar demo"
-              onSecondary={handleOpenDemoClick}
-            />
+          <CorporateContainer className="space-y-6">
+            <FeaturesRevealBlock delayMs={40} reducedMotion={reducedMotion}>
+              <FeaturesCtaBanner
+                eyebrow="Setmio Pro · Suscripción modular con alta guiada"
+                title="Lleva estas prácticas operativas a tu organización"
+                subtitle="Configuramos tu plataforma bajo dominio propio con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
+                primaryLabel={t('nav.register', 'Solicitar alta')}
+                onPrimary={handleRegisterCta}
+                secondaryLabel="Explorar demo por perfil"
+                onSecondary={handleOpenDemoClick}
+              />
+            </FeaturesRevealBlock>
+            <CorporateDirectAttentionBand />
           </CorporateContainer>
         </section>
 
@@ -869,9 +1194,9 @@ export const BlogView: React.FC<BlogViewProps> = ({
           ) : (
             <div
               key={selectedCategory}
-              className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch animate-float-in"
+              className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch"
             >
-              {filteredPosts.map((post) => {
+              {filteredPosts.map((post, idx) => {
                 const postTitle = t(
                   (post as { titleKey?: string }).titleKey || `blog.posts.${post.id}.title`,
                   post.title
@@ -886,56 +1211,60 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 );
 
                 return (
-                  <article
+                  <FeaturesRevealBlock
                     key={post.id}
-                    className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none overflow-hidden flex flex-col min-w-0 group"
+                    delayMs={(idx % 2) * 55}
+                    reducedMotion={reducedMotion}
+                    className="flex"
                   >
-                    <button
-                      type="button"
-                      onClick={() => handleSelectArticle(post.id)}
-                      className="w-full h-full text-left flex flex-col justify-between cursor-pointer"
-                    >
-                      <div className="w-full min-w-0">
-                        <BlogCoverImage
-                          src={post.coverImage}
-                          alt={postTitle}
-                          imgClassName="group-hover:scale-[1.02] transition-transform duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none"
-                        />
+                    <article className="w-full rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none overflow-hidden flex flex-col min-w-0 group">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectArticle(post.id)}
+                        className="w-full h-full text-left flex flex-col justify-between cursor-pointer"
+                      >
+                        <div className="w-full min-w-0">
+                          <BlogCoverImage
+                            src={post.coverImage}
+                            alt={postTitle}
+                            imgClassName="group-hover:scale-[1.02] transition-transform duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none"
+                          />
 
-                        <div className="p-6 sm:p-7 space-y-3 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                            <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                              {post.category}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-mono tabular-nums">
-                              {formatCorporateBlogDate(post.publishedAt)}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-mono tabular-nums">{post.readingTime} min</span>
+                          <div className="p-6 sm:p-7 space-y-3 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                              <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                                {post.category}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono tabular-nums">
+                                {formatCorporateBlogDate(post.publishedAt)}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono tabular-nums">{post.readingTime} min</span>
+                            </div>
+
+                            <h2 className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white leading-snug font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
+                              {postTitle}
+                            </h2>
+
+                            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                              {postSummary}
+                            </p>
                           </div>
-
-                          <h2 className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white leading-snug font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
-                            {postTitle}
-                          </h2>
-
-                          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                            {postSummary}
-                          </p>
                         </div>
-                      </div>
 
-                      <div className="w-full px-6 sm:px-7 py-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3 text-xs">
-                        <span className="text-slate-500 dark:text-slate-400 font-medium truncate min-w-0">
-                          {postAuthor}
-                        </span>
-                        <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                          <span>Leer</span>
-                          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
-                        </span>
-                      </div>
-                    </button>
-                  </article>
+                        <div className="w-full px-6 sm:px-7 py-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3 text-xs">
+                          <span className="text-slate-500 dark:text-slate-400 font-medium truncate min-w-0">
+                            {postAuthor}
+                          </span>
+                          <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                            <span>Leer</span>
+                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                          </span>
+                        </div>
+                      </button>
+                    </article>
+                  </FeaturesRevealBlock>
                 );
               })}
             </div>
@@ -945,16 +1274,19 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
       {/* 3. CLOSING DARK CTA BANNER */}
       <section className="py-14 sm:py-18">
-        <CorporateContainer>
-          <CorporateCtaBanner
-            eyebrow="Setmio Pro · Suscripción modular con alta guiada"
-            title="Lleva estas prácticas operativas a tu organización"
-            subtitle="Configuramos tu plataforma bajo dominio propio con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
-            primaryLabel={t('nav.register', 'Solicitar alta')}
-            onPrimary={handleRegisterCta}
-            secondaryLabel="Explorar demo"
-            onSecondary={handleOpenDemoClick}
-          />
+        <CorporateContainer className="space-y-6">
+          <FeaturesRevealBlock delayMs={40} reducedMotion={reducedMotion}>
+            <FeaturesCtaBanner
+              eyebrow="Setmio Pro · Suscripción modular con alta guiada"
+              title="Lleva estas prácticas operativas a tu organización"
+              subtitle="Configuramos tu plataforma bajo dominio propio con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
+              primaryLabel={t('nav.register', 'Solicitar alta')}
+              onPrimary={handleRegisterCta}
+              secondaryLabel="Explorar demo por perfil"
+              onSecondary={handleOpenDemoClick}
+            />
+          </FeaturesRevealBlock>
+          <CorporateDirectAttentionBand />
         </CorporateContainer>
       </section>
 

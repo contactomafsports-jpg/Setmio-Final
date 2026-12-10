@@ -64,9 +64,9 @@ export const FEATURES_TRANSLATIONS: Record<string, Record<string, string>> = {
     "features.module.5.f.2": "Control estricto de morosidad y cobro automático de recibos devueltos",
     "features.module.5.f.3": "Conciliación con pasarelas de pago Stripe, Redsys y TPV físico",
 
-    // Module 6: Copiloto de IA
+    // Module 6: Asistente de IA
     "features.module.6.badge": "Atención 24/7",
-    "features.module.6.title": "Copiloto de IA Multicanal (BYOK)",
+    "features.module.6.title": "Asistente de IA Multicanal (BYOK)",
     "features.module.6.desc": "Asistente conversacional inteligente que atiende consultas de clientes en tu web y WhatsApp oficial. Informa de disponibilidad de pistas y tarifas automáticamente.",
     "features.module.6.f.0": "Soporte Bring Your Own Key (BYOK) para claves API propias",
     "features.module.6.f.1": "Activación por canales: Web oficial, WhatsApp e Instagram",
@@ -217,7 +217,7 @@ export const FEATURES_TRANSLATIONS: Record<string, Record<string, string>> = {
     "features.module.5.f.3": "Conciliación con pasarelas de pago Stripe, Redsys e TPV físico",
 
     "features.module.6.badge": "Atención 24/7",
-    "features.module.6.title": "Copiloto de IA Multicanle (BYOK)",
+    "features.module.6.title": "Asistente de IA Multicanle (BYOK)",
     "features.module.6.desc": "Asistente intelixente que atende consultas na web e WhatsApp oficial. Informa de dispoñibilidade de pistas e prezos ao instante.",
     "features.module.6.f.0": "Soporte Bring Your Own Key (BYOK) para chaves API propias",
     "features.module.6.f.1": "Activación por canles: Web oficial, WhatsApp e Instagram",
@@ -348,7 +348,7 @@ FEATURES_TRANSLATIONS.pt = {
   "features.module.5.badge": "Administração",
   "features.module.5.title": "Faturação, Mensalidades & Débitos SEPA",
   "features.module.6.badge": "Suporte 24/7",
-  "features.module.6.title": "Copiloto IA Multicanal (BYOK)",
+  "features.module.6.title": "Asistente IA Multicanal (BYOK)",
   "features.module.7.badge": "A Sua Própria Marca",
   "features.module.7.title": "Marca Própria Total & Aplicação Móvel"
 };

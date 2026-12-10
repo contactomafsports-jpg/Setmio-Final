@@ -134,6 +134,8 @@ export const FeaturesCtaBanner: React.FC<{
   onPrimary: () => void;
   secondaryLabel?: string;
   onSecondary?: () => void;
+  tertiaryLabel?: string;
+  onTertiary?: () => void;
 }> = ({
   eyebrow = 'Setmio Pro · Suscripción modular con alta guiada',
   title,
@@ -142,6 +144,8 @@ export const FeaturesCtaBanner: React.FC<{
   onPrimary,
   secondaryLabel,
   onSecondary,
+  tertiaryLabel,
+  onTertiary,
 }) => (
   <section className="rounded-3xl bg-[#0B1A2D] dark:bg-[#193352] border border-[#1A314D] dark:border-white/25 dark:shadow-[0_16px_36px_rgba(0,0,0,0.45)] pt-10 sm:pt-14 lg:pt-16 pb-8 sm:pb-12 lg:pb-14 px-7 sm:px-12 lg:px-14 text-white">
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
@@ -158,17 +162,28 @@ export const FeaturesCtaBanner: React.FC<{
         </p>
       </div>
 
-      <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-3 shrink-0">
-        <FeaturesPrimaryButton onClick={onPrimary}>
-          {primaryLabel}
-        </FeaturesPrimaryButton>
-        {secondaryLabel && onSecondary && (
+      <div className="flex flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <FeaturesPrimaryButton onClick={onPrimary}>
+            {primaryLabel}
+          </FeaturesPrimaryButton>
+          {secondaryLabel && onSecondary && (
+            <button
+              type="button"
+              onClick={onSecondary}
+              className={FEATURES_BTN_SECONDARY_ON_DARK}
+            >
+              <span>{secondaryLabel}</span>
+            </button>
+          )}
+        </div>
+        {tertiaryLabel && onTertiary && (
           <button
             type="button"
-            onClick={onSecondary}
-            className={FEATURES_BTN_SECONDARY_ON_DARK}
+            onClick={onTertiary}
+            className="inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/35 bg-white/[0.06] hover:bg-white/[0.14] hover:border-[#B7F229] text-white hover:text-[#B7F229] font-semibold text-sm px-6 py-2.5 transition-colors duration-200 cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug"
           >
-            <span>{secondaryLabel}</span>
+            <span>{tertiaryLabel}</span>
           </button>
         )}
       </div>

@@ -37,7 +37,7 @@ const ROWS: Record<string, Row> = {
     'Pagamento frazionato a 1/4 per giocatore tramite Bizum e carta. Portafoglio ricaricabile dei soci con bonus automatici.',
     'يدفع كل لاعب ربع المبلغ عبر Bizum أو البطاقة، مع محفظة أعضاء قابلة للشحن ومكافآت تلقائية.',
   ],
-  'home.modules.m3.title': ['Copiloto de Atención 24/7 en WhatsApp', '24/7 WhatsApp Support Copilot', 'Copiloto de Atención 24/7 en WhatsApp', 'Copilot d\u2019atenció 24/7 a WhatsApp', 'Copilot d\u2019atenció 24/7 a WhatsApp', '24/7 arreta-kopilotua WhatsAppen', 'Copiloto de Atendimento 24/7 no WhatsApp', 'Copilote d\u2019assistance 24h/24 sur WhatsApp', '24/7-Support-Copilot auf WhatsApp', 'Copilota di assistenza 24/7 su WhatsApp', 'مساعد دعم على واتساب على مدار الساعة'],
+  'home.modules.m3.title': ['Asistente de Atención 24/7 en WhatsApp', '24/7 WhatsApp Support Assistant', 'Asistente de Atención 24/7 en WhatsApp', 'Assistent d\u2019atenció 24/7 a WhatsApp', 'Assistent d\u2019atenció 24/7 a WhatsApp', '24/7 arreta-laguntzailea WhatsAppen', 'Assistente de Atendimento 24/7 no WhatsApp', 'Assistant d\u2019assistance 24h/24 sur WhatsApp', '24/7-Support-Assistent auf WhatsApp', 'Assistente di assistenza 24/7 su WhatsApp', 'مساعد دعم على واتساب على مدار الساعة'],
   'home.modules.m3.desc': [
     'Asistente inteligente conectado a la API oficial de WhatsApp para consultar disponibilidad de pistas, responder dudas frecuentes y formalizar reservas.',
     'Smart assistant connected to the official WhatsApp API to check court availability, answer FAQs and complete bookings.',
