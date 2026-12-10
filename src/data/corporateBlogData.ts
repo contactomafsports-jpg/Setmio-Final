@@ -12,7 +12,7 @@ export const CORPORATE_BLOG_POSTS: BlogPost[] = [
     readingTimeKey: 'corporateBlog.posts.post1.readingTime',
     tagsKey: 'corporateBlog.posts.post1.tags',
     slug: 'automatizacion-pistas-domotica-iot-ahorro-energetico',
-    summary: 'Guía práctica para instalaciones deportivas: control inteligente de focos LED y cerraduras electrónicas con códigos PIN temporales por reserva.',
+    summary: 'Encender pistas vacías y gestionar llaves a mano lastra los turnos de menor afluencia: así operan los cuadros eléctricos conectados y las cerraduras por PIN temporal.',
     content: `La automatización del control de luces y accesos en las pistas representa una de las mayores palancas de rentabilidad para los clubes de pádel en la actualidad.
 
 El modelo tradicional con recepcionista permanente para encender interruptores manuales y entregar llaves físicas genera costes fijos elevados y un consumo eléctrico descontrolado cuando las pistas quedan encendidas sin jugadores.
@@ -53,7 +53,7 @@ Automatizar encendido y cerraduras evita focos encendidos sin partido activo y p
     readingTimeKey: 'corporateBlog.posts.post2.readingTime',
     tagsKey: 'corporateBlog.posts.post2.tags',
     slug: 'marca-blanca-padel-app-propia-retencion-socios',
-    summary: 'Descubre cómo blindar tu comunidad de jugadores eliminando intermediarios, comisiones por reserva y fugas de tráfico hacia clubes de la competencia.',
+    summary: 'Cuando el jugador reserva fuera de tu canal, comparte escaparate con clubes cercanos: qué cambia al operar con dominio propio y app instalable sin intermediarios.',
     content: `Durante años, muchas instalaciones deportivas dependieron de plataformas intermediarias y marketplaces agregadores para gestionar sus reservas. Sin embargo, los operadores profesionales han comprobado que este modelo debilita su identidad de marca y les hace perder el control directo sobre sus clientes.
 
 ### 1. El riesgo de los marketplaces de reservas
@@ -89,7 +89,7 @@ Al unificar reservas, escuela, partidos abiertos Play! y tienda oficial bajo la 
     readingTimeKey: 'corporateBlog.posts.post3.readingTime',
     tagsKey: 'corporateBlog.posts.post3.tags',
     slug: 'pricing-dinamico-monetizacion-horas-valle-padel',
-    summary: 'Aprende a balancear la demanda entre mañanas y noches mediante tarifas horarias diferenciadas, bonos monedero con saldo bonificado y partidos abiertos.',
+    summary: 'Las mañanas entre semana deciden buena parte del margen anual de un centro: tarifas por franja, monedero incentivado y partidas abiertas para mover la demanda.',
     content: `El mayor desafío operativo de un club de pádel no es llenar las pistas entre las 18:00 y las 22:00, sino rentabilizar las horas de baja demanda de lunes a viernes por la mañana y primeras horas de la tarde.
 
 ### 1. Tarifas horarias automáticas (Peak vs. Off-Peak)
@@ -126,7 +126,7 @@ Cuando a una reserva le faltan 1 o 2 jugadores, la función de partido abierto a
     readingTimeKey: 'corporateBlog.posts.post4.readingTime',
     tagsKey: 'corporateBlog.posts.post4.tags',
     slug: 'gestion-escuelas-torneos-automatizacion-administrativa',
-    summary: 'Centraliza grupos por nivel, disponibilidad de monitores, cobro recurrente SEPA y cuadros de torneos federados.',
+    summary: 'Hojas de cálculo y grupos dispersos multiplican los fallos al iniciar cada trimestre; ordenar niveles, cobros SEPA y cuadros en un mismo flujo ahorra horas de coordinación.',
     content: `La coordinación de una escuela de pádel con múltiples grupos y la organización de torneos de fin de semana suelen convertirse en una pesadilla logística si se gestionan con hojas de cálculo y mensajes dispersos de WhatsApp.
 
 ### 1. Módulo de Escuela y Academias Docentes

@@ -16,14 +16,17 @@ export function CorporateLayout({
   onOpenRegister,
   minimizedFooter,
 }: CorporateLayoutProps) {
+  const checkAuthPath = (path: string) =>
+    path === '/login' || path === '/recuperar-contrasena' || path.startsWith('/registro');
+
   const [isAuthRoute, setIsAuthRoute] = useState(() => {
     if (typeof window === 'undefined') return false;
-    return window.location.pathname === '/login' || window.location.pathname === '/registro';
+    return checkAuthPath(window.location.pathname);
   });
 
   useEffect(() => {
     const handleRouteChange = () => {
-      setIsAuthRoute(window.location.pathname === '/login' || window.location.pathname === '/registro');
+      setIsAuthRoute(checkAuthPath(window.location.pathname));
     };
     window.addEventListener('popstate', handleRouteChange);
     return () => window.removeEventListener('popstate', handleRouteChange);

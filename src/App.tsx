@@ -37,6 +37,9 @@ import { CorporateLayout } from './components/public/CorporateLayout';
 import { PlayerPublicProfileView } from './components/public/PlayerPublicProfileView';
 import { ParaJugadoresPage } from './components/public/ParaJugadoresPage';
 import { DemosPage } from './components/public/DemosPage';
+import { RegisterPage } from './components/public/RegisterPage';
+import { LoginPage } from './components/public/LoginPage';
+import { NotFoundPage } from './components/public/NotFoundPage';
 
 // Admin views
 import { AdminLayout } from './components/admin/AdminLayout';
@@ -186,6 +189,13 @@ export function App() {
         solution_event_organizers: 'Soluciones para Organizador de eventos — Setmio',
         players_app: 'Setmio Player — App independiente para jugadores de pádel',
         demo: 'Explorar demo por perfil — Setmio',
+        register_step_1: 'Registro · Paso 1 de 4 — Setmio',
+        register_step_2: 'Registro · Paso 2 de 4 — Setmio',
+        register_step_3: 'Registro · Paso 3 de 4 — Setmio',
+        register_step_4: 'Registro · Paso 4 de 4 — Setmio',
+        login: 'Acceso usuarios — Setmio',
+        forgot_password: 'Recuperar contraseña — Setmio',
+        not_found: 'Página no encontrada — Setmio',
       };
 
       document.title =
@@ -229,8 +239,13 @@ export function App() {
     const routeToPage: Record<string, typeof publicPage> = {
       '/': 'home',
       '/funcionalidades': 'features',
-      '/registro': 'home',
-      '/login': 'home',
+      '/registro': 'register_step_1',
+      '/registro/paso-1': 'register_step_1',
+      '/registro/paso-2': 'register_step_2',
+      '/registro/paso-3': 'register_step_3',
+      '/registro/paso-4': 'register_step_4',
+      '/login': 'login',
+      '/recuperar-contrasena': 'forgot_password',
       '/soluciones': 'solutions',
       '/soluciones/clubes': 'solution_clubs',
       '/soluciones/escuelas': 'solution_schools',
@@ -633,18 +648,36 @@ export function App() {
         return;
       }
 
+      if (normalizedPath === '/registro' || normalizedPath === '/register') {
+        const search = typeof window !== 'undefined' ? window.location.search : '';
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', `/registro/paso-1${search}`);
+        }
+        setAuthOpen(false);
+        setRegistrationOpen(false);
+        setIsCorporateLanding(true);
+        setCurrentView('public');
+        setPublicPage('register_step_1');
+        return;
+      }
+
       const page = routeToPage[normalizedPath];
       if (page === 'demo') {
+        setIsCorporateLanding(true);
+        setCurrentView('public');
         setPublicPage('demo');
       } else if (page) {
+        setAuthOpen(false);
+        setRegistrationOpen(false);
+        setIsCorporateLanding(true);
+        setCurrentView('public');
         setPublicPage(page);
-        if (normalizedPath === '/registro') {
-          setRegistrationOpen(true);
-          setAuthOpen(true);
-        } else if (normalizedPath === '/login') {
-          setRegistrationOpen(false);
-          setAuthOpen(true);
-        }
+      } else {
+        setAuthOpen(false);
+        setRegistrationOpen(false);
+        setIsCorporateLanding(true);
+        setCurrentView('public');
+        setPublicPage('not_found');
       }
     };
     syncRoute();
@@ -686,11 +719,11 @@ export function App() {
       setPublicPage('demo');
     } else {
       window.history.replaceState({}, '', '/login');
+      setAuthOpen(false);
+      setRegistrationOpen(false);
       setIsCorporateLanding(true);
       setCurrentView('public');
-      setPublicPage('home');
-      setRegistrationOpen(false);
-      setAuthOpen(true);
+      setPublicPage('login');
     }
   }, [
     authSessionChecked,
@@ -740,6 +773,20 @@ export function App() {
     }
   };
 
+  const openCorporateRegister = () => {
+    setAuthOpen(false);
+    setRegistrationOpen(false);
+    navigatePublic('/registro/paso-1');
+    setPublicPage('register_step_1');
+  };
+
+  const openCorporateLogin = () => {
+    setAuthOpen(false);
+    setRegistrationOpen(false);
+    navigatePublic('/login');
+    setPublicPage('login');
+  };
+
   // Render Public Page Switcher
   const renderPublicPage = () => {
     switch (publicPage) {
@@ -750,12 +797,7 @@ export function App() {
           <FeaturesView
             onBack={goHome}
             onOpenDemo={openCorporateDemos}
-            onOpenOnboarding={() => {
-              window.history.pushState({}, '', '/registro');
-              window.dispatchEvent(new PopStateEvent('popstate'));
-              setRegistrationOpen(true);
-              setAuthOpen(true);
-            }}
+            onOpenOnboarding={openCorporateRegister}
           />
         );
       case 'solutions':
@@ -792,7 +834,7 @@ export function App() {
         };
         return (
           <SolucionesPage
-            onOpenRegister={() => { setRegistrationOpen(true); setAuthOpen(true); }}
+            onOpenRegister={openCorporateRegister}
             roleId={roleIdMap[publicPage]}
             onOpenRole={(roleId) => setPublicPage(pageMap[roleId] || 'solutions')}
             onBack={goHome}
@@ -801,33 +843,37 @@ export function App() {
         );
       }
       case 'players_app':
-        return <ParaJugadoresPage onBack={goHome} onOpenDemo={openCorporateDemos} onOpenRegister={() => { setRegistrationOpen(true); setAuthOpen(true); }} />;
+        return <ParaJugadoresPage onBack={goHome} onOpenDemo={openCorporateDemos} onOpenRegister={openCorporateRegister} />;
       case 'modules':
         return (
           <ModulosDomoticaPage
             onBack={goHome}
             onOpenDemo={openCorporateDemos}
-            onOpenRegister={() => {
-              window.history.pushState({}, '', '/registro');
-              window.dispatchEvent(new PopStateEvent('popstate'));
-              setRegistrationOpen(true);
-              setAuthOpen(true);
-            }}
+            onOpenRegister={openCorporateRegister}
           />
         );
       case 'demo':
         return isCorporateLanding ? (
-          <DemosPage
-            onOpenRegister={() => {
-              setRegistrationOpen(true);
-              setAuthOpen(true);
-            }}
-          />
+          <DemosPage onOpenRegister={openCorporateRegister} />
         ) : (
           <HomeView />
         );
+      case 'register_step_1':
+        return <RegisterPage step={1} />;
+      case 'register_step_2':
+        return <RegisterPage step={2} />;
+      case 'register_step_3':
+        return <RegisterPage step={3} />;
+      case 'register_step_4':
+        return <RegisterPage step={4} />;
+      case 'login':
+        return <LoginPage mode="login" />;
+      case 'forgot_password':
+        return <LoginPage mode="forgot_password" />;
+      case 'not_found':
+        return <NotFoundPage onGoHome={goHome} />;
       case 'pricing':
-        return <PricingView onBack={goHome} onOpenDemo={openCorporateDemos} onOpenRegister={() => { setRegistrationOpen(true); setAuthOpen(true); }} />;
+        return <PricingView onBack={goHome} onOpenDemo={openCorporateDemos} onOpenRegister={openCorporateRegister} />;
       case 'player_profile':
         return <PlayerPublicProfileView onBack={() => setPublicPage('teams')} />;
       case 'club':
@@ -853,10 +899,7 @@ export function App() {
           <BlogView
             onBack={goHome}
             onOpenDemo={openCorporateDemos}
-            onOpenRegister={() => {
-              setRegistrationOpen(true);
-              setAuthOpen(true);
-            }}
+            onOpenRegister={openCorporateRegister}
           />
         );
       case 'contact':
@@ -959,14 +1002,14 @@ export function App() {
     <div className="min-h-screen bg-background text-foreground dark:bg-slate-950 dark:text-slate-100 font-sans selection:bg-[#B7F229] selection:text-[#0B1A2D] antialiased transition-colors duration-200">
       {/* Main view renderer: Corporate SaaS Landing OR Club View */}
       {currentView === 'public' && (isCorporateLanding ? (
-        <CorporateLayout onOpenDemo={openCorporateDemos} onOpenAuth={() => setAuthOpen(true)} onOpenRegister={() => { window.history.pushState({}, '', '/registro'); setRegistrationOpen(true); setAuthOpen(true); }}>
+        <CorporateLayout onOpenDemo={openCorporateDemos} onOpenAuth={openCorporateLogin} onOpenRegister={openCorporateRegister}>
           {publicPage === 'home' ? (
             <SetmioCorporateLanding
-              onOpenAuth={() => setAuthOpen(true)}
+              onOpenAuth={openCorporateLogin}
               onExploreClub={navigateToClub}
               onOpenDemoRoleModal={openCorporateDemos}
               onOpenFeatures={() => { window.history.pushState({}, '', '/funcionalidades'); setPublicPage('features'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              onOpenOnboarding={() => { window.history.pushState({}, '', '/registro'); window.dispatchEvent(new PopStateEvent('popstate')); setRegistrationOpen(true); setAuthOpen(true); }}
+              onOpenOnboarding={openCorporateRegister}
             />
           ) : renderPublicPage()}
         </CorporateLayout>

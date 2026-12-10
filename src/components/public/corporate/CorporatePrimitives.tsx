@@ -176,7 +176,7 @@ export const CorporateBreadcrumb: React.FC<{
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-3 py-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer"
+        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-3.5 py-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer"
       >
         <ArrowLeft className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
         <span>{backLabel}</span>
@@ -191,7 +191,7 @@ export const CorporatePrimaryButton: React.FC<
   <button
     type="button"
     {...props}
-    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed whitespace-normal text-center leading-snug ${className}`}
+    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed whitespace-normal text-center leading-snug ${className}`}
   >
     <span>{children}</span>
     {icon !== undefined ? icon : <ArrowRight className="w-4 h-4 shrink-0" />}
@@ -204,7 +204,7 @@ export const CorporateSecondaryButton: React.FC<
   <button
     type="button"
     {...props}
-    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300/90 dark:border-[#244163] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/60 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-60 whitespace-normal text-center leading-snug ${className}`}
+    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-slate-300/90 dark:border-[#244163] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/60 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-60 whitespace-normal text-center leading-snug ${className}`}
   >
     {icon}
     <span>{children}</span>
@@ -217,7 +217,7 @@ export const CorporateNavyButton: React.FC<
   <button
     type="button"
     {...props}
-    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1B385C] dark:text-white dark:border dark:border-[#2A4A70] font-bold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug ${className}`}
+    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1B385C] dark:text-white dark:border dark:border-[#2A4A70] font-bold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug ${className}`}
   >
     <span>{children}</span>
     {icon !== undefined ? icon : <ArrowRight className="w-4 h-4 shrink-0" />}
@@ -292,7 +292,7 @@ export const CorporateCtaBanner: React.FC<{
           <button
             type="button"
             onClick={onSecondary}
-            className="inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#244163] bg-[#0E2239] hover:border-[#B7F229]/60 text-white font-semibold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer whitespace-normal text-center leading-snug"
+            className="inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#244163] bg-[#0E2239] hover:border-[#B7F229]/60 text-white font-semibold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer whitespace-normal text-center leading-snug"
           >
             {secondaryLabel}
           </button>

@@ -235,8 +235,8 @@ const COMPARISON_ROWS: {
 
 const PRICING_FAQS: { q: string; a: string; hasDomoticaLink?: boolean }[] = [
   {
-    q: '¿Cuál es el coste único de instalación y qué incluye?',
-    a: 'Coste único de instalación: a consultar según tu caso. Incluye la configuración de tus pistas, tarifas, dominio propio seguro, pasarela de cobro directo e importación ordenada de socios y bonos activos.',
+    q: '¿Qué incluye la instalación inicial y cómo se presupuesta?',
+    a: 'La puesta en marcha asistida se presupuesta tras revisar las pistas y sedes de tu organización, e incluye la configuración de tarifas, dominio propio seguro, pasarela de cobro directo e importación ordenada de socios y bonos activos.',
   },
   {
     q: '¿Cómo se realiza la migración de socios, reservas y bonos?',
@@ -273,11 +273,12 @@ export const PricingView: React.FC<PricingViewProps> = ({
   onOpenDemo,
   onOpenRegister,
 }) => {
+  const [productTrack, setProductTrack] = useState<'pro' | 'player'>('pro');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>(getInitialBillingCycle);
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
   const [activeFAQ, setActiveFAQ] = useState<number | null>(0);
   const reducedMotion = usePrefersReducedMotion();
-  const { setPublicPage, t } = useApp();
+  const { setPublicPage, triggerDemoToast, t } = useApp();
 
   void _onBack;
 
@@ -349,18 +350,6 @@ export const PricingView: React.FC<PricingViewProps> = ({
     );
   };
 
-  const mockupActiveModules = [
-    { order: '01', name: 'Cuadrante y Reservas', tier: 'Club & Academia / Pro 360' },
-    { order: '02', name: 'Escuelas y Niveles', tier: 'Club & Academia / Pro 360' },
-    { order: '03', name: 'Torneos y Ligas', tier: 'Club & Academia / Pro 360' },
-    { order: '04', name: 'Gestión de Equipos', tier: 'Esencial / Club & Academia' },
-    { order: '05', name: 'Pagos Divididos 1/4', tier: 'Club & Academia / Pro 360' },
-    { order: '06', name: 'TPV y Facturación', tier: 'Pro 360' },
-    { order: '07', name: 'Asistente IA 24/7', tier: 'Pro 360' },
-    { order: '08', name: 'Marca Blanca y Dominio', tier: 'Pro 360' },
-    { order: '09', name: 'Domótica y Accesos', tier: 'Pro 360' },
-  ];
-
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
       {/* 1. COMPACT HERO & PERIOD TOGGLE */}
@@ -380,160 +369,220 @@ export const PricingView: React.FC<PricingViewProps> = ({
             </span>
           </nav>
 
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 animate-float-in motion-reduce:animate-none">
-            <div className="max-w-2xl space-y-3.5">
-              <CorporateEyebrow accent="lime">Setmio Pro · Suscripción Modular</CorporateEyebrow>
-              <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-                Planes escalonados según los módulos de tu organización.
-              </h1>
-              <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed">
-                El 100 % de las reservas y cuotas va directamente a tu cuenta bancaria, sin comisiones por pista ni retenciones por jugador.
-              </p>
+          <div className="space-y-6 animate-float-in motion-reduce:animate-none">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-2xl space-y-3.5">
+                <CorporateEyebrow accent={productTrack === 'player' ? 'violet' : 'lime'}>
+                  {productTrack === 'player'
+                    ? 'Setmio Player · Para jugadores'
+                    : 'Setmio Pro · Suscripción Modular'}
+                </CorporateEyebrow>
+                <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
+                  {productTrack === 'player'
+                    ? 'Niveles de Setmio Player para tu actividad en pista.'
+                    : 'Planes escalonados según los módulos de tu organización.'}
+                </h1>
+                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed">
+                  {productTrack === 'player'
+                    ? 'App independiente para jugadores de pádel con seguimiento de partidos, evolución, parejas, asistente con IA y acceso directo a tus clubes.'
+                    : 'El 100 % de las reservas y cuotas va directamente a tu cuenta bancaria, sin comisiones por pista ni retenciones por jugador.'}
+                </p>
+              </div>
+
+              {productTrack === 'pro' && (
+                <div className="flex flex-col items-start lg:items-end gap-2 shrink-0">
+                  <div
+                    role="group"
+                    aria-label="Periodo de suscripción"
+                    className="inline-flex items-center gap-1.5 p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setBillingCycle('monthly')}
+                      aria-pressed={billingCycle === 'monthly'}
+                      className={`min-h-[38px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap ${
+                        billingCycle === 'monthly'
+                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                          : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                      }`}
+                    >
+                      Mensual
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBillingCycle('yearly')}
+                      aria-pressed={billingCycle === 'yearly'}
+                      className={`min-h-[38px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer inline-flex items-center gap-2 whitespace-nowrap ${
+                        billingCycle === 'yearly'
+                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                          : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                      }`}
+                    >
+                      <span>Anual</span>
+                      <span
+                        className={`text-[10px] tabular-nums ${
+                          billingCycle === 'yearly'
+                            ? 'text-[#B7F229] dark:text-[#0B1A2D]/80'
+                            : 'text-[#64748B] dark:text-slate-300'
+                        }`}
+                      >
+                        −20%
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Clean Mensual / Anual Pill Switcher with localStorage persistence */}
-            <div className="flex flex-col items-start lg:items-end gap-2 shrink-0">
+            {/* Product Track Switcher: Setmio Pro vs Setmio Player */}
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <div
-                role="group"
-                aria-label="Periodo de suscripción"
-                className="inline-flex items-center gap-1.5 p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239]"
+                role="tablist"
+                aria-label="Seleccionar producto"
+                className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239]"
               >
                 <button
                   type="button"
-                  onClick={() => setBillingCycle('monthly')}
-                  aria-pressed={billingCycle === 'monthly'}
-                  className={`min-h-[38px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap ${
-                    billingCycle === 'monthly'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                  role="tab"
+                  aria-selected={productTrack === 'pro'}
+                  onClick={() => setProductTrack('pro')}
+                  className={`min-h-[40px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap ${
+                    productTrack === 'pro'
+                      ? 'bg-[#B7F229] text-[#0B1A2D]'
                       : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
-                  Mensual
+                  Setmio Pro · Clubes y profesionales
                 </button>
                 <button
                   type="button"
-                  onClick={() => setBillingCycle('yearly')}
-                  aria-pressed={billingCycle === 'yearly'}
-                  className={`min-h-[38px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer inline-flex items-center gap-2 whitespace-nowrap ${
-                    billingCycle === 'yearly'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                  role="tab"
+                  aria-selected={productTrack === 'player'}
+                  onClick={() => setProductTrack('player')}
+                  className={`min-h-[40px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap ${
+                    productTrack === 'player'
+                      ? 'bg-[#8B5CF6] text-white'
                       : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
-                  <span>Anual</span>
-                  <span
-                    className={`font-mono text-[10px] tabular-nums ${
-                      billingCycle === 'yearly'
-                        ? 'text-[#B7F229] dark:text-[#0B1A2D]/80'
-                        : 'text-[#64748B] dark:text-slate-300'
-                    }`}
-                  >
-                    −20%
-                  </span>
+                  Setmio Player · Jugadores
                 </button>
               </div>
-              <span className="text-[11px] text-[#64748B] dark:text-slate-300">
-                Coste único de instalación: a consultar según tu caso.
+              <span className="text-xs text-[#64748B] dark:text-slate-300">
+                {productTrack === 'player'
+                  ? 'App independiente del jugador, sin sustituir la marca blanca del club.'
+                  : 'Todos los precios muestran el importe mensual sin comisiones por reserva.'}
               </span>
             </div>
           </div>
-
-          {/* 1.5 CRISP HTML/CSS MANAGEMENT MOCKUP (PLANS & MODULES) */}
-          <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
-            <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#081424] p-4 sm:p-6">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                {/* Left: Active Modules Matrix */}
-                <div className="lg:col-span-8 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
-                    <div>
-                      <div className="text-[11px] font-semibold text-[#64748B]">
-                        Setmio Pro · Configuración modular
-                      </div>
-                      <div className="text-base sm:text-lg font-extrabold tracking-tight text-[#0B1A2D] font-display">
-                        Módulos y planes conectados
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B7F229] px-3 py-1 text-[11px] font-bold text-[#0B1A2D] whitespace-nowrap">
-                      <span>0 % comisión por pista</span>
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-                    {mockupActiveModules.map((mod) => (
-                      <div
-                        key={mod.order}
-                        className="p-3 rounded-xl bg-[#F7F9FC] border border-[#E5E7EB] flex flex-col justify-between gap-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] font-bold text-[#0B1A2D] tabular-nums">
-                            {mod.order}
-                          </span>
-                          <span className="w-5 h-5 rounded-full bg-[#B7F229] text-[#0B1A2D] inline-flex items-center justify-center shrink-0">
-                            <Check className="w-3 h-3" />
-                          </span>
-                        </div>
-                        <div className="font-bold text-[#0B1A2D] leading-snug">{mod.name}</div>
-                        <div className="text-[11px] text-[#64748B] truncate">{mod.tier}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Right: Active Billing Cycle Summary */}
-                <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2 text-xs pb-2.5 border-b border-white/[0.12]">
-                      <span className="font-bold text-white">Resumen de suscripción</span>
-                      <span className="font-mono text-[11px] text-[#B7F229] tabular-nums">
-                        {billingCycle === 'yearly' ? 'Anual −20%' : 'Mensual'}
-                      </span>
-                    </div>
-
-                    <div className="space-y-2 text-xs">
-                      {PRICING_TIERS.map((tier) => {
-                        const displayed =
-                          billingCycle === 'yearly' ? tier.priceYearly : tier.priceMonthly;
-                        return (
-                          <div
-                            key={tier.id}
-                            className={`p-3 rounded-xl flex items-center justify-between gap-2 border ${
-                              tier.featured
-                                ? 'bg-white text-[#0B1A2D] border-[#B7F229]'
-                                : 'bg-[#132A45] text-white border-white/[0.1]'
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <div className="font-bold truncate">{tier.name}</div>
-                              <div
-                                className={`text-[11px] truncate ${
-                                  tier.featured ? 'text-[#64748B]' : 'text-slate-300'
-                                }`}
-                              >
-                                {tier.modulesSummary}
-                              </div>
-                            </div>
-                            <span className="font-mono font-extrabold tabular-nums text-sm shrink-0">
-                              {displayed}€
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="pt-2.5 border-t border-white/[0.12] flex items-center justify-between text-[11px] text-slate-300">
-                    <span>Liquidación directa</span>
-                    <span className="font-mono font-semibold text-[#B7F229]">100 % a tu banco</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </FeaturesRevealBlock>
         </CorporateContainer>
       </section>
 
-      {/* 2. 3 ESCALATED MODULAR PLANS + CUSTOM INSTITUTIONAL + COMPARISON + STRIP */}
-      <section className="py-12 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-[#E5E7EB] dark:border-[#1A314D]">
+      {productTrack === 'player' ? (
+        <section className="py-12 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-[#E5E7EB] dark:border-[#1A314D]">
+          <CorporateContainer className="space-y-8">
+            <FeaturesRevealBlock reducedMotion={reducedMotion}>
+              <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 sm:p-10 space-y-8">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                  <div className="max-w-2xl space-y-2.5">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] text-[11px] font-bold uppercase tracking-[0.14em]">
+                      Próximamente
+                    </span>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-display tracking-tight">
+                      Precios de Player — Próximamente
+                    </h2>
+                    <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed">
+                      Estamos terminando de definir las tarifas de lanzamiento de Setmio Player. La app contará con tres niveles pensados para acompañarte según cómo juegues.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        triggerDemoToast(
+                          'Te avisaremos en cuanto publiquemos los planes definitivos de Setmio Player.',
+                          'info'
+                        )
+                      }
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-bold text-xs sm:text-sm px-6 py-2.5 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                    >
+                      <span>Avisadme cuando esté disponible</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/para-jugadores', 'players_app')}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-xs sm:text-sm px-5 py-2.5 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                    >
+                      <span>Conocer Setmio Player</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  {[
+                    {
+                      name: 'Gratis',
+                      subtitle: 'Seguimiento esencial de tus partidos',
+                      detail: 'Calendario personal de partidos, historial de resultados y acceso directo a clubes conectados con Setmio.',
+                    },
+                    {
+                      name: 'Plus',
+                      subtitle: 'Métricas de juego y parejas',
+                      detail: 'Estadísticas personales ampliadas, rendimiento por compañero o pareja y evolución continua tras cada encuentro.',
+                    },
+                    {
+                      name: 'Premium',
+                      subtitle: 'Experiencia completa con asistente IA',
+                      detail: 'Análisis avanzado de partidos, recomendaciones del asistente con IA y preparación específica para competición.',
+                    },
+                  ].map((level, idx) => (
+                    <div
+                      key={level.name}
+                      className={`rounded-2xl p-6 border flex flex-col justify-between gap-4 ${
+                        idx === 1
+                          ? 'bg-[#0B1A2D] text-white border-[#8B5CF6]'
+                          : 'bg-[#F7F9FC] dark:bg-[#132A45] text-[#0B1A2D] dark:text-white border-[#E5E7EB] dark:border-[#1A314D]'
+                      }`}
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xl font-extrabold font-display">{level.name}</span>
+                          <span
+                            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                              idx === 1
+                                ? 'bg-[#8B5CF6] text-white'
+                                : 'bg-white dark:bg-[#0B1A2D] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                            }`}
+                          >
+                            Tarifa por definir
+                          </span>
+                        </div>
+                        <p
+                          className={`text-xs font-semibold ${
+                            idx === 1 ? 'text-[#B7F229]' : 'text-[#8B5CF6] dark:text-[#A78BFA]'
+                          }`}
+                        >
+                          {level.subtitle}
+                        </p>
+                        <p
+                          className={`text-xs sm:text-sm leading-relaxed ${
+                            idx === 1 ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-300'
+                          }`}
+                        >
+                          {level.detail}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </FeaturesRevealBlock>
+          </CorporateContainer>
+        </section>
+      ) : (
+        <section className="py-12 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-[#E5E7EB] dark:border-[#1A314D]">
         <CorporateContainer className="space-y-10 sm:space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
             {PRICING_TIERS.map((tier, idx) => {
@@ -590,9 +639,9 @@ export const PricingView: React.FC<PricingViewProps> = ({
                         </p>
                       </div>
 
-                      {/* Price & Setup Notice */}
+                      {/* Price */}
                       <div
-                        className={`py-4 border-y space-y-1.5 ${
+                        className={`py-4 border-y ${
                           tier.featured ? 'border-[#1A314D]' : 'border-[#E5E7EB] dark:border-[#1A314D]'
                         }`}
                       >
@@ -611,13 +660,6 @@ export const PricingView: React.FC<PricingViewProps> = ({
                           >
                             / mes · {billingCycle === 'yearly' ? 'pago anual' : 'pago mensual'}
                           </span>
-                        </div>
-                        <div
-                          className={`text-[11px] font-medium ${
-                            tier.featured ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-300'
-                          }`}
-                        >
-                          Coste único de instalación: a consultar según tu caso
                         </div>
                       </div>
 
@@ -759,7 +801,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                       Según proyecto
                     </div>
                     <p className="text-xs text-[#64748B] dark:text-slate-300 leading-relaxed">
-                      Incluye estudio técnico de implantación. Coste único de instalación: a consultar según tu caso.
+                      Incluye estudio técnico de implantación y despliegue coordinado por sede.
                     </p>
                   </div>
 
@@ -907,6 +949,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
           </FeaturesRevealBlock>
         </CorporateContainer>
       </section>
+      )}
 
       {/* 2.5 PRICING FAQ */}
       <section className="py-12 sm:py-16 border-b border-[#E5E7EB] dark:border-[#1A314D]">

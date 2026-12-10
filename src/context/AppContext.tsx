@@ -161,6 +161,13 @@ export type PublicPage =
   | 'players_app'
   | 'modules'
   | 'demo'
+  | 'register_step_1'
+  | 'register_step_2'
+  | 'register_step_3'
+  | 'register_step_4'
+  | 'login'
+  | 'forgot_password'
+  | 'not_found'
   | 'player_profile'
   | 'club'
   | 'courts'
@@ -182,8 +189,13 @@ const PUBLIC_ROUTES: Record<string, PublicPage> = {
   '/modulos': 'features',
   '/domotica': 'modules',
   '/modulos-domotica': 'modules',
-  '/registro': 'home',
-  '/login': 'home',
+  '/registro': 'register_step_1',
+  '/registro/paso-1': 'register_step_1',
+  '/registro/paso-2': 'register_step_2',
+  '/registro/paso-3': 'register_step_3',
+  '/registro/paso-4': 'register_step_4',
+  '/login': 'login',
+  '/recuperar-contrasena': 'forgot_password',
   '/soluciones': 'solutions',
   '/soluciones/clubes': 'solution_clubs',
   '/soluciones/escuelas': 'solution_schools',
@@ -245,6 +257,13 @@ const routeForPage: Record<PublicPage, string> = {
   article: '/blog',
   contact: '/contacto',
   legal: '/legal',
+  register_step_1: '/registro/paso-1',
+  register_step_2: '/registro/paso-2',
+  register_step_3: '/registro/paso-3',
+  register_step_4: '/registro/paso-4',
+  login: '/login',
+  forgot_password: '/recuperar-contrasena',
+  not_found: '/404',
 };
 
 const routeForAdminTab: Record<AdminTab, string> = {

@@ -221,14 +221,14 @@ export const DraggableAIAgent: React.FC = () => {
             setIsOpen(false);
             setIsFullscreen(false);
           }}
-          className="fixed inset-0 z-[80] flex items-stretch sm:items-center justify-center sm:bg-[#071220]/70 sm:backdrop-blur-xs sm:p-6"
+          className="fixed inset-0 z-[80] flex items-stretch sm:items-center justify-center sm:bg-[#071220]/70 sm:backdrop-blur-xs sm:p-6 animate-backdrop-enter motion-reduce:animate-none"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className={
               isFullscreen
-                ? 'w-full h-[100dvh] sm:h-[calc(100dvh-3rem)] sm:max-w-[960px] bg-[#0B1A2D] sm:border sm:border-[#1A314D] sm:rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
-                : 'w-full h-[100dvh] sm:h-auto sm:max-h-[80vh] sm:min-h-[540px] sm:w-[520px] sm:max-w-[calc(100vw-3rem)] bg-[#0B1A2D] sm:border sm:border-[#1A314D] rounded-none sm:rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+                ? 'w-full h-[100dvh] sm:h-[calc(100dvh-3rem)] sm:max-w-[960px] bg-[#0B1A2D] sm:border sm:border-[#1A314D] sm:rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-dialog-enter motion-reduce:animate-none'
+                : 'w-full h-[100dvh] sm:h-auto sm:max-h-[80vh] sm:min-h-[540px] sm:w-[520px] sm:max-w-[calc(100vw-3rem)] bg-[#0B1A2D] sm:border sm:border-[#1A314D] rounded-none sm:rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-dialog-enter motion-reduce:animate-none'
             }
           >
             {/* Unified Brand Dark Header */}

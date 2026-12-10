@@ -74,7 +74,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
               className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0"
               aria-hidden="true"
             />
-            <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
+            <span className="font-semibold text-[#0B1A2D] dark:text-white">
               Demos
             </span>
           </nav>
@@ -105,7 +105,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveFilter(tab.id)}
-                  className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
+                  className={`inline-flex items-center gap-1.5 min-h-[36px] px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                     active
                       ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                       : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -113,10 +113,10 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`font-mono text-[10px] tabular-nums ${
+                    className={`text-[11px] tabular-nums ${
                       active
                         ? 'text-[#B7F229] dark:text-[#0B1A2D]/80'
-                        : 'text-slate-400 dark:text-slate-400'
+                        : 'text-[#64748B] dark:text-slate-400'
                     }`}
                   >
                     {tab.count}
@@ -192,7 +192,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                 <button
                   type="button"
                   onClick={() => handleLaunch('club', 'admin')}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>Entrar a Demo Club</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -261,7 +261,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                 <button
                   type="button"
                   onClick={() => handleLaunch('academy', 'admin')}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>Entrar a Demo Academia</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -325,7 +325,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                 <button
                   type="button"
                   onClick={() => handleLaunch('coach', 'coach')}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>Entrar a Demo Profesor</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -377,7 +377,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                 <button
                   type="button"
                   onClick={() => handleLaunch('pro_athlete')}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>Entrar a Demo Atleta Pro</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -429,7 +429,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                 <button
                   type="button"
                   onClick={() => handleLaunch('organizer')}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>Entrar a Demo Organizador</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -482,7 +482,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                 <button
                   type="button"
                   onClick={() => handleLaunch('setmio_player')}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>Entrar a Setmio Player</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0" />

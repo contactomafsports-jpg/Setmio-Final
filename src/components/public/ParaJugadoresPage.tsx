@@ -116,15 +116,7 @@ export function ParaJugadoresPage({
               Inicio
             </button>
             <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={() => navigate('/soluciones', 'solutions')}
-              className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
-            >
-              Soluciones
-            </button>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
-            <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
+            <span className="font-semibold text-[#0B1A2D] dark:text-white">
               Setmio Player
             </span>
           </nav>

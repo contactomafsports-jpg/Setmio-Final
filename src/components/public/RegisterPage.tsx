@@ -1,22 +1,1377 @@
-import React from 'react';
-import { AuthModal } from './AuthModal';
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  Building2,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Landmark,
+  Lock,
+  Mail,
+  Medal,
+  Phone,
+  Sparkles,
+  Trophy,
+  User,
+  Users,
+  Layers,
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { SetmioLogo } from '../common/SetmioLogo';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import type { EcosystemTrack, OnboardingRole, ProProfileId } from './AuthModal';
 
-export const RegisterPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
-  const { setPublicPage } = useApp();
+const REGISTER_DRAFT_KEY = 'setmio_register_draft_v1';
 
-  const handleClose = () => {
-    if (onClose) onClose();
-    else {
-      setPublicPage('home');
+interface RegisterDraft {
+  ecosystemTrack: EcosystemTrack;
+  selectedProProfile: ProProfileId;
+  selectedRole: OnboardingRole;
+  urlPlan: string | null;
+  fullName: string;
+  email: string;
+  phone: string;
+  password: string;
+  clubName: string;
+  courtCount: number;
+  clubCity: string;
+  selectedPlan: 'club_base' | 'profesional' | 'enterprise';
+  needDomotica: boolean;
+  teamCategory: string;
+  organizerScope: string;
+  proCircuit: string;
+  proRanking: string;
+  coachType: string;
+  coachCertification: string;
+  coachExperience: string;
+  coachSpecialty: string;
+  playLevel: number;
+  dominantHand: 'right' | 'left';
+  preferredPosition: 'drive' | 'reves' | 'both';
+  isTeamCaptain: boolean;
+  notifyWhatsapp: boolean;
+  acceptTerms: boolean;
+}
+
+const DEFAULT_DRAFT: RegisterDraft = {
+  ecosystemTrack: 'pro',
+  selectedProProfile: 'club',
+  selectedRole: 'club_admin',
+  urlPlan: null,
+  fullName: '',
+  email: '',
+  phone: '',
+  password: '',
+  clubName: '',
+  courtCount: 4,
+  clubCity: '',
+  selectedPlan: 'profesional',
+  needDomotica: true,
+  teamCategory: '1ª Categoría / Liga Interclubes',
+  organizerScope: 'Circuito Autonómico / 4+ sedes',
+  proCircuit: 'Premier Padel / FIP',
+  proRanking: 'Top 100 · Cuadro Final',
+  coachType: 'Independiente / Autónomo',
+  coachCertification: 'Monitor Nacional FEP',
+  coachExperience: '3 - 6 años',
+  coachSpecialty: 'Competición y Perfeccionamiento',
+  playLevel: 3.5,
+  dominantHand: 'right',
+  preferredPosition: 'reves',
+  isTeamCaptain: false,
+  notifyWhatsapp: true,
+  acceptTerms: false,
+};
+
+function loadRegisterDraft(): RegisterDraft {
+  if (typeof window === 'undefined') return DEFAULT_DRAFT;
+  try {
+    const raw = window.sessionStorage.getItem(REGISTER_DRAFT_KEY);
+    if (!raw) return DEFAULT_DRAFT;
+    return { ...DEFAULT_DRAFT, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_DRAFT;
+  }
+}
+
+interface ProProfileOption {
+  id: ProProfileId;
+  mappedRole: OnboardingRole;
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  desc: string;
+}
+
+const PRO_PROFILES: ProProfileOption[] = [
+  {
+    id: 'club',
+    mappedRole: 'club_admin',
+    icon: Building2,
+    title: 'Clubes',
+    desc: 'Pistas, reservas, TPV, domótica y marca blanca.',
+  },
+  {
+    id: 'academy',
+    mappedRole: 'club_admin',
+    icon: GraduationCap,
+    title: 'Escuelas',
+    desc: 'Grupos, matrículas, profesores y evaluaciones.',
+  },
+  {
+    id: 'coach',
+    mappedRole: 'coach',
+    icon: Users,
+    title: 'Profesores',
+    desc: 'Agenda particular, alumnos, bonos y cobros.',
+  },
+  {
+    id: 'council',
+    mappedRole: 'club_admin',
+    icon: Landmark,
+    title: 'Administraciones Públicas',
+    desc: 'Instalación municipal, tasas y empadronados.',
+  },
+  {
+    id: 'federation',
+    mappedRole: 'club_admin',
+    icon: Medal,
+    title: 'Federaciones',
+    desc: 'Licencias oficiales, circuitos, actas y rankings.',
+  },
+  {
+    id: 'team',
+    mappedRole: 'club_admin',
+    icon: Layers,
+    title: 'Equipos',
+    desc: 'Plantillas, convocatorias, actas y alineaciones.',
+  },
+  {
+    id: 'pro_player',
+    mappedRole: 'coach',
+    icon: Award,
+    title: 'Jugador Profesional',
+    desc: 'Circuito, patrocinadores, clinics y marca propia.',
+  },
+  {
+    id: 'organizer',
+    mappedRole: 'club_admin',
+    icon: Trophy,
+    title: 'Organizador de eventos',
+    desc: 'Torneos, inscripciones, cuadros y circuitos.',
+  },
+];
+
+export const GoogleGLogo: React.FC = () => (
+  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+    />
+  </svg>
+);
+
+export const GoogleContinueButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <button
+    type="button"
+    aria-disabled="true"
+    onClick={onClick}
+    className="w-full min-h-[46px] px-5 py-2.5 rounded-full bg-white text-[#0B1A2D] border border-[#E5E7EB] opacity-75 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2.5 cursor-not-allowed transition-opacity"
+  >
+    <GoogleGLogo />
+    <span>Continuar con Google · Próximamente</span>
+  </button>
+);
+
+export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void }> = ({
+  step,
+  onClose,
+}) => {
+  const {
+    currentTenant,
+    switchUserRole,
+    triggerDemoToast,
+    setCurrentView,
+    setPublicPage,
+    t,
+  } = useApp();
+
+  const [draft, setDraft] = useState<RegisterDraft>(loadRegisterDraft);
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const updateDraft = (patch: Partial<RegisterDraft>) => {
+    setDraft((prev) => {
+      const next = { ...prev, ...patch };
       if (typeof window !== 'undefined') {
-        window.history.pushState({}, '', '/');
-        window.dispatchEvent(new PopStateEvent('popstate'));
+        try {
+          window.sessionStorage.setItem(REGISTER_DRAFT_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore storage errors
+        }
       }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.title = `Registro · Paso ${step} de 4 — Setmio`;
+    }
+  }, [step]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const planParam = params.get('plan');
+    if (planParam) {
+      if (planParam === 'coach') {
+        updateDraft({
+          urlPlan: planParam,
+          ecosystemTrack: 'pro',
+          selectedProProfile: 'coach',
+          selectedRole: 'coach',
+        });
+      } else {
+        const mappedPlan: 'club_base' | 'profesional' | 'enterprise' =
+          planParam === 'club_base' || planParam === 'club' || planParam === 'esencial'
+            ? 'club_base'
+            : planParam === 'enterprise' || planParam === 'pro' || planParam === 'pro_360'
+            ? 'enterprise'
+            : 'profesional';
+        updateDraft({
+          urlPlan: planParam,
+          ecosystemTrack: 'pro',
+          selectedProProfile: 'club',
+          selectedRole: 'club_admin',
+          selectedPlan: mappedPlan,
+        });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const goToStep = (nextStep: 1 | 2 | 3 | 4) => {
+    const stepPages = {
+      1: 'register_step_1',
+      2: 'register_step_2',
+      3: 'register_step_3',
+      4: 'register_step_4',
+    } as const;
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', `/registro/paso-${nextStep}`);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    setPublicPage(stepPages[nextStep]);
+  };
+
+  const navigateRoute = (path: string, page: Parameters<typeof setPublicPage>[0]) => {
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', path);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    setPublicPage(page);
+  };
+
+  const handleGoogleComingSoon = () => {
+    triggerDemoToast('Google', 'El inicio con Google llegará próximamente', 'info');
+  };
+
+  const handleSelectTrack = (track: EcosystemTrack) => {
+    if (track === 'player') {
+      updateDraft({ ecosystemTrack: 'player', selectedRole: 'player' });
+    } else {
+      const profile =
+        PRO_PROFILES.find((p) => p.id === draft.selectedProProfile) || PRO_PROFILES[0];
+      updateDraft({ ecosystemTrack: 'pro', selectedRole: profile.mappedRole });
     }
   };
 
-  return <AuthModal isOpen={true} onClose={handleClose} initialMode="register" />;
+  const handleSelectProProfile = (profile: ProProfileOption) => {
+    updateDraft({
+      ecosystemTrack: 'pro',
+      selectedProProfile: profile.id,
+      selectedRole: profile.mappedRole,
+    });
+  };
+
+  const activeProOption =
+    PRO_PROFILES.find((p) => p.id === draft.selectedProProfile) || PRO_PROFILES[0];
+
+  const activeRoleSummaryLabel =
+    draft.ecosystemTrack === 'player'
+      ? 'Setmio Player · Jugador y Socio'
+      : `Setmio Pro · ${activeProOption.title}`;
+
+  const isFacilityProfile =
+    draft.selectedProProfile === 'club' ||
+    draft.selectedProProfile === 'academy' ||
+    draft.selectedProProfile === 'council';
+
+  const getLevelLabel = (level: number) => {
+    if (level < 2.5) return t('register.level.beginner', 'Iniciación (1.0 - 2.0)');
+    if (level < 3.5) return t('register.level.intermediateLow', 'Intermedio Bajo (2.5 - 3.0)');
+    if (level < 4.5) return t('register.level.intermediateHigh', 'Intermedio Avanzado (3.5 - 4.0)');
+    if (level < 5.5) return t('register.level.competition', 'Competición (4.5 - 5.0)');
+    return t('register.level.pro', 'Alta Competición / Pro (5.5+)');
+  };
+
+  const handleStepContinue = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+
+    if (step === 1) {
+      goToStep(2);
+      return;
+    }
+
+    if (step === 2) {
+      if (
+        !draft.fullName.trim() ||
+        !draft.email.trim() ||
+        !draft.phone.trim() ||
+        draft.password.trim().length < 6
+      ) {
+        triggerDemoToast(
+          t('register.fillFields', 'Campos obligatorios incompletos'),
+          t(
+            'register.fillFieldsDesc',
+            'Introduce nombre, correo electrónico, teléfono y una contraseña de al menos 6 caracteres.'
+          ),
+          'warning'
+        );
+        return;
+      }
+      goToStep(3);
+      return;
+    }
+
+    if (step === 3) {
+      if (
+        draft.ecosystemTrack === 'pro' &&
+        (isFacilityProfile ||
+          draft.selectedProProfile === 'team' ||
+          draft.selectedProProfile === 'organizer' ||
+          draft.selectedProProfile === 'federation') &&
+        (!draft.clubName.trim() || !draft.clubCity.trim())
+      ) {
+        triggerDemoToast(
+          'Faltan datos del perfil',
+          'Indica el nombre y la ciudad o ámbito de tu entidad para continuar.',
+          'warning'
+        );
+        return;
+      }
+      goToStep(4);
+      return;
+    }
+
+    // Step 4: Final submission
+    if (!draft.acceptTerms) {
+      triggerDemoToast(
+        'Condiciones pendientes',
+        'Acepta los términos de servicio y la Política de Privacidad para continuar.',
+        'warning'
+      );
+      return;
+    }
+
+    void submitRegistration();
+  };
+
+  const submitRegistration = async () => {
+    setLoading(true);
+    setAuthError(null);
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { error } = await supabase.auth.signUp({
+          email: draft.email,
+          password: draft.password,
+          options: {
+            data: {
+              full_name: draft.fullName,
+              tenant_id: currentTenant.id,
+              role:
+                draft.selectedRole === 'club_admin'
+                  ? 'ADMIN'
+                  : draft.selectedRole === 'coach'
+                  ? 'COACH'
+                  : 'PLAYER',
+              ecosystem_track: draft.ecosystemTrack,
+              pro_profile:
+                draft.ecosystemTrack === 'pro' ? draft.selectedProProfile : 'player',
+              play_level: draft.playLevel,
+              dominant_hand: draft.dominantHand,
+              preferred_position: draft.preferredPosition,
+              phone: draft.phone,
+              club_name: draft.clubName,
+              court_count: draft.courtCount,
+              plan: draft.selectedPlan,
+            },
+          },
+        });
+        if (error) throw error;
+        if (typeof window !== 'undefined') {
+          window.sessionStorage.removeItem(REGISTER_DRAFT_KEY);
+        }
+        triggerDemoToast(
+          'Registro completado',
+          'Cuenta creada con éxito. Perfil vinculado.',
+          'success'
+        );
+        if (onClose) onClose();
+        else navigateRoute('/', 'home');
+      } catch (err: unknown) {
+        const message = (err as Error)?.message || 'Fallo en el registro.';
+        setAuthError(message);
+        triggerDemoToast('Error de Autenticación', message, 'warning');
+      } finally {
+        setLoading(false);
+      }
+    } else {
+      window.setTimeout(() => {
+        setLoading(false);
+        if (typeof window !== 'undefined') {
+          window.sessionStorage.removeItem(REGISTER_DRAFT_KEY);
+        }
+        if (draft.ecosystemTrack === 'player' || draft.selectedRole === 'player') {
+          switchUserRole('PLAYER');
+          setCurrentView('player');
+          triggerDemoToast(
+            t('register.toast.playerTitle', 'Perfil Setmio Player Creado'),
+            t(
+              'register.toast.playerDesc',
+              `Bienvenido ${draft.fullName}. Ficha deportiva activada.`
+            ),
+            'success'
+          );
+        } else if (draft.selectedRole === 'coach') {
+          switchUserRole('COACH');
+          setCurrentView('coach');
+          triggerDemoToast(
+            t('register.toast.coachTitle', 'Perfil Setmio Pro Activado'),
+            t(
+              'register.toast.coachDesc',
+              `Bienvenido ${draft.fullName}. Entorno ${activeProOption.title} preparado.`
+            ),
+            'success'
+          );
+        } else {
+          switchUserRole('TENANT_ADMIN');
+          setCurrentView('admin');
+          triggerDemoToast(
+            t('register.toast.adminTitle', 'Entorno Setmio Pro Activado'),
+            t(
+              'register.toast.adminDesc',
+              `Bienvenido a Setmio Pro. Has activado ${draft.clubName || activeProOption.title}.`
+            ),
+            'success'
+          );
+        }
+      }, 450);
+    }
+  };
+
+  const stepHeading = {
+    1: {
+      title: 'Elige tu perfil en Setmio',
+      subtitle: 'Selecciona si gestionas una entidad deportiva o si buscas tu espacio como jugador.',
+    },
+    2: {
+      title: 'Crea tu cuenta de acceso',
+      subtitle: 'Introduce los datos del responsable o titular para activar tu entorno.',
+    },
+    3: {
+      title: 'Configura tu perfil operativo',
+      subtitle: 'Ajusta los detalles iniciales según tu actividad en pista.',
+    },
+    4: {
+      title: 'Confirma y activa tu entorno',
+      subtitle: 'Revisa los datos de tu solicitud antes de completar el alta.',
+    },
+  }[step];
+
+  const inputClass =
+    'w-full min-h-[46px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
+
+  const inputIconClass =
+    'w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
+
+  const progressWidth = `${step * 25}%`;
+
+  return (
+    <div className="relative isolate min-h-[calc(100dvh-4rem)] bg-[#0B1A2D] text-white flex flex-col justify-between overflow-x-clip">
+      {/* Real Padel Background + Dark Veil */}
+      <div className="absolute inset-0 -z-10 pointer-events-none">
+        <img
+          src="/media/setmio-pro-fondo.jpg"
+          alt=""
+          className="w-full h-full object-cover object-center opacity-35"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(11,26,45,0.88) 0%, rgba(11,26,45,0.82) 55%, rgba(11,26,45,0.96) 100%)',
+          }}
+        />
+      </div>
+
+      {/* Top App Progress Header */}
+      <div className="w-full max-w-xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-3">
+        <div className="flex items-center justify-between gap-3 text-xs">
+          <button
+            type="button"
+            onClick={() => navigateRoute('/', 'home')}
+            className="inline-flex items-center gap-1.5 text-slate-300 hover:text-[#B7F229] font-semibold transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Volver a Inicio</span>
+          </button>
+          <span className="font-semibold text-[#B7F229] tabular-nums">
+            Paso {step} de 4
+          </span>
+        </div>
+        <div
+          className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden"
+          role="progressbar"
+          aria-valuenow={step}
+          aria-valuemin={1}
+          aria-valuemax={4}
+        >
+          <div
+            className="h-full rounded-full bg-[#B7F229] transition-[width] duration-300 ease-out"
+            style={{ width: progressWidth }}
+          />
+        </div>
+      </div>
+
+      {/* Centered Mobile-App Card */}
+      <div className="w-full max-w-xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex items-center justify-center">
+        <form
+          onSubmit={handleStepContinue}
+          className="w-full rounded-3xl bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xl p-6 sm:p-8 space-y-6 animate-float-in motion-reduce:animate-none"
+        >
+          <div className="space-y-4 text-center">
+            <div className="flex justify-center">
+              <SetmioLogo variant="horizontal" size="md" showSubtitle={false} />
+            </div>
+
+            <div className="space-y-1.5">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white font-display">
+                {stepHeading.title}
+              </h1>
+              <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-md mx-auto">
+                {stepHeading.subtitle}
+              </p>
+            </div>
+
+            <GoogleContinueButton onClick={handleGoogleComingSoon} />
+          </div>
+
+          {authError && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300"
+            >
+              {authError}
+            </div>
+          )}
+
+          {/* STEP 1: Role / Ecosystem */}
+          {step === 1 && (
+            <div className="space-y-4">
+              {draft.urlPlan && (
+                <div className="p-3 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#8B5CF6]/40 text-xs text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                  <span>
+                    Plan preseleccionado:{' '}
+                    <strong>
+                      {draft.urlPlan === 'esencial' ||
+                      draft.urlPlan === 'club_base' ||
+                      draft.urlPlan === 'coach'
+                        ? 'Esencial'
+                        : draft.urlPlan === 'pro' ||
+                          draft.urlPlan === 'pro_360' ||
+                          draft.urlPlan === 'enterprise'
+                        ? 'Pro 360'
+                        : 'Club & Academia'}
+                    </strong>
+                  </span>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <span className="block text-xs font-semibold text-[#64748B] dark:text-slate-300">
+                  Elige tu ecosistema
+                </span>
+                <div role="tablist" aria-label="Seleccionar ecosistema" className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={draft.ecosystemTrack === 'pro'}
+                    onClick={() => handleSelectTrack('pro')}
+                    className={`p-3.5 rounded-2xl border text-left transition-colors duration-150 cursor-pointer ${
+                      draft.ecosystemTrack === 'pro'
+                        ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                        : 'bg-[#F7F9FC] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
+                    }`}
+                  >
+                    <div className="text-sm font-extrabold font-display">Setmio Pro</div>
+                    <div
+                      className={`text-[11px] mt-0.5 ${
+                        draft.ecosystemTrack === 'pro'
+                          ? 'text-slate-300 dark:text-[#0B1A2D]/80'
+                          : 'text-[#64748B] dark:text-slate-300'
+                      }`}
+                    >
+                      Organizaciones y profesionales
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={draft.ecosystemTrack === 'player'}
+                    onClick={() => handleSelectTrack('player')}
+                    className={`p-3.5 rounded-2xl border text-left transition-colors duration-150 cursor-pointer ${
+                      draft.ecosystemTrack === 'player'
+                        ? 'bg-[#0B1A2D] text-white border-[#8B5CF6] dark:bg-[#8B5CF6] dark:text-white dark:border-[#8B5CF6]'
+                        : 'bg-[#F7F9FC] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
+                    }`}
+                  >
+                    <div className="text-sm font-extrabold font-display">Setmio Player</div>
+                    <div
+                      className={`text-[11px] mt-0.5 ${
+                        draft.ecosystemTrack === 'player'
+                          ? 'text-slate-200'
+                          : 'text-[#64748B] dark:text-slate-300'
+                      }`}
+                    >
+                      Jugadores y socios
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {draft.ecosystemTrack === 'pro' ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-[#0B1A2D] dark:text-white">
+                      Selecciona tu perfil en Setmio Pro
+                    </span>
+                    <span className="text-[#64748B] dark:text-slate-300">8 perfiles</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {PRO_PROFILES.map((profile) => {
+                      const Icon = profile.icon;
+                      const isSelected = draft.selectedProProfile === profile.id;
+                      return (
+                        <button
+                          key={profile.id}
+                          type="button"
+                          onClick={() => handleSelectProProfile(profile)}
+                          className={`p-3 rounded-2xl border text-left transition-colors duration-150 flex items-start gap-2.5 cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#F7F9FC] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229]'
+                              : 'bg-white dark:bg-[#0B1A2D] border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50'
+                          }`}
+                        >
+                          <div
+                            className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center ${
+                              isSelected
+                                ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D]'
+                                : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
+                            }`}
+                          >
+                            <Icon className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                              {profile.title}
+                            </div>
+                            <p className="text-[11px] text-[#64748B] dark:text-slate-300 mt-0.5 leading-snug">
+                              {profile.desc}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#8B5CF6]/40 flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-full bg-[#8B5CF6] text-white flex items-center justify-center shrink-0">
+                    <User className="w-4 h-4" />
+                  </div>
+                  <div className="text-xs space-y-1">
+                    <div className="font-bold text-[#0B1A2D] dark:text-white">
+                      Cuenta Personal Setmio Player
+                    </div>
+                    <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
+                      Reserva pistas, consulta tus estadísticas, analiza tus parejas y accede directamente a tus clubes desde un único espacio personal.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* STEP 2: Account Credentials */}
+          {step === 2 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] px-4 py-2.5 text-xs border border-[#E5E7EB] dark:border-[#1A314D]">
+                <span>
+                  Perfil: <strong>{activeRoleSummaryLabel}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => goToStep(1)}
+                  className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+                >
+                  Cambiar
+                </button>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="reg-fullname"
+                  className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                >
+                  Nombre y apellidos *
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <input
+                    id="reg-fullname"
+                    type="text"
+                    required
+                    value={draft.fullName}
+                    onChange={(e) => updateDraft({ fullName: e.target.value })}
+                    placeholder="Ej. Nombre y apellidos"
+                    className={inputIconClass}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="reg-email"
+                  className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                >
+                  Correo electrónico *
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <input
+                    id="reg-email"
+                    type="email"
+                    required
+                    value={draft.email}
+                    onChange={(e) => updateDraft({ email: e.target.value })}
+                    placeholder="tu-correo@ejemplo.com"
+                    className={inputIconClass}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="reg-phone"
+                  className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                >
+                  Teléfono de contacto *
+                </label>
+                <div className="relative">
+                  <Phone className="absolute left-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <input
+                    id="reg-phone"
+                    type="tel"
+                    required
+                    value={draft.phone}
+                    onChange={(e) => updateDraft({ phone: e.target.value })}
+                    placeholder="+34 600 000 000"
+                    className={inputIconClass}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="reg-password"
+                  className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                >
+                  Contraseña *
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <input
+                    id="reg-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={draft.password}
+                    onChange={(e) => updateDraft({ password: e.target.value })}
+                    placeholder="Mínimo 6 caracteres"
+                    className="w-full min-h-[46px] pl-10 pr-11 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: Profile Configuration */}
+          {step === 3 && (
+            <div className="space-y-4">
+              {draft.ecosystemTrack === 'pro' && isFacilityProfile && (
+                <>
+                  <div>
+                    <label
+                      htmlFor="reg-club-name"
+                      className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                    >
+                      {draft.selectedProProfile === 'academy'
+                        ? 'Nombre de la Academia o Escuela *'
+                        : draft.selectedProProfile === 'council'
+                        ? 'Ayuntamiento o Patronato Deportivo *'
+                        : 'Nombre del Club o Centro Deportivo *'}
+                    </label>
+                    <input
+                      id="reg-club-name"
+                      type="text"
+                      required
+                      value={draft.clubName}
+                      onChange={(e) => updateDraft({ clubName: e.target.value })}
+                      placeholder="Ej. Centro Deportivo Norte"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        htmlFor="reg-courts"
+                        className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                      >
+                        Número de pistas
+                      </label>
+                      <select
+                        id="reg-courts"
+                        value={draft.courtCount}
+                        onChange={(e) =>
+                          updateDraft({ courtCount: parseInt(e.target.value, 10) || 4 })
+                        }
+                        className={inputClass}
+                      >
+                        <option value={2}>2 pistas</option>
+                        <option value={4}>4 pistas</option>
+                        <option value={6}>6 pistas</option>
+                        <option value={8}>8 pistas</option>
+                        <option value={12}>12+ pistas</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="reg-city"
+                        className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                      >
+                        Ciudad *
+                      </label>
+                      <input
+                        id="reg-city"
+                        type="text"
+                        required
+                        value={draft.clubCity}
+                        onChange={(e) => updateDraft({ clubCity: e.target.value })}
+                        placeholder="Ej. Madrid"
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="reg-plan"
+                      className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                    >
+                      Plan de suscripción
+                    </label>
+                    <select
+                      id="reg-plan"
+                      value={draft.selectedPlan}
+                      onChange={(e) =>
+                        updateDraft({
+                          selectedPlan: e.target.value as RegisterDraft['selectedPlan'],
+                        })
+                      }
+                      className={inputClass}
+                    >
+                      <option value="club_base">Plan Esencial (desde 79 €/mes)</option>
+                      <option value="profesional">Plan Club & Academia (desde 149 €/mes)</option>
+                      <option value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes)</option>
+                    </select>
+                  </div>
+
+                  <label className="flex items-start gap-2.5 cursor-pointer text-xs p-3.5 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D]">
+                    <input
+                      type="checkbox"
+                      checked={draft.needDomotica}
+                      onChange={(e) => updateDraft({ needDomotica: e.target.checked })}
+                      className="mt-0.5 rounded accent-[#0B1A2D]"
+                    />
+                    <span className="text-[#64748B] dark:text-slate-300 leading-relaxed">
+                      <strong className="text-[#0B1A2D] dark:text-white block">
+                        Automatización de luces y accesos
+                      </strong>
+                      Conectar encendido de focos LED y cerraduras con código PIN temporal.
+                    </span>
+                  </label>
+                </>
+              )}
+
+              {draft.ecosystemTrack === 'pro' &&
+                (draft.selectedProProfile === 'team' ||
+                  draft.selectedProProfile === 'organizer' ||
+                  draft.selectedProProfile === 'federation') && (
+                  <>
+                    <div>
+                      <label
+                        htmlFor="reg-entity-name"
+                        className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                      >
+                        {draft.selectedProProfile === 'team'
+                          ? 'Nombre del Equipo *'
+                          : draft.selectedProProfile === 'federation'
+                          ? 'Nombre de la Federación *'
+                          : 'Nombre del Circuito o Torneo *'}
+                      </label>
+                      <input
+                        id="reg-entity-name"
+                        type="text"
+                        required
+                        value={draft.clubName}
+                        onChange={(e) => updateDraft({ clubName: e.target.value })}
+                        placeholder="Ej. Circuito Autonómico"
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label
+                          htmlFor="reg-scope"
+                          className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                        >
+                          {draft.selectedProProfile === 'team' ? 'Categoría' : 'Alcance'}
+                        </label>
+                        <input
+                          id="reg-scope"
+                          type="text"
+                          value={
+                            draft.selectedProProfile === 'team'
+                              ? draft.teamCategory
+                              : draft.organizerScope
+                          }
+                          onChange={(e) =>
+                            draft.selectedProProfile === 'team'
+                              ? updateDraft({ teamCategory: e.target.value })
+                              : updateDraft({ organizerScope: e.target.value })
+                          }
+                          className={inputClass}
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="reg-org-city"
+                          className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                        >
+                          Ciudad / Ámbito *
+                        </label>
+                        <input
+                          id="reg-org-city"
+                          type="text"
+                          required
+                          value={draft.clubCity}
+                          onChange={(e) => updateDraft({ clubCity: e.target.value })}
+                          placeholder="Ej. Valencia"
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="reg-org-plan"
+                        className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                      >
+                        Plan de suscripción
+                      </label>
+                      <select
+                        id="reg-org-plan"
+                        value={draft.selectedPlan}
+                        onChange={(e) =>
+                          updateDraft({
+                            selectedPlan: e.target.value as RegisterDraft['selectedPlan'],
+                          })
+                        }
+                        className={inputClass}
+                      >
+                        <option value="club_base">Plan Esencial (desde 79 €/mes)</option>
+                        <option value="profesional">Plan Club & Academia (desde 149 €/mes)</option>
+                        <option value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes)</option>
+                      </select>
+                    </div>
+                  </>
+                )}
+
+              {draft.ecosystemTrack === 'pro' && draft.selectedProProfile === 'coach' && (
+                <>
+                  <div>
+                    <label
+                      htmlFor="reg-coach-type"
+                      className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                    >
+                      Modalidad de trabajo
+                    </label>
+                    <select
+                      id="reg-coach-type"
+                      value={draft.coachType}
+                      onChange={(e) => updateDraft({ coachType: e.target.value })}
+                      className={inputClass}
+                    >
+                      <option>Independiente / Autónomo</option>
+                      <option>En Plantilla de Club Deportivo</option>
+                      <option>Director de Escuela de Pádel</option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        htmlFor="reg-coach-cert"
+                        className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                      >
+                        Titulación oficial
+                      </label>
+                      <select
+                        id="reg-coach-cert"
+                        value={draft.coachCertification}
+                        onChange={(e) => updateDraft({ coachCertification: e.target.value })}
+                        className={inputClass}
+                      >
+                        <option>Monitor Nacional FEP</option>
+                        <option>Entrenador Regional</option>
+                        <option>Graduado en CAFYD / TAFAD</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="reg-coach-exp"
+                        className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                      >
+                        Experiencia
+                      </label>
+                      <select
+                        id="reg-coach-exp"
+                        value={draft.coachExperience}
+                        onChange={(e) => updateDraft({ coachExperience: e.target.value })}
+                        className={inputClass}
+                      >
+                        <option>1 - 3 años</option>
+                        <option>3 - 6 años</option>
+                        <option>Más de 6 años</option>
+                      </select>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {draft.ecosystemTrack === 'pro' && draft.selectedProProfile === 'pro_player' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="reg-circuit"
+                      className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                    >
+                      Circuito principal
+                    </label>
+                    <select
+                      id="reg-circuit"
+                      value={draft.proCircuit}
+                      onChange={(e) => updateDraft({ proCircuit: e.target.value })}
+                      className={inputClass}
+                    >
+                      <option>Premier Padel / FIP</option>
+                      <option>FIP Tour / A1 Padel</option>
+                      <option>Circuito Nacional Absoluto</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="reg-ranking"
+                      className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
+                    >
+                      Categoría / Ranking
+                    </label>
+                    <input
+                      id="reg-ranking"
+                      type="text"
+                      value={draft.proRanking}
+                      onChange={(e) => updateDraft({ proRanking: e.target.value })}
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {draft.ecosystemTrack === 'player' && (
+                <div className="space-y-4">
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5 text-xs">
+                      <label
+                        htmlFor="reg-level"
+                        className="font-semibold text-[#0B1A2D] dark:text-slate-200"
+                      >
+                        Nivel de juego estimado
+                      </label>
+                      <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                        {draft.playLevel.toFixed(2)}
+                      </span>
+                    </div>
+                    <input
+                      id="reg-level"
+                      type="range"
+                      min="1.0"
+                      max="7.0"
+                      step="0.25"
+                      value={draft.playLevel}
+                      onChange={(e) => updateDraft({ playLevel: parseFloat(e.target.value) })}
+                      className="w-full accent-[#8B5CF6] h-2 bg-[#E5E7EB] dark:bg-[#0B1A2D] rounded-full cursor-pointer"
+                    />
+                    <div className="mt-1 text-xs font-medium text-[#64748B] dark:text-slate-300">
+                      {getLevelLabel(draft.playLevel)}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <span className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                        Mano dominante
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => updateDraft({ dominantHand: 'right' })}
+                          className={`min-h-[42px] px-3 rounded-full text-xs font-semibold border cursor-pointer ${
+                            draft.dominantHand === 'right'
+                              ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                              : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                          }`}
+                        >
+                          Diestro
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateDraft({ dominantHand: 'left' })}
+                          className={`min-h-[42px] px-3 rounded-full text-xs font-semibold border cursor-pointer ${
+                            draft.dominantHand === 'left'
+                              ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                              : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                          }`}
+                        >
+                          Zurdo
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                        Posición
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(['drive', 'reves', 'both'] as const).map((pos) => (
+                          <button
+                            key={pos}
+                            type="button"
+                            onClick={() => updateDraft({ preferredPosition: pos })}
+                            className={`min-h-[42px] px-2 rounded-full text-xs font-semibold border cursor-pointer ${
+                              draft.preferredPosition === pos
+                                ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                                : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                            }`}
+                          >
+                            {pos === 'drive' ? 'Drive' : pos === 'reves' ? 'Revés' : 'Ambas'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* STEP 4: Summary & Confirmation */}
+          {step === 4 && (
+            <div className="space-y-4">
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5 text-xs">
+                <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2 text-sm">
+                  <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                  <span>Resumen de registro</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#64748B] dark:text-slate-300 pt-1">
+                  <div>
+                    Perfil: <strong className="text-[#0B1A2D] dark:text-white">{activeRoleSummaryLabel}</strong>
+                  </div>
+                  <div>
+                    Nombre: <strong className="text-[#0B1A2D] dark:text-white">{draft.fullName || 'Pendiente'}</strong>
+                  </div>
+                  <div>
+                    Email: <strong className="text-[#0B1A2D] dark:text-white">{draft.email || 'Pendiente'}</strong>
+                  </div>
+                  <div>
+                    Teléfono: <strong className="text-[#0B1A2D] dark:text-white">{draft.phone || 'Pendiente'}</strong>
+                  </div>
+                  {draft.ecosystemTrack === 'pro' && draft.clubName && (
+                    <div>
+                      Entidad: <strong className="text-[#0B1A2D] dark:text-white">{draft.clubName}</strong>
+                    </div>
+                  )}
+                  {draft.ecosystemTrack === 'pro' && draft.clubCity && (
+                    <div>
+                      Ciudad: <strong className="text-[#0B1A2D] dark:text-white">{draft.clubCity}</strong>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-3 text-xs text-[#64748B] dark:text-slate-300">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.notifyWhatsapp}
+                    onChange={(e) => updateDraft({ notifyWhatsapp: e.target.checked })}
+                    className="mt-0.5 rounded accent-[#0B1A2D]"
+                  />
+                  <span>Recibir confirmaciones de reservas y avisos operativos por WhatsApp.</span>
+                </label>
+
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={draft.acceptTerms}
+                    onChange={(e) => updateDraft({ acceptTerms: e.target.checked })}
+                    className="mt-0.5 rounded accent-[#0B1A2D]"
+                  />
+                  <span>
+                    Acepto las{' '}
+                    <a
+                      href="/legal?tab=terms"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigateRoute('/legal?tab=terms', 'legal');
+                      }}
+                      className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] underline underline-offset-2"
+                    >
+                      Condiciones de Servicio
+                    </a>{' '}
+                    y la{' '}
+                    <a
+                      href="/legal?tab=privacy"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigateRoute('/legal?tab=privacy', 'legal');
+                      }}
+                      className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] underline underline-offset-2"
+                    >
+                      Política de Privacidad
+                    </a>{' '}
+                    de Setmio.
+                  </span>
+                </label>
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex items-center gap-3 pt-2">
+            {step > 1 && (
+              <button
+                type="button"
+                onClick={() => goToStep((step - 1) as 1 | 2 | 3)}
+                className="w-1/3 min-h-[46px] px-4 py-2.5 rounded-full border-2 border-[#E5E7EB] dark:border-[#244163] font-semibold text-xs sm:text-sm text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <span>Atrás</span>
+              </button>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading || (step === 4 && !draft.acceptTerms)}
+              className={`${
+                step > 1 ? 'w-2/3' : 'w-full'
+              } min-h-[46px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60`}
+            >
+              <span>
+                {step === 4
+                  ? loading
+                    ? 'Activando cuenta...'
+                    : 'Confirmar y activar cuenta'
+                  : 'Continuar'}
+              </span>
+              {step === 4 ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              )}
+            </button>
+          </div>
+
+          <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] text-center text-xs text-[#64748B] dark:text-slate-300">
+            ¿Ya tienes una cuenta?{' '}
+            <button
+              type="button"
+              onClick={() => navigateRoute('/login', 'login')}
+              className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+            >
+              Acceder
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 };
 
 export default RegisterPage;

@@ -22,6 +22,8 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import { SetmioLogo } from '../common/SetmioLogo';
+import { GoogleContinueButton } from './RegisterPage';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -240,20 +242,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleAutocompleteDemoLogin = () => {
-    setFullName('Jugador Demo');
-    setEmail('demo.jugador@ejemplo.com');
-    setPhone('+34 600 00 00 00');
-    setPassword('Setmio2026!');
-    setPlayLevel(4.25);
-    setDominantHand('right');
-    setPreferredPosition('drive');
-    setIsTeamCaptain(true);
-    triggerDemoToast(
-      t('auth.autofill.title', 'Credenciales de prueba cargadas'),
-      t('auth.autofill.desc', 'Datos de demostración listos para probar el acceso.'),
-      'info'
-    );
+  const handleGoogleComingSoon = () => {
+    triggerDemoToast('Google', 'El inicio con Google llegará próximamente', 'info');
   };
 
   const handleCustomSubmit = async (e: React.FormEvent) => {
@@ -369,18 +359,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <X className="w-5 h-5" />
         </button>
 
-        <div className="text-center mb-5 pt-1">
-          <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] font-extrabold text-base tracking-tight mb-3 font-display">
-            SM
+        <div className="text-center mb-5 pt-1 space-y-3">
+          <div className="flex justify-center">
+            <SetmioLogo variant="horizontal" size="sm" showSubtitle={false} />
           </div>
           <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
             {mode === 'login' ? t('auth.titleLogin', 'Acceso Usuarios Setmio') : t('register.title', 'Registro y Alta por Rol')}
           </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 max-w-md mx-auto leading-relaxed">
+          <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md mx-auto leading-relaxed">
             {mode === 'login'
               ? t('auth.subtitleLogin', 'Accede a tus reservas, partidas abiertas, torneos y monedero')
               : t('register.subtitle', 'Configura paso a paso tu cuenta o entorno en Setmio según tu rol.')}
           </p>
+
+          <GoogleContinueButton onClick={handleGoogleComingSoon} />
 
           {mode === 'register' && (
             <div className="mt-4 grid grid-cols-2 min-[520px]:grid-cols-4 gap-1.5 w-full">
@@ -392,7 +384,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               ].map((s) => (
                 <div
                   key={s.step}
-                  className={`flex items-center justify-center text-center px-2 py-2 rounded-lg text-[11px] font-mono font-semibold leading-tight transition-colors motion-reduce:transition-none border ${
+                  className={`flex items-center justify-center text-center px-2 py-2 rounded-full text-[11px] font-semibold leading-tight transition-colors motion-reduce:transition-none border ${
                     registerStep === s.step
                       ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
                       : registerStep > s.step
@@ -411,7 +403,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {authError && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300"
+              className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300"
             >
               {authError}
             </div>
@@ -419,41 +411,41 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {mode === 'login' ? (
             <>
               <div>
-                <label className="block text-[11px] font-mono text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
                   {t('auth.emailLabel', 'Correo Electrónico')}
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                  <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-400" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t('auth.emailPlaceholder', 'tu-correo@ejemplo.com')}
-                    className="w-full min-h-[44px] pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
                   {t('auth.passwordLabel', 'Contraseña')}
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
+                  <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-400" />
                   <input
                     type={showLoginPassword ? 'text' : 'password'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full min-h-[44px] pl-9 pr-10 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full min-h-[44px] pl-10 pr-10 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword((prev) => !prev)}
                     aria-label={showLoginPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                   >
                     {showLoginPassword ? (
                       <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -474,19 +466,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   />
                   <span>{t('auth.rememberMe', 'Recordarme')}</span>
                 </label>
-                <button
-                  type="button"
-                  onClick={handleAutocompleteDemoLogin}
-                  className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-slate-200 underline-offset-2 hover:underline transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                <a
+                  href="/recuperar-contrasena"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onClose();
+                    if (typeof window !== 'undefined') {
+                      window.history.pushState({}, '', '/recuperar-contrasena');
+                      window.dispatchEvent(new PopStateEvent('popstate'));
+                    }
+                  }}
+                  className="text-xs font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-2"
                 >
-                  {t('auth.demoAutoFill', 'Autocompletar demo')}
-                </button>
+                  ¿Olvidaste tu contraseña?
+                </a>
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-[46px] py-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs sm:text-sm transition-colors duration-200 motion-reduce:transition-none flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[46px] py-3 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs sm:text-sm transition-colors duration-200 motion-reduce:transition-none flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading ? t('auth.loading', 'Iniciando sesión...') : t('auth.submit', 'Entrar a mi Cuenta')}
                 <ArrowRight className="w-4 h-4" />
@@ -858,9 +857,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           onChange={(e) => setSelectedPlan(e.target.value as typeof selectedPlan)}
                           className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         >
-                          <option value="club_base">Plan Esencial (desde 79 €/mes · coste único de instalación: a consultar según tu caso)</option>
-                          <option value="profesional">Plan Club &amp; Academia (desde 149 €/mes · coste único de instalación: a consultar según tu caso)</option>
-                          <option value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes · coste único de instalación: a consultar según tu caso)</option>
+                          <option value="club_base">Plan Esencial (desde 79 €/mes)</option>
+                          <option value="profesional">Plan Club &amp; Academia (desde 149 €/mes)</option>
+                          <option value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes)</option>
                         </select>
                       </div>
 
@@ -957,9 +956,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           onChange={(e) => setSelectedPlan(e.target.value as typeof selectedPlan)}
                           className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         >
-                          <option value="club_base">Plan Esencial (desde 79 €/mes · coste único de instalación: a consultar según tu caso)</option>
-                          <option value="profesional">Plan Club &amp; Academia (desde 149 €/mes · coste único de instalación: a consultar según tu caso)</option>
-                          <option value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes · coste único de instalación: a consultar según tu caso)</option>
+                          <option value="club_base">Plan Esencial (desde 79 €/mes)</option>
+                          <option value="profesional">Plan Club &amp; Academia (desde 149 €/mes)</option>
+                          <option value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes)</option>
                         </select>
                       </div>
                     </div>
@@ -1306,7 +1305,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                     {ecosystemTrack === 'pro' && (
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/80 dark:border-[#1A314D] leading-relaxed">
-                        Las suscripciones profesionales incluyen puesta en marcha asistida. Coste único de instalación: a consultar según tu caso.
+                        Las suscripciones profesionales incluyen puesta en marcha asistida y migración inicial.
                       </p>
                     )}
                   </div>

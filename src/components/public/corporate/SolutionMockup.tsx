@@ -29,42 +29,42 @@ const FRAME_META: Record<
 > = {
   clubes: {
     domain: 'panel.clubpadelsanmateo.es',
-    label: 'Vista en directo · Panel de Club y App',
+    label: 'Panel del Club · Cuadrante y Marca Blanca',
     contextTag: 'Marca blanca del club',
   },
   escuelas: {
     domain: 'escuela.clubpadelsanmateo.es',
-    label: 'Vista en directo · Matriz Docente y Alumnos',
+    label: 'Matriz Docente · Grupos y Evaluaciones',
     contextTag: 'Grupos, niveles y asistencia',
   },
   profesores: {
     domain: 'agenda.carlosmendezpadel.es',
-    label: 'Vista en directo · Agenda del Entrenador',
+    label: 'Agenda Propia · Bonos y Seguimiento Técnico',
     contextTag: 'Clases, bonos y seguimiento',
   },
   administraciones: {
     domain: 'deportes.ayuntamientoejemplo.es',
-    label: 'Vista en directo · Portal Ciudadano Municipal',
+    label: 'Portal Municipal · Tasas, Empadronados y PIN',
     contextTag: 'Empadronados, PIN y focos',
   },
   federaciones: {
     domain: 'competicion.federacionterritorial.es',
-    label: 'Vista en directo · Circuito y Licencias',
+    label: 'Gestión Federativa · Censo y Rankings',
     contextTag: 'Censo, actas y ranking',
   },
   equipos: {
     domain: 'equipo.alamedapadel.es',
-    label: 'Vista en directo · Convocatoria de Equipo',
+    label: 'Zona de Equipo · Convocatorias y Parejas',
     contextTag: 'Plantilla, parejas y bote',
   },
   profesionales: {
     domain: 'martincano-padel.es',
-    label: 'Vista en directo · Oficina Digital de Atleta',
+    label: 'Oficina de Atleta · Gira, Patrocinios y Clinics',
     contextTag: 'Gira, partners y clinics',
   },
   'organizador-eventos': {
     domain: 'circuito.openprimavera.es',
-    label: 'Vista en directo · Gestor de Competición',
+    label: 'Dirección de Torneo · Cuadros y Cruces',
     contextTag: 'Inscripciones, cuadros y ranking',
   },
 };

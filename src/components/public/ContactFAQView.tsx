@@ -163,10 +163,10 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   Presentaciones personalizadas según tu perfil, módulos activos y número de pistas.
                 </p>
               </div>
-              <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-1.5 text-xs font-mono">
+              <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-3 text-xs">
                 <a
                   href={`mailto:${CORPORATE_CONTACT.emails.sales}`}
-                  className="block font-semibold text-[#0B1A2D] dark:text-white hover:underline"
+                  className="block font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline"
                 >
                   {CORPORATE_CONTACT.emails.sales}
                 </a>
@@ -178,6 +178,13 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     {CORPORATE_CONTACT.phones.sales}
                   </a>
                 )}
+                <a
+                  href={`mailto:${CORPORATE_CONTACT.emails.sales}`}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#0B1A2D] dark:border-white text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 font-semibold text-xs transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 shrink-0" />
+                  <span>Escribir email</span>
+                </a>
               </div>
             </article>
 
@@ -193,10 +200,10 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   Consultas sobre cuadros eléctricos, control de luces, accesos por PIN y pasarelas de pago.
                 </p>
               </div>
-              <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-1.5 text-xs font-mono">
+              <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-3 text-xs">
                 <a
                   href={`mailto:${CORPORATE_CONTACT.emails.support}`}
-                  className="block font-semibold text-[#0B1A2D] dark:text-white hover:underline"
+                  className="block font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline"
                 >
                   {CORPORATE_CONTACT.emails.support}
                 </a>
@@ -208,6 +215,13 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     {CORPORATE_CONTACT.phones.main}
                   </a>
                 )}
+                <a
+                  href={`mailto:${CORPORATE_CONTACT.emails.support}`}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#0B1A2D] dark:border-white text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 font-semibold text-xs transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 shrink-0" />
+                  <span>Escribir email</span>
+                </a>
               </div>
             </article>
 
@@ -223,10 +237,10 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   Memorias técnicas, licitaciones municipales y convenios federativos multi-sede.
                 </p>
               </div>
-              <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-1.5 text-xs">
+              <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-3 text-xs">
                 <a
                   href={`mailto:${CORPORATE_CONTACT.emails.partners}`}
-                  className="block font-mono font-semibold text-[#0B1A2D] dark:text-white hover:underline"
+                  className="block font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline"
                 >
                   {CORPORATE_CONTACT.emails.partners}
                 </a>
@@ -234,6 +248,13 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   <MapPin className="w-3.5 h-3.5 shrink-0" />
                   <span>{CORPORATE_CONTACT.offices}</span>
                 </div>
+                <a
+                  href={`mailto:${CORPORATE_CONTACT.emails.partners}`}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#0B1A2D] dark:border-white text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 font-semibold text-xs transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 shrink-0" />
+                  <span>Escribir email</span>
+                </a>
               </div>
             </article>
           </div>
@@ -284,7 +305,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       placeholder="ej. Mateo Varela"
                       value={formName}
                       onChange={(e) => setFormName(e.target.value)}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
                     />
                   </div>
 
@@ -302,7 +323,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       placeholder="contacto@tuorganizacion.es"
                       value={formEmail}
                       onChange={(e) => setFormEmail(e.target.value)}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
                     />
                   </div>
                 </div>
@@ -322,7 +343,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       placeholder="+34 600 000 000"
                       value={formPhone}
                       onChange={(e) => setFormPhone(e.target.value)}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm font-mono tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
                     />
                   </div>
 
@@ -338,7 +359,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       required
                       value={formEntityType}
                       onChange={(e) => setFormEntityType(e.target.value)}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                     >
                       <option value="">Selecciona tu perfil</option>
                       <option value="club">Club de pádel / centro deportivo</option>
@@ -366,7 +387,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     placeholder="ej. 6 pistas o 120 alumnos"
                     value={formCourts}
                     onChange={(e) => setFormCourts(e.target.value)}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
                   />
                 </div>
 
@@ -384,7 +405,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     placeholder="Indícanos tus objetivos, plazos o dudas sobre módulos, instalación y domótica..."
                     value={formMessage}
                     onChange={(e) => setFormMessage(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                    className="w-full px-5 py-3.5 rounded-3xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
                   />
                 </div>
 
@@ -398,7 +419,31 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     className="mt-0.5 rounded border-slate-300 dark:border-[#1A314D] accent-[#0B1A2D] dark:accent-[#B7F229] cursor-pointer"
                   />
                   <label htmlFor="rgpd-contact" className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed cursor-pointer">
-                    Acepto el tratamiento de mis datos de contacto conforme al Aviso Legal y Política de Privacidad de Setmio.
+                    Acepto el tratamiento de mis datos de contacto conforme al{' '}
+                    <a
+                      href="/legal?tab=notice"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        navigate('/legal?tab=notice', 'legal');
+                      }}
+                      className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] underline underline-offset-2"
+                    >
+                      Aviso Legal
+                    </a>{' '}
+                    y la{' '}
+                    <a
+                      href="/legal?tab=privacy"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        navigate('/legal?tab=privacy', 'legal');
+                      }}
+                      className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] underline underline-offset-2"
+                    >
+                      Política de Privacidad
+                    </a>{' '}
+                    de Setmio.
                   </label>
                 </div>
 

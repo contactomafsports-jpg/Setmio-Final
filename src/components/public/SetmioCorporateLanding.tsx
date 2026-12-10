@@ -111,121 +111,6 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-function formatGroupedThousands(intStr: string): string {
-  return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-}
-
-function parseMetricFormat(value: string) {
-  const match = value.match(/^([^\d+-]*)([+-]?)([\d.,]+)(.*)$/);
-  if (!match) return null;
-
-  const [, prefix, sign, rawNumber, suffix] = match;
-  const hasThousandsDot = /\.\d{3}/.test(rawNumber);
-  const commaIdx = rawNumber.lastIndexOf(',');
-  const hasCommaDecimal = commaIdx !== -1;
-  const decimalPart = hasCommaDecimal ? rawNumber.slice(commaIdx + 1) : '';
-  const decimalPlaces = hasCommaDecimal ? decimalPart.length : 0;
-  const normalized = rawNumber.replace(/\./g, '').replace(',', '.');
-  const target = Number.parseFloat(normalized);
-
-  if (!Number.isFinite(target) || target === 0) return null;
-
-  const fixedTrailingDecimals = hasCommaDecimal && /^0+$/.test(decimalPart);
-  const formatAt = (progress: number) => {
-    if (progress >= 1) return value;
-    const current = target * progress;
-    if (fixedTrailingDecimals) {
-      const roundedInt = Math.round(current);
-      const intFormatted = hasThousandsDot
-        ? formatGroupedThousands(String(roundedInt))
-        : String(roundedInt);
-      return `${prefix}${sign}${intFormatted},${decimalPart}${suffix}`;
-    }
-    if (decimalPlaces > 0) {
-      const fixed = current.toFixed(decimalPlaces);
-      const [intRaw, decRaw] = fixed.split('.');
-      const intFormatted = hasThousandsDot ? formatGroupedThousands(intRaw) : intRaw;
-      return `${prefix}${sign}${intFormatted},${decRaw}${suffix}`;
-    }
-    const roundedInt = Math.round(current);
-    const intFormatted = hasThousandsDot
-      ? formatGroupedThousands(String(roundedInt))
-      : String(roundedInt);
-    return `${prefix}${sign}${intFormatted}${suffix}`;
-  };
-
-  return { formatAt };
-}
-
-const CountUpMetric: React.FC<{ value: string }> = ({ value }) => {
-  const reducedMotion = usePrefersReducedMotion();
-  const ref = useRef<HTMLSpanElement>(null);
-  const hasAnimatedRef = useRef(false);
-  const [display, setDisplay] = useState<string>(value);
-
-  useEffect(() => {
-    if (reducedMotion || typeof window === 'undefined' || !('IntersectionObserver' in window)) {
-      setDisplay(value);
-      return;
-    }
-
-    const parsed = parseMetricFormat(value);
-    if (!parsed) {
-      setDisplay(value);
-      return;
-    }
-
-    if (hasAnimatedRef.current) {
-      setDisplay(value);
-      return;
-    }
-
-    const el = ref.current;
-    if (!el) return;
-
-    let rafId = 0;
-    const startAnimation = () => {
-      if (hasAnimatedRef.current) return;
-      hasAnimatedRef.current = true;
-      const duration = 700;
-      const startTime = performance.now();
-      const startProgress = 0.85;
-      setDisplay(parsed.formatAt(startProgress));
-
-      const tick = (now: number) => {
-        const elapsed = now - startTime;
-        const t = Math.min(elapsed / duration, 1);
-        const eased = startProgress + (1 - startProgress) * (1 - Math.pow(1 - t, 3));
-        setDisplay(parsed.formatAt(eased));
-        if (t < 1) {
-          rafId = window.requestAnimationFrame(tick);
-        } else {
-          setDisplay(value);
-        }
-      };
-
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        startAnimation();
-      },
-      { threshold: 0.35, rootMargin: '0px 0px -48px 0px' }
-    );
-
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, [value, reducedMotion]);
-
-  return <span ref={ref}>{reducedMotion ? value : display}</span>;
-};
-
 const RevealBlock: React.FC<{
   children: React.ReactNode;
   className?: string;
@@ -268,8 +153,8 @@ const RevealBlock: React.FC<{
     <div
       ref={ref}
       style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`transition-[opacity,transform] duration-[550ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-        effectiveVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3.5'
+      className={`transition-[opacity,transform] duration-[400ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        effectiveVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
       } ${className}`}
     >
       {children}
@@ -317,13 +202,13 @@ const StaggeredPlayerList: React.FC<{
     <div ref={containerRef} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
       {points.map((point, idx) => {
         const Icon = PLAYER_ICONS[idx % PLAYER_ICONS.length];
-        const rowDelayMs = !reducedMotion && isVisible ? (idx % 2) * 80 : 0;
+        const rowDelayMs = !reducedMotion && isVisible ? Math.min(idx, 2) * 70 : 0;
         return (
           <div
             key={point.id}
             style={{ transitionDelay: `${rowDelayMs}ms` }}
-            className={`flex transition-[opacity,transform] duration-[550ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3.5'
+            className={`flex transition-[opacity,transform] duration-[400ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
             }`}
           >
             <div className="w-full p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] flex items-start gap-3.5">
@@ -386,6 +271,11 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
     if (typeof window === 'undefined') return 'done';
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'done';
     if (window.scrollY > 24) return 'done';
+    try {
+      if (window.sessionStorage.getItem('setmio_intro_played') === '1') return 'done';
+    } catch {
+      // Ignore storage access errors
+    }
     return loadHomeContent().introBrand.enabled ? 'mounting' : 'done';
   });
 
@@ -393,6 +283,11 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
     if (typeof window === 'undefined') return true;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
     if (window.scrollY > 24) return true;
+    try {
+      if (window.sessionStorage.getItem('setmio_intro_played') === '1') return true;
+    } catch {
+      // Ignore storage access errors
+    }
     return !loadHomeContent().introBrand.enabled;
   });
 
@@ -474,11 +369,17 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
     };
   }, []);
 
-  // 0. Animación de inicio (logo oficial horizontal, 800 ms entrada + 1,6 s pausa + 500 ms salida ≈ 3,0 s, saltable)
+  // 0. Animación de inicio (solo primera carga de sesión, saltable)
   useEffect(() => {
     if (introStage === 'done') {
       const raf = window.requestAnimationFrame(() => setHeroVisible(true));
       return () => window.cancelAnimationFrame(raf);
+    }
+
+    try {
+      window.sessionStorage.setItem('setmio_intro_played', '1');
+    } catch {
+      // Ignore storage write errors
     }
 
     const dismissNow = () => {
@@ -584,23 +485,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
   return (
     <div className="bg-white dark:bg-[#0A1626] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-      <style>{`
-        @keyframes setmio-hero-zoom {
-          0% { transform: scale(1); }
-          100% { transform: scale(1.06); }
-        }
-        .setmio-hero-kenburns {
-          animation: setmio-hero-zoom 12s ease-in-out infinite alternate;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .setmio-hero-kenburns {
-            animation: none !important;
-            transform: none !important;
-          }
-        }
-      `}</style>
-
-      {/* 0. ANIMACIÓN DE INICIO — Logo oficial horizontal sobre #0B1A2D (~3,0 s, sin corte brusco, saltable) */}
+      {/* 0. ANIMACIÓN DE INICIO — Logo oficial horizontal sobre #0B1A2D (~2,8 s, solo primera entrada de sesión, saltable) */}
       {introStage !== 'done' && (
         <div
           aria-hidden="true"
@@ -620,7 +505,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         </div>
       )}
 
-      {/* 1. HERO — Pantalla completa (100svh bajo cabecera), vídeo desde site_content si tiene URL o foto póster con zoom lento */}
+      {/* 1. HERO — Pantalla completa (100svh bajo cabecera), vídeo desde site_content si tiene URL o foto póster */}
       <section className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[calc(100svh-4rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col justify-between border-b border-white/[0.12]">
         {/* Foto póster de fondo y vídeo opcional desde public.site_content (page='inicio', section='hero', key='video_url') */}
         <div className="absolute inset-0 -z-20 bg-[#0B1A2D] pointer-events-none overflow-hidden">
@@ -630,7 +515,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               alt={content.hero.imageAlt}
               onError={() => setHeroImgFailed(true)}
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-center setmio-hero-kenburns will-change-transform"
+              className="w-full h-full object-cover object-center"
             />
           )}
           {remoteHeroVideoUrl && !heroVideoFailed && (
@@ -919,7 +804,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                             {content.proSection.laptopMockup.bookingsTodayLabel}
                           </div>
                           <div className="mt-0.5 sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
-                            <CountUpMetric value={content.proSection.laptopMockup.bookingsTodayValue} />
+                            {content.proSection.laptopMockup.bookingsTodayValue}
                           </div>
                         </div>
                         <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
@@ -927,7 +812,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                             {content.proSection.laptopMockup.activePlayersLabel}
                           </div>
                           <div className="mt-0.5 sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
-                            <CountUpMetric value={content.proSection.laptopMockup.activePlayersValue} />
+                            {content.proSection.laptopMockup.activePlayersValue}
                           </div>
                         </div>
                         <div className="col-span-2 sm:col-span-1 p-3 sm:p-3.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between sm:block">
@@ -935,7 +820,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                             {content.proSection.laptopMockup.monthlyRevenueLabel}
                           </div>
                           <div className="sm:mt-1 text-lg sm:text-xl font-extrabold font-mono tabular-nums text-[#0B1A2D]">
-                            <CountUpMetric value={content.proSection.laptopMockup.monthlyRevenueValue} />
+                            {content.proSection.laptopMockup.monthlyRevenueValue}
                           </div>
                         </div>
                       </div>
@@ -945,7 +830,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-bold text-[#0B1A2D]">Ocupación</span>
                             <span className="text-[11px] font-mono tabular-nums font-bold text-[#0B1A2D]">
-                              <CountUpMetric value="86%" />
+                              86%
                             </span>
                           </div>
                           <div className="flex items-end justify-between gap-2 h-11 sm:h-16 pt-1">
@@ -1469,7 +1354,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                           Vista de ejemplo
                         </span>
                         <span className="text-[11px] font-mono tabular-nums font-bold text-[#B7F229]">
-                          <CountUpMetric value={content.playerSection.mockup.levelLabel} />
+                          {content.playerSection.mockup.levelLabel}
                         </span>
                       </div>
 
@@ -1496,7 +1381,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                             {content.playerSection.mockup.winRateLabel}
                           </span>
                           <span className="text-xs font-extrabold font-mono tabular-nums text-white">
-                            <CountUpMetric value={content.playerSection.mockup.winRateValue} />
+                            {content.playerSection.mockup.winRateValue}
                           </span>
                         </div>
                         <div className="px-3 py-2 rounded-xl bg-[#142A45] border border-white/[0.12] flex items-center justify-between gap-1">
@@ -1504,7 +1389,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                             {content.playerSection.mockup.streakLabel}
                           </span>
                           <span className="text-xs font-extrabold font-mono tabular-nums text-[#B7F229]">
-                            <CountUpMetric value={content.playerSection.mockup.streakValue} />
+                            {content.playerSection.mockup.streakValue}
                           </span>
                         </div>
                       </div>
@@ -1682,7 +1567,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                       );
                     }
                   }}
-                  className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-xl px-3.5 py-2.5 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-full px-4 py-2.5 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -1698,9 +1583,9 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                       placeholder="tuclub"
                       value={clubSlug}
                       onChange={(e) => setClubSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, ''))}
-                      className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-l-xl px-3 py-2.5 text-[#0B1A2D] dark:text-white font-mono focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-l-full px-4 py-2.5 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     />
-                    <span className="bg-slate-100 dark:bg-[#1B3657] border border-l-0 border-slate-200 dark:border-white/[0.12] rounded-r-xl px-2.5 py-2.5 text-[11px] text-slate-500 dark:text-slate-300 font-mono">
+                    <span className="bg-slate-100 dark:bg-[#1B3657] border border-l-0 border-slate-200 dark:border-white/[0.12] rounded-r-full px-3 py-2.5 text-[11px] text-slate-500 dark:text-slate-300">
                       .setmio.app
                     </span>
                   </div>
@@ -1717,7 +1602,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     required
                     value={clubCourts}
                     onChange={(e) => setClubCourts(parseInt(e.target.value, 10) || 0)}
-                    className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-xl px-3.5 py-2.5 text-[#0B1A2D] dark:text-white font-mono tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-full px-4 py-2.5 text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
               </div>
@@ -1732,7 +1617,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   placeholder="Madrid, A Coruña, Valencia..."
                   value={clubCity}
                   onChange={(e) => setClubCity(e.target.value)}
-                  className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-xl px-3.5 py-2.5 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-full px-4 py-2.5 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -1747,7 +1632,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     placeholder="gerencia@tuclub.es"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
-                    className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-xl px-3.5 py-2.5 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-full px-4 py-2.5 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
 
@@ -1761,7 +1646,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     placeholder="+34 600 00 00 00"
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value)}
-                    className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-xl px-3.5 py-2.5 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-full px-4 py-2.5 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
               </div>

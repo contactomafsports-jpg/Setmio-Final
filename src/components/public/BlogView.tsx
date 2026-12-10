@@ -195,14 +195,14 @@ const RelatedBlogCarousel: React.FC<{
                     imgClassName="group-hover:scale-[1.02] transition-transform duration-300 motion-reduce:transform-none motion-reduce:transition-none"
                   />
                   <div className="p-5 space-y-2">
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center gap-2 text-[11px] text-[#64748B] dark:text-slate-300">
                       <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                         {article.category}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">{article.readingTime} min</span>
+                      <span>{article.readingTime} min</span>
                     </div>
-                    <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white leading-snug font-display line-clamp-2 group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
+                    <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white leading-snug font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
                       {title}
                     </h3>
                   </div>
@@ -914,7 +914,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
               aria-label="Ruta de navegación"
-              className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
+              className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
             >
               <button
                 type="button"
@@ -932,25 +932,20 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 Blog
               </button>
               <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
-              <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
+              <span className="font-semibold text-[#0B1A2D] dark:text-white">
                 {selectedArticleTitle}
               </span>
             </nav>
 
-            <header className="max-w-3xl space-y-4 animate-float-in motion-reduce:animate-none">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <header className="max-w-3xl mx-auto space-y-4 animate-float-in motion-reduce:animate-none">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B] dark:text-slate-300">
                 <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                   {selectedArticle.category}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums">
-                  {formatCorporateBlogDate(selectedArticle.publishedAt)}
-                </span>
+                <span>{formatCorporateBlogDate(selectedArticle.publishedAt)}</span>
                 <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-                  <Clock className="w-3.5 h-3.5" />
-                  {selectedArticle.readingTime} min de lectura
-                </span>
+                <span>{selectedArticle.readingTime} min de lectura</span>
               </div>
 
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
@@ -980,44 +975,46 @@ export const BlogView: React.FC<BlogViewProps> = ({
           </CorporateContainer>
         </section>
 
-        <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]">
+        <section className="py-10 sm:py-16 bg-white dark:bg-[#0B1A2D] border-b border-slate-200/80 dark:border-[#1A314D]">
           <CorporateContainer className="space-y-12">
             <FeaturesRevealBlock reducedMotion={reducedMotion}>
-              <article className="max-w-3xl mx-auto rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] overflow-hidden">
-                <BlogCoverImage
-                  src={selectedArticle.coverImage}
-                  alt={selectedArticleTitle}
-                  aspectClass="aspect-[16/9]"
-                />
+              <div className="max-w-3xl mx-auto space-y-8">
+                <div className="rounded-2xl overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D]">
+                  <BlogCoverImage
+                    src={selectedArticle.coverImage}
+                    alt={selectedArticleTitle}
+                    aspectClass="aspect-[16/9]"
+                  />
+                </div>
 
-                <div className="p-6 sm:p-10 space-y-5 text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-300">
-                  <p className="text-base sm:text-lg font-medium text-[#0B1A2D] dark:text-slate-100 leading-relaxed pb-5 border-b border-slate-100 dark:border-[#1A314D]">
+                <article className="font-serif text-[18px] leading-[1.7] text-[#0B1A2D] dark:text-slate-200 space-y-6">
+                  <p className="text-[19px] sm:text-[20px] font-medium text-[#0B1A2D] dark:text-white leading-[1.65] pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
                     {selectedArticle.summary}
                   </p>
 
-                  <div className="space-y-4">
+                  <div className="space-y-5">
                     {renderMarkdownContent(selectedArticle.content)}
                   </div>
+                </article>
 
-                  <div className="pt-6 mt-6 border-t border-slate-100 dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-4">
-                    <button
-                      type="button"
-                      onClick={handleBackToList}
-                      className="inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
-                    >
-                      <ArrowLeft className="w-4 h-4" />
-                      <span>Volver a todas las publicaciones</span>
-                    </button>
+                <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+                  <button
+                    type="button"
+                    onClick={handleBackToList}
+                    className="inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Volver a todas las publicaciones</span>
+                  </button>
 
-                    <CorporatePrimaryButton
-                      onClick={handleRegisterCta}
-                      className="rounded-full text-xs px-5 py-2.5 min-h-[40px]"
-                    >
-                      {t('nav.register', 'Solicitar alta')}
-                    </CorporatePrimaryButton>
-                  </div>
+                  <CorporatePrimaryButton
+                    onClick={handleRegisterCta}
+                    className="rounded-full text-xs px-5 py-2.5 min-h-[40px]"
+                  >
+                    {t('nav.register', 'Solicitar alta')}
+                  </CorporatePrimaryButton>
                 </div>
-              </article>
+              </div>
             </FeaturesRevealBlock>
 
             {relatedArticles.length > 0 && (
@@ -1142,11 +1139,11 @@ export const BlogView: React.FC<BlogViewProps> = ({
             </form>
           </div>
 
-          {/* Wrapped Multi-line Category Filters — Fully Visible Without Clipping */}
+          {/* Category Filters — Horizontal Scroll on Mobile, Wrapped Pills on Desktop */}
           <div
             role="tablist"
             aria-label="Filtrar artículos por categoría"
-            className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1"
+            className="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1 sm:flex-wrap pt-1"
           >
             {categories.map((cat) => {
               const active = selectedCategory === cat.id;
@@ -1159,7 +1156,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
+                  className={`inline-flex items-center gap-1.5 min-h-[36px] px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                     active
                       ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                       : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1167,10 +1164,10 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 >
                   <span>{cat.label}</span>
                   <span
-                    className={`font-mono text-[10px] tabular-nums ${
+                    className={`text-[11px] tabular-nums ${
                       active
                         ? 'text-[#B7F229] dark:text-[#0B1A2D]/80'
-                        : 'text-slate-400 dark:text-slate-400'
+                        : 'text-[#64748B] dark:text-slate-400'
                     }`}
                   >
                     {String(count).padStart(2, '0')}
@@ -1245,16 +1242,14 @@ export const BlogView: React.FC<BlogViewProps> = ({
                           />
 
                           <div className="p-6 sm:p-7 space-y-3 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B] dark:text-slate-300">
                               <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                                 {post.category}
                               </span>
                               <span aria-hidden="true">·</span>
-                              <span className="font-mono tabular-nums">
-                                {formatCorporateBlogDate(post.publishedAt)}
-                              </span>
+                              <span>{formatCorporateBlogDate(post.publishedAt)}</span>
                               <span aria-hidden="true">·</span>
-                              <span className="font-mono tabular-nums">{post.readingTime} min</span>
+                              <span>{post.readingTime} min</span>
                             </div>
 
                             <h2 className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white leading-snug font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">

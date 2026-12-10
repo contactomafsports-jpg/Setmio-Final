@@ -138,7 +138,7 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                 En cumplimiento del artículo 10 de la Ley 34/2002 de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE), se informa de que este portal está operado por{' '}
                 <strong className="text-[#0B1A2D] dark:text-white">{entityName}</strong>, con ámbito en{' '}
                 {entityAddress} y correo de contacto{' '}
-                <span className="font-mono text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
+                <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
               </p>
               <p>
                 La infraestructura tecnológica de marca blanca está provista en la nube por{' '}
@@ -183,7 +183,7 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
               </p>
               <p>
                 Los registros se alojan en infraestructura ubicada dentro de la Unión Europea con cifrado en tránsito y en reposo. Puedes ejercer tus derechos de acceso, rectificación o supresión escribiendo a{' '}
-                <span className="font-mono text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
+                <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
               </p>
             </section>
           )}
@@ -213,7 +213,7 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
               </ul>
               <p>
                 Puedes permitir, bloquear o eliminar las cookies instaladas en tu equipo mediante la configuración de privacidad de tu navegador habitual (Chrome, Safari, Firefox o Edge). Para cualquier consulta sobre esta política puedes escribir a{' '}
-                <span className="font-mono text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
+                <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
               </p>
             </section>
           )}

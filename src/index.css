@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 .material-symbols-outlined {
@@ -27,6 +27,7 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Plus Jakarta Sans", "Manrope", sans-serif;
+  --font-serif: "Lora", Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* PALETA OFICIAL */
@@ -81,6 +82,10 @@ button:disabled { cursor: not-allowed; }
 
 @keyframes float-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 .animate-float-in { animation: float-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.animate-dialog-enter { animation: dialog-enter 200ms ease-out both; }
+@keyframes backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
+.animate-backdrop-enter { animation: backdrop-enter 200ms ease-out both; }
 
 /* Contenedores de Administración en Fondo #F5F7F8 (Claro) y #0B1A2D (Oscuro) */
 [data-admin-shell] { background: #F5F7F8; }

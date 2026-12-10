@@ -1278,7 +1278,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     order: '08',
     title: 'Marca Blanca y Dominio Propio',
     breadcrumbTitle: 'Marca Blanca',
-    shortDesc: 'Tu app de marca blanca es la app de tu negocio, distinta de Setmio Player, la app independiente del jugador. Web pública, portal y dominio seguro propios.',
+    shortDesc: 'Web pública, portal de socios y dominio seguro bajo tu marca blanca, independiente de Setmio Player.',
     fullDesc:
       'Toda la relación digital sucede bajo el nombre de tu club, federación o ayuntamiento. Tus usuarios nunca ven ofertas de centros competidores ni redirecciones externas. Tu app de marca blanca es la app de tu negocio, distinta de Setmio Player, la app independiente del jugador.',
     bullets: [

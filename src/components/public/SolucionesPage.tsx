@@ -118,7 +118,7 @@ const SolutionReveal: React.FC<{
     <div
       ref={ref}
       style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+      className={`transition-[opacity,transform] duration-[400ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
         show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
       } ${className}`}
     >
@@ -768,15 +768,57 @@ export function SolucionesPage({
         <section id="cta-final" className="pt-16 sm:pt-20 pb-14 sm:pb-18 scroll-mt-24">
           <CorporateContainer>
             <SolutionReveal>
-              <SolucionesCtaBanner
-                eyebrow={`Setmio Pro · ${activeSegment.shortTitle}`}
-                title={`Activa Setmio Pro para ${activeSegment.shortTitle.toLowerCase()}`}
-                subtitle="Inicia el alta de tu suscripción modular con puesta en marcha asistida o explora la plataforma aplicada a tu perfil."
-                primaryLabel={t('nav.register', 'Solicitar alta')}
-                onPrimary={handleRegisterClick}
-                secondaryLabel="Explorar demo por perfil"
-                onSecondary={onOpenDemo}
-              />
+              {(() => {
+                const ctaBySegment: Record<string, { title: string; subtitle: string }> = {
+                  clubes: {
+                    title: 'Centraliza pistas, socios y marca blanca en tu club',
+                    subtitle: 'Ponemos en marcha tu dominio propio, tu cuadrante de reservas y la domótica por PIN con migración asistida.',
+                  },
+                  escuelas: {
+                    title: 'Ordena grupos, niveles y cuotas de tu escuela',
+                    subtitle: 'Configura la matriz docente, evaluaciones y remesas periódicas sin hojas de cálculo paralelas.',
+                  },
+                  profesores: {
+                    title: 'Profesionaliza tus clases particulares y bonos',
+                    subtitle: 'Gestiona tu agenda semanal, seguimiento técnico de alumnos y cobros directos desde un único panel.',
+                  },
+                  administraciones: {
+                    title: 'Moderniza la reserva municipal de pistas públicas',
+                    subtitle: 'Despliegue preparado para tasas de empadronados, cesión a clubes locales y apertura autónoma sin recepción.',
+                  },
+                  federaciones: {
+                    title: 'Unifica licencias, circuitos oficiales y rankings',
+                    subtitle: 'Coordina clubes afiliados, inscripciones y actas de competición bajo una infraestructura propia.',
+                  },
+                  equipos: {
+                    title: 'Coordina convocatorias, alineaciones y bote del equipo',
+                    subtitle: 'Organiza jornadas de liga, confirmación de disponibilidad y reparto de gastos de forma transparente.',
+                  },
+                  profesionales: {
+                    title: 'Reúne tu gira, patrocinadores y clinics en un mismo lugar',
+                    subtitle: 'Proyecta tu marca personal con calendario oficial, dossier para partners y gestión directa de campus.',
+                  },
+                  'organizador-eventos': {
+                    title: 'Publica torneos, cuadros y resultados en directo',
+                    subtitle: 'Automatiza inscripciones por categoría, programación de pistas y rankings en cada edición.',
+                  },
+                };
+                const customCta = ctaBySegment[activeSegment.id] || {
+                  title: `Activa Setmio Pro · ${activeSegment.shortTitle}`,
+                  subtitle: 'Inicia el alta de tu suscripción modular con puesta en marcha asistida o explora la plataforma.',
+                };
+                return (
+                  <SolucionesCtaBanner
+                    eyebrow={`Setmio Pro · ${activeSegment.shortTitle}`}
+                    title={customCta.title}
+                    subtitle={customCta.subtitle}
+                    primaryLabel={t('nav.register', 'Solicitar alta')}
+                    onPrimary={handleRegisterClick}
+                    secondaryLabel="Explorar demo por perfil"
+                    onSecondary={onOpenDemo}
+                  />
+                );
+              })()}
             </SolutionReveal>
           </CorporateContainer>
         </section>
