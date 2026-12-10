@@ -30,7 +30,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
   const [formEntityType, setFormEntityType] = useState('club');
   const [formCourts, setFormCourts] = useState('');
   const [formMessage, setFormMessage] = useState('');
-  const [rgpdAccepted, setRgpdAccepted] = useState(true);
+  const [rgpdAccepted, setRgpdAccepted] = useState(false);
   const [activeFAQ, setActiveFAQ] = useState<number | null>(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -102,6 +102,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
       setFormPhone('');
       setFormCourts('');
       setFormMessage('');
+      setRgpdAccepted(false);
     }, 450);
   };
 
@@ -130,7 +131,11 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
               Hablemos sobre la digitalización de tu organización.
             </h1>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-              Asesoramiento técnico y comercial para clubes, academias, entrenadores, administraciones públicas, federaciones, equipos y jugadores profesionales.
+              Asesoramiento técnico y comercial para clubes, academias, entrenadores, administraciones públicas, federaciones, equipos, jugadores profesionales y organizadores de eventos.
+            </p>
+            <p className="pt-3 border-t border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
+              Si prefieres hablar con el equipo, usa este formulario (respuesta habitual en menos de 24 h laborables). Para respuestas inmediatas, usa el{' '}
+              <span className="font-semibold text-[#0B1A2D] dark:text-white">Asistente IA</span> de la cabecera.
             </p>
           </div>
         </CorporateContainer>
@@ -336,6 +341,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       <option value="federation">Federación territorial o nacional</option>
                       <option value="team">Equipo independiente o liga</option>
                       <option value="pro">Jugador profesional</option>
+                      <option value="events">Organizador de eventos</option>
                     </select>
                   </div>
                 </div>
@@ -350,7 +356,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   <input
                     id="contact-courts"
                     type="text"
-                    placeholder="ej. 6 pistas indoor, escuela de 120 alumnos o equipo de 18 jugadores"
+                    placeholder="ej. 6 pistas o 120 alumnos"
                     value={formCourts}
                     onChange={(e) => setFormCourts(e.target.value)}
                     className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
@@ -379,6 +385,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   <input
                     type="checkbox"
                     id="rgpd-contact"
+                    required
                     checked={rgpdAccepted}
                     onChange={(e) => setRgpdAccepted(e.target.checked)}
                     className="mt-0.5 rounded border-slate-300 dark:border-[#1A314D] accent-[#0B1A2D] dark:accent-[#B7F229] cursor-pointer"
@@ -392,7 +399,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   type="submit"
                   disabled={isSubmitting}
                   icon={<Send className="w-4 h-4 shrink-0" />}
-                  className="w-full"
+                  className="w-full rounded-full"
                 >
                   {isSubmitting ? 'Enviando consulta...' : 'Enviar consulta'}
                 </CorporatePrimaryButton>

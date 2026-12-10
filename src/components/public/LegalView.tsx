@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileText, Lock, Shield } from 'lucide-react';
+import { Cookie, FileText, Lock, Shield } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SubpageHeaderNav } from './SubpageHeaderNav';
 import {
@@ -10,7 +10,7 @@ import {
 } from './corporate/CorporatePrimitives';
 import { CORPORATE_CONTACT } from '../../config/corporateContact';
 
-type LegalSection = 'all' | 'notice' | 'privacy' | 'terms';
+type LegalSection = 'all' | 'notice' | 'privacy' | 'cookies' | 'terms';
 
 export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const { currentTenant, isCorporateLanding, setPublicPage } = useApp();
@@ -26,6 +26,7 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
     { id: 'all', label: 'Documento completo' },
     { id: 'notice', label: 'Aviso legal' },
     { id: 'privacy', label: 'Privacidad y RGPD' },
+    { id: 'cookies', label: 'Política de Cookies' },
     { id: 'terms', label: 'Condiciones de servicio' },
   ];
 
@@ -33,7 +34,7 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
     activeTab === 'all' || activeTab === id;
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white py-12 sm:py-16 transition-colors duration-200">
+    <main className="min-h-[calc(100vh-4rem)] bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white py-12 sm:py-16 transition-colors duration-200 overflow-x-clip">
       <CorporateContainer narrow className="space-y-10">
         {isCorporateLanding ? (
           <CorporateBreadcrumb
@@ -53,29 +54,38 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-display">
             Información Legal y Protección de Datos
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-[#64748B] dark:text-slate-300">
             {entityName} · {entityAddress}
           </p>
         </header>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 hide-scrollbar border-b border-slate-200/80 dark:border-[#1A314D]">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                activeTab === tab.id
-                  ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0E2239]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div
+          role="tablist"
+          aria-label="Secciones legales"
+          className="flex flex-wrap items-center gap-2 pb-3 border-b border-[#E5E7EB] dark:border-[#1A314D]"
+        >
+          {tabs.map((tab) => {
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setActiveTab(tab.id)}
+                className={`min-h-[38px] px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer border ${
+                  isSelected
+                    ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                    : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] divide-y divide-slate-200/80 dark:divide-[#1A314D] text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
           {showSection('notice') && (
             <section className="p-6 sm:p-8 space-y-3">
               <div className="flex items-center gap-2.5 text-base font-bold text-[#0B1A2D] dark:text-white">
@@ -111,11 +121,41 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             </section>
           )}
 
+          {showSection('cookies') && (
+            <section className="p-6 sm:p-8 space-y-3">
+              <div className="flex items-center gap-2.5 text-base font-bold text-[#0B1A2D] dark:text-white">
+                <Cookie className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                <span>3. Política de Cookies</span>
+              </div>
+              <p>
+                Las cookies y tecnologías equivalentes de almacenamiento en navegador son pequeños archivos que permiten a la plataforma recordar información técnica necesaria para ofrecer una navegación segura y coherente.
+              </p>
+              <ul className="list-disc pl-5 space-y-2">
+                <li>
+                  <strong className="text-[#0B1A2D] dark:text-white">Cookies técnicas y de sesión:</strong>{' '}
+                  estrictamente necesarias para gestionar la autenticación segura, la seguridad de formularios y la continuidad de la navegación.
+                </li>
+                <li>
+                  <strong className="text-[#0B1A2D] dark:text-white">Cookies y almacenamiento de preferencias:</strong>{' '}
+                  conservan opciones elegidas explícitamente por el usuario, como el modo visual claro/oscuro, el idioma o la selección de visualización en pantallas de información.
+                </li>
+                <li>
+                  <strong className="text-[#0B1A2D] dark:text-white">Medición y analítica:</strong>{' '}
+                  cuando aplique, permiten analizar de forma agregada el rendimiento de las páginas para detectar fallos y mejorar la usabilidad sin elaborar perfiles comerciales invasivos.
+                </li>
+              </ul>
+              <p>
+                Puedes permitir, bloquear o eliminar las cookies instaladas en tu equipo mediante la configuración de privacidad de tu navegador habitual (Chrome, Safari, Firefox o Edge). Para cualquier consulta sobre esta política puedes escribir a{' '}
+                <span className="font-mono text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
+              </p>
+            </section>
+          )}
+
           {showSection('terms') && (
             <section className="p-6 sm:p-8 space-y-3">
               <div className="flex items-center gap-2.5 text-base font-bold text-[#0B1A2D] dark:text-white">
                 <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>3. Condiciones de Servicio y Uso</span>
+                <span>4. Condiciones de Servicio y Uso</span>
               </div>
               {isCorporateLanding ? (
                 <ul className="list-disc pl-5 space-y-2">

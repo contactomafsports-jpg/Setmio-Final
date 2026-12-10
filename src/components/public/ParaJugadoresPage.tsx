@@ -79,7 +79,7 @@ export function ParaJugadoresPage({
       number: '03',
       icon: Bot,
       title: 'Asistente de entrenador con IA',
-      desc: 'Un copiloto táctico que interpreta tus estadísticas recientes para proponerte focos de mejora en entrenamientos y estrategia de partido.',
+      desc: 'Un asistente táctico que interpreta tus estadísticas recientes para proponerte focos de mejora en entrenamientos y estrategia de partido.',
       bullets: [
         'Lectura clara de patrones en terceros sets o desempates',
         'Recomendaciones prácticas antes de jugar con un compañero concreto',
