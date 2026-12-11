@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
@@ -188,6 +189,17 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     if (page) setPublicPage(page);
   };
 
+  const handleSelectLanguage = (code: SupportedLanguage) => {
+    const savedScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+    setLanguage(code);
+    closeAll();
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+      });
+    }
+  };
+
   const handleRegisterClick = () => {
     closeAll();
     if (typeof window !== 'undefined') {
@@ -237,12 +249,12 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               }`
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-1.5 sm:gap-3 px-2.5 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-1 sm:gap-3 px-2 sm:px-6 lg:px-8">
           {/* Brand Logo */}
           <button
             type="button"
             onClick={() => navigate('/', 'home')}
-            className="flex items-center cursor-pointer focus:outline-none shrink-0 max-w-[116px] sm:max-w-none"
+            className="flex items-center cursor-pointer focus:outline-none shrink-0 max-w-[112px] sm:max-w-none"
             title={common.nav.backToHome}
           >
             <SetmioLogo variant="horizontal" size="sm" showSubtitle={true} />
@@ -304,14 +316,14 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                         className="flex items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-medium text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] transition-colors cursor-pointer group"
                       >
                         <span className="flex items-center gap-2.5">
-                          <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">
+                          <span className="font-mono text-[10px] text-[#64748B] dark:text-slate-400">
                             {seg.order}
                           </span>
                           <span className="font-semibold group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229]">
                             {getSegmentShortTitle(seg.id, seg.shortTitle)}
                           </span>
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors rtl:rotate-180" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-500 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors rtl:rotate-180" />
                       </button>
                     ))}
                   </div>
@@ -397,14 +409,14 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                 title={common.selectLanguage}
                 aria-expanded={langOpen}
                 aria-haspopup="listbox"
-                className="inline-flex h-11 min-w-[44px] md:h-9 md:min-w-0 items-center justify-center gap-1 rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-1.5 sm:px-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-100 hover:border-slate-300 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex h-11 min-w-[44px] md:h-9 md:min-w-0 items-center justify-center gap-1 rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-2 sm:px-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-100 hover:border-slate-300 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer whitespace-nowrap"
               >
                 {renderLangFlag(currentLangOption.code, currentLangOption.flag)}
                 <span className="text-[11px] font-bold uppercase tracking-wide">
                   {language.toUpperCase()}
                 </span>
                 <ChevronDown
-                  className={`w-3 h-3 text-slate-500 dark:text-slate-300 transition-transform duration-150 shrink-0 ${
+                  className={`w-3 h-3 text-[#64748B] dark:text-slate-300 transition-transform duration-150 shrink-0 ${
                     langOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -424,11 +436,8 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                         type="button"
                         role="option"
                         aria-selected={isSelected}
-                        onClick={() => {
-                          setLanguage(lang.code);
-                          setLangOpen(false);
-                        }}
-                        className={`w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors cursor-pointer ${
+                        onClick={() => handleSelectLanguage(lang.code)}
+                        className={`w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors cursor-pointer ${
                           isSelected
                             ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold'
                             : 'text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] font-medium'
@@ -472,7 +481,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             <button
               type="button"
               onClick={toggleCorporateTheme}
-              className="order-3 md:order-2 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer shrink-0"
+              className="order-3 md:order-2 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer shrink-0"
               aria-label={corporateTheme === 'dark' ? common.nav.themeLight : common.nav.themeDark}
               title={corporateTheme === 'dark' ? common.nav.themeLight : common.nav.themeDark}
             >
@@ -518,9 +527,10 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               onClick={() => {
                 setSolutionsOpen(false);
                 setLangOpen(false);
+                setMobileLangOpen(false);
                 setMobileOpen((v) => !v);
               }}
-              className="order-7 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-slate-300 dark:hover:border-[#244163] transition-colors lg:hidden cursor-pointer shrink-0"
+              className="order-7 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-slate-300 dark:hover:border-[#244163] transition-colors lg:hidden cursor-pointer shrink-0"
               aria-label={mobileOpen ? common.nav.closeMenu : common.nav.openMenu}
               aria-expanded={mobileOpen}
             >
@@ -538,279 +548,301 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
           aria-modal="true"
           aria-label={common.nav.mobileMenu}
         >
-          {/* Smooth Internal Scrollable Links Area (always clears fixed bottom dock) */}
-          <nav
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth px-4 sm:px-6 py-3 pb-6"
-            aria-label={common.nav.mobileMenu}
-          >
-            <div className="divide-y divide-slate-200/75 dark:divide-[#1A314D]">
-              <div className="py-1">
-                <a
-                  href="/"
-                  onClick={(e) => navigate('/', 'home', e)}
-                  className={mobileLinkClass(publicPage === 'home')}
-                >
-                  <span>{common.nav.home}</span>
-                  <ArrowRight className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 rtl:rotate-180" />
-                </a>
-              </div>
-
-              {/* Solutions Expandable Section */}
-              <div className="py-1">
+          {mobileLangOpen ? (
+            /* Full-Area Language Panel: replaces nav + hides fixed CTA dock so all 11 languages fit cleanly */
+            <div className="flex-1 min-h-0 flex flex-col">
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#0B1A2D] shrink-0">
                 <button
                   type="button"
-                  onClick={() => setMobileSolutionsOpen((v) => !v)}
-                  className={`${mobileLinkClass(isSolutionsActive)} cursor-pointer`}
-                  aria-expanded={mobileSolutionsOpen}
+                  onClick={() => setMobileLangOpen(false)}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-3 -ms-2 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition-colors cursor-pointer"
                 >
-                  <span>{common.nav.solutions}</span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-slate-400 dark:text-slate-400 transition-transform duration-200 shrink-0 ${
-                      mobileSolutionsOpen ? 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]' : ''
-                    }`}
-                  />
+                  <ArrowLeft className="w-4 h-4 shrink-0 rtl:rotate-180" />
+                  <span>{common.backLabel}</span>
                 </button>
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#64748B] dark:text-slate-300">
+                  {common.selectLanguage}
+                </span>
+              </div>
 
-                {mobileSolutionsOpen && (
-                  <div className="mt-1 mb-2.5 ms-3 ps-3.5 border-s-2 border-slate-200 dark:border-[#1A314D] space-y-1">
-                    <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
-                        Setmio Pro
-                      </span>
-                      <a
-                        href="/soluciones"
-                        onClick={(e) => navigate('/soluciones', 'solutions', e)}
-                        className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline"
-                      >
-                        {common.nav.setmioProAll}
-                      </a>
-                    </div>
-
-                    {SETMIO_PRO_SEGMENTS.map((seg) => {
-                      const active = publicPage === seg.pageKey;
-                      return (
-                        <a
-                          key={seg.id}
-                          href={seg.path}
-                          onClick={(e) => navigate(seg.path, seg.pageKey, e)}
-                          className={`flex items-center justify-between rounded-xl px-2.5 py-2.5 text-[13px] transition-colors ${
-                            active
-                              ? 'bg-[#F7F9FC] dark:bg-[#0E2239] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
-                              : 'font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#0E2239]/70 hover:text-[#0B1A2D] dark:hover:text-white'
-                          }`}
-                        >
-                          <span className="flex items-center gap-2.5 min-w-0">
-                            <span className="font-mono text-[10px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums shrink-0">
-                              {seg.order}
-                            </span>
-                            <span className="leading-snug">
-                              {getSegmentShortTitle(seg.id, seg.shortTitle)}
-                            </span>
-                          </span>
-                          <ArrowRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" />
-                        </a>
-                      );
-                    })}
-
-                    <div className="pt-2.5 mt-2.5 border-t border-slate-200 dark:border-[#1A314D] space-y-1.5">
-                      <div className="px-2.5">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6] dark:text-[#A78BFA]">
-                          {common.nav.setmioPlayerTag}
-                        </span>
-                      </div>
-                      <a
-                        href="/para-jugadores"
-                        onClick={(e) => navigate('/para-jugadores', 'players_app', e)}
-                        className={`flex items-center justify-between rounded-xl px-2.5 py-2.5 border transition-colors ${
-                          publicPage === 'players_app'
-                            ? 'bg-[#0B1A2D] text-white border-[#8B5CF6] dark:bg-[#132A45]'
-                            : 'bg-[#F7F9FC] dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45]'
+              <div
+                role="listbox"
+                aria-label={common.selectLanguage}
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+              >
+                <div className="grid grid-cols-2 gap-2">
+                  {SUPPORTED_LANGUAGES.map((lang) => {
+                    const isSelected = language === lang.code;
+                    return (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => handleSelectLanguage(lang.code)}
+                        className={`min-h-[44px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs border transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] font-bold'
+                            : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 font-medium'
                         }`}
                       >
-                        <div className="min-w-0">
-                          <div
-                            className={`text-[13px] font-bold ${
-                              publicPage === 'players_app'
-                                ? 'text-[#B7F229]'
-                                : 'text-[#0B1A2D] dark:text-white'
-                            }`}
-                          >
-                            {common.nav.setmioPlayerTitle}
-                          </div>
-                          <div
-                            className={`text-[11px] leading-snug ${
-                              publicPage === 'players_app'
-                                ? 'text-slate-300'
-                                : 'text-slate-500 dark:text-slate-400'
-                            }`}
-                          >
-                            {common.nav.setmioPlayerMobileDesc}
-                          </div>
-                        </div>
-                        <ArrowRight
-                          className={`w-3.5 h-3.5 shrink-0 rtl:rotate-180 ${
-                            publicPage === 'players_app'
-                              ? 'text-[#B7F229]'
-                              : 'text-[#0B1A2D] dark:text-[#B7F229]'
-                          }`}
-                        />
-                      </a>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="py-1">
-                <a
-                  href="/funcionalidades"
-                  onClick={(e) => navigate('/funcionalidades', 'features', e)}
-                  className={mobileLinkClass(publicPage === 'features')}
-                >
-                  <span>{common.nav.features}</span>
-                  <ArrowRight className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 rtl:rotate-180" />
-                </a>
-              </div>
-
-              <div className="py-1">
-                <a
-                  href="/domotica"
-                  onClick={(e) => navigate('/domotica', 'modules', e)}
-                  className={mobileLinkClass(publicPage === 'modules')}
-                >
-                  <span>{common.nav.domotica}</span>
-                  <ArrowRight className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 rtl:rotate-180" />
-                </a>
-              </div>
-
-              <div className="py-1">
-                <a
-                  href="/precios"
-                  onClick={(e) => navigate('/precios', 'pricing', e)}
-                  className={mobileLinkClass(publicPage === 'pricing')}
-                >
-                  <span>{common.nav.pricing}</span>
-                  <ArrowRight className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 rtl:rotate-180" />
-                </a>
-              </div>
-
-              <div className="py-1">
-                <a
-                  href="/blog"
-                  onClick={(e) => navigate('/blog', 'blog', e)}
-                  className={mobileLinkClass(publicPage === 'blog' || publicPage === 'article')}
-                >
-                  <span>{common.nav.blog}</span>
-                  <ArrowRight className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 rtl:rotate-180" />
-                </a>
-              </div>
-
-              <div className="py-1">
-                <a
-                  href="/contacto"
-                  onClick={(e) => navigate('/contacto', 'contact', e)}
-                  className={mobileLinkClass(publicPage === 'contact')}
-                >
-                  <span>{common.nav.contact}</span>
-                  <ArrowRight className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 rtl:rotate-180" />
-                </a>
-              </div>
-
-              {/* Mobile Drawer Language Selector (inside scrollable <nav>, always clear of bottom dock) */}
-              <div className="py-1">
-                <button
-                  type="button"
-                  onClick={() => setMobileLangOpen((v) => !v)}
-                  className={`${mobileLinkClass(false)} cursor-pointer`}
-                  aria-expanded={mobileLangOpen}
-                  aria-label={common.selectLanguage}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <span>{common.languageLabel}</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] px-2.5 py-0.5 text-xs font-semibold text-[#0B1A2D] dark:text-white">
-                      {renderLangFlag(currentLangOption.code, currentLangOption.flag)}
-                      <span>{currentLangOption.name}</span>
-                    </span>
-                  </span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-slate-400 dark:text-slate-400 transition-transform duration-200 shrink-0 ${
-                      mobileLangOpen ? 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]' : ''
-                    }`}
-                  />
-                </button>
-
-                {mobileLangOpen && (
-                  <div
-                    role="listbox"
-                    aria-label={common.selectLanguage}
-                    className="mt-1 mb-2.5 grid grid-cols-2 gap-1.5 px-1"
-                  >
-                    {SUPPORTED_LANGUAGES.map((lang) => {
-                      const isSelected = language === lang.code;
-                      return (
-                        <button
-                          key={lang.code}
-                          type="button"
-                          role="option"
-                          aria-selected={isSelected}
-                          onClick={() => {
-                            setLanguage(lang.code);
-                            setMobileLangOpen(false);
-                          }}
-                          className={`min-h-[42px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs border transition-colors cursor-pointer ${
-                            isSelected
-                              ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] font-bold'
-                              : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-slate-200/80 dark:border-[#1A314D] font-medium'
-                          }`}
-                        >
-                          <span className="flex items-center gap-1.5 min-w-0">
-                            {renderLangFlag(lang.code, lang.flag)}
-                            <span className="truncate">{lang.name}</span>
-                          </span>
-                          {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                        <span className="flex items-center gap-2 min-w-0">
+                          {renderLangFlag(lang.code, lang.flag)}
+                          <span className="truncate">{lang.name}</span>
+                        </span>
+                        <span className="flex items-center gap-1 shrink-0">
+                          {isSelected ? (
+                            <Check className="w-3.5 h-3.5 shrink-0" />
+                          ) : (
+                            <span className="text-[10px] font-mono uppercase text-[#64748B] dark:text-slate-400">
+                              {lang.code}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </nav>
+          ) : (
+            <>
+              {/* Smooth Internal Scrollable Links Area (always clears fixed bottom dock) */}
+              <nav
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth px-4 sm:px-6 py-3 pb-6"
+                aria-label={common.nav.mobileMenu}
+              >
+                <div className="divide-y divide-slate-200/75 dark:divide-[#1A314D]">
+                  <div className="py-1">
+                    <a
+                      href="/"
+                      onClick={(e) => navigate('/', 'home', e)}
+                      className={mobileLinkClass(publicPage === 'home')}
+                    >
+                      <span>{common.nav.home}</span>
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
+                    </a>
+                  </div>
 
-          {/* Pinned Bottom Action Dock — Global 3-style system */}
-          <div className="shrink-0 border-t border-slate-200/90 dark:border-white/[0.12] bg-[#F7F9FC] dark:bg-[#0A1626] px-4 sm:px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2.5">
-            <button
-              type="button"
-              onClick={handleRegisterClick}
-              className="w-full min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              <span>{common.nav.register}</span>
-              <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
-            </button>
+                  {/* Solutions Expandable Section */}
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      onClick={() => setMobileSolutionsOpen((v) => !v)}
+                      className={`${mobileLinkClass(isSolutionsActive)} cursor-pointer`}
+                      aria-expanded={mobileSolutionsOpen}
+                    >
+                      <span>{common.nav.solutions}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-[#64748B] dark:text-slate-400 transition-transform duration-200 shrink-0 ${
+                          mobileSolutionsOpen ? 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]' : ''
+                        }`}
+                      />
+                    </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                closeAll();
-                onOpenDemo?.();
-              }}
-              className="w-full min-h-[44px] rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5 fill-current shrink-0" />
-              <span>{common.nav.demo}</span>
-            </button>
+                    {mobileSolutionsOpen && (
+                      <div className="mt-1 mb-2.5 ms-3 ps-3.5 border-s-2 border-slate-200 dark:border-[#1A314D] space-y-1">
+                        <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-400">
+                            Setmio Pro
+                          </span>
+                          <a
+                            href="/soluciones"
+                            onClick={(e) => navigate('/soluciones', 'solutions', e)}
+                            className="inline-flex min-h-[44px] items-center text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline"
+                          >
+                            {common.nav.setmioProAll}
+                          </a>
+                        </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                closeAll();
-                onOpenAuth?.();
-              }}
-              className="w-full py-2 text-sm font-semibold text-[#0B1A2D] dark:text-white hover:underline flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <span>{common.nav.access}</span>
-              <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
-            </button>
-          </div>
+                        {SETMIO_PRO_SEGMENTS.map((seg) => {
+                          const active = publicPage === seg.pageKey;
+                          return (
+                            <a
+                              key={seg.id}
+                              href={seg.path}
+                              onClick={(e) => navigate(seg.path, seg.pageKey, e)}
+                              className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2.5 text-[13px] transition-colors ${
+                                active
+                                  ? 'bg-[#F7F9FC] dark:bg-[#0E2239] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                  : 'font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#0E2239]/70 hover:text-[#0B1A2D] dark:hover:text-white'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <span className="font-mono text-[10px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0">
+                                  {seg.order}
+                                </span>
+                                <span className="leading-snug">
+                                  {getSegmentShortTitle(seg.id, seg.shortTitle)}
+                                </span>
+                              </span>
+                              <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-500 shrink-0 rtl:rotate-180" />
+                            </a>
+                          );
+                        })}
+
+                        <div className="pt-2.5 mt-2.5 border-t border-slate-200 dark:border-[#1A314D] space-y-1.5">
+                          <div className="px-2.5">
+                            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6] dark:text-[#A78BFA]">
+                              {common.nav.setmioPlayerTag}
+                            </span>
+                          </div>
+                          <a
+                            href="/para-jugadores"
+                            onClick={(e) => navigate('/para-jugadores', 'players_app', e)}
+                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2.5 border transition-colors ${
+                              publicPage === 'players_app'
+                                ? 'bg-[#0B1A2D] text-white border-[#8B5CF6] dark:bg-[#132A45]'
+                                : 'bg-[#F7F9FC] dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45]'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div
+                                className={`text-[13px] font-bold ${
+                                  publicPage === 'players_app'
+                                    ? 'text-[#B7F229]'
+                                    : 'text-[#0B1A2D] dark:text-white'
+                                }`}
+                              >
+                                {common.nav.setmioPlayerTitle}
+                              </div>
+                              <div
+                                className={`text-[11px] leading-snug ${
+                                  publicPage === 'players_app'
+                                    ? 'text-slate-300'
+                                    : 'text-[#64748B] dark:text-slate-400'
+                                }`}
+                              >
+                                {common.nav.setmioPlayerMobileDesc}
+                              </div>
+                            </div>
+                            <ArrowRight
+                              className={`w-3.5 h-3.5 shrink-0 rtl:rotate-180 ${
+                                publicPage === 'players_app'
+                                  ? 'text-[#B7F229]'
+                                  : 'text-[#0B1A2D] dark:text-[#B7F229]'
+                              }`}
+                            />
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="py-1">
+                    <a
+                      href="/funcionalidades"
+                      onClick={(e) => navigate('/funcionalidades', 'features', e)}
+                      className={mobileLinkClass(publicPage === 'features')}
+                    >
+                      <span>{common.nav.features}</span>
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
+                    </a>
+                  </div>
+
+                  <div className="py-1">
+                    <a
+                      href="/domotica"
+                      onClick={(e) => navigate('/domotica', 'modules', e)}
+                      className={mobileLinkClass(publicPage === 'modules')}
+                    >
+                      <span>{common.nav.domotica}</span>
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
+                    </a>
+                  </div>
+
+                  <div className="py-1">
+                    <a
+                      href="/precios"
+                      onClick={(e) => navigate('/precios', 'pricing', e)}
+                      className={mobileLinkClass(publicPage === 'pricing')}
+                    >
+                      <span>{common.nav.pricing}</span>
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
+                    </a>
+                  </div>
+
+                  <div className="py-1">
+                    <a
+                      href="/blog"
+                      onClick={(e) => navigate('/blog', 'blog', e)}
+                      className={mobileLinkClass(publicPage === 'blog' || publicPage === 'article')}
+                    >
+                      <span>{common.nav.blog}</span>
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
+                    </a>
+                  </div>
+
+                  <div className="py-1">
+                    <a
+                      href="/contacto"
+                      onClick={(e) => navigate('/contacto', 'contact', e)}
+                      className={mobileLinkClass(publicPage === 'contact')}
+                    >
+                      <span>{common.nav.contact}</span>
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
+                    </a>
+                  </div>
+
+                  {/* Mobile Drawer Language Trigger — opens full-area language panel */}
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      onClick={() => setMobileLangOpen(true)}
+                      className={`${mobileLinkClass(false)} cursor-pointer`}
+                      aria-expanded={mobileLangOpen}
+                      aria-label={common.selectLanguage}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span>{common.languageLabel}</span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] px-2.5 py-0.5 text-xs font-semibold text-[#0B1A2D] dark:text-white">
+                          {renderLangFlag(currentLangOption.code, currentLangOption.flag)}
+                          <span>{currentLangOption.name}</span>
+                        </span>
+                      </span>
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
+                    </button>
+                  </div>
+                </div>
+              </nav>
+
+              {/* Pinned Bottom Action Dock — hidden when full-area language selector is open */}
+              <div className="shrink-0 border-t border-slate-200/90 dark:border-white/[0.12] bg-[#F7F9FC] dark:bg-[#0A1626] px-4 sm:px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleRegisterClick}
+                  className="w-full min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <span>{common.nav.register}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeAll();
+                    onOpenDemo?.();
+                  }}
+                  className="w-full min-h-[44px] rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                  <span>{common.nav.demo}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeAll();
+                    onOpenAuth?.();
+                  }}
+                  className="w-full min-h-[44px] py-2 text-sm font-semibold text-[#0B1A2D] dark:text-white hover:underline flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <span>{common.nav.access}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
     </>

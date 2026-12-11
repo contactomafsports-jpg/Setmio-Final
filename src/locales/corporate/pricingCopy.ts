@@ -24,6 +24,30 @@ export interface ComparisonRowLocalized {
   custom: string | boolean;
 }
 
+export interface PlayerComparisonRowLocalized {
+  feature: string;
+  groupIndex: 0 | 1 | 2;
+  gratis: string | boolean;
+  plus: string | boolean;
+  premium: string | boolean;
+}
+
+export interface PricingComparisonExtras {
+  colFeatureShort: string;
+  mostChosenBadge: string;
+  compareLabel: string;
+  onlyDiffsLabel: string;
+  swipeHint: string;
+  proGroupTitles: [string, string, string];
+  playerComparison: {
+    eyebrow: string;
+    title: string;
+    notifyShortCta: string;
+    groupTitles: [string, string, string];
+    rows: PlayerComparisonRowLocalized[];
+  };
+}
+
 export interface PricingCopy {
   pageTitle: string;
   breadcrumbCurrent: string;
@@ -2047,6 +2071,378 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
   },
 };
 
-export function getPricingCopy(language: SupportedLanguage): PricingCopy {
-  return PRICING_COPY[language] || PRICING_COPY.es;
+const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
+  es: {
+    colFeatureShort: 'Prestación',
+    mostChosenBadge: 'Más elegido',
+    compareLabel: 'Comparar',
+    onlyDiffsLabel: 'Solo diferencias',
+    swipeHint: 'Desliza para comparar →',
+    proGroupTitles: [
+      'Operativa, escuela y competición',
+      'Cobros directos y marca propia',
+      'Automatización, domótica y ecosistema',
+    ],
+    playerComparison: {
+      eyebrow: 'Comparativa Setmio Player',
+      title: 'Qué incluye cada nivel para jugadores',
+      notifyShortCta: 'Avisadme',
+      groupTitles: [
+        'Partidos y calendario',
+        'Estadísticas y parejas',
+        'Clubes y asistente IA',
+      ],
+      rows: [
+        { feature: 'Calendario personal de partidos', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Historial completo de resultados', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Acceso directo a clubes conectados', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Estadísticas personales ampliadas', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Rendimiento por compañero o pareja', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Evolución continua tras cada encuentro', groupIndex: 1, gratis: 'Básica', plus: true, premium: true },
+        { feature: 'Análisis avanzado de partidos', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Recomendaciones del asistente IA', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Preparación específica para competición', groupIndex: 2, gratis: false, plus: false, premium: true },
+      ],
+    },
+  },
+  gl: {
+    colFeatureShort: 'Prestación',
+    mostChosenBadge: 'Máis elixido',
+    compareLabel: 'Comparar',
+    onlyDiffsLabel: 'Só diferenzas',
+    swipeHint: 'Desliza para comparar →',
+    proGroupTitles: [
+      'Operativa, escola e competición',
+      'Cobros directos e marca propia',
+      'Automatización, domótica e ecosistema',
+    ],
+    playerComparison: {
+      eyebrow: 'Comparativa Setmio Player',
+      title: 'Que inclúe cada nivel para xogadores',
+      notifyShortCta: 'Avisádeme',
+      groupTitles: [
+        'Partidos e calendario',
+        'Estatísticas e parellas',
+        'Clubes e asistente IA',
+      ],
+      rows: [
+        { feature: 'Calendario persoal de partidos', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Historial completo de resultados', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Acceso directo a clubs conectados', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Estatísticas persoais ampliadas', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Rendemento por compañeiro ou parella', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Evolución continua tras cada encontro', groupIndex: 1, gratis: 'Básica', plus: true, premium: true },
+        { feature: 'Análise avanzada de partidos', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Recomendacións do asistente IA', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Preparación específica para competición', groupIndex: 2, gratis: false, plus: false, premium: true },
+      ],
+    },
+  },
+  en: {
+    colFeatureShort: 'Feature',
+    mostChosenBadge: 'Most chosen',
+    compareLabel: 'Compare',
+    onlyDiffsLabel: 'Differences only',
+    swipeHint: 'Swipe to compare →',
+    proGroupTitles: [
+      'Operations, academy & competition',
+      'Direct payments & white label',
+      'Automation, IoT & ecosystem',
+    ],
+    playerComparison: {
+      eyebrow: 'Setmio Player comparison',
+      title: 'What each player tier includes',
+      notifyShortCta: 'Notify me',
+      groupTitles: [
+        'Matches & calendar',
+        'Stats & partners',
+        'Clubs & AI assistant',
+      ],
+      rows: [
+        { feature: 'Personal match calendar', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Full match results history', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Direct access to connected clubs', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Expanded personal statistics', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Performance by teammate or partner', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Continuous evolution after each match', groupIndex: 1, gratis: 'Basic', plus: true, premium: true },
+        { feature: 'Advanced match analysis', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'AI assistant recommendations', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Competition-specific preparation', groupIndex: 2, gratis: false, plus: false, premium: true },
+      ],
+    },
+  },
+  pt: {
+    colFeatureShort: 'Prestação',
+    mostChosenBadge: 'Mais escolhido',
+    compareLabel: 'Comparar',
+    onlyDiffsLabel: 'Apenas diferenças',
+    swipeHint: 'Deslize para comparar →',
+    proGroupTitles: [
+      'Operação, escola e competição',
+      'Pagamentos diretos e marca própria',
+      'Automação, domótica e ecossistema',
+    ],
+    playerComparison: {
+      eyebrow: 'Comparativa Setmio Player',
+      title: 'O que inclui cada nível para jogadores',
+      notifyShortCta: 'Avise-me',
+      groupTitles: [
+        'Jogos e calendário',
+        'Estatísticas e duplas',
+        'Clubes e assistente IA',
+      ],
+      rows: [
+        { feature: 'Calendário pessoal de jogos', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Histórico completo de resultados', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Acesso direto a clubes conectados', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Estatísticas pessoais alargadas', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Desempenho por parceiro ou dupla', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Evolução contínua após cada jogo', groupIndex: 1, gratis: 'Básica', plus: true, premium: true },
+        { feature: 'Análise avançada de jogos', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Recomendações do assistente IA', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Preparação específica para competição', groupIndex: 2, gratis: false, plus: false, premium: true },
+      ],
+    },
+  },
+  fr: {
+    colFeatureShort: 'Prestation',
+    mostChosenBadge: 'Le plus choisi',
+    compareLabel: 'Comparer',
+    onlyDiffsLabel: 'Différences seules',
+    swipeHint: 'Glisser pour comparer →',
+    proGroupTitles: [
+      'Exploitation, école et compétition',
+      'Encaissements directs et marque blanche',
+      'Automatisation, domotique et écosystème',
+    ],
+    playerComparison: {
+      eyebrow: 'Comparatif Setmio Player',
+      title: 'Ce que comprend chaque niveau joueur',
+      notifyShortCta: 'Me prévenir',
+      groupTitles: [
+        'Matchs et calendrier',
+        'Statistiques et partenaires',
+        'Clubs et assistant IA',
+      ],
+      rows: [
+        { feature: 'Calendrier personnel de matchs', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Historique complet des résultats', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Accès direct aux clubs connectés', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Statistiques personnelles étendues', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Performance par partenaire ou paire', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Évolution continue après chaque match', groupIndex: 1, gratis: 'Basique', plus: true, premium: true },
+        { feature: 'Analyse avancée des matchs', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Recommandations de l’assistant IA', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Préparation dédiée à la compétition', groupIndex: 2, gratis: false, plus: false, premium: true },
+      ],
+    },
+  },
+  de: {
+    colFeatureShort: 'Leistung',
+    mostChosenBadge: 'Meistgewählt',
+    compareLabel: 'Vergleichen',
+    onlyDiffsLabel: 'Nur Unterschiede',
+    swipeHint: 'Wischen zum Vergleichen →',
+    proGroupTitles: [
+      'Betrieb, Akademie & Wettbewerb',
+      'Direktzahlungen & White-Label',
+      'Automation, IoT & Ökosystem',
+    ],
+    playerComparison: {
+      eyebrow: 'Setmio Player Vergleich',
+      title: 'Was jede Spielerstufe enthält',
+      notifyShortCta: 'Benachrichtigen',
+      groupTitles: [
+        'Spiele & Kalender',
+        'Statistiken & Partner',
+        'Clubs & KI-Assistent',
+      ],
+      rows: [
+        { feature: 'Persönlicher Spielkalender', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Vollständiger Ergebnisverlauf', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Direktzugang zu verbundenen Clubs', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Erweiterte persönliche Statistiken', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Leistung je Mitspieler oder Doppel', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Laufende Entwicklung nach jedem Spiel', groupIndex: 1, gratis: 'Basis', plus: true, premium: true },
+        { feature: 'Erweiterte Spielanalyse', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Empfehlungen des KI-Assistenten', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Gezielte Wettkampfvorbereitung', groupIndex: 2, gratis: false, plus: false, premium: true },
+      ],
+    },
+  },
+  it: {
+    colFeatureShort: 'Funzione',
+    mostChosenBadge: 'Più scelto',
+    compareLabel: 'Confronta',
+    onlyDiffsLabel: 'Solo differenze',
+    swipeHint: 'Scorri per confrontare →',
+    proGroupTitles: [
+      'Operatività, scuola e competizione',
+      'Incassi diretti e white-label',
+      'Automazione, domotica ed ecosistema',
+    ],
+    playerComparison: {
+      eyebrow: 'Confronto Setmio Player',
+      title: 'Cosa include ogni livello giocatore',
+      notifyShortCta: 'Avvisami',
+      groupTitles: [
+        'Partite e calendario',
+        'Statistiche e coppie',
+        'Club e assistente IA',
+      ],
+      rows: [
+        { feature: 'Calendario personale delle partite', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Storico completo dei risultati', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Accesso diretto ai club collegati', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Statistiche personali estese', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Rendimento per compagno o coppia', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Evoluzione continua dopo ogni gara', groupIndex: 1, gratis: 'Base', plus: true, premium: true },
+        { feature: 'Analisi avanzata delle partite', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Suggerimenti dell’assistente IA', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Preparazione dedicata alle gare', groupIndex: 2, gratis: false, plus: false, premium: true },
+      ],
+    },
+  },
+  ca: {
+    colFeatureShort: 'Prestació',
+    mostChosenBadge: 'Més escollit',
+    compareLabel: 'Comparar',
+    onlyDiffsLabel: 'Només diferències',
+    swipeHint: 'Llisca per comparar →',
+    proGroupTitles: [
+      'Operativa, escola i competició',
+      'Cobraments directes i marca pròpia',
+      'Automatització, domòtica i ecosistema',
+    ],
+    playerComparison: {
+      eyebrow: 'Comparativa Setmio Player',
+      title: 'Què inclou cada nivell per a jugadors',
+      notifyShortCta: 'Aviseu-me',
+      groupTitles: [
+        'Partits i calendari',
+        'Estadístiques i parelles',
+        'Clubs i assistent IA',
+      ],
+      rows: [
+        { feature: 'Calendari personal de partits', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Historial complet de resultats', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Accés directe a clubs connectats', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Estadístiques personals ampliades', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Rendiment per company o parella', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Evolució contínua després de cada partit', groupIndex: 1, gratis: 'Bàsica', plus: true, premium: true },
+        { feature: 'Anàlisi avançada de partits', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Recomanacions de l’assistent IA', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Preparació específica per a competició', groupIndex: 2, gratis: false, plus: false, premium: true },
+      ],
+    },
+  },
+  eu: {
+    colFeatureShort: 'Prestazioa',
+    mostChosenBadge: 'Aukeratuena',
+    compareLabel: 'Konparatu',
+    onlyDiffsLabel: 'Aldeak soilik',
+    swipeHint: 'Irristatu konparatzeko →',
+    proGroupTitles: [
+      'Eragiketa, eskola eta txapelketa',
+      'Zuzeneko kobrantzak eta marka propioa',
+      'Automatizazioa, domotika eta ekosistema',
+    ],
+    playerComparison: {
+      eyebrow: 'Setmio Player konparazioa',
+      title: 'Zer hartzen du barne jokalari maila bakoitzak',
+      notifyShortCta: 'Abisatu',
+      groupTitles: [
+        'Partidak eta egutegia',
+        'Estatistikak eta bikoteak',
+        'Klubak eta IA laguntzailea',
+      ],
+      rows: [
+        { feature: 'Partiden egutegi pertsonala', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Emaitzen historia osoa', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Konektatutako klubetarako sarbide zuzena', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Estatistika pertsonal zabalduak', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Bikotekidearen araberako errendimendua', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Partida osteko etengabeko bilakaera', groupIndex: 1, gratis: 'Oinarrizkoa', plus: true, premium: true },
+        { feature: 'Partiden analisi aurreratua', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'IA laguntzailearen gomendioak', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Txapelketetarako prestaketa espezifikoa', groupIndex: 2, gratis: false, plus: false, premium: true },
+      ],
+    },
+  },
+  va: {
+    colFeatureShort: 'Prestació',
+    mostChosenBadge: 'Més triat',
+    compareLabel: 'Comparar',
+    onlyDiffsLabel: 'Només diferències',
+    swipeHint: 'Llisca per comparar →',
+    proGroupTitles: [
+      'Operativa, escola i competició',
+      'Cobraments directes i marca pròpia',
+      'Automatització, domòtica i ecosistema',
+    ],
+    playerComparison: {
+      eyebrow: 'Comparativa Setmio Player',
+      title: 'Què inclou cada nivell per a jugadors',
+      notifyShortCta: 'Aviseu-me',
+      groupTitles: [
+        'Partits i calendari',
+        'Estadístiques i parelles',
+        'Clubs i assistent IA',
+      ],
+      rows: [
+        { feature: 'Calendari personal de partits', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Historial complet de resultats', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Accés directe a clubs connectats', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'Estadístiques personals ampliades', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Rendiment per company o parella', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'Evolució contínua després de cada partit', groupIndex: 1, gratis: 'Bàsica', plus: true, premium: true },
+        { feature: 'Anàlisi avançada de partits', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Recomanacions de l’assistent IA', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'Preparació específica per a competició', groupIndex: 2, gratis: false, plus: false, premium: true },
+      ],
+    },
+  },
+  ar: {
+    colFeatureShort: 'الميزة',
+    mostChosenBadge: 'الأكثر اختياراً',
+    compareLabel: 'مقارنة',
+    onlyDiffsLabel: 'الاختلافات فقط',
+    swipeHint: 'مرّر للمقارنة →',
+    proGroupTitles: [
+      'التشغيل والأكاديمية والبطولات',
+      'التحصيل المباشر والهوية الخاصة',
+      'الأتمتة والمنظومة الذكية',
+    ],
+    playerComparison: {
+      eyebrow: 'مقارنة Setmio Player',
+      title: 'ما يشمله كل مستوى للاعبين',
+      notifyShortCta: 'أعلمني',
+      groupTitles: [
+        'المباريات والتقويم',
+        'الإحصائيات والشركاء',
+        'الأندية والمساعد الذكي',
+      ],
+      rows: [
+        { feature: 'تقويم المباريات الشخصي', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'سجل كامل للنتائج', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'وصول مباشر للأندية المتصلة', groupIndex: 0, gratis: true, plus: true, premium: true },
+        { feature: 'إحصائيات شخصية موسعة', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'الأداء حسب الشريك أو الثنائي', groupIndex: 1, gratis: false, plus: true, premium: true },
+        { feature: 'تطور مستمر بعد كل مباراة', groupIndex: 1, gratis: 'أساسي', plus: true, premium: true },
+        { feature: 'تحليل متقدم للمباريات', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'توصيات المساعد الذكي', groupIndex: 2, gratis: false, plus: false, premium: true },
+        { feature: 'إعداد مخصص للمنافسات', groupIndex: 2, gratis: false, plus: false, premium: true },
+      ],
+    },
+  },
+};
+
+export interface ResolvedPricingCopy extends PricingCopy {
+  comparisonExtras: PricingComparisonExtras;
+}
+
+export function getPricingCopy(language: SupportedLanguage): ResolvedPricingCopy {
+  const base = PRICING_COPY[language] || PRICING_COPY.es;
+  const comparisonExtras = COMPARISON_EXTRAS[language] || COMPARISON_EXTRAS.es;
+  return { ...base, comparisonExtras };
 }

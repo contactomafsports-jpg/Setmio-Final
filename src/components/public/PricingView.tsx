@@ -48,6 +48,12 @@ function getInitialBillingCycle(): 'monthly' | 'yearly' {
   return 'monthly';
 }
 
+type ProPlanColId = 'esencial' | 'club' | 'pro' | 'custom';
+type PlayerPlanColId = 'gratis' | 'plus' | 'premium';
+
+const PRO_COL_ORDER: ProPlanColId[] = ['esencial', 'club', 'pro', 'custom'];
+const PLAYER_COL_ORDER: PlayerPlanColId[] = ['gratis', 'plus', 'premium'];
+
 export const PricingView: React.FC<PricingViewProps> = ({
   onBack: _onBack,
   onOpenDemo,
@@ -55,7 +61,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
 }) => {
   const [productTrack, setProductTrack] = useState<'pro' | 'player'>('pro');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>(getInitialBillingCycle);
-  const [selectedCompareTier, setSelectedCompareTier] = useState<'esencial' | 'club' | 'pro' | 'custom'>('club');
+  const [visibleProPlans, setVisibleProPlans] = useState<ProPlanColId[]>(PRO_COL_ORDER);
+  const [onlyProDiffs, setOnlyProDiffs] = useState(false);
+  const [visiblePlayerPlans, setVisiblePlayerPlans] = useState<PlayerPlanColId[]>(PLAYER_COL_ORDER);
+  const [onlyPlayerDiffs, setOnlyPlayerDiffs] = useState(false);
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
   const [activeFAQ, setActiveFAQ] = useState<number | null>(0);
   const reducedMotion = usePrefersReducedMotion();
@@ -114,17 +123,17 @@ export const PricingView: React.FC<PricingViewProps> = ({
     if (val === true) {
       return (
         <span
-          className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]"
+          className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#B7F229] text-[#0B1A2D]"
           aria-label={copy.comparison.includedAria}
         >
-          <Check className="w-3.5 h-3.5" />
+          <Check className="w-3.5 h-3.5 stroke-[2.5]" />
         </span>
       );
     }
     if (val === false) {
       return (
         <span
-          className="inline-flex items-center justify-center text-slate-400 dark:text-slate-500"
+          className="inline-flex items-center justify-center text-[#64748B] dark:text-slate-400"
           aria-label={copy.comparison.notIncludedAria}
         >
           <Minus className="w-4 h-4" />
@@ -132,15 +141,170 @@ export const PricingView: React.FC<PricingViewProps> = ({
       );
     }
     return (
-      <span className="text-xs font-medium text-[#0B1A2D] dark:text-slate-200 leading-snug">
+      <span className="text-[12px] font-medium text-[#0B1A2D] dark:text-slate-200 leading-snug inline-block">
         {val}
       </span>
     );
   };
 
+  const toggleProPlanCol = (id: ProPlanColId) => {
+    setVisibleProPlans((prev) => {
+      if (prev.includes(id)) {
+        if (prev.length <= 2) return prev;
+        return prev.filter((item) => item !== id);
+      }
+      return PRO_COL_ORDER.filter((item) => prev.includes(item) || item === id);
+    });
+  };
+
+  const togglePlayerPlanCol = (id: PlayerPlanColId) => {
+    setVisiblePlayerPlans((prev) => {
+      if (prev.includes(id)) {
+        if (prev.length <= 2) return prev;
+        return prev.filter((item) => item !== id);
+      }
+      return PLAYER_COL_ORDER.filter((item) => prev.includes(item) || item === id);
+    });
+  };
+
   const tierEsencial = copy.tiers[0];
   const tierClub = copy.tiers[1];
   const tierPro = copy.tiers[2];
+  const extras = copy.comparisonExtras;
+
+  const proColMeta: Record<
+    ProPlanColId,
+    {
+      id: ProPlanColId;
+      name: string;
+      priceText: string;
+      ctaLabel: string;
+      onCta: () => void;
+      featured: boolean;
+    }
+  > = {
+    esencial: {
+      id: 'esencial',
+      name: tierEsencial?.name ?? 'Esencial',
+      priceText:
+        billingCycle === 'yearly'
+          ? `${tierEsencial?.priceYearly ?? 63}€${copy.comparison.perMonth}`
+          : `${tierEsencial?.priceMonthly ?? 79}€${copy.comparison.perMonth}`,
+      ctaLabel: tierEsencial?.cta ?? common.nav.register,
+      onCta: () => tierEsencial && handleSelectPlan(tierEsencial),
+      featured: false,
+    },
+    club: {
+      id: 'club',
+      name: tierClub?.name ?? 'Club & Academia',
+      priceText:
+        billingCycle === 'yearly'
+          ? `${tierClub?.priceYearly ?? 119}€${copy.comparison.perMonth}`
+          : `${tierClub?.priceMonthly ?? 149}€${copy.comparison.perMonth}`,
+      ctaLabel: tierClub?.cta ?? common.nav.register,
+      onCta: () => tierClub && handleSelectPlan(tierClub),
+      featured: true,
+    },
+    pro: {
+      id: 'pro',
+      name: tierPro?.name ?? 'Pro 360',
+      priceText:
+        billingCycle === 'yearly'
+          ? `${tierPro?.priceYearly ?? 199}€${copy.comparison.perMonth}`
+          : `${tierPro?.priceMonthly ?? 249}€${copy.comparison.perMonth}`,
+      ctaLabel: tierPro?.cta ?? common.nav.register,
+      onCta: () => tierPro && handleSelectPlan(tierPro),
+      featured: false,
+    },
+    custom: {
+      id: 'custom',
+      name: copy.comparison.colCustom,
+      priceText: copy.comparison.colCustomSub,
+      ctaLabel: copy.customPlan.cta,
+      onCta: () => navigate('/contacto', 'contact'),
+      featured: false,
+    },
+  };
+
+  const proGroupedRows = [0, 1, 2].map((groupIndex) => {
+    const startIdx = groupIndex === 0 ? 0 : groupIndex === 1 ? 5 : 8;
+    const endIdx = groupIndex === 0 ? 5 : groupIndex === 1 ? 8 : copy.comparison.rows.length;
+    const rawRows = copy.comparison.rows.slice(startIdx, endIdx);
+    const filteredRows = onlyProDiffs
+      ? rawRows.filter((row) => new Set(visibleProPlans.map((col) => String(row[col]))).size > 1)
+      : rawRows;
+    return {
+      groupIndex,
+      title: extras.proGroupTitles[groupIndex] ?? '',
+      rows: filteredRows,
+    };
+  });
+
+  const playerColMeta: Record<
+    PlayerPlanColId,
+    {
+      id: PlayerPlanColId;
+      name: string;
+      priceText: string;
+      ctaLabel: string;
+      onCta: () => void;
+      featured: boolean;
+    }
+  > = {
+    gratis: {
+      id: 'gratis',
+      name: copy.playerTrack.levels[0]?.name ?? 'Gratis',
+      priceText: copy.playerTrack.tbdBadge,
+      ctaLabel: extras.playerComparison.notifyShortCta,
+      onCta: () =>
+        triggerDemoToast(
+          copy.playerTrack.notifyToastTitle,
+          copy.playerTrack.notifyToastDesc,
+          'info'
+        ),
+      featured: false,
+    },
+    plus: {
+      id: 'plus',
+      name: copy.playerTrack.levels[1]?.name ?? 'Plus',
+      priceText: copy.playerTrack.tbdBadge,
+      ctaLabel: extras.playerComparison.notifyShortCta,
+      onCta: () =>
+        triggerDemoToast(
+          copy.playerTrack.notifyToastTitle,
+          copy.playerTrack.notifyToastDesc,
+          'info'
+        ),
+      featured: true,
+    },
+    premium: {
+      id: 'premium',
+      name: copy.playerTrack.levels[2]?.name ?? 'Premium',
+      priceText: copy.playerTrack.tbdBadge,
+      ctaLabel: extras.playerComparison.notifyShortCta,
+      onCta: () =>
+        triggerDemoToast(
+          copy.playerTrack.notifyToastTitle,
+          copy.playerTrack.notifyToastDesc,
+          'info'
+        ),
+      featured: false,
+    },
+  };
+
+  const playerGroupedRows = [0, 1, 2].map((groupIndex) => {
+    const rawRows = extras.playerComparison.rows.filter((r) => r.groupIndex === groupIndex);
+    const filteredRows = onlyPlayerDiffs
+      ? rawRows.filter(
+          (row) => new Set(visiblePlayerPlans.map((col) => String(row[col]))).size > 1
+        )
+      : rawRows;
+    return {
+      groupIndex,
+      title: extras.playerComparison.groupTitles[groupIndex] ?? '',
+      rows: filteredRows,
+    };
+  });
 
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
@@ -154,12 +318,12 @@ export const PricingView: React.FC<PricingViewProps> = ({
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
-              className="font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer"
             >
               {common.breadcrumbs.home}
             </button>
             <ChevronRight
-              className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0 rtl:rotate-180"
+              className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-500 shrink-0 rtl:rotate-180"
               aria-hidden="true"
             />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
@@ -178,12 +342,12 @@ export const PricingView: React.FC<PricingViewProps> = ({
             </p>
           </div>
 
-          {/* Horizontal Segmented Tablist (always flex-row on mobile and desktop) */}
+          {/* Horizontal Segmented Tablist (fixed height across switches, >= 44px touch targets) */}
           <div className="pt-1">
             <div
               role="tablist"
               aria-label={copy.sharedHero.tablistAria}
-              className="inline-flex flex-row items-center gap-1 p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239] max-w-full"
+              className="inline-flex h-[54px] flex-row items-center gap-1 p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239] max-w-full"
             >
               <button
                 type="button"
@@ -193,7 +357,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                   setProductTrack('pro');
                   setActiveFAQ(0);
                 }}
-                className={`min-h-[40px] px-3 sm:px-5 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap text-center ${
+                className={`h-[44px] px-3.5 sm:px-5 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap inline-flex items-center justify-center ${
                   productTrack === 'pro'
                     ? 'bg-[#B7F229] text-[#0B1A2D]'
                     : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -210,7 +374,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                   setProductTrack('player');
                   setActiveFAQ(0);
                 }}
-                className={`min-h-[40px] px-3 sm:px-5 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap text-center ${
+                className={`h-[44px] px-3.5 sm:px-5 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap inline-flex items-center justify-center ${
                   productTrack === 'player'
                     ? 'bg-[#8B5CF6] text-white'
                     : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -327,6 +491,180 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 </div>
               </div>
             </FeaturesRevealBlock>
+
+            {/* 3-LEVEL PLAYER COMPARISON TABLE (never mixed with Pro rows) */}
+            <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <CorporateEyebrow accent="violet">{extras.playerComparison.eyebrow}</CorporateEyebrow>
+                  <h3 className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-display tracking-tight">
+                    {extras.playerComparison.title}
+                  </h3>
+                </div>
+
+                {/* Controls: Comparar column pills (min 2) + Solo diferencias + Mobile scroll hint */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-bold text-[#64748B] dark:text-slate-300 me-1">
+                      {extras.compareLabel}:
+                    </span>
+                    {PLAYER_COL_ORDER.map((colId) => {
+                      const active = visiblePlayerPlans.includes(colId);
+                      const col = playerColMeta[colId];
+                      return (
+                        <button
+                          key={colId}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => togglePlayerPlanCol(colId)}
+                          className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                            active
+                              ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#8B5CF6] dark:text-white dark:border-[#8B5CF6]'
+                              : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40'
+                          }`}
+                        >
+                          <span>{col.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={onlyPlayerDiffs}
+                      onClick={() => setOnlyPlayerDiffs((v) => !v)}
+                      className="inline-flex min-h-[44px] items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-semibold text-[#0B1A2D] dark:text-white cursor-pointer"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                          onlyPlayerDiffs ? 'bg-[#8B5CF6]' : 'bg-[#E5E7EB] dark:bg-[#1A314D]'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                            onlyPlayerDiffs ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-1 rtl:-translate-x-1'
+                          }`}
+                        />
+                      </span>
+                      <span>{extras.onlyDiffsLabel}</span>
+                    </button>
+
+                    <span className="md:hidden text-xs font-semibold text-[#64748B] dark:text-slate-300">
+                      {extras.swipeHint}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Multi-Column Responsive Sticky-First-Column Comparison Table */}
+                <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
+                  <div className="overflow-auto max-h-[76vh] md:max-h-none md:overflow-x-auto">
+                    <table className="w-full min-w-[540px] text-start border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                          <th className="sticky top-0 start-0 z-30 w-[156px] min-w-[152px] max-w-[164px] sm:w-[250px] sm:min-w-[230px] sm:max-w-[280px] bg-[#F7F9FC] dark:bg-[#142A45] py-4 px-3.5 sm:px-5 text-start align-bottom border-e border-[#E5E7EB] dark:border-[#1A314D]">
+                            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B] dark:text-slate-300">
+                              <span className="sm:hidden">{extras.colFeatureShort}</span>
+                              <span className="hidden sm:inline">{copy.comparison.colFeature}</span>
+                            </span>
+                          </th>
+                          {visiblePlayerPlans.map((colId) => {
+                            const col = playerColMeta[colId];
+                            return (
+                              <th
+                                key={colId}
+                                className={`sticky top-0 z-20 min-w-[136px] sm:min-w-[165px] py-4 px-3 sm:px-4 text-center align-bottom border-s border-[#E5E7EB]/60 dark:border-[#1A314D] ${
+                                  col.featured
+                                    ? 'bg-[#0B1A2D] text-white border-t-2 border-t-[#8B5CF6]'
+                                    : 'bg-[#F7F9FC] dark:bg-[#142A45] text-[#0B1A2D] dark:text-white'
+                                }`}
+                              >
+                                <div className="flex flex-col items-center justify-end gap-2">
+                                  {col.featured && (
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#8B5CF6] text-white text-[10px] font-bold uppercase tracking-wider">
+                                      {extras.mostChosenBadge}
+                                    </span>
+                                  )}
+                                  <div className="text-xs sm:text-sm font-extrabold font-display">
+                                    {col.name}
+                                  </div>
+                                  <div
+                                    className={`text-[11px] font-semibold ${
+                                      col.featured
+                                        ? 'text-slate-300'
+                                        : 'text-[#64748B] dark:text-slate-300'
+                                    }`}
+                                  >
+                                    {col.priceText}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={col.onCta}
+                                    className={`mt-1 w-full max-w-[140px] min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-full text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                                      col.featured
+                                        ? 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
+                                        : 'bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#193352] dark:hover:bg-[#22436B]'
+                                    }`}
+                                  >
+                                    {col.ctaLabel}
+                                  </button>
+                                </div>
+                              </th>
+                            );
+                          })}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-xs">
+                        {playerGroupedRows.map((group) => {
+                          if (group.rows.length === 0) return null;
+                          return (
+                            <React.Fragment key={group.groupIndex}>
+                              <tr className="bg-[#F7F9FC] dark:bg-[#132A45]">
+                                <th
+                                  scope="row"
+                                  className="sticky start-0 z-10 w-[156px] min-w-[152px] max-w-[164px] sm:w-[250px] sm:min-w-[230px] sm:max-w-[280px] bg-[#F7F9FC] dark:bg-[#132A45] py-2.5 px-3.5 sm:px-5 text-start text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#64748B] dark:text-slate-300 border-e border-[#E5E7EB] dark:border-[#1A314D]"
+                                >
+                                  {group.title}
+                                </th>
+                                <td colSpan={visiblePlayerPlans.length} className="py-2.5 px-4" />
+                              </tr>
+                              {group.rows.map((row) => (
+                                <tr
+                                  key={row.feature}
+                                  className="hover:bg-[#F7F9FC]/70 dark:hover:bg-[#132A45]/40 transition-colors"
+                                >
+                                  <th
+                                    scope="row"
+                                    className="sticky start-0 z-10 w-[156px] min-w-[152px] max-w-[164px] sm:w-[250px] sm:min-w-[230px] sm:max-w-[280px] bg-white dark:bg-[#0E2239] py-3.5 px-3.5 sm:px-5 font-semibold text-[#0B1A2D] dark:text-white align-middle text-start leading-snug border-e border-[#E5E7EB] dark:border-[#1A314D]"
+                                  >
+                                    {row.feature}
+                                  </th>
+                                  {visiblePlayerPlans.map((colId) => {
+                                    const isFeatured = colId === 'plus';
+                                    return (
+                                      <td
+                                        key={colId}
+                                        className={`min-w-[136px] sm:min-w-[165px] py-3.5 px-3 sm:px-4 text-center align-middle border-s border-[#E5E7EB]/50 dark:border-[#1A314D]/60 ${
+                                          isFeatured ? 'bg-[#8B5CF6]/[0.04] dark:bg-[#8B5CF6]/[0.08]' : ''
+                                        }`}
+                                      >
+                                        {renderComparisonCell(row[colId])}
+                                      </td>
+                                    );
+                                  })}
+                                </tr>
+                              ))}
+                            </React.Fragment>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </FeaturesRevealBlock>
           </CorporateContainer>
         </section>
       ) : (
@@ -354,7 +692,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     type="button"
                     onClick={() => setBillingCycle('monthly')}
                     aria-pressed={billingCycle === 'monthly'}
-                    className={`min-h-[38px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[44px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap ${
                       billingCycle === 'monthly'
                         ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                         : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -366,7 +704,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     type="button"
                     onClick={() => setBillingCycle('yearly')}
                     aria-pressed={billingCycle === 'yearly'}
-                    className={`min-h-[38px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer inline-flex items-center gap-2 whitespace-nowrap ${
+                    className={`min-h-[44px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer inline-flex items-center gap-2 whitespace-nowrap ${
                       billingCycle === 'yearly'
                         ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                         : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -617,143 +955,187 @@ export const PricingView: React.FC<PricingViewProps> = ({
                   </h3>
                 </div>
 
-                <div className="md:hidden space-y-3">
-                  <div
-                    role="tablist"
-                    aria-label={copy.comparison.selectPlanAria}
-                    className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239]"
-                  >
-                    {(
-                      [
-                        {
-                          id: 'esencial',
-                          label: `${tierEsencial?.name ?? 'Esencial'} · ${billingCycle === 'yearly' ? `${tierEsencial?.priceYearly ?? 63}€` : `${tierEsencial?.priceMonthly ?? 79}€`}`,
-                        },
-                        {
-                          id: 'club',
-                          label: `${tierClub?.name ?? 'Club'} · ${billingCycle === 'yearly' ? `${tierClub?.priceYearly ?? 119}€` : `${tierClub?.priceMonthly ?? 149}€`}`,
-                        },
-                        {
-                          id: 'pro',
-                          label: `${tierPro?.name ?? 'Pro 360'} · ${billingCycle === 'yearly' ? `${tierPro?.priceYearly ?? 199}€` : `${tierPro?.priceMonthly ?? 249}€`}`,
-                        },
-                        { id: 'custom', label: copy.comparison.colCustom },
-                      ] as const
-                    ).map((item) => {
-                      const active = selectedCompareTier === item.id;
+                {/* Controls: Comparar column filter pills (min 2) + Solo diferencias + Mobile scroll hint */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-bold text-[#64748B] dark:text-slate-300 me-1">
+                      {extras.compareLabel}:
+                    </span>
+                    {PRO_COL_ORDER.map((colId) => {
+                      const active = visibleProPlans.includes(colId);
+                      const col = proColMeta[colId];
                       return (
                         <button
-                          key={item.id}
+                          key={colId}
                           type="button"
-                          role="tab"
-                          aria-selected={active}
-                          onClick={() => setSelectedCompareTier(item.id)}
-                          className={`min-h-[38px] px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                          aria-pressed={active}
+                          onClick={() => toggleProPlanCol(colId)}
+                          className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
                             active
-                              ? 'bg-[#B7F229] text-[#0B1A2D]'
-                              : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                              ? col.featured
+                                ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
+                                : 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#193352] dark:border-[#B7F229]/60'
+                              : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40'
                           }`}
                         >
-                          {item.label}
+                          <span>{col.name}</span>
                         </button>
                       );
                     })}
                   </div>
 
-                  <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
-                    {copy.comparison.rows.map((row) => (
-                      <div key={row.feature} className="p-4 flex items-center justify-between gap-3 text-xs">
-                        <span className="font-semibold text-[#0B1A2D] dark:text-white leading-snug">
-                          {row.feature}
-                        </span>
-                        <span className="shrink-0 text-end">
-                          {renderComparisonCell(row[selectedCompareTier])}
-                        </span>
-                      </div>
-                    ))}
+                  <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={onlyProDiffs}
+                      onClick={() => setOnlyProDiffs((v) => !v)}
+                      className="inline-flex min-h-[44px] items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-semibold text-[#0B1A2D] dark:text-white cursor-pointer"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                          onlyProDiffs ? 'bg-[#0B1A2D] dark:bg-[#B7F229]' : 'bg-[#E5E7EB] dark:bg-[#1A314D]'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
+                            onlyProDiffs
+                              ? 'translate-x-4 rtl:-translate-x-4 bg-[#B7F229] dark:bg-[#0B1A2D]'
+                              : 'translate-x-1 rtl:-translate-x-1 bg-white'
+                          }`}
+                        />
+                      </span>
+                      <span>{extras.onlyDiffsLabel}</span>
+                    </button>
+
+                    <span className="md:hidden text-xs font-semibold text-[#64748B] dark:text-slate-300">
+                      {extras.swipeHint}
+                    </span>
                   </div>
                 </div>
 
-                <div className="hidden md:block rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[720px] text-start border-collapse">
+                {/* Unified Horizontal Scroll Multi-Column Table (Sticky 1st Col + Sticky Plan Header) */}
+                <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
+                  <div className="overflow-auto max-h-[76vh] md:max-h-none md:overflow-x-auto">
+                    <table className="w-full min-w-[680px] text-start border-collapse">
                       <thead>
-                        <tr className="border-b border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#142A45]">
-                          <th className="py-4 px-5 text-xs font-bold uppercase tracking-[0.12em] text-[#64748B] dark:text-slate-300 w-[32%] text-start">
-                            {copy.comparison.colFeature}
+                        <tr className="border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                          <th className="sticky top-0 start-0 z-30 w-[156px] min-w-[152px] max-w-[164px] sm:w-[250px] sm:min-w-[230px] sm:max-w-[280px] bg-[#F7F9FC] dark:bg-[#142A45] py-4 px-3.5 sm:px-5 text-start align-bottom border-e border-[#E5E7EB] dark:border-[#1A314D]">
+                            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B] dark:text-slate-300">
+                              <span className="sm:hidden">{extras.colFeatureShort}</span>
+                              <span className="hidden sm:inline">{copy.comparison.colFeature}</span>
+                            </span>
                           </th>
-                          <th className="py-4 px-4 text-xs font-bold text-[#0B1A2D] dark:text-white text-center w-[17%]">
-                            <div>{tierEsencial?.name}</div>
-                            <div className="font-mono font-extrabold text-sm tabular-nums mt-0.5">
-                              {billingCycle === 'yearly'
-                                ? `${tierEsencial?.priceYearly ?? 63}€${copy.comparison.perMonth}`
-                                : `${tierEsencial?.priceMonthly ?? 79}€${copy.comparison.perMonth}`}
-                            </div>
-                          </th>
-                          <th className="py-4 px-4 text-xs font-bold text-white bg-[#0B1A2D] dark:bg-[#193352] text-center w-[17%]">
-                            <div className="text-[#B7F229]">{tierClub?.name}</div>
-                            <div className="font-mono font-extrabold text-sm tabular-nums mt-0.5 text-white">
-                              {billingCycle === 'yearly'
-                                ? `${tierClub?.priceYearly ?? 119}€${copy.comparison.perMonth}`
-                                : `${tierClub?.priceMonthly ?? 149}€${copy.comparison.perMonth}`}
-                            </div>
-                          </th>
-                          <th className="py-4 px-4 text-xs font-bold text-[#0B1A2D] dark:text-white text-center w-[17%]">
-                            <div>{tierPro?.name}</div>
-                            <div className="font-mono font-extrabold text-sm tabular-nums mt-0.5">
-                              {billingCycle === 'yearly'
-                                ? `${tierPro?.priceYearly ?? 199}€${copy.comparison.perMonth}`
-                                : `${tierPro?.priceMonthly ?? 249}€${copy.comparison.perMonth}`}
-                            </div>
-                          </th>
-                          <th className="py-4 px-4 text-xs font-bold text-[#0B1A2D] dark:text-white text-center w-[17%]">
-                            <div>{copy.comparison.colCustom}</div>
-                            <div className="font-semibold text-[11px] text-[#64748B] dark:text-slate-300 mt-0.5">
-                              {copy.comparison.colCustomSub}
-                            </div>
-                          </th>
+                          {visibleProPlans.map((colId) => {
+                            const col = proColMeta[colId];
+                            return (
+                              <th
+                                key={colId}
+                                className={`sticky top-0 z-20 min-w-[136px] sm:min-w-[165px] py-4 px-3 sm:px-4 text-center align-bottom border-s border-[#E5E7EB]/60 dark:border-[#1A314D] ${
+                                  col.featured
+                                    ? 'bg-[#0B1A2D] text-white border-t-2 border-t-[#B7F229]'
+                                    : 'bg-[#F7F9FC] dark:bg-[#142A45] text-[#0B1A2D] dark:text-white'
+                                }`}
+                              >
+                                <div className="flex flex-col items-center justify-end gap-1.5">
+                                  {col.featured && (
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[10px] font-bold uppercase tracking-wider">
+                                      {extras.mostChosenBadge}
+                                    </span>
+                                  )}
+                                  <div
+                                    className={`text-xs sm:text-sm font-extrabold font-display ${
+                                      col.featured ? 'text-white' : 'text-[#0B1A2D] dark:text-white'
+                                    }`}
+                                  >
+                                    {col.name}
+                                  </div>
+                                  <div
+                                    className={`font-mono font-extrabold text-xs sm:text-sm tabular-nums ${
+                                      col.featured
+                                        ? 'text-[#B7F229]'
+                                        : 'text-[#0B1A2D] dark:text-slate-200'
+                                    }`}
+                                  >
+                                    {col.priceText}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={col.onCta}
+                                    className={`mt-1 w-full max-w-[144px] min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-full text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                                      col.featured
+                                        ? 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
+                                        : 'bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#193352] dark:hover:bg-[#22436B]'
+                                    }`}
+                                  >
+                                    {col.ctaLabel}
+                                  </button>
+                                </div>
+                              </th>
+                            );
+                          })}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-xs">
-                        {copy.comparison.rows.map((row) => (
-                          <tr
-                            key={row.feature}
-                            className="hover:bg-[#F7F9FC]/70 dark:hover:bg-[#132A45]/40 transition-colors"
-                          >
-                            <th
-                              scope="row"
-                              className="py-3.5 px-5 font-semibold text-[#0B1A2D] dark:text-white align-middle text-start"
-                            >
-                              {row.domoticaLink ? (
-                                <a
-                                  href="/domotica"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    navigate('/domotica', 'modules');
-                                  }}
-                                  className="inline-flex items-center gap-1.5 font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4"
+                        {proGroupedRows.map((group) => {
+                          if (group.rows.length === 0) return null;
+                          return (
+                            <React.Fragment key={group.groupIndex}>
+                              <tr className="bg-[#F7F9FC] dark:bg-[#132A45]">
+                                <th
+                                  scope="row"
+                                  className="sticky start-0 z-10 w-[156px] min-w-[152px] max-w-[164px] sm:w-[250px] sm:min-w-[230px] sm:max-w-[280px] bg-[#F7F9FC] dark:bg-[#132A45] py-2.5 px-3.5 sm:px-5 text-start text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#64748B] dark:text-slate-300 border-e border-[#E5E7EB] dark:border-[#1A314D]"
                                 >
-                                  <span>{row.feature}</span>
-                                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
-                                </a>
-                              ) : (
-                                <span>{row.feature}</span>
-                              )}
-                            </th>
-                            <td className="py-3.5 px-4 text-center align-middle">
-                              {renderComparisonCell(row.esencial)}
-                            </td>
-                            <td className="py-3.5 px-4 text-center align-middle bg-[#0B1A2D]/[0.03] dark:bg-white/[0.03]">
-                              {renderComparisonCell(row.club)}
-                            </td>
-                            <td className="py-3.5 px-4 text-center align-middle">
-                              {renderComparisonCell(row.pro)}
-                            </td>
-                            <td className="py-3.5 px-4 text-center align-middle">
-                              {renderComparisonCell(row.custom)}
-                            </td>
-                          </tr>
-                        ))}
+                                  {group.title}
+                                </th>
+                                <td colSpan={visibleProPlans.length} className="py-2.5 px-4" />
+                              </tr>
+                              {group.rows.map((row) => (
+                                <tr
+                                  key={row.feature}
+                                  className="hover:bg-[#F7F9FC]/70 dark:hover:bg-[#132A45]/40 transition-colors"
+                                >
+                                  <th
+                                    scope="row"
+                                    className="sticky start-0 z-10 w-[156px] min-w-[152px] max-w-[164px] sm:w-[250px] sm:min-w-[230px] sm:max-w-[280px] bg-white dark:bg-[#0E2239] py-3.5 px-3.5 sm:px-5 font-semibold text-[#0B1A2D] dark:text-white align-middle text-start leading-snug border-e border-[#E5E7EB] dark:border-[#1A314D]"
+                                  >
+                                    {row.domoticaLink ? (
+                                      <a
+                                        href="/domotica"
+                                        onClick={(e) => {
+                                          e.preventDefault();
+                                          navigate('/domotica', 'modules');
+                                        }}
+                                        className="inline-flex items-center gap-1.5 font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4"
+                                      >
+                                        <span>{row.feature}</span>
+                                        <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
+                                      </a>
+                                    ) : (
+                                      <span>{row.feature}</span>
+                                    )}
+                                  </th>
+                                  {visibleProPlans.map((colId) => {
+                                    const isFeatured = colId === 'club';
+                                    return (
+                                      <td
+                                        key={colId}
+                                        className={`min-w-[136px] sm:min-w-[165px] py-3.5 px-3 sm:px-4 text-center align-middle border-s border-[#E5E7EB]/50 dark:border-[#1A314D]/60 ${
+                                          isFeatured
+                                            ? 'bg-[#B7F229]/[0.07] dark:bg-[#B7F229]/[0.05]'
+                                            : ''
+                                        }`}
+                                      >
+                                        {renderComparisonCell(row[colId])}
+                                      </td>
+                                    );
+                                  })}
+                                </tr>
+                              ))}
+                            </React.Fragment>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -790,7 +1172,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     <button
                       type="button"
                       onClick={() => navigate('/para-jugadores', 'players_app')}
-                      className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-xs px-5 py-2.5 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-xs px-5 py-2.5 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                     >
                       <span>{copy.transparency.playerCta}</span>
                       <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />

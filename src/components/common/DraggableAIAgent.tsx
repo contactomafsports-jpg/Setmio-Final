@@ -318,7 +318,7 @@ export const DraggableAIAgent: React.FC = () => {
                     setIsOpen(false);
                     setIsFullscreen(false);
                   }}
-                  className="w-9 h-9 rounded-full text-slate-200 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center transition cursor-pointer"
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-full text-slate-200 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center transition cursor-pointer"
                   title={aiModalCopy.closeAria}
                   aria-label={aiModalCopy.closeAria}
                 >
@@ -363,7 +363,7 @@ export const DraggableAIAgent: React.FC = () => {
                     key={idx}
                     type="button"
                     onClick={() => sendCorporateAiMessage(promptText, hints[idx])}
-                    className="min-h-[34px] px-3 py-1.5 rounded-full bg-[#0E2239] border border-[#1A314D] hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer text-start"
+                    className="min-h-[44px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 rounded-full bg-[#0E2239] border border-[#1A314D] hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer text-start"
                   >
                     <Icon className="w-3 h-3 text-[#B7F229] shrink-0" />
                     <span>{promptText}</span>
@@ -385,11 +385,11 @@ export const DraggableAIAgent: React.FC = () => {
                 <button
                   type="submit"
                   disabled={!inputText.trim()}
-                  className="w-8 h-8 rounded-full bg-[#B7F229] hover:bg-[#a6de1f] disabled:opacity-35 disabled:hover:bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center transition active:scale-95 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-[#B7F229] hover:bg-[#a6de1f] disabled:opacity-35 disabled:hover:bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center transition active:scale-95 shrink-0 cursor-pointer disabled:cursor-not-allowed"
                   title={aiModalCopy.sendAria}
                   aria-label={aiModalCopy.sendAria}
                 >
-                  <Send className="w-3.5 h-3.5 rtl:rotate-180" />
+                  <Send className="w-4 h-4 sm:w-3.5 sm:h-3.5 rtl:rotate-180" />
                 </button>
               </div>
             </form>

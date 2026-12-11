@@ -670,13 +670,13 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 block: 'start',
               });
             }}
-            className="group inline-flex flex-col items-center gap-1.5 text-white/95 hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-colors duration-200 motion-reduce:transition-none cursor-pointer focus-visible:outline-none"
+            className="group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white/95 hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-colors duration-200 motion-reduce:transition-none cursor-pointer focus-visible:outline-none"
             aria-label={ex.scrollDownAria}
           >
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] drop-shadow-[0_1px_4px_rgba(11,26,45,0.85)]">
               {ex.scrollDownLabel}
             </span>
-            <span className="w-9 h-9 rounded-full border border-white/65 bg-[#0B1A2D]/80 text-white shadow-[0_4px_14px_rgba(11,26,45,0.55)] backdrop-blur-sm flex items-center justify-center transition-[transform,background-color,border-color,color] duration-200 ease-out group-hover:bg-[#B7F229]/20 group-focus-visible:bg-[#B7F229]/20 group-hover:border-[#B7F229] group-focus-visible:border-[#B7F229] group-hover:text-[#B7F229] group-focus-visible:text-[#B7F229] group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-focus-visible:scale-100">
+            <span className="w-10 h-10 rounded-full border border-white/65 bg-[#0B1A2D]/80 text-white shadow-[0_4px_14px_rgba(11,26,45,0.55)] backdrop-blur-sm flex items-center justify-center transition-[transform,background-color,border-color,color] duration-200 ease-out group-hover:bg-[#B7F229]/20 group-focus-visible:bg-[#B7F229]/20 group-hover:border-[#B7F229] group-focus-visible:border-[#B7F229] group-hover:text-[#B7F229] group-focus-visible:text-[#B7F229] group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-focus-visible:scale-100">
               <ArrowDown className="w-4 h-4 animate-hero-scroll-arrow motion-reduce:animate-none" />
             </span>
           </button>

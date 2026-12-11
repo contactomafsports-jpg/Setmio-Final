@@ -3,6 +3,7 @@ import type { SupportedLanguage } from '../../lib/i18n';
 export interface CorporateCommonCopy {
   selectLanguage: string;
   languageLabel: string;
+  backLabel: string;
   nav: {
     home: string;
     solutions: string;
@@ -190,6 +191,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
   es: {
     selectLanguage: 'Seleccionar idioma',
     languageLabel: 'Idioma',
+    backLabel: 'Volver',
     nav: {
       home: 'Inicio',
       solutions: 'Soluciones',
@@ -275,7 +277,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       title: 'Asistente IA',
       subtitle: 'Orientación inmediata sobre Setmio Pro y Setmio Player',
       welcome: 'Hola, soy el Asistente IA de Setmio. Puedo explicarte cómo implantar Setmio Pro con marca blanca en tu club o escuela, nuestra domótica de pistas o qué ofrece Setmio Player para jugadores.',
-      placeholder: 'Pregunta sobre Setmio Pro, precios, domótica o Setmio Player...',
+      placeholder: 'Pregunta a Setmio…',
       sendAria: 'Enviar consulta',
       closeAria: 'Cerrar asistente',
       prompts: [
@@ -381,6 +383,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
   gl: {
     selectLanguage: 'Seleccionar idioma',
     languageLabel: 'Idioma',
+    backLabel: 'Volver',
     nav: {
       home: 'Inicio',
       solutions: 'Solucións',
@@ -463,7 +466,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       title: 'Asistente IA',
       subtitle: 'Orientación inmediata sobre Setmio Pro e Setmio Player',
       welcome: 'Ola, son o Asistente IA de Setmio. Podo explicarche como implantar Setmio Pro con marca branca no teu club ou escola, a nosa domótica de pistas ou o que ofrece Setmio Player para xogadores.',
-      placeholder: 'Pregunta sobre Setmio Pro, prezos, domótica ou Setmio Player...',
+      placeholder: 'Pregunta a Setmio…',
       sendAria: 'Enviar consulta',
       closeAria: 'Pechar asistente',
       prompts: [
@@ -530,6 +533,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
   en: {
     selectLanguage: 'Select language',
     languageLabel: 'Language',
+    backLabel: 'Back',
     nav: {
       home: 'Home',
       solutions: 'Solutions',
@@ -612,7 +616,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       title: 'AI Assistant',
       subtitle: 'Instant guidance on Setmio Pro and Setmio Player',
       welcome: 'Hi, I am the Setmio AI Assistant. I can help you explore white-label deployment for your club or academy with Setmio Pro, court IoT automation, or Setmio Player for athletes.',
-      placeholder: 'Ask about Setmio Pro, pricing, IoT automation, or Setmio Player...',
+      placeholder: 'Ask Setmio…',
       sendAria: 'Send question',
       closeAria: 'Close assistant',
       prompts: [
@@ -679,6 +683,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
   pt: {
     selectLanguage: 'Selecionar idioma',
     languageLabel: 'Idioma',
+    backLabel: 'Voltar',
     nav: {
       home: 'Início',
       solutions: 'Soluções',
@@ -761,7 +766,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       title: 'Assistente IA',
       subtitle: 'Orientação imediata sobre Setmio Pro e Setmio Player',
       welcome: 'Olá, sou o Assistente IA da Setmio. Posso explicar como implementar a Setmio Pro com marca branca no seu clube ou escola, a nossa domótica de campos ou o que oferece a Setmio Player.',
-      placeholder: 'Pergunte sobre Setmio Pro, preços, domótica ou Setmio Player...',
+      placeholder: 'Pergunta à Setmio…',
       sendAria: 'Enviar pergunta',
       closeAria: 'Fechar assistente',
       prompts: [
@@ -828,6 +833,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
   fr: {
     selectLanguage: 'Choisir la langue',
     languageLabel: 'Langue',
+    backLabel: 'Retour',
     nav: {
       home: 'Accueil',
       solutions: 'Solutions',
@@ -910,7 +916,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       title: 'Assistant IA',
       subtitle: 'Conseil immédiat sur Setmio Pro et Setmio Player',
       welcome: 'Bonjour, je suis l’Assistant IA de Setmio. Je peux vous présenter le déploiement de Setmio Pro en marque blanche, notre domotique de pistes ou Setmio Player pour les joueurs.',
-      placeholder: 'Posez une question sur Setmio Pro, les tarifs, la domotique...',
+      placeholder: 'Demandez à Setmio…',
       sendAria: 'Envoyer',
       closeAria: 'Fermer l’assistant',
       prompts: [
@@ -977,6 +983,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
   de: {
     selectLanguage: 'Sprache wählen',
     languageLabel: 'Sprache',
+    backLabel: 'Zurück',
     nav: {
       home: 'Startseite',
       solutions: 'Lösungen',
@@ -1059,7 +1066,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       title: 'KI-Assistent',
       subtitle: 'Sofortige Auskunft zu Setmio Pro und Setmio Player',
       welcome: 'Hallo, ich bin der Setmio KI-Assistent. Ich erkläre Ihnen gerne die White-Label-Einführung von Setmio Pro, unsere Platzautomation oder Setmio Player für Spieler.',
-      placeholder: 'Fragen zu Setmio Pro, Preisen, Automation oder Setmio Player...',
+      placeholder: 'Setmio fragen…',
       sendAria: 'Anfrage senden',
       closeAria: 'Assistent schließen',
       prompts: [
@@ -1126,6 +1133,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
   it: {
     selectLanguage: 'Seleziona lingua',
     languageLabel: 'Lingua',
+    backLabel: 'Indietro',
     nav: {
       home: 'Home',
       solutions: 'Soluzioni',
@@ -1208,7 +1216,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       title: 'Assistente IA',
       subtitle: 'Orientamento immediato su Setmio Pro e Setmio Player',
       welcome: 'Ciao, sono l’Assistente IA di Setmio. Posso spiegarti come avviare Setmio Pro in white-label, la nostra domotica campi o le funzioni di Setmio Player.',
-      placeholder: 'Chiedi su Setmio Pro, prezzi, domotica o Setmio Player...',
+      placeholder: 'Chiedi a Setmio…',
       sendAria: 'Invia domanda',
       closeAria: 'Chiudi assistente',
       prompts: [
@@ -1275,6 +1283,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
   ca: {
     selectLanguage: 'Seleccionar idioma',
     languageLabel: 'Idioma',
+    backLabel: 'Tornar',
     nav: {
       home: 'Inici',
       solutions: 'Solucions',
@@ -1357,7 +1366,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       title: 'Assistent IA',
       subtitle: 'Orientació immediata sobre Setmio Pro i Setmio Player',
       welcome: 'Hola, soc l’Assistent IA de Setmio. Puc explicar-te com implantar Setmio Pro en marca blanca al teu club o escola, la nostra domòtica de pistes o què ofereix Setmio Player.',
-      placeholder: 'Pregunta sobre Setmio Pro, preus, domòtica o Setmio Player...',
+      placeholder: 'Pregunta a Setmio…',
       sendAria: 'Enviar consulta',
       closeAria: 'Tancar assistent',
       prompts: [
@@ -1424,6 +1433,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
   eu: {
     selectLanguage: 'Hizkuntza hautatu',
     languageLabel: 'Hizkuntza',
+    backLabel: 'Itzuli',
     nav: {
       home: 'Hasiera',
       solutions: 'Soluzioak',
@@ -1506,7 +1516,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       title: 'IA Laguntzailea',
       subtitle: 'Setmio Pro eta Setmio Playerri buruzko berehalako orientazioa',
       welcome: 'Kaixo, Setmioko IA Laguntzailea naiz. Setmio Pro marka zuriarekin zure klubean edo eskolan nola ezarri, gure pisten domotika edo Setmio Player azal diezazuket.',
-      placeholder: 'Galdetu Setmio Pro, prezioak, domotika edo Setmio Playerri buruz...',
+      placeholder: 'Galdetu Setmiori…',
       sendAria: 'Kontsulta bidali',
       closeAria: 'Laguntzailea itxi',
       prompts: [
@@ -1573,6 +1583,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
   va: {
     selectLanguage: 'Seleccionar idioma',
     languageLabel: 'Idioma',
+    backLabel: 'Tornar',
     nav: {
       home: 'Inici',
       solutions: 'Solucions',
@@ -1655,7 +1666,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       title: 'Assistent IA',
       subtitle: 'Orientació immediata sobre Setmio Pro i Setmio Player',
       welcome: 'Hola, sóc l’Assistent IA de Setmio. Puc explicar-te com implantar Setmio Pro en marca blanca al teu club o escola, la nostra domòtica de pistes o què oferix Setmio Player.',
-      placeholder: 'Pregunta sobre Setmio Pro, preus, domòtica o Setmio Player...',
+      placeholder: 'Pregunta a Setmio…',
       sendAria: 'Enviar consulta',
       closeAria: 'Tancar assistent',
       prompts: [
@@ -1722,6 +1733,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
   ar: {
     selectLanguage: 'اختر اللغة',
     languageLabel: 'اللغة',
+    backLabel: 'رجوع',
     nav: {
       home: 'الرئيسية',
       solutions: 'الحلول',
@@ -1804,7 +1816,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       title: 'المساعد الذكي',
       subtitle: 'إرشاد فوري حول Setmio Pro و Setmio Player',
       welcome: 'مرحباً، أنا المساعد الذكي لـ Setmio. يمكنني توضيح كيفية إطلاق Setmio Pro بهويتك الخاصة أو نظام أتمتة الملاعب أو تطبيق Setmio Player للاعبين.',
-      placeholder: 'اسأل عن Setmio Pro أو الأسعار أو الأتمتة أو Setmio Player...',
+      placeholder: 'اسأل Setmio…',
       sendAria: 'إرسال السؤال',
       closeAria: 'إغلاق المساعد',
       prompts: [

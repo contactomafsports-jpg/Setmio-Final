@@ -89,9 +89,8 @@ button:disabled { cursor: not-allowed; }
 .animate-backdrop-enter { animation: backdrop-enter 200ms ease-out both; }
 @keyframes sanmateoHeroZoom { from { transform: scale(1); } to { transform: scale(1.06); } }
 @keyframes hero-scroll-arrow {
-  0%, 24% { opacity: 0.7; transform: translateY(0); }
-  54% { opacity: 1; transform: translateY(6px); }
-  82%, 100% { opacity: 0.7; transform: translateY(0); }
+  0%, 100% { opacity: 1; transform: translateY(0); }
+  50% { opacity: 0.55; transform: translateY(6px); }
 }
 .animate-hero-scroll-arrow { animation: hero-scroll-arrow 2.2s ease-in-out infinite; }
 

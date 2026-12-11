@@ -434,8 +434,24 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
   const [notFoundSlug, setNotFoundSlug] = useState<string | null>(null);
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
+  const filterStripRef = useRef<HTMLDivElement>(null);
+  const [filterShowFade, setFilterShowFade] = useState(false);
 
   void _onBack;
+
+  const syncFilterScrollFade = () => {
+    const el = filterStripRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setFilterShowFade(maxScroll > 6 && maxScroll - Math.abs(el.scrollLeft) > 6);
+  };
+
+  useEffect(() => {
+    if (selectedModuleId || notFoundSlug) return;
+    syncFilterScrollFade();
+    window.addEventListener('resize', syncFilterScrollFade);
+    return () => window.removeEventListener('resize', syncFilterScrollFade);
+  }, [selectedModuleId, notFoundSlug, language]);
 
   const handleFilterChange = (next: ModuleFilter) => {
     if (next === filter) return;
@@ -575,19 +591,19 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               <button
                 type="button"
                 onClick={() => navigate('/', 'home')}
-                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToCatalog}
-                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {copy.breadcrumbFeatures}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white">
                 {modBreadcrumb}
               </span>
@@ -789,33 +805,13 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
   }
 
   // LEVEL 1 & LEVEL 2 CATALOG VIEW
-  const categories: { id: ModuleFilter; label: string; count: number }[] = [
-    { id: 'all', label: copy.categories.all, count: CORPORATE_MODULES.length },
-    {
-      id: 'operacion',
-      label: copy.categories.operacion,
-      count: CORPORATE_MODULES.filter((m) => m.category === 'operacion').length,
-    },
-    {
-      id: 'competicion',
-      label: copy.categories.competicion,
-      count: CORPORATE_MODULES.filter((m) => m.category === 'competicion').length,
-    },
-    {
-      id: 'escuela',
-      label: copy.categories.escuela,
-      count: CORPORATE_MODULES.filter((m) => m.category === 'escuela').length,
-    },
-    {
-      id: 'ingresos',
-      label: copy.categories.ingresos,
-      count: CORPORATE_MODULES.filter((m) => m.category === 'ingresos').length,
-    },
-    {
-      id: 'ia',
-      label: copy.categories.ia,
-      count: CORPORATE_MODULES.filter((m) => m.category === 'ia').length,
-    },
+  const categories: { id: ModuleFilter; label: string }[] = [
+    { id: 'all', label: copy.categories.all },
+    { id: 'operacion', label: copy.categories.operacion },
+    { id: 'competicion', label: copy.categories.competicion },
+    { id: 'escuela', label: copy.categories.escuela },
+    { id: 'ingresos', label: copy.categories.ingresos },
+    { id: 'ia', label: copy.categories.ia },
   ];
 
   const visibleModules =
@@ -825,18 +821,18 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
 
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-      {/* 1. COMPACT HERO & WRAPPED FILTER BAR */}
+      {/* 1. COMPACT HERO & SINGLE-ROW HORIZONTAL SNAP FILTER BAR */}
       <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
           <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs">
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
-              className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
             >
               {common.breadcrumbs.home}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
               {copy.breadcrumbFeatures}
             </span>
@@ -848,7 +844,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
                 {copy.heroTitle}
               </h1>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+              <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
                 {copy.heroSubtitle}
               </p>
             </div>
@@ -865,41 +861,43 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
             </div>
           </FeaturesRevealBlock>
 
-          {/* Compact Multi-line Wrapped Category Filters — Fully Visible Without Horizontal Clipping */}
-          <div
-            role="tablist"
-            aria-label={copy.filterAria}
-            className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1"
-          >
-            {categories.map((cat) => {
-              const active = filter === cat.id;
+          {/* Category Filters — Single-Row Horizontal Snap Slider Without Counts (matches Blog) */}
+          <div className="relative -mx-4 px-4 sm:mx-0 sm:px-0">
+            <div
+              ref={filterStripRef}
+              onScroll={syncFilterScrollFade}
+              role="tablist"
+              aria-label={copy.filterAria}
+              className="flex flex-nowrap items-center gap-2 overflow-x-auto snap-x snap-mandatory hide-scrollbar scroll-smooth pt-1 pe-10 sm:pe-8"
+            >
+              {categories.map((cat) => {
+                const active = filter === cat.id;
 
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => handleFilterChange(cat.id)}
-                  className={`inline-flex items-center gap-1.5 min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
-                    active
-                      ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                      : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-[#1A314D] hover:border-[#0B1A2D]/50 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
-                  }`}
-                >
-                  <span>{cat.label}</span>
-                  <span
-                    className={`font-mono text-[10px] tabular-nums ${
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => handleFilterChange(cat.id)}
+                    className={`snap-start inline-flex items-center min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                       active
-                        ? 'text-[#0B1A2D]'
-                        : 'text-slate-500 dark:text-slate-400'
+                        ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                        : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-300 border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
                     }`}
                   >
-                    {String(cat.count).padStart(2, '0')}
-                  </span>
-                </button>
-              );
-            })}
+                    <span>{cat.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-y-0 end-0 w-12 sm:w-14 bg-gradient-to-l rtl:bg-gradient-to-r from-white via-white/90 to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/90 dark:to-transparent transition-opacity duration-200 ${
+                filterShowFade ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
           </div>
         </CorporateContainer>
       </section>
