@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
-import { SUPPORTED_LANGUAGES } from '../../lib/i18n';
+import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../../lib/i18n';
 import { getCorporateCommon, getSolutionsCopy } from '../../locales/corporate';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { SETMIO_PRO_SEGMENTS } from './corporate/corporateData';
@@ -22,18 +22,76 @@ interface CorporateHeaderProps {
   onOpenRegister?: () => void;
 }
 
-const renderLangFlag = (flag: string) => {
-  const isCodeBadge = flag.length <= 3 && /^[A-Z]+$/.test(flag);
-  if (isCodeBadge) {
+const renderLangFlag = (code: SupportedLanguage, flag: string) => {
+  const frameClass =
+    'inline-block w-[18px] h-[13px] rounded-[2px] border border-[#E5E7EB] dark:border-white/25 overflow-hidden shrink-0';
+
+  if (code === 'gl') {
     return (
-      <span
-        className="inline-flex items-center justify-center rounded px-1 py-0.5 text-[9px] font-bold bg-[#0B1A2D]/10 dark:bg-white/15 text-[#0B1A2D] dark:text-[#B7F229] leading-none shrink-0"
+      <svg
+        viewBox="0 0 24 18"
+        className={frameClass}
         aria-hidden="true"
       >
-        {flag}
-      </span>
+        <rect width="24" height="18" fill="#FFFFFF" />
+        <polygon points="0,0 4.8,0 24,14.4 24,18 19.2,18 0,3.6" fill="#008FD5" />
+      </svg>
     );
   }
+
+  if (code === 'ca') {
+    return (
+      <svg
+        viewBox="0 0 24 18"
+        className={frameClass}
+        aria-hidden="true"
+      >
+        <rect width="24" height="18" fill="#FCDD09" />
+        <rect y="2" width="24" height="2" fill="#DA121A" />
+        <rect y="6" width="24" height="2" fill="#DA121A" />
+        <rect y="10" width="24" height="2" fill="#DA121A" />
+        <rect y="14" width="24" height="2" fill="#DA121A" />
+      </svg>
+    );
+  }
+
+  if (code === 'eu') {
+    return (
+      <svg
+        viewBox="0 0 24 18"
+        className={frameClass}
+        aria-hidden="true"
+      >
+        <rect width="24" height="18" fill="#D52B1E" />
+        <line x1="-2" y1="-1.5" x2="26" y2="19.5" stroke="#009B48" strokeWidth="3.2" />
+        <line x1="26" y1="-1.5" x2="-2" y2="19.5" stroke="#009B48" strokeWidth="3.2" />
+        <rect y="7.2" width="24" height="3.6" fill="#FFFFFF" />
+        <rect x="10.2" width="3.6" height="18" fill="#FFFFFF" />
+      </svg>
+    );
+  }
+
+  if (code === 'va') {
+    return (
+      <svg
+        viewBox="0 0 24 18"
+        className={frameClass}
+        aria-hidden="true"
+      >
+        <rect width="24" height="18" fill="#FCDD09" />
+        <rect y="2" width="24" height="2" fill="#DA121A" />
+        <rect y="6" width="24" height="2" fill="#DA121A" />
+        <rect y="10" width="24" height="2" fill="#DA121A" />
+        <rect y="14" width="24" height="2" fill="#DA121A" />
+        <rect width="6.5" height="18" fill="#0039A6" />
+        <path
+          d="M1.4 11.2h3.7l.4-3.4-1.1 1.2L3.25 7.2 2.1 9 1 7.8l.4 3.4zm0 .8h3.7v1H1.4v-1z"
+          fill="#FCDD09"
+        />
+      </svg>
+    );
+  }
+
   return (
     <span className="text-sm leading-none shrink-0" aria-hidden="true">
       {flag}
@@ -185,7 +243,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             type="button"
             onClick={() => navigate('/', 'home')}
             className="flex items-center cursor-pointer focus:outline-none shrink-0 max-w-[116px] sm:max-w-none"
-            title="Setmio Pádel"
+            title={common.nav.backToHome}
           >
             <SetmioLogo variant="horizontal" size="sm" showSubtitle={true} />
           </button>
@@ -341,7 +399,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                 aria-haspopup="listbox"
                 className="inline-flex h-11 min-w-[44px] md:h-9 md:min-w-0 items-center justify-center gap-1 rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-1.5 sm:px-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-100 hover:border-slate-300 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer whitespace-nowrap"
               >
-                {renderLangFlag(currentLangOption.flag)}
+                {renderLangFlag(currentLangOption.code, currentLangOption.flag)}
                 <span className="text-[11px] font-bold uppercase tracking-wide">
                   {language.toUpperCase()}
                 </span>
@@ -377,7 +435,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                         }`}
                       >
                         <span className="flex items-center gap-2 min-w-0">
-                          {renderLangFlag(lang.flag)}
+                          {renderLangFlag(lang.code, lang.flag)}
                           <span className="truncate">{lang.name}</span>
                         </span>
                         <span className="flex items-center gap-1 shrink-0">
@@ -669,7 +727,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                   <span className="flex items-center gap-2.5">
                     <span>{common.languageLabel}</span>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] px-2.5 py-0.5 text-xs font-semibold text-[#0B1A2D] dark:text-white">
-                      {renderLangFlag(currentLangOption.flag)}
+                      {renderLangFlag(currentLangOption.code, currentLangOption.flag)}
                       <span>{currentLangOption.name}</span>
                     </span>
                   </span>
@@ -705,7 +763,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                           }`}
                         >
                           <span className="flex items-center gap-1.5 min-w-0">
-                            {renderLangFlag(lang.flag)}
+                            {renderLangFlag(lang.code, lang.flag)}
                             <span className="truncate">{lang.name}</span>
                           </span>
                           {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}

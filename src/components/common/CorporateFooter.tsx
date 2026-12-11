@@ -84,7 +84,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               type="button"
               onClick={() => navigateTo('/', 'home')}
               className="inline-flex items-center cursor-pointer focus:outline-none"
-              aria-label="Setmio Pádel Inicio"
+              aria-label={common.nav.backToHome}
             >
               <SetmioLogo variant="horizontal" size="md" showSubtitle={true} theme="dark" />
             </button>

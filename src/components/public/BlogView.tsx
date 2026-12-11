@@ -350,6 +350,8 @@ export const BlogView: React.FC<BlogViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
   const [notFoundSlug, setNotFoundSlug] = useState<string | null>(null);
+  const filterStripRef = useRef<HTMLDivElement>(null);
+  const [filterShowFade, setFilterShowFade] = useState(false);
 
   const activeBlogPosts = isCorporateLanding ? CORPORATE_BLOG_POSTS : blogPosts;
 
@@ -526,10 +528,10 @@ export const BlogView: React.FC<BlogViewProps> = ({
   const categories = isCorporateLanding
     ? [
         { id: 'all', label: blogCopy.categories.all, categoryMatch: 'all' },
-        { id: 'domotica', label: blogCopy.categories.domotica, categoryMatch: 'Tecnología y Luces' },
         { id: 'gestion', label: blogCopy.categories.gestion, categoryMatch: 'Gestión de Clubes' },
         { id: 'finanzas', label: blogCopy.categories.finanzas, categoryMatch: 'Ocupación y Precios' },
         { id: 'escuelas', label: blogCopy.categories.escuelas, categoryMatch: 'Escuelas y Competición' },
+        { id: 'domotica', label: blogCopy.categories.domotica, categoryMatch: 'Tecnología y Luces' },
       ]
     : [
         { id: 'all', label: 'Todos', categoryMatch: 'all' },
@@ -661,26 +663,114 @@ export const BlogView: React.FC<BlogViewProps> = ({
   const selectedArticleCopy = selectedArticle ? getCorporatePostCopy(selectedArticle) : null;
   const selectedArticleTitle = selectedArticleCopy ? selectedArticleCopy.title : '';
 
+  const syncFilterScrollFade = () => {
+    const el = filterStripRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setFilterShowFade(maxScroll > 6 && maxScroll - Math.abs(el.scrollLeft) > 6);
+  };
+
+  useEffect(() => {
+    if (!isCorporateLanding || selectedArticle || notFoundSlug) return;
+    syncFilterScrollFade();
+    window.addEventListener('resize', syncFilterScrollFade);
+    return () => window.removeEventListener('resize', syncFilterScrollFade);
+  }, [isCorporateLanding, selectedArticle, notFoundSlug, language]);
+
   useEffect(() => {
     if (!isCorporateLanding || typeof document === 'undefined') return;
+    const scriptId = 'setmio-blog-jsonld';
+    const existing = document.getElementById(scriptId);
+
     if (notFoundSlug) {
       document.title = blogCopy.pageTitleNotFound;
+      if (existing) existing.remove();
       return;
     }
-    if (selectedArticle) {
+    if (selectedArticle && selectedArticleCopy) {
       document.title = `${selectedArticleTitle}${blogCopy.pageTitleSuffix}`;
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const articleUrl = selectedArticle.slug
+        ? `${origin}/blog/${selectedArticle.slug}`
+        : `${origin}/blog?id=${selectedArticle.id}`;
+
+      const payload = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Article',
+            headline: selectedArticleTitle,
+            description: selectedArticleCopy.summary,
+            datePublished: selectedArticle.publishedAt,
+            articleSection: selectedArticleCopy.category,
+            inLanguage: language === 'va' ? 'ca' : language,
+            author: {
+              '@type': 'Organization',
+              name: selectedArticleCopy.author,
+            },
+            publisher: {
+              '@type': 'Organization',
+              name: 'Setmio',
+            },
+            mainEntityOfPage: articleUrl,
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              {
+                '@type': 'ListItem',
+                position: 1,
+                name: common.breadcrumbs.home,
+                item: `${origin}/`,
+              },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: blogCopy.breadcrumbCurrent,
+                item: `${origin}/blog`,
+              },
+              {
+                '@type': 'ListItem',
+                position: 3,
+                name: selectedArticleTitle,
+                item: articleUrl,
+              },
+            ],
+          },
+        ],
+      };
+
+      const script = existing instanceof HTMLScriptElement ? existing : document.createElement('script');
+      script.id = scriptId;
+      script.type = 'application/ld+json';
+      script.textContent = JSON.stringify(payload);
+      if (!existing) document.head.appendChild(script);
       return;
     }
+
     document.title = blogCopy.pageTitleList;
+    if (existing) existing.remove();
   }, [
     isCorporateLanding,
     notFoundSlug,
     selectedArticle,
+    selectedArticleCopy,
     selectedArticleTitle,
+    language,
+    common.breadcrumbs.home,
+    blogCopy.breadcrumbCurrent,
     blogCopy.pageTitleList,
     blogCopy.pageTitleNotFound,
     blogCopy.pageTitleSuffix,
   ]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.getElementById('setmio-blog-jsonld')?.remove();
+      }
+    };
+  }, []);
 
   // CLIENT WHITE-LABEL / DEMO BLOG VIEW (Preserved strictly intact)
   if (!isCorporateLanding) {
@@ -996,7 +1086,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
               aria-label={common.breadcrumbs.ariaLabel}
-              className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
+              className="flex items-center sm:flex-wrap gap-1.5 text-xs min-w-0"
             >
               <button
                 type="button"
@@ -1009,12 +1099,12 @@ export const BlogView: React.FC<BlogViewProps> = ({
               <button
                 type="button"
                 onClick={handleBackToList}
-                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="font-semibold text-[#0B1A2D] dark:text-white sm:font-medium sm:text-slate-500 sm:dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {blogCopy.breadcrumbCurrent}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
-              <span className="font-semibold text-[#0B1A2D] dark:text-white">
+              <ChevronRight className="hidden sm:inline-block w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <span className="hidden sm:inline font-semibold text-[#0B1A2D] dark:text-white">
                 {selectedArticleTitle}
               </span>
             </nav>
@@ -1219,42 +1309,43 @@ export const BlogView: React.FC<BlogViewProps> = ({
             </form>
           </div>
 
-          {/* Category Filters — Wrapped Pills Across Mobile and Desktop */}
-          <div
-            role="tablist"
-            aria-label={blogCopy.filterAria}
-            className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1"
-          >
-            {categories.map((cat) => {
-              const active = selectedCategory === cat.id;
-              const count = getCategoryCount(cat.id, cat.categoryMatch);
+          {/* Category Filters — Single-Row Horizontal Snap Slider Without Counts */}
+          <div className="relative -mx-4 px-4 sm:mx-0 sm:px-0">
+            <div
+              ref={filterStripRef}
+              onScroll={syncFilterScrollFade}
+              role="tablist"
+              aria-label={blogCopy.filterAria}
+              className="flex flex-nowrap items-center gap-2 overflow-x-auto snap-x snap-mandatory hide-scrollbar scroll-smooth pt-1 pe-10 sm:pe-8"
+            >
+              {categories.map((cat) => {
+                const active = selectedCategory === cat.id;
 
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`inline-flex items-center gap-1.5 min-h-[36px] px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
-                    active
-                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                      : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
-                  }`}
-                >
-                  <span>{cat.label}</span>
-                  <span
-                    className={`text-[11px] tabular-nums ${
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`snap-start inline-flex items-center min-h-[38px] px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                       active
-                        ? 'text-[#B7F229] dark:text-[#0B1A2D]/80'
-                        : 'text-[#64748B] dark:text-slate-400'
+                        ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                        : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
                     }`}
                   >
-                    {String(count).padStart(2, '0')}
-                  </span>
-                </button>
-              );
-            })}
+                    <span>{cat.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-y-0 end-0 w-12 sm:w-14 bg-gradient-to-l rtl:bg-gradient-to-r from-white via-white/90 to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/90 dark:to-transparent transition-opacity duration-200 ${
+                filterShowFade ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
           </div>
         </CorporateContainer>
       </section>

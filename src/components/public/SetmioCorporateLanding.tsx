@@ -297,6 +297,8 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
   });
 
   const reducedMotion = usePrefersReducedMotion();
+  const heroRef = useRef<HTMLElement>(null);
+  const [heroPassed, setHeroPassed] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [heroVideoFailed, setHeroVideoFailed] = useState(false);
   const [remoteHeroVideoUrl, setRemoteHeroVideoUrl] = useState('');
@@ -307,6 +309,22 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
   const [mobileProActivityOpen, setMobileProActivityOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleScroll = () => {
+      const heroEl = heroRef.current;
+      if (!heroEl) {
+        setHeroPassed(window.scrollY > 140);
+        return;
+      }
+      const rect = heroEl.getBoundingClientRect();
+      setHeroPassed(window.scrollY > 120 || rect.bottom < window.innerHeight * 0.65);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
   const [clubName, setClubName] = useState('');
   const [clubSlug, setClubSlug] = useState('');
   const [clubCourts, setClubCourts] = useState(4);
@@ -537,7 +555,10 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
       )}
 
       {/* 1. HERO — Pantalla completa (100svh bajo cabecera), vídeo desde site_content si tiene URL o foto póster */}
-      <section className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[calc(100svh-4rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col justify-between border-b border-white/[0.12]">
+      <section
+        ref={heroRef}
+        className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[calc(100svh-4rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col justify-between border-b border-white/[0.12]"
+      >
         {/* Foto póster de fondo y vídeo opcional desde public.site_content (page='inicio', section='hero', key='video_url') */}
         <div className="absolute inset-0 -z-20 bg-[#0B1A2D] pointer-events-none overflow-hidden">
           {!heroImgFailed && (
@@ -635,21 +656,28 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         </div>
 
         {/* Indicador discreto de scroll hacia la siguiente sección */}
-        <div className="pb-6 sm:pb-8 flex justify-center shrink-0">
+        <div
+          className={`pb-6 sm:pb-8 flex justify-center shrink-0 transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+            heroPassed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+        >
           <button
             type="button"
+            tabIndex={heroPassed ? -1 : 0}
             onClick={() => {
               document.getElementById('tarjetas-acceso')?.scrollIntoView({
                 behavior: reducedMotion ? 'auto' : 'smooth',
                 block: 'start',
               });
             }}
-            className="group inline-flex flex-col items-center gap-1.5 text-white/80 hover:text-[#B7F229] transition-colors duration-200 motion-reduce:transition-none cursor-pointer focus-visible:outline-none"
+            className="group inline-flex flex-col items-center gap-1.5 text-white/95 hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-colors duration-200 motion-reduce:transition-none cursor-pointer focus-visible:outline-none"
             aria-label={ex.scrollDownAria}
           >
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em]">{ex.scrollDownLabel}</span>
-            <span className="w-8 h-8 rounded-full border border-white/30 group-hover:border-[#B7F229] bg-[#0B1A2D]/50 backdrop-blur-xs flex items-center justify-center transition-[border-color,transform] duration-200 ease-out md:group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
-              <ArrowDown className="w-4 h-4" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] drop-shadow-[0_1px_4px_rgba(11,26,45,0.85)]">
+              {ex.scrollDownLabel}
+            </span>
+            <span className="w-9 h-9 rounded-full border border-white/65 bg-[#0B1A2D]/80 text-white shadow-[0_4px_14px_rgba(11,26,45,0.55)] backdrop-blur-sm flex items-center justify-center transition-[transform,background-color,border-color,color] duration-200 ease-out group-hover:bg-[#B7F229]/20 group-focus-visible:bg-[#B7F229]/20 group-hover:border-[#B7F229] group-focus-visible:border-[#B7F229] group-hover:text-[#B7F229] group-focus-visible:text-[#B7F229] group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-focus-visible:scale-100">
+              <ArrowDown className="w-4 h-4 animate-hero-scroll-arrow motion-reduce:animate-none" />
             </span>
           </button>
         </div>

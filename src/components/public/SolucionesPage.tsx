@@ -29,7 +29,7 @@ import {
   SetmioProSegmentId,
 } from './corporate/corporateData';
 import { SolutionMockup } from './corporate/SolutionMockup';
-import { getCorporateCommon, getSolutionsCopy } from '../../locales/corporate';
+import { getCorporateCommon, getPagesCopy, getSolutionsCopy } from '../../locales/corporate';
 
 export interface SolucionesPageProps {
   onBack?: () => void;
@@ -203,6 +203,7 @@ const OtherProfilesCarousel: React.FC<{
 }> = ({ segments, onSelectRole, onViewAll, reducedMotion }) => {
   const { language } = useApp();
   const copy = getSolutionsCopy(language);
+  const carouselDotAriaTemplate = getPagesCopy(language).blog.carouselDotAriaTemplate;
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [totalStops, setTotalStops] = useState(1);
@@ -365,7 +366,9 @@ const OtherProfilesCarousel: React.FC<{
                   key={idx}
                   type="button"
                   onClick={() => scrollToIndex(idx)}
-                  aria-label={`Ir a posición ${idx + 1} de ${totalStops}`}
+                  aria-label={carouselDotAriaTemplate
+                    .replace('{idx}', String(idx + 1))
+                    .replace('{total}', String(totalStops))}
                   aria-current={active ? 'true' : undefined}
                   className={`h-2 rounded-full transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
                     active

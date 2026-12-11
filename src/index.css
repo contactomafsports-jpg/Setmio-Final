@@ -78,6 +78,7 @@ button:disabled { cursor: not-allowed; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  .animate-hero-scroll-arrow { animation: none !important; opacity: 1 !important; transform: none !important; }
 }
 
 @keyframes float-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
@@ -87,6 +88,12 @@ button:disabled { cursor: not-allowed; }
 @keyframes backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
 .animate-backdrop-enter { animation: backdrop-enter 200ms ease-out both; }
 @keyframes sanmateoHeroZoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+@keyframes hero-scroll-arrow {
+  0%, 24% { opacity: 0.7; transform: translateY(0); }
+  54% { opacity: 1; transform: translateY(6px); }
+  82%, 100% { opacity: 0.7; transform: translateY(0); }
+}
+.animate-hero-scroll-arrow { animation: hero-scroll-arrow 2.2s ease-in-out infinite; }
 
 /* Contenedores de Administración en Fondo #F5F7F8 (Claro) y #0B1A2D (Oscuro) */
 [data-admin-shell] { background: #F5F7F8; }

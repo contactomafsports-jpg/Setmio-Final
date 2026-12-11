@@ -10,7 +10,18 @@ export function navigateCorporateRoute(
   behavior: ScrollBehavior = 'smooth'
 ) {
   if (typeof window !== 'undefined') {
-    window.history.pushState({}, '', path);
+    const currentLang = new URLSearchParams(window.location.search).get('lang');
+    let nextUrl = path;
+    if (currentLang) {
+      const [pathname, existingQs] = path.split('?');
+      const params = new URLSearchParams(existingQs || '');
+      if (!params.has('lang')) {
+        params.set('lang', currentLang);
+      }
+      const qs = params.toString();
+      nextUrl = qs ? `${pathname}?${qs}` : pathname;
+    }
+    window.history.pushState({}, '', nextUrl);
     window.dispatchEvent(new PopStateEvent('popstate'));
     window.scrollTo({ top: 0, behavior });
   }

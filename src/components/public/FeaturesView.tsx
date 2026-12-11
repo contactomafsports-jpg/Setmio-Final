@@ -16,7 +16,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
-import { getCorporateCommon, getFeaturesCopy } from '../../locales/corporate';
+import { getCorporateCommon, getFeaturesCopy, getPagesCopy } from '../../locales/corporate';
 import { RoleSelectorModal } from '../common/RoleSelectorModal';
 import {
   CorporateContainer,
@@ -226,6 +226,7 @@ export const RelatedModulesCarousel: React.FC<{
 }> = ({ modules, onSelectModule, onBackToCatalog, reducedMotion }) => {
   const { language } = useApp();
   const copy = getFeaturesCopy(language);
+  const carouselDotAriaTemplate = getPagesCopy(language).blog.carouselDotAriaTemplate;
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [totalStops, setTotalStops] = useState(1);
@@ -397,7 +398,9 @@ export const RelatedModulesCarousel: React.FC<{
                   key={idx}
                   type="button"
                   onClick={() => scrollToIndex(idx)}
-                  aria-label={`Ir a posición ${idx + 1} de ${totalStops}`}
+                  aria-label={carouselDotAriaTemplate
+                    .replace('{idx}', String(idx + 1))
+                    .replace('{total}', String(totalStops))}
                   aria-current={active ? 'true' : undefined}
                   className={`h-2 rounded-full transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
                     active
