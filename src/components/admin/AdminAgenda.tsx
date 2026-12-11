@@ -326,11 +326,11 @@ export const AdminAgenda: React.FC = () => {
           <button
             type="button"
             onClick={() => handleNewBooking()}
-            className="min-h-[44px] px-3.5 sm:px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-2xs whitespace-nowrap"
+            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva reserva"
+            aria-label="Nueva reserva"
           >
-            <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
-            <span>Nueva reserva</span>
+            <Plus className="w-5 h-5 stroke-[2.5]" />
           </button>
         }
       />

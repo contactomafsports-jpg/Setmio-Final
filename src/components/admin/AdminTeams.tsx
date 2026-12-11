@@ -2158,13 +2158,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <button
               type="button"
               onClick={() => setIsActionMenuOpen((prev) => !prev)}
-              className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+              className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
               title="Añadir Equipo"
               aria-label="Añadir Equipo"
               aria-expanded={isActionMenuOpen}
             >
-              <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
-              <span>Nuevo equipo</span>
+              <Plus className="w-5 h-5 stroke-[2.5]" />
             </button>
 
             {isActionMenuOpen && (

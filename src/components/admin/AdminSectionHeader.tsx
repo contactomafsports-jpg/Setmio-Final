@@ -8,6 +8,7 @@ export interface AdminSectionHeaderProps {
   leftSlot?: React.ReactNode;
   rightSlot?: React.ReactNode;
   onVenueSelect?: (venueId: string) => void;
+  compact?: boolean;
 }
 
 export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
@@ -16,6 +17,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   leftSlot,
   rightSlot,
   onVenueSelect,
+  compact = false,
 }) => {
   const {
     currentTenant,
@@ -30,6 +32,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
   const [isVenueSelectorOpen, setIsVenueSelectorOpen] = useState(false);
   const venueSelectorRef = useRef<HTMLDivElement>(null);
+  const activeVenuesCount = venues.filter((v) => v.id !== 'all').length;
 
   useEffect(() => {
     if (!isVenueSelectorOpen) return;
@@ -58,11 +61,19 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
         <div className="flex items-center gap-2.5 min-w-[155px] flex-1">
           {leftSlot && <div className="shrink-0">{leftSlot}</div>}
           <div className="min-w-0 flex-1">
-            <span className="text-xs sm:text-[13px] font-medium text-slate-500 dark:text-slate-400 tracking-wide block mb-0.5 truncate">
+            <span
+              className={`${
+                compact ? 'text-[11px] sm:text-xs' : 'text-xs sm:text-[13px]'
+              } font-medium text-slate-500 dark:text-slate-400 tracking-wide block mb-0.5 truncate`}
+            >
               {currentTenant?.name || 'Centro de Pádel San Mateo'}
             </span>
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <h1 className="text-[28px] sm:text-[32px] font-bold text-[#0B1A2D] dark:text-white tracking-tight leading-tight">
+              <h1
+                className={`${
+                  compact ? 'text-xl sm:text-2xl leading-snug' : 'text-[28px] sm:text-[32px] leading-tight'
+                } font-bold text-[#0B1A2D] dark:text-white tracking-tight`}
+              >
                 {title}
               </h1>
               {titleBadge && <div className="shrink-0">{titleBadge}</div>}
@@ -97,13 +108,13 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
                     : selectedVenue?.shortName || selectedVenue?.name || 'Sede'}
                 </span>
                 <ChevronDown
-                  className={`w-4 h-4 text-slate-500 group-hover:text-[#0B1A2D] dark:text-slate-400 dark:group-hover:text-white transition-transform shrink-0 ${
+                  className={`w-4 h-4 text-slate-500 group-hover:text-[#0B1A2D] dark:text-slate-400 dark:group-hover:text-white transition-transform duration-200 motion-reduce:transition-none shrink-0 ${
                     isVenueSelectorOpen ? 'rotate-180 text-[#0B1A2D] dark:text-white' : ''
                   }`}
                 />
               </div>
               <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block truncate whitespace-nowrap">
-                {venues.length > 1 ? `${venues.length} sedes conectadas` : 'Sede oficial'}
+                {activeVenuesCount > 1 ? `${activeVenuesCount} sedes conectadas` : 'Sede oficial'}
               </span>
             </div>
           </button>
@@ -116,10 +127,10 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
                 ? () => setIsVenueSelectorOpen((prev) => !prev)
                 : toggleClubOpenState
             }
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/20 border border-[#B7F229]/50 transition-all cursor-pointer shrink-0 select-none whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/20 border border-[#B7F229]/50 transition-all duration-200 motion-reduce:transition-none cursor-pointer shrink-0 select-none whitespace-nowrap"
             title={
               isConsolidatedView
-                ? `Red multisede consolidada (${venues.length} sedes operativas)`
+                ? `Red multisede consolidada (${activeVenuesCount} sedes operativas)`
                 : 'Haz clic para conmutar estado de apertura de la sede'
             }
           >
@@ -132,7 +143,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             />
             <span className="text-[11px] sm:text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
               {isConsolidatedView
-                ? `${venues.length} Sedes Activas`
+                ? `${activeVenuesCount} Sedes Activas`
                 : isClubOpen
                 ? 'Abierto · hasta 23:30'
                 : 'Cerrado temporal'}
@@ -147,7 +158,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
               Red Deportiva · Seleccionar Sede
             </div>
 
-            {venues.length > 1 && (
+            {activeVenuesCount > 1 && (
               <button
                 type="button"
                 onClick={() => handleSelectVenue('all')}

@@ -23,7 +23,7 @@ import {
   Award,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { formatEuro, formatQuantity } from '../../lib/format';
+import { formatDateDdMmYyyy, formatEuro, formatQuantity, getRelativeIsoDate } from '../../lib/format';
 
 export interface StaffMember {
   id: string;
@@ -33,6 +33,7 @@ export interface StaffMember {
   role: UserRole;
   roleTitle: string;
   venueId: string;
+  venueIds: string[]; // 'all' o lista de IDs de sedes asignadas
   venueName: string;
   status: 'active' | 'break' | 'vacation' | 'off';
   avatarUrl: string;
@@ -58,6 +59,9 @@ export interface StaffShift {
   notes?: string;
 }
 
+const TODAY_SHIFT_ISO = getRelativeIsoDate(0);
+const TOMORROW_SHIFT_ISO = getRelativeIsoDate(1);
+
 const INITIAL_STAFF_MEMBERS: StaffMember[] = [
   {
     id: 'staff-1',
@@ -66,8 +70,9 @@ const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     phone: '+34 611 44 55 66',
     role: 'HEAD_COACH' as any,
     roleTitle: 'Director Deportivo & Head Coach',
-    venueId: 'venue-san-mateo',
-    venueName: 'Sede Narón (Central)',
+    venueId: 'all',
+    venueIds: ['all'],
+    venueName: 'Todas las sedes (Red Galicia)',
     status: 'active',
     avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
     hourlyRate: 42.0,
@@ -84,7 +89,8 @@ const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     role: 'COACH',
     roleTitle: 'Entrenadora de Competición & Menores',
     venueId: 'venue-san-mateo',
-    venueName: 'Sede Narón (Central)',
+    venueIds: ['venue-san-mateo', 'venue-coruna'],
+    venueName: 'Sede Narón · Sede A Coruña',
     status: 'active',
     avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80',
     hourlyRate: 38.0,
@@ -101,6 +107,7 @@ const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     role: 'COACH',
     roleTitle: 'Instructor de Iniciación y Adultos',
     venueId: 'venue-coruna',
+    venueIds: ['venue-coruna'],
     venueName: 'Sede A Coruña (Matogrande)',
     status: 'active',
     avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80',
@@ -118,6 +125,7 @@ const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     role: 'RECEPTION',
     roleTitle: 'Responsable Recepción & Caja TPV',
     venueId: 'venue-san-mateo',
+    venueIds: ['venue-san-mateo'],
     venueName: 'Sede Narón (Central)',
     status: 'active',
     avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
@@ -135,6 +143,7 @@ const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     role: 'STORE_MANAGER',
     roleTitle: 'Gestora Tienda Pro & Logística',
     venueId: 'venue-santiago',
+    venueIds: ['venue-santiago'],
     venueName: 'Sede Santiago',
     status: 'break',
     avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=400&q=80',
@@ -150,9 +159,10 @@ const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     email: 'gonzalo.barreiro@padelsanmateo.es',
     phone: '+34 666 99 00 11',
     role: 'COACH',
-    roleTitle: 'Profesor y Coordinador Sede Vigo',
+    roleTitle: 'Profesor y Coordinador Deportivo',
     venueId: 'venue-vigo',
-    venueName: 'Sede Vigo (Rías Baixas)',
+    venueIds: ['venue-vigo'],
+    venueName: 'Sede Vigo · Arena Rías Baixas',
     status: 'active',
     avatarUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80',
     hourlyRate: 35.0,
@@ -171,7 +181,7 @@ const INITIAL_SHIFTS: StaffShift[] = [
     roleTitle: 'Recepción & Caja TPV',
     venueId: 'venue-san-mateo',
     venueName: 'Sede Narón (Central)',
-    date: '2026-09-30',
+    date: TODAY_SHIFT_ISO,
     startTime: '08:30',
     endTime: '15:30',
     shiftType: 'recepcion',
@@ -185,11 +195,11 @@ const INITIAL_SHIFTS: StaffShift[] = [
     roleTitle: 'Head Coach',
     venueId: 'venue-san-mateo',
     venueName: 'Sede Narón (Central)',
-    date: '2026-09-30',
+    date: TODAY_SHIFT_ISO,
     startTime: '10:00',
     endTime: '14:00',
     shiftType: 'clases_pista',
-    status: 'completed',
+    status: 'active',
     notes: '2 clases particulares y 1 grupo de perfeccionamiento.',
   },
   {
@@ -199,7 +209,7 @@ const INITIAL_SHIFTS: StaffShift[] = [
     roleTitle: 'Entrenadora Competición',
     venueId: 'venue-san-mateo',
     venueName: 'Sede Narón (Central)',
-    date: '2026-09-30',
+    date: TODAY_SHIFT_ISO,
     startTime: '16:00',
     endTime: '21:30',
     shiftType: 'clases_pista',
@@ -213,7 +223,7 @@ const INITIAL_SHIFTS: StaffShift[] = [
     roleTitle: 'Instructor Adultos',
     venueId: 'venue-coruna',
     venueName: 'Sede A Coruña',
-    date: '2026-09-30',
+    date: TODAY_SHIFT_ISO,
     startTime: '17:00',
     endTime: '21:30',
     shiftType: 'clases_pista',
@@ -224,10 +234,10 @@ const INITIAL_SHIFTS: StaffShift[] = [
     id: 'shift-5',
     staffId: 'staff-6',
     staffName: 'Gonzalo Barreiro',
-    roleTitle: 'Coordinador Vigo',
+    roleTitle: 'Coordinador Deportivo',
     venueId: 'venue-vigo',
-    venueName: 'Sede Vigo',
-    date: '2026-09-30',
+    venueName: 'Sede Vigo · Arena Rías Baixas',
+    date: TODAY_SHIFT_ISO,
     startTime: '16:30',
     endTime: '22:00',
     shiftType: 'coordinacion',
@@ -241,7 +251,7 @@ const INITIAL_SHIFTS: StaffShift[] = [
     roleTitle: 'Recepción & Cierre',
     venueId: 'venue-san-mateo',
     venueName: 'Sede Narón (Central)',
-    date: '2026-10-01',
+    date: TOMORROW_SHIFT_ISO,
     startTime: '15:30',
     endTime: '23:00',
     shiftType: 'cierre',
@@ -309,7 +319,7 @@ export const AdminStaff: React.FC = () => {
   const [newStaffPhone, setNewStaffPhone] = useState('+34 600 00 00 00');
   const [newStaffRole, setNewStaffRole] = useState<UserRole>('COACH');
   const [newStaffRoleTitle, setNewStaffRoleTitle] = useState('Profesor de Pádel');
-  const [newStaffVenueId, setNewStaffVenueId] = useState(realVenues[0]?.id || 'venue-san-mateo');
+  const [newStaffVenueIds, setNewStaffVenueIds] = useState<string[]>([realVenues[0]?.id || 'venue-san-mateo']);
   const [newStaffHourlyRate, setNewStaffHourlyRate] = useState('30');
   const [newStaffContract, setNewStaffContract] = useState<'indefinido' | 'temporal' | 'autonomo' | 'parcial'>('indefinido');
   const [newStaffWeeklyHours, setNewStaffWeeklyHours] = useState('35');
@@ -318,7 +328,7 @@ export const AdminStaff: React.FC = () => {
   const [isShiftModalOpen, setIsShiftModalOpen] = useState(false);
   const [editingShiftId, setEditingShiftId] = useState<string | null>(null);
   const [shiftStaffId, setShiftStaffId] = useState(staffList[0]?.id || 'staff-1');
-  const [shiftDate, setShiftDate] = useState('2026-09-30');
+  const [shiftDate, setShiftDate] = useState(TODAY_SHIFT_ISO);
   const [shiftStartTime, setShiftStartTime] = useState('15:30');
   const [shiftEndTime, setShiftEndTime] = useState('22:00');
   const [shiftType, setShiftType] = useState<StaffShift['shiftType']>('clases_pista');
@@ -347,11 +357,16 @@ export const AdminStaff: React.FC = () => {
     [staffList, selectedStaffDetailId]
   );
 
+  const staffMatchesActiveVenue = (s: StaffMember) => {
+    if (!isMultiVenueActive || isConsolidatedView || selectedVenueId === 'all') return true;
+    const assigned = s.venueIds?.length ? s.venueIds : [s.venueId];
+    return assigned.includes('all') || assigned.includes(selectedVenueId) || s.venueId === selectedVenueId;
+  };
+
   // Filtrado de Personal sincronizado con selector estándar de sede
   const filteredStaff = useMemo(() => {
     return staffList.filter((s) => {
-      const matchesVenue =
-        !isMultiVenueActive || isConsolidatedView || selectedVenueId === 'all' || s.venueId === selectedVenueId;
+      const matchesVenue = staffMatchesActiveVenue(s);
       const matchesRole = roleFilter === 'all' || s.role === roleFilter;
       const term = searchQuery.toLowerCase().trim();
       const matchesSearch =
@@ -391,16 +406,33 @@ export const AdminStaff: React.FC = () => {
     });
   }, [auditLogs, auditSearchQuery, auditActorFilter, auditActionFilter]);
 
-  // KPIs
-  const activeStaffCount = staffList.filter((s) => s.status === 'active').length;
-  const coachesCount = staffList.filter((s) => s.role === 'COACH' || s.role === ('HEAD_COACH' as any)).length;
-  const todayShiftsCount = shifts.filter((s) => s.date === '2026-09-30').length;
+  // KPIs sincronizados con sede activa
+  const venueScopedStaff = useMemo(
+    () => staffList.filter(staffMatchesActiveVenue),
+    [staffList, isMultiVenueActive, isConsolidatedView, selectedVenueId]
+  );
+  const activeStaffCount = venueScopedStaff.filter((s) => s.status === 'active').length;
+  const coachesCount = venueScopedStaff.filter((s) => s.role === 'COACH' || s.role === ('HEAD_COACH' as any)).length;
+  const todayShiftsCount = filteredShifts.filter((s) => s.date === TODAY_SHIFT_ISO).length;
   const totalAuditActionsCount = auditLogs.length;
 
   // Handlers
   const handleCreateStaff = (e: React.FormEvent) => {
     e.preventDefault();
-    const targetVenue = venues.find((v) => v.id === newStaffVenueId) || venues[1] || venues[0];
+    const cleanedVenueIds = newStaffVenueIds.includes('all')
+      ? ['all']
+      : newStaffVenueIds.length > 0
+      ? newStaffVenueIds
+      : [effectiveVenueId];
+    const isAllSelected = cleanedVenueIds.includes('all') || cleanedVenueIds.length >= realVenues.length;
+    const targetVenues = isAllSelected
+      ? realVenues
+      : realVenues.filter((v) => cleanedVenueIds.includes(v.id));
+    const primaryVenue = targetVenues[0] || venues[1] || venues[0];
+    const resolvedVenueName = isAllSelected
+      ? `Todas las sedes (${realVenues.length})`
+      : targetVenues.map((v) => v.shortName || v.name).join(' · ');
+
     const newMember: StaffMember = {
       id: `staff-${Date.now()}`,
       name: newStaffName.trim() || 'Nuevo Empleado',
@@ -408,8 +440,9 @@ export const AdminStaff: React.FC = () => {
       phone: newStaffPhone.trim() || '+34 600 000 000',
       role: newStaffRole,
       roleTitle: newStaffRoleTitle.trim() || 'Personal Club',
-      venueId: targetVenue.id,
-      venueName: targetVenue.shortName || targetVenue.name,
+      venueId: isAllSelected ? 'all' : primaryVenue.id,
+      venueIds: isAllSelected ? ['all'] : cleanedVenueIds,
+      venueName: resolvedVenueName,
       status: 'active',
       avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80',
       hourlyRate: parseFloat(newStaffHourlyRate) || 20,
@@ -436,6 +469,7 @@ export const AdminStaff: React.FC = () => {
     setIsNewStaffModalOpen(false);
     setNewStaffName('');
     setNewStaffEmail('');
+    setNewStaffVenueIds([effectiveVenueId]);
   };
 
   const handleOpenCreateShiftModal = (preselectedStaffId?: string) => {
@@ -443,8 +477,12 @@ export const AdminStaff: React.FC = () => {
     const targetStaffId = preselectedStaffId || staffList[0]?.id || 'staff-1';
     const targetStaff = staffList.find((s) => s.id === targetStaffId);
     setShiftStaffId(targetStaffId);
-    setShiftVenueId(targetStaff?.venueId || effectiveVenueId);
-    setShiftDate('2026-09-30');
+    const defaultStaffVenue =
+      targetStaff?.venueId && targetStaff.venueId !== 'all'
+        ? targetStaff.venueId
+        : effectiveVenueId;
+    setShiftVenueId(defaultStaffVenue);
+    setShiftDate(TODAY_SHIFT_ISO);
     setShiftStartTime('15:30');
     setShiftEndTime('22:00');
     setShiftType('clases_pista');
@@ -617,7 +655,7 @@ export const AdminStaff: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+    <div className="max-w-7xl mx-auto pb-32 sm:pb-20 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* ======================================================================
           VISTA DE DETALLE DE SEGUNDO NIVEL (EMPLEADO SELECCIONADO)
           ====================================================================== */}
@@ -842,7 +880,7 @@ export const AdminStaff: React.FC = () => {
                         {detailShifts.map((shift) => (
                           <tr key={shift.id} className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition">
                             <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {shift.date}
+                              {formatDateDdMmYyyy(shift.date)}
                             </td>
                             <td className="py-3.5 px-4 font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                               {shift.startTime} - {shift.endTime}
@@ -912,12 +950,11 @@ export const AdminStaff: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsActionMenuOpen((prev) => !prev)}
-                  className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                  className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                   title="Añadir Personal o Nuevo Turno"
                   aria-label="Añadir Personal o Nuevo Turno"
                 >
-                  <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
-                  <span>Añadir</span>
+                  <Plus className="w-5 h-5 stroke-[2.5] shrink-0" />
                 </button>
 
                 {isActionMenuOpen && (
@@ -957,7 +994,7 @@ export const AdminStaff: React.FC = () => {
                 Plantilla Total
               </span>
               <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight">
-                {staffList.length}
+                {venueScopedStaff.length}
               </div>
               <span className="text-xs text-slate-500 dark:text-slate-400 font-medium tracking-normal flex items-center gap-1.5 truncate">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#82b805] dark:text-[#B7F229] shrink-0" />
@@ -1240,7 +1277,7 @@ export const AdminStaff: React.FC = () => {
                           <div className="text-[10px] text-slate-400 font-normal">{shift.roleTitle}</div>
                         </td>
                         <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                          {shift.date}
+                          {formatDateDdMmYyyy(shift.date)}
                         </td>
                         <td className="py-3.5 px-4 font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                           {shift.startTime} - {shift.endTime}
@@ -1623,22 +1660,50 @@ export const AdminStaff: React.FC = () => {
 
               {isMultiVenue && (
                 <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Sede Asignada
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Sedes Asignadas (1, varias o todas)
                   </label>
-                  <select
-                    value={newStaffVenueId}
-                    onChange={(e) => setNewStaffVenueId(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white"
-                  >
-                    {venues
-                      .filter((v) => v.id !== 'all')
-                      .map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.name} ({v.shortName})
-                        </option>
-                      ))}
-                  </select>
+                  <div className="space-y-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5">
+                    <label className="flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer py-1">
+                      <input
+                        type="checkbox"
+                        checked={newStaffVenueIds.includes('all')}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setNewStaffVenueIds(['all']);
+                          } else {
+                            setNewStaffVenueIds([realVenues[0]?.id || 'venue-san-mateo']);
+                          }
+                        }}
+                        className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                      />
+                      <span>Todas las sedes ({realVenues.length})</span>
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 pt-1 border-t border-slate-200/70 dark:border-slate-800">
+                      {realVenues.map((v) => {
+                        const checked = newStaffVenueIds.includes('all') || newStaffVenueIds.includes(v.id);
+                        return (
+                          <label key={v.id} className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer py-1">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                const allRealIds = realVenues.map((rv) => rv.id);
+                                const current = newStaffVenueIds.includes('all') ? allRealIds : newStaffVenueIds;
+                                const next = e.target.checked
+                                  ? Array.from(new Set([...current, v.id]))
+                                  : current.filter((id) => id !== v.id);
+                                if (next.length === 0) return;
+                                setNewStaffVenueIds(next.length >= allRealIds.length ? ['all'] : next);
+                              }}
+                              className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                            />
+                            <span className="truncate">{v.shortName || v.name}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               )}
 

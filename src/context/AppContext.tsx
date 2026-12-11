@@ -54,7 +54,7 @@ import { i18n } from '../i18n';
 import { LOCALES } from '../locales';
 import { checkPermission, PermissionAction, PermissionCheckResult } from '../lib/permissions';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { formatEuro } from '../lib/format';
+import { formatEuro, getTodayIso } from '../lib/format';
 
 export type MainView = 'public' | 'admin' | 'player' | 'coach' | 'hq';
 
@@ -1415,22 +1415,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [selectedVenueId, setSelectedVenueIdState] = useState<string>(() => {
     try {
-      return localStorage.getItem('setmio_selected_venue_id') || 'all';
+      const stored = localStorage.getItem('setmio_selected_venue_id');
+      if (stored && INITIAL_VENUES.some((v) => v.id === stored)) {
+        return stored;
+      }
+      return 'all';
     } catch {
       return 'all';
     }
   });
 
   const setSelectedVenueId = useCallback((venueId: string) => {
-    setSelectedVenueIdState(venueId);
+    const validId = INITIAL_VENUES.some((v) => v.id === venueId) ? venueId : 'all';
+    setSelectedVenueIdState(validId);
     try {
-      localStorage.setItem('setmio_selected_venue_id', venueId);
+      localStorage.setItem('setmio_selected_venue_id', validId);
     } catch {
       // Ignore
     }
   }, []);
 
-  const effectiveSelectedVenueId = isMultiVenue ? selectedVenueId : INITIAL_VENUES[1].id;
+  const validSelectedVenueId = INITIAL_VENUES.some((v) => v.id === selectedVenueId)
+    ? selectedVenueId
+    : 'all';
+  const effectiveSelectedVenueId = isMultiVenue ? validSelectedVenueId : INITIAL_VENUES[1].id;
   const selectedVenue = isMultiVenue
     ? (INITIAL_VENUES.find((v) => v.id === effectiveSelectedVenueId) || INITIAL_VENUES[0])
     : INITIAL_VENUES[1];
@@ -2224,10 +2232,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Domain Business State
-  const [courts, setCourts] = useState<Court[]>(() => readDemoState('setmio_demo_courts_v3', INITIAL_COURTS));
+  const [courts, setCourts] = useState<Court[]>(() => {
+    const loaded = readDemoState<Court[]>('setmio_demo_courts_v3', INITIAL_COURTS);
+    if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_COURTS;
+    const existingIds = new Set(loaded.map((c) => c.id));
+    const missingInitial = INITIAL_COURTS.filter((c) => !existingIds.has(c.id));
+    const normalizedLoaded = loaded.map((c) => {
+      if (c.venueId) return c;
+      const fallback = INITIAL_COURTS.find((ic) => ic.id === c.id);
+      return fallback ? { ...c, venueId: fallback.venueId, venueName: fallback.venueName } : { ...c, venueId: 'venue-san-mateo' };
+    });
+    return missingInitial.length > 0 ? [...normalizedLoaded, ...missingInitial] : normalizedLoaded;
+  });
   const [bookings, setBookings] = useState<Booking[]>(() => {
+    const todayIso = getTodayIso();
     const loaded = readDemoState<Booking[]>('setmio_demo_bookings_v2', INITIAL_BOOKINGS);
-    return Array.isArray(loaded) && loaded.length > 0 ? loaded : INITIAL_BOOKINGS;
+    if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_BOOKINGS;
+    const hasTodayBooking = loaded.some(
+      (b) => b.status !== 'canceled' && (b.startTime || '').slice(0, 10) === todayIso
+    );
+    if (hasTodayBooking) return loaded;
+    const seededIds = new Set(INITIAL_BOOKINGS.map((b) => b.id));
+    const customUserBookings = loaded.filter((b) => !seededIds.has(b.id));
+    return [...customUserBookings, ...INITIAL_BOOKINGS];
   });
   const [openMatches, setOpenMatches] = useState<OpenMatch[]>(() => {
     const loaded = readDemoState<OpenMatch[]>('setmio_demo_matches_v3', INITIAL_OPEN_MATCHES);
@@ -3683,7 +3710,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleMultiVenueMode,
         setIsMultiVenueMode,
         venues,
-        selectedVenueId,
+        selectedVenueId: effectiveSelectedVenueId,
         selectedVenue,
         setSelectedVenueId,
         isConsolidatedView,

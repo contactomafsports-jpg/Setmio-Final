@@ -3,20 +3,16 @@ import { useApp } from '../../context/AppContext';
 import { Booking } from '../../types/database';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
 import { ReservationDrawer, ReservationDrawerData } from './ReservationDrawer';
-import { NewBookingModal } from './NewBookingModal';
 import {
   Calendar,
   Search,
   ArrowLeft,
   Plus,
-  Clock,
-  CheckCircle2,
-  Building2,
   ChevronDown,
   CreditCard,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { formatDateDdMmYyyy, formatEuro } from '../../lib/format';
+import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
 
 interface AllBookingsPageProps {
   onBackToQuadrant?: () => void;
@@ -30,16 +26,11 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   const {
     bookings,
     courts,
-    venues,
     selectedVenueId,
     selectedVenue,
-    setSelectedVenueId,
     isConsolidatedView,
-    isClubOpen,
-    toggleClubOpenState,
     setAdminTab,
     navigateToPlayerProfile,
-    currentTenant,
     t,
   } = useApp();
 
@@ -52,17 +43,16 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     }
   }, []);
 
-  // Today's date in YYYY-MM-DD format as the clear default
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  // Today's local calendar date in YYYY-MM-DD format
+  const todayStr = useMemo(() => getTodayIso(), []);
 
   // Search & Filter state
   const [searchTerm, setSearchTerm] = useState('');
   const [courtFilter, setCourtFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<string>(todayStr);
 
-  // Modals & Drawers
+  // Drawer
   const [selectedDrawerBooking, setSelectedDrawerBooking] = useState<ReservationDrawerData | null>(null);
-  const [isNewBookingModalOpen, setIsNewBookingModalOpen] = useState(false);
 
   // Dynamic Courts Filter: Filter courts belonging to the selected venue
   const availableCourts = useMemo(() => {
@@ -153,55 +143,49 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     });
   };
 
-  // KPIs Dinámicos filtrados por la Sede Activa (selectedVenueId)
-  const venueFilteredBookingsForKpis = useMemo(() => {
-    if (isConsolidatedView || selectedVenueId === 'all') return bookings;
-    return bookings.filter((b) => {
-      const bVenue = b.venueId || courts.find((c) => c.id === b.courtId)?.venueId || 'venue-san-mateo';
-      return bVenue === selectedVenueId;
-    });
-  }, [bookings, selectedVenueId, isConsolidatedView, courts]);
-
-  const totalCount = venueFilteredBookingsForKpis.length;
-  const confirmedCount = venueFilteredBookingsForKpis.filter(
-    (b) => b.status === 'confirmed' || b.status === 'completed'
-  ).length;
-  const pendingCount = venueFilteredBookingsForKpis.filter(
-    (b) => b.paymentStatus === 'pending' || b.paymentStatus === 'partially_paid' || b.status === 'pending'
-  ).length;
-  const totalAmountSum = venueFilteredBookingsForKpis
-    .filter((b) => b.status !== 'canceled')
-    .reduce((acc, curr) => acc + (curr.totalPrice || 0), 0);
-
   // Filter bookings with clean search, dynamic court and date
   const filteredBookings = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
 
-    return bookings.filter((b) => {
-      // 1. Search by player name, court, PIN or title
-      const matchesSearch =
-        !term ||
-        b.creatorName.toLowerCase().includes(term) ||
-        b.courtName.toLowerCase().includes(term) ||
-        (b.accessPin && b.accessPin.toLowerCase().includes(term)) ||
-        (b.title && b.title.toLowerCase().includes(term));
+    return bookings
+      .filter((b) => {
+        // 1. Search by player name, court, PIN or title
+        const matchesSearch =
+          !term ||
+          b.creatorName.toLowerCase().includes(term) ||
+          b.courtName.toLowerCase().includes(term) ||
+          (b.accessPin && b.accessPin.toLowerCase().includes(term)) ||
+          (b.title && b.title.toLowerCase().includes(term));
 
-      // 2. Filter by Venue (from top master venue selector)
-      const bVenue = b.venueId || courts.find((c) => c.id === b.courtId)?.venueId || 'venue-san-mateo';
-      const matchesVenue = isConsolidatedView || selectedVenueId === 'all' || bVenue === selectedVenueId;
+        // 2. Filter by Venue (from top master venue selector)
+        const bVenue = b.venueId || courts.find((c) => c.id === b.courtId)?.venueId || 'venue-san-mateo';
+        const matchesVenue = isConsolidatedView || selectedVenueId === 'all' || bVenue === selectedVenueId;
 
-      // 3. Filter by Court
-      const matchesCourt = courtFilter === 'all' || b.courtId === courtFilter;
+        // 3. Filter by Court
+        const matchesCourt = courtFilter === 'all' || b.courtId === courtFilter;
 
-      // 4. Filter by Date
-      const matchesDate = !dateFilter || b.startTime.startsWith(dateFilter);
+        // 4. Filter by Date (or show all dates when cleared)
+        const matchesDate = !dateFilter || b.startTime.startsWith(dateFilter);
 
-      return matchesSearch && matchesVenue && matchesCourt && matchesDate;
-    });
+        return matchesSearch && matchesVenue && matchesCourt && matchesDate;
+      })
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
   }, [bookings, searchTerm, isConsolidatedView, selectedVenueId, courtFilter, dateFilter, courts]);
 
+  // KPIs strictly synchronized with the filtered list
+  const totalCount = filteredBookings.length;
+  const confirmedCount = filteredBookings.filter(
+    (b) => b.status === 'confirmed' || b.status === 'completed'
+  ).length;
+  const pendingCount = filteredBookings.filter(
+    (b) => b.status !== 'canceled' && (b.paymentStatus === 'pending' || b.paymentStatus === 'partially_paid' || b.status === 'pending')
+  ).length;
+  const totalAmountSum = filteredBookings
+    .filter((b) => b.status !== 'canceled')
+    .reduce((acc, curr) => acc + (curr.totalPrice || 0), 0);
+
   return (
-    <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-24 sm:pb-16 font-sans antialiased">
+    <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-32 sm:pb-20 font-sans antialiased">
       {/* ======================================================================
           1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE UNIFICADO
           ====================================================================== */}
@@ -222,18 +206,17 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           <button
             type="button"
             onClick={handleOpenNewBooking}
-            className="min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva reserva"
             aria-label="Nueva reserva"
           >
-            <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
-            <span>Nueva reserva</span>
+            <Plus className="w-5 h-5 stroke-[2.5]" />
           </button>
         }
       />
 
       {/* ======================================================================
-          3. TARJETAS ANALÍTICAS KPIS (DASHBOARD DE MÉTRICAS BENTO - ESTÁNDAR PARTIDAS)
+          3. TARJETAS ANALÍTICAS KPIS (SINCRONIZADAS CON FILTRO ACTIVO)
           ====================================================================== */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4" data-purpose="bento-metrics">
         {/* KPI 1: Total Registradas */}
@@ -247,16 +230,16 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             </span>
           </div>
           <div className="my-2">
-            <span className="text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono">
+            <span className="text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono tabular-nums">
               {totalCount}
             </span>
           </div>
           <p className="text-xs sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
-            {isConsolidatedView ? 'Todas las sedes' : selectedVenue.shortName || 'Sede activa'}
+            {isConsolidatedView ? 'Todas las sedes' : selectedVenue.shortName || 'Sede activa'} · {dateFilter ? formatDateDdMmYyyy(dateFilter) : 'Todas las fechas'}
           </p>
         </div>
 
-        {/* KPI 2: Confirmadas (Con acento corporativo Verde Lima #B7F229) */}
+        {/* KPI 2: Confirmadas */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-[#B7F229]/60 dark:border-[#B7F229]/40 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
           <div className="flex items-center justify-between gap-2 min-w-0">
             <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
@@ -267,18 +250,18 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             </span>
           </div>
           <div className="my-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tracking-tight font-mono">
+            <span className="text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tracking-tight font-mono tabular-nums">
               {confirmedCount}
             </span>
-            <span className="w-2.5 h-2.5 rounded-full bg-[#B7F229]"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#B7F229]" />
           </div>
           <p className="text-xs sm:text-[13px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] truncate whitespace-nowrap">
-            {totalCount > 0 ? `${Math.round((confirmedCount / totalCount) * 100)}% de ocupación` : 'Sin registros'}
+            {totalCount > 0 ? `${Math.round((confirmedCount / totalCount) * 100)}% confirmadas` : 'Sin registros'}
           </p>
         </div>
 
-        {/* KPI 3: Pendiente TPV (Con acento cromático violeta corporativo #8B5CF6) */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0 transition-colors hover:border-[#8B5CF6]/50 dark:hover:border-[#8B5CF6]/60">
+        {/* KPI 3: Pendiente TPV */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0 transition-colors duration-200 motion-reduce:transition-none hover:border-[#8B5CF6]/50 dark:hover:border-[#8B5CF6]/60">
           <div className="flex items-center justify-between gap-1.5 min-w-0">
             <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
               Pendiente TPV
@@ -294,10 +277,9 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             )}
           </div>
           <div className="my-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-[#7C3AED] dark:text-[#C4B5FD] tracking-tight font-mono">
+            <span className="text-3xl font-extrabold text-[#7C3AED] dark:text-[#C4B5FD] tracking-tight font-mono tabular-nums">
               {pendingCount}
             </span>
-            {pendingCount > 0 && <span className="w-2.5 h-2.5 rounded-full bg-[#8B5CF6] animate-pulse"></span>}
           </div>
           <p className="text-xs sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
             Cobro mostrador / split
@@ -315,7 +297,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             </span>
           </div>
           <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono whitespace-nowrap">
+            <span className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono tabular-nums whitespace-nowrap">
               {formatEuro(totalAmountSum)}
             </span>
           </div>
@@ -326,9 +308,9 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       </section>
 
       {/* ======================================================================
-          4. BARRA DE BÚSQUEDA Y FILTROS MINIMALISTAS (SIN CONTENEDORES PESADOS)
+          4. BARRA DE BÚSQUEDA Y FILTROS MINIMALISTAS
           ====================================================================== */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3.5 pt-1">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
         {/* Buscador minimalista */}
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -350,10 +332,9 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           )}
         </div>
 
-        {/* Selectores Dinámicos: Pista y Fecha con padding holgado en flechas */}
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-3 shrink-0">
-          {/* Selector de Pista Dinámico con ChevronDown y padding pr-8 */}
-          <div className="relative min-w-[155px] flex items-center justify-between">
+        {/* Selectores Dinámicos: Pista, Fecha y Acceso Rápido Todas las fechas */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+          <div className="relative flex-1 sm:flex-none min-w-[140px] flex items-center justify-between">
             <select
               value={courtFilter}
               onChange={(e) => setCourtFilter(e.target.value)}
@@ -370,17 +351,28 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
           </div>
 
-          {/* Selector de Fecha Simétrico con ChevronDown personalizado idéntico al de pistas */}
-          <div className="relative min-w-[155px] flex items-center justify-between">
+          <div className="relative flex-1 sm:flex-none min-w-[140px] flex items-center justify-between">
             <input
               type="date"
               value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value || todayStr)}
+              onChange={(e) => setDateFilter(e.target.value)}
               className="w-full h-11 pl-4 pr-9 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#B7F229] transition shadow-2xs cursor-pointer appearance-none [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
               title="Filtrar por fecha específica"
             />
             <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
           </div>
+
+          <button
+            type="button"
+            onClick={() => setDateFilter(dateFilter === '' ? todayStr : '')}
+            className={`h-11 px-3.5 rounded-full text-xs font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
+              dateFilter === ''
+                ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                : 'bg-white dark:bg-slate-900 text-[#0B1A2D] dark:text-slate-200 border-slate-200/80 dark:border-slate-800 hover:border-[#0B1A2D]/40'
+            }`}
+          >
+            {dateFilter === '' ? 'Ver solo hoy' : 'Todas las fechas'}
+          </button>
         </div>
       </div>
 
@@ -392,31 +384,40 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           <span className="font-semibold uppercase tracking-wider">
             {filteredBookings.length} {filteredBookings.length === 1 ? 'Reserva' : 'Reservas'} encontradas
           </span>
-          {dateFilter && (
-            <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
-              Fecha: {formatDateDdMmYyyy(dateFilter)}
-            </span>
-          )}
+          <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
+            {dateFilter ? `Fecha: ${formatDateDdMmYyyy(dateFilter)}` : 'Histórico completo'}
+          </span>
         </div>
 
         {filteredBookings.length === 0 ? (
-          <div className="p-12 text-center text-slate-500 dark:text-slate-400 text-sm rounded-2xl bg-white/60 dark:bg-[#0E2239]/60 border border-dashed border-slate-200 dark:border-[#1A314D]">
+          <div className="p-10 sm:p-12 text-center text-slate-500 dark:text-slate-400 text-sm rounded-2xl bg-white/60 dark:bg-[#0E2239]/60 border border-dashed border-slate-200 dark:border-[#1A314D]">
             <Calendar className="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
             <h3 className="font-bold text-base text-[#0B1A2D] dark:text-white">
               No se encontraron reservas
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5 max-w-sm mx-auto">
-              No hay registros que coincidan con los filtros seleccionados. Prueba a cambiar la fecha o seleccionar otra pista.
+              No hay registros que coincidan con los filtros seleccionados. Prueba a ver todas las fechas o cambiar de pista.
             </p>
-            {dateFilter && dateFilter !== todayStr && (
-              <button
-                type="button"
-                onClick={() => setDateFilter(todayStr)}
-                className="mt-4 px-4 py-2.5 bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] rounded-xl text-sm font-bold transition hover:opacity-90 active:scale-95 cursor-pointer"
-              >
-                Volver a la fecha actual
-              </button>
-            )}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+              {dateFilter !== '' && (
+                <button
+                  type="button"
+                  onClick={() => setDateFilter('')}
+                  className="px-4 py-2.5 bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] rounded-full text-xs sm:text-sm font-bold transition active:scale-95 cursor-pointer"
+                >
+                  Ver todas las fechas
+                </button>
+              )}
+              {dateFilter !== todayStr && (
+                <button
+                  type="button"
+                  onClick={() => setDateFilter(todayStr)}
+                  className="px-4 py-2.5 bg-[#0B1A2D] dark:bg-white/10 text-white rounded-full text-xs sm:text-sm font-bold transition hover:opacity-90 active:scale-95 cursor-pointer"
+                >
+                  Volver a la fecha actual
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="space-y-4">
@@ -443,13 +444,6 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           setSelectedDrawerBooking(null);
           navigateToPlayerProfile(playerName);
         }}
-      />
-
-      {/* Modal de Nueva Reserva */}
-      <NewBookingModal
-        isOpen={isNewBookingModalOpen}
-        onClose={() => setIsNewBookingModalOpen(false)}
-        defaultVenueId={selectedVenueId !== 'all' ? selectedVenueId : undefined}
       />
     </div>
   );
