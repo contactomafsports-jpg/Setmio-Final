@@ -2077,7 +2077,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
     mostChosenBadge: 'Más elegido',
     compareLabel: 'Comparar',
     onlyDiffsLabel: 'Solo diferencias',
-    swipeHint: 'Desliza para comparar →',
+    swipeHint: 'Desliza →',
     proGroupTitles: [
       'Operativa, escuela y competición',
       'Cobros directos y marca propia',
@@ -2110,7 +2110,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
     mostChosenBadge: 'Máis elixido',
     compareLabel: 'Comparar',
     onlyDiffsLabel: 'Só diferenzas',
-    swipeHint: 'Desliza para comparar →',
+    swipeHint: 'Desliza →',
     proGroupTitles: [
       'Operativa, escola e competición',
       'Cobros directos e marca propia',
@@ -2143,7 +2143,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
     mostChosenBadge: 'Most chosen',
     compareLabel: 'Compare',
     onlyDiffsLabel: 'Differences only',
-    swipeHint: 'Swipe to compare →',
+    swipeHint: 'Swipe →',
     proGroupTitles: [
       'Operations, academy & competition',
       'Direct payments & white label',
@@ -2176,7 +2176,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
     mostChosenBadge: 'Mais escolhido',
     compareLabel: 'Comparar',
     onlyDiffsLabel: 'Apenas diferenças',
-    swipeHint: 'Deslize para comparar →',
+    swipeHint: 'Deslize →',
     proGroupTitles: [
       'Operação, escola e competição',
       'Pagamentos diretos e marca própria',
@@ -2209,7 +2209,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
     mostChosenBadge: 'Le plus choisi',
     compareLabel: 'Comparer',
     onlyDiffsLabel: 'Différences seules',
-    swipeHint: 'Glisser pour comparer →',
+    swipeHint: 'Glisser →',
     proGroupTitles: [
       'Exploitation, école et compétition',
       'Encaissements directs et marque blanche',
@@ -2242,7 +2242,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
     mostChosenBadge: 'Meistgewählt',
     compareLabel: 'Vergleichen',
     onlyDiffsLabel: 'Nur Unterschiede',
-    swipeHint: 'Wischen zum Vergleichen →',
+    swipeHint: 'Wischen →',
     proGroupTitles: [
       'Betrieb, Akademie & Wettbewerb',
       'Direktzahlungen & White-Label',
@@ -2275,7 +2275,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
     mostChosenBadge: 'Più scelto',
     compareLabel: 'Confronta',
     onlyDiffsLabel: 'Solo differenze',
-    swipeHint: 'Scorri per confrontare →',
+    swipeHint: 'Scorri →',
     proGroupTitles: [
       'Operatività, scuola e competizione',
       'Incassi diretti e white-label',
@@ -2308,7 +2308,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
     mostChosenBadge: 'Més escollit',
     compareLabel: 'Comparar',
     onlyDiffsLabel: 'Només diferències',
-    swipeHint: 'Llisca per comparar →',
+    swipeHint: 'Llisca →',
     proGroupTitles: [
       'Operativa, escola i competició',
       'Cobraments directes i marca pròpia',
@@ -2341,7 +2341,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
     mostChosenBadge: 'Aukeratuena',
     compareLabel: 'Konparatu',
     onlyDiffsLabel: 'Aldeak soilik',
-    swipeHint: 'Irristatu konparatzeko →',
+    swipeHint: 'Irristatu →',
     proGroupTitles: [
       'Eragiketa, eskola eta txapelketa',
       'Zuzeneko kobrantzak eta marka propioa',
@@ -2374,7 +2374,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
     mostChosenBadge: 'Més triat',
     compareLabel: 'Comparar',
     onlyDiffsLabel: 'Només diferències',
-    swipeHint: 'Llisca per comparar →',
+    swipeHint: 'Llisca →',
     proGroupTitles: [
       'Operativa, escola i competició',
       'Cobraments directes i marca pròpia',
@@ -2407,7 +2407,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
     mostChosenBadge: 'الأكثر اختياراً',
     compareLabel: 'مقارنة',
     onlyDiffsLabel: 'الاختلافات فقط',
-    swipeHint: 'مرّر للمقارنة →',
+    swipeHint: 'مرّر →',
     proGroupTitles: [
       'التشغيل والأكاديمية والبطولات',
       'التحصيل المباشر والهوية الخاصة',
