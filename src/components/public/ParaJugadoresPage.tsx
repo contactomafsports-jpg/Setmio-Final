@@ -5,7 +5,6 @@ import {
   Check,
   ChevronRight,
   Link2,
-  Play,
   Smartphone,
   TrendingUp,
   Users,
@@ -59,7 +58,7 @@ export function ParaJugadoresPage({
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
       {/* 1. COMPACT HERO & SINGLE-LINE BREADCRUMB */}
-      <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
+      <section className="border-b border-slate-200/80 dark:border-white/[0.10] py-7 sm:py-11">
         <CorporateContainer className="space-y-6 sm:space-y-8">
           <nav
             aria-label={common.breadcrumbs.ariaLabel}
@@ -100,10 +99,7 @@ export function ParaJugadoresPage({
                   {p.primaryCta}
                 </CorporatePrimaryButton>
 
-                <CorporateSecondaryButton
-                  onClick={onOpenDemo}
-                  icon={<Play className="w-3.5 h-3.5 fill-current shrink-0" />}
-                >
+                <CorporateSecondaryButton onClick={onOpenDemo}>
                   {p.secondaryCta}
                 </CorporateSecondaryButton>
               </div>
@@ -122,7 +118,7 @@ export function ParaJugadoresPage({
       </section>
 
       {/* 2. 4 CORE PILLARS */}
-      <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]">
+      <section className="py-10 sm:py-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.10]">
         <CorporateContainer className="space-y-8 text-start">
           <div className="max-w-2xl space-y-2.5">
             <CorporateEyebrow accent="lime">{p.pillarsEyebrow}</CorporateEyebrow>
@@ -137,10 +133,10 @@ export function ParaJugadoresPage({
               return (
                 <article
                   key={pillar.number}
-                  className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none space-y-4 min-w-0"
+                  className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none space-y-4 min-w-0"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] flex items-center justify-center shrink-0">
                       <Icon className="w-5 h-5" />
                     </div>
                     <span className="font-mono text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
@@ -156,7 +152,7 @@ export function ParaJugadoresPage({
                     {pillar.desc}
                   </p>
 
-                  <ul className="space-y-2 pt-3 border-t border-slate-100 dark:border-[#1A314D] text-xs text-slate-700 dark:text-slate-300">
+                  <ul className="space-y-2 pt-3 border-t border-slate-100 dark:border-white/[0.10] text-xs text-slate-700 dark:text-slate-300">
                     {pillar.bullets.map((b) => (
                       <li key={b} className="flex items-start gap-2 leading-relaxed">
                         <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -174,7 +170,7 @@ export function ParaJugadoresPage({
       {/* 3. DISCREET CLUB CALLOUT */}
       <section className="py-10 sm:py-14">
         <CorporateContainer>
-          <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-start">
+          <div className="rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-start">
             <div className="space-y-1 min-w-0">
               <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
                 {p.calloutTitle}

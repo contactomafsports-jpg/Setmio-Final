@@ -9,7 +9,7 @@ export const CA_PAGES: PagesCopy = {
     subtitle:
       'Assessorament tècnic i comercial per a clubs, acadèmies, entrenadors, ajuntaments, federacions, equips, jugadors professionals i organitzadors d’esdeveniments.',
     aiHintPre:
-      'Si prefereixes parlar amb l’equip, fes servir aquest formulari (resposta habitual en menys de 24 h laborables). Per a respostes immediates, utilitza l’',
+      'Si prefereixes parlar amb l’equip, fes servir aquest formulari en horari laboral. Per a respostes immediates, utilitza l’',
     aiHintStrong: 'Assistent IA',
     aiHintPost: ' de la capçalera.',
     writeEmail: 'Escriure email',

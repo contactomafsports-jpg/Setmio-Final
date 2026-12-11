@@ -9,7 +9,7 @@ export const FR_PAGES: PagesCopy = {
     subtitle:
       'Conseil technique et commercial pour clubs, académies, coachs, municipalités, fédérations, équipes, joueurs pro et organisateurs d’événements.',
     aiHintPre:
-      'Pour parler avec notre équipe, utilisez ce formulaire (réponse habituelle sous 24 h ouvrées). Pour des réponses instantanées, ouvrez l’',
+      'Pour parler avec notre équipe, utilisez ce formulaire aux heures ouvrées. Pour des réponses instantanées, ouvrez l’',
     aiHintStrong: 'Assistant IA',
     aiHintPost: ' dans l’en-tête.',
     writeEmail: 'Envoyer un email',

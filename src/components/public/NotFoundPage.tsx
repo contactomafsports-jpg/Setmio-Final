@@ -30,10 +30,10 @@ export const NotFoundPage: React.FC<{ onGoHome?: () => void }> = ({ onGoHome }) 
   return (
     <section className="min-h-[calc(100vh-12rem)] bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white flex items-center py-16 sm:py-24 transition-colors duration-200">
       <CorporateContainer narrow>
-        <div className="rounded-3xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-8 sm:p-12 space-y-6 text-center sm:text-start">
+        <div className="rounded-3xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] p-8 sm:p-12 space-y-6 text-center sm:text-start">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <CorporateEyebrow accent="lime">{copy.eyebrow}</CorporateEyebrow>
-            <span className="inline-flex w-10 h-10 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] items-center justify-center mx-auto sm:mx-0 shrink-0">
+            <span className="inline-flex w-10 h-10 rounded-full bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] items-center justify-center mx-auto sm:mx-0 shrink-0">
               <Compass className="w-5 h-5" aria-hidden="true" />
             </span>
           </div>
@@ -54,7 +54,7 @@ export const NotFoundPage: React.FC<{ onGoHome?: () => void }> = ({ onGoHome }) 
             <button
               type="button"
               onClick={handleBackHome}
-              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-sm px-6 py-3 transition-colors duration-150 cursor-pointer"
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-sm px-6 py-3 transition-colors duration-150 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span>{copy.homeCta}</span>

@@ -45,6 +45,8 @@ interface HeroMediaInventoryResponse {
   authMode?: 'supabase' | 'server_passcode';
   activeVideoUrl: string;
   activeImageUrl: string;
+  activeFocalPoint?: string;
+  activeImageAlt?: string;
   updatedAt: string | null;
   files: HeroMediaFileItem[];
   siteContentRows: HeroSiteContentRowItem[];
@@ -55,8 +57,12 @@ interface HeroMediaInventoryResponse {
 
 interface HeroMediaManagerProps {
   fallbackPosterUrl: string;
+  draftFocalPoint?: string;
+  draftImageAlt?: string;
   onDraftVideoUrlChange?: (nextUrl: string) => void;
   onDraftImageUrlChange?: (nextUrl: string) => void;
+  onDraftFocalPointChange?: (nextFocal: string) => void;
+  onDraftImageAltChange?: (nextAlt: string) => void;
   onNotify?: (title: string, description: string, type?: 'success' | 'info' | 'warning') => void;
 }
 
@@ -198,8 +204,12 @@ async function loadInventoryViaAuthenticatedClient(): Promise<HeroMediaInventory
 
   const videoRow = typedRows.find((r) => r.key === 'video_url') || null;
   const imageRow = typedRows.find((r) => r.key === 'image_url') || null;
+  const focalRow = typedRows.find((r) => r.key === 'focal_point') || null;
+  const altRow = typedRows.find((r) => r.key === 'image_alt') || null;
   const activeVideoUrl = String(videoRow?.media_url || videoRow?.value || '').trim();
   const activeImageUrl = String(imageRow?.media_url || imageRow?.value || '').trim();
+  const activeFocalPoint = String(focalRow?.value || '').trim() || '50% 50%';
+  const activeImageAlt = String(altRow?.value || '').trim();
   const activeVideoNorm = normalizeUrlForCompare(activeVideoUrl);
   const activeImageNorm = normalizeUrlForCompare(activeImageUrl);
 
@@ -272,13 +282,17 @@ async function loadInventoryViaAuthenticatedClient(): Promise<HeroMediaInventory
       imageRow &&
       Boolean(activeImageUrl) &&
       (row.id !== undefined ? row.id === imageRow.id : row === imageRow);
+    const isCanonicalFocal =
+      focalRow && (row.id !== undefined ? row.id === focalRow.id : row === focalRow);
+    const isCanonicalAlt =
+      altRow && (row.id !== undefined ? row.id === altRow.id : row === altRow);
     return {
       id: row.id,
       key: row.key,
       value: String(row.value || ''),
       mediaUrl: String(row.media_url || ''),
       updatedAt: row.updated_at || null,
-      isActive: Boolean(isCanonicalVideo || isCanonicalImage),
+      isActive: Boolean(isCanonicalVideo || isCanonicalImage || isCanonicalFocal || isCanonicalAlt),
     };
   });
 
@@ -287,6 +301,8 @@ async function loadInventoryViaAuthenticatedClient(): Promise<HeroMediaInventory
     authMode: 'supabase',
     activeVideoUrl,
     activeImageUrl,
+    activeFocalPoint,
+    activeImageAlt,
     updatedAt: videoRow?.updated_at || imageRow?.updated_at || null,
     files,
     siteContentRows,
@@ -295,13 +311,17 @@ async function loadInventoryViaAuthenticatedClient(): Promise<HeroMediaInventory
 
 export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
   fallbackPosterUrl,
+  draftFocalPoint = '50% 50%',
+  draftImageAlt = '',
   onDraftVideoUrlChange,
   onDraftImageUrlChange,
+  onDraftFocalPointChange,
+  onDraftImageAltChange,
   onNotify,
 }) => {
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<
-    null | 'upload_video' | 'upload_image' | 'cleanup' | 'activate' | 'delete'
+    null | 'upload_video' | 'upload_image' | 'cleanup' | 'activate' | 'delete' | 'meta'
   >(null);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [successMsg, setSuccessMsg] = useState<string>('');
@@ -309,6 +329,8 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
 
   const [activeVideoUrl, setActiveVideoUrl] = useState('');
   const [activeImageUrl, setActiveImageUrl] = useState('');
+  const [focalInput, setFocalInput] = useState(draftFocalPoint || '50% 50%');
+  const [altInput, setAltInput] = useState(draftImageAlt || '');
   const [files, setFiles] = useState<HeroMediaFileItem[]>([]);
   const [siteContentRows, setSiteContentRows] = useState<HeroSiteContentRowItem[]>([]);
   const [manualVideoInput, setManualVideoInput] = useState('');
@@ -318,6 +340,14 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
       setActiveVideoUrl(data.activeVideoUrl || '');
       setActiveImageUrl(data.activeImageUrl || '');
       setManualVideoInput(data.activeVideoUrl || '');
+      if (data.activeFocalPoint) {
+        setFocalInput(data.activeFocalPoint);
+        onDraftFocalPointChange?.(data.activeFocalPoint);
+      }
+      if (data.activeImageAlt) {
+        setAltInput(data.activeImageAlt);
+        onDraftImageAltChange?.(data.activeImageAlt);
+      }
       setFiles(Array.isArray(data.files) ? data.files : []);
       setSiteContentRows(Array.isArray(data.siteContentRows) ? data.siteContentRows : []);
       onDraftVideoUrlChange?.(data.activeVideoUrl || '');
@@ -325,7 +355,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
         onDraftImageUrlChange?.(data.activeImageUrl);
       }
     },
-    [onDraftImageUrlChange, onDraftVideoUrlChange]
+    [onDraftFocalPointChange, onDraftImageAltChange, onDraftImageUrlChange, onDraftVideoUrlChange]
   );
 
   const loadInventory = useCallback(async () => {
@@ -368,9 +398,13 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
     void loadInventory();
   }, [loadInventory]);
 
-  const upsertSiteContentDirect = async (key: 'video_url' | 'image_url', url: string) => {
+  const upsertSiteContentDirect = async (
+    key: 'video_url' | 'image_url' | 'focal_point' | 'image_alt',
+    val: string
+  ) => {
     if (!supabase) throw new Error('Supabase no configurado.');
     const now = new Date().toISOString();
+    const mediaVal = key === 'video_url' || key === 'image_url' ? val : '';
     const { data: existing, error: selErr } = await supabase
       .from('site_content')
       .select('id, key')
@@ -384,7 +418,7 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
       const row = existing[0] as { id?: string | number };
       const q = supabase
         .from('site_content')
-        .update({ value: url, media_url: url, updated_at: now });
+        .update({ value: val, media_url: mediaVal, updated_at: now });
       const { error: updErr } =
         row.id !== undefined && row.id !== null
           ? await q.eq('id', row.id)
@@ -395,8 +429,8 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
         page: 'inicio',
         section: 'hero',
         key,
-        value: url,
-        media_url: url,
+        value: val,
+        media_url: mediaVal,
         updated_at: now,
       });
       if (insErr) throw new Error(insErr.message);
@@ -669,10 +703,16 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
               loop
               playsInline
               autoPlay
+              style={{ objectPosition: focalInput || '50% 50%' }}
               className="w-full h-full object-cover"
             />
           ) : (
-            <img src={effectivePoster} alt="Póster activo del Hero" className="w-full h-full object-cover" />
+            <img
+              src={effectivePoster}
+              alt={altInput || 'Póster activo del Hero'}
+              style={{ objectPosition: focalInput || '50% 50%' }}
+              className="w-full h-full object-cover"
+            />
           )}
           <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 text-[10px] font-bold text-white">
             {activeVideoUrl ? 'Vídeo activo (muted)' : 'Solo póster activo'}
@@ -834,6 +874,105 @@ export const HeroMediaManager: React.FC<HeroMediaManagerProps> = ({
             ))}
           </div>
         )}
+      </div>
+
+      {/* Punto focal y alt del Hero */}
+      <div className="p-3.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+            Encuadre (punto focal) y texto alternativo (alt)
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { label: 'Centro', value: '50% 50%' },
+              { label: 'Arriba', value: '50% 25%' },
+              { label: 'Abajo', value: '50% 75%' },
+              { label: 'Izquierda', value: '28% 50%' },
+              { label: 'Derecha', value: '72% 50%' },
+            ].map((preset) => (
+              <button
+                key={preset.value}
+                type="button"
+                onClick={() => {
+                  setFocalInput(preset.value);
+                  onDraftFocalPointChange?.(preset.value);
+                }}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition ${
+                  focalInput === preset.value
+                    ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
+                    : 'bg-slate-50 dark:bg-[#071220] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#1A314D]'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr_auto] gap-2 items-end">
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+              Punto focal CSS
+            </label>
+            <input
+              type="text"
+              value={focalInput}
+              onChange={(e) => {
+                setFocalInput(e.target.value);
+                onDraftFocalPointChange?.(e.target.value);
+              }}
+              placeholder="50% 50%"
+              className="w-full rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs font-mono text-[#0B1A2D] dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+              Texto alternativo (alt) de la foto/póster
+            </label>
+            <input
+              type="text"
+              value={altInput}
+              onChange={(e) => {
+                setAltInput(e.target.value);
+                onDraftImageAltChange?.(e.target.value);
+              }}
+              placeholder="Pista de pádel contemporánea gestionada con Setmio Pro"
+              className="w-full rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] px-3 py-2 text-xs text-[#0B1A2D] dark:text-white"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={() => {
+              setBusyAction('meta');
+              setErrorMsg('');
+              setSuccessMsg('');
+              const cleanFocal = focalInput.trim() || '50% 50%';
+              const cleanAlt = altInput.trim();
+              void callServerOrDirect(
+                { action: 'save_meta', focalPoint: cleanFocal, imageAlt: cleanAlt },
+                async () => {
+                  await upsertSiteContentDirect('focal_point', cleanFocal);
+                  await upsertSiteContentDirect('image_alt', cleanAlt);
+                  return loadInventoryViaAuthenticatedClient();
+                }
+              )
+                .then((updated) => {
+                  applyInventoryState(updated);
+                  setSuccessMsg('Punto focal y texto alternativo guardados en site_content.');
+                  onNotify?.('Hero actualizado', 'Punto focal y texto alternativo guardados.', 'success');
+                })
+                .catch((err) => {
+                  setErrorMsg(
+                    err instanceof Error ? err.message : 'No se pudieron guardar los metadatos del Hero.'
+                  );
+                })
+                .finally(() => setBusyAction(null));
+            }}
+            className="px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            {busyAction === 'meta' ? 'Guardando...' : 'Guardar encuadre y alt'}
+          </button>
+        </div>
       </div>
 
       {/* Pegar URL pública directa si se desea */}

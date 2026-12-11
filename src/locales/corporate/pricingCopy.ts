@@ -60,6 +60,8 @@ export interface PricingCopy {
     playerTab: string;
     proTabShort: string;
     playerTabShort: string;
+    proCardSub: string;
+    playerCardSub: string;
   };
   trackHeader: {
     proEyebrow: string;
@@ -154,6 +156,8 @@ const ES_PRICING: PricingCopy = {
     playerTab: 'Setmio Player · Jugadores',
     proTabShort: 'Setmio Pro · Clubes',
     playerTabShort: 'Setmio Player · Jugadores',
+    proCardSub: 'Profesionales',
+    playerCardSub: 'Jugadores',
   },
   trackHeader: {
     proEyebrow: 'Setmio Pro · Planes por escala',
@@ -196,7 +200,7 @@ const ES_PRICING: PricingCopy = {
       id: 'club',
       order: '02',
       param: 'club',
-      badge: 'Más elegido',
+      badge: 'Gestión integral',
       name: 'Club & Academia',
       modulesSummary: '6 módulos conectados',
       priceMonthly: 149,
@@ -345,6 +349,8 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       playerTab: 'Setmio Player · Xogadores',
       proTabShort: 'Setmio Pro · Clubs',
       playerTabShort: 'Setmio Player · Xogadores',
+      proCardSub: 'Profesionais',
+      playerCardSub: 'Xogadores',
     },
     trackHeader: {
       proEyebrow: 'Setmio Pro · Plans por escala',
@@ -387,7 +393,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         id: 'club',
         order: '02',
         param: 'club',
-        badge: 'Máis elixido',
+        badge: 'Xestión integral',
         name: 'Club & Academia',
         modulesSummary: '6 módulos conectados',
         priceMonthly: 149,
@@ -533,6 +539,8 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       playerTab: 'Setmio Player · Players',
       proTabShort: 'Setmio Pro · Clubs',
       playerTabShort: 'Setmio Player · Players',
+      proCardSub: 'Professionals',
+      playerCardSub: 'Players',
     },
     trackHeader: {
       proEyebrow: 'Setmio Pro · Scale-based plans',
@@ -564,7 +572,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         cta: 'Get started', featured: false,
       },
       {
-        id: 'club', order: '02', param: 'club', badge: 'Most chosen', name: 'Club & Academia', modulesSummary: '6 connected modules', priceMonthly: 149, priceYearly: 119,
+        id: 'club', order: '02', param: 'club', badge: 'Full operations', name: 'Club & Academia', modulesSummary: '6 connected modules', priceMonthly: 149, priceYearly: 119,
         desc: 'Complete operations for padel clubs with smart court grid, leveled academy, social competition, and direct payouts.',
         includedModules: [
           { label: 'Smart Booking Grid & Open Matches' },
@@ -697,6 +705,8 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       playerTab: 'Setmio Player · Jogadores',
       proTabShort: 'Setmio Pro · Clubes',
       playerTabShort: 'Setmio Player · Jogadores',
+      proCardSub: 'Profissionais',
+      playerCardSub: 'Jogadores',
     },
     trackHeader: {
       proEyebrow: 'Setmio Pro · Planos por escala',
@@ -728,7 +738,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         cta: 'Solicitar adesão', featured: false,
       },
       {
-        id: 'club', order: '02', param: 'club', badge: 'Mais escolhido', name: 'Club & Academia', modulesSummary: '6 módulos ligados', priceMonthly: 149, priceYearly: 119,
+        id: 'club', order: '02', param: 'club', badge: 'Gestão integral', name: 'Club & Academia', modulesSummary: '6 módulos ligados', priceMonthly: 149, priceYearly: 119,
         desc: 'Operação integral para centros desportivos com grelha de campos, escola por níveis, competição social e pagamento direto.',
         includedModules: [
           { label: 'Grelha Inteligente de Reservas e Jogos Abertos' },
@@ -861,6 +871,8 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       playerTab: 'Setmio Player · Joueurs',
       proTabShort: 'Setmio Pro · Clubs',
       playerTabShort: 'Setmio Player · Joueurs',
+      proCardSub: 'Professionnels',
+      playerCardSub: 'Joueurs',
     },
     trackHeader: {
       proEyebrow: 'Setmio Pro · Offres selon votre taille',
@@ -892,7 +904,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         cta: 'Demander l’inscription', featured: false,
       },
       {
-        id: 'club', order: '02', param: 'club', badge: 'Le plus choisi', name: 'Club & Academia', modulesSummary: '6 modules connectés', priceMonthly: 149, priceYearly: 119,
+        id: 'club', order: '02', param: 'club', badge: 'Gestion complète', name: 'Club & Academia', modulesSummary: '6 modules connectés', priceMonthly: 149, priceYearly: 119,
         desc: 'Gestion complète pour centres sportifs : planning intelligent, école par niveaux, tournois et encaissement direct.',
         includedModules: [
           { label: 'Planning intelligent & Matchs ouverts' },
@@ -1025,6 +1037,8 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       playerTab: 'Setmio Player · Spieler',
       proTabShort: 'Setmio Pro · Clubs',
       playerTabShort: 'Setmio Player · Spieler',
+      proCardSub: 'Profis',
+      playerCardSub: 'Spieler',
     },
     trackHeader: {
       proEyebrow: 'Setmio Pro · Skalierbare Pakete',
@@ -1056,7 +1070,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         cta: 'Registrieren', featured: false,
       },
       {
-        id: 'club', order: '02', param: 'club', badge: 'Meistgewählt', name: 'Club & Academia', modulesSummary: '6 vernetzte Module', priceMonthly: 149, priceYearly: 119,
+        id: 'club', order: '02', param: 'club', badge: 'Komplettbetrieb', name: 'Club & Academia', modulesSummary: '6 vernetzte Module', priceMonthly: 149, priceYearly: 119,
         desc: 'Komplettlösung für Sportanlagen mit Platzkalender, Leistungsschule, Turnieren und Direktauszahlung.',
         includedModules: [
           { label: 'Intelligenter Buchungskalender & Offene Spiele' },
@@ -1189,6 +1203,8 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       playerTab: 'Setmio Player · Giocatori',
       proTabShort: 'Setmio Pro · Club',
       playerTabShort: 'Setmio Player · Giocatori',
+      proCardSub: 'Professionisti',
+      playerCardSub: 'Giocatori',
     },
     trackHeader: {
       proEyebrow: 'Setmio Pro · Piani per scala',
@@ -1220,7 +1236,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         cta: 'Richiedi attivazione', featured: false,
       },
       {
-        id: 'club', order: '02', param: 'club', badge: 'Più scelto', name: 'Club & Academia', modulesSummary: '6 moduli connessi', priceMonthly: 149, priceYearly: 119,
+        id: 'club', order: '02', param: 'club', badge: 'Gestione completa', name: 'Club & Academia', modulesSummary: '6 moduli connessi', priceMonthly: 149, priceYearly: 119,
         desc: 'Operatività completa per centri sportivi con tabellone campi, scuola per livelli, tornei e incassi diretti.',
         includedModules: [
           { label: 'Tabellone Intelligente Prenotazioni e Partite Aperte' },
@@ -1353,6 +1369,8 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       playerTab: 'Setmio Player · Jugadors',
       proTabShort: 'Setmio Pro · Clubs',
       playerTabShort: 'Setmio Player · Jugadors',
+      proCardSub: 'Professionals',
+      playerCardSub: 'Jugadors',
     },
     trackHeader: {
       proEyebrow: 'Setmio Pro · Plans per escala',
@@ -1395,7 +1413,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         id: 'club',
         order: '02',
         param: 'club',
-        badge: 'Més escollit',
+        badge: 'Gestió integral',
         name: 'Club & Academia',
         modulesSummary: '6 mòduls connectats',
         priceMonthly: 149,
@@ -1541,6 +1559,8 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       playerTab: 'Setmio Player · Jokalariak',
       proTabShort: 'Setmio Pro · Klubak',
       playerTabShort: 'Setmio Player · Jokalariak',
+      proCardSub: 'Profesionalak',
+      playerCardSub: 'Jokalariak',
     },
     trackHeader: {
       proEyebrow: 'Setmio Pro · Eskalako planak',
@@ -1583,7 +1603,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         id: 'club',
         order: '02',
         param: 'club',
-        badge: 'Aukeratuena',
+        badge: 'Kudeaketa osoa',
         name: 'Club & Academia',
         modulesSummary: '6 modulu konektatuta',
         priceMonthly: 149,
@@ -1729,6 +1749,8 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       playerTab: 'Setmio Player · Jugadors',
       proTabShort: 'Setmio Pro · Clubs',
       playerTabShort: 'Setmio Player · Jugadors',
+      proCardSub: 'Professionals',
+      playerCardSub: 'Jugadors',
     },
     trackHeader: {
       proEyebrow: 'Setmio Pro · Plans per escala',
@@ -1771,7 +1793,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         id: 'club',
         order: '02',
         param: 'club',
-        badge: 'Més triat',
+        badge: 'Gestió integral',
         name: 'Club & Academia',
         modulesSummary: '6 mòduls connectats',
         priceMonthly: 149,
@@ -1917,6 +1939,8 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       playerTab: 'Setmio Player · اللاعبون',
       proTabShort: 'Setmio Pro · الأندية',
       playerTabShort: 'Setmio Player · اللاعبون',
+      proCardSub: 'للمحترفين',
+      playerCardSub: 'للاعبين',
     },
     trackHeader: {
       proEyebrow: 'Setmio Pro · خطط حسب الحجم',
@@ -1948,7 +1972,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         cta: 'طلب الاشتراك', featured: false,
       },
       {
-        id: 'club', order: '02', param: 'club', badge: 'الأكثر اختياراً', name: 'Club & Academia', modulesSummary: '6 وحدات مترابطة', priceMonthly: 149, priceYearly: 119,
+        id: 'club', order: '02', param: 'club', badge: 'إدارة شاملة', name: 'Club & Academia', modulesSummary: '6 وحدات مترابطة', priceMonthly: 149, priceYearly: 119,
         desc: 'تشغيل متكامل للمراكز الرياضية مع جدول الملاعب والأكاديمية حسب المستويات والبطولات والدفع المباشر.',
         includedModules: [
           { label: 'جدول الحجوزات الذكي والمباريات المفتوحة' },
@@ -2074,7 +2098,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
 const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
   es: {
     colFeatureShort: 'Prestación',
-    mostChosenBadge: 'Más elegido',
+    mostChosenBadge: 'Destacado',
     compareLabel: 'Comparar',
     onlyDiffsLabel: 'Solo diferencias',
     swipeHint: 'Desliza →',
@@ -2107,7 +2131,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
   },
   gl: {
     colFeatureShort: 'Prestación',
-    mostChosenBadge: 'Máis elixido',
+    mostChosenBadge: 'Destacado',
     compareLabel: 'Comparar',
     onlyDiffsLabel: 'Só diferenzas',
     swipeHint: 'Desliza →',
@@ -2140,7 +2164,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
   },
   en: {
     colFeatureShort: 'Feature',
-    mostChosenBadge: 'Most chosen',
+    mostChosenBadge: 'Featured',
     compareLabel: 'Compare',
     onlyDiffsLabel: 'Differences only',
     swipeHint: 'Swipe →',
@@ -2173,7 +2197,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
   },
   pt: {
     colFeatureShort: 'Prestação',
-    mostChosenBadge: 'Mais escolhido',
+    mostChosenBadge: 'Destaque',
     compareLabel: 'Comparar',
     onlyDiffsLabel: 'Apenas diferenças',
     swipeHint: 'Deslize →',
@@ -2206,7 +2230,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
   },
   fr: {
     colFeatureShort: 'Prestation',
-    mostChosenBadge: 'Le plus choisi',
+    mostChosenBadge: 'En vedette',
     compareLabel: 'Comparer',
     onlyDiffsLabel: 'Différences seules',
     swipeHint: 'Glisser →',
@@ -2239,7 +2263,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
   },
   de: {
     colFeatureShort: 'Leistung',
-    mostChosenBadge: 'Meistgewählt',
+    mostChosenBadge: 'Empfohlen',
     compareLabel: 'Vergleichen',
     onlyDiffsLabel: 'Nur Unterschiede',
     swipeHint: 'Wischen →',
@@ -2272,7 +2296,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
   },
   it: {
     colFeatureShort: 'Funzione',
-    mostChosenBadge: 'Più scelto',
+    mostChosenBadge: 'In evidenza',
     compareLabel: 'Confronta',
     onlyDiffsLabel: 'Solo differenze',
     swipeHint: 'Scorri →',
@@ -2305,7 +2329,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
   },
   ca: {
     colFeatureShort: 'Prestació',
-    mostChosenBadge: 'Més escollit',
+    mostChosenBadge: 'Destacat',
     compareLabel: 'Comparar',
     onlyDiffsLabel: 'Només diferències',
     swipeHint: 'Llisca →',
@@ -2338,7 +2362,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
   },
   eu: {
     colFeatureShort: 'Prestazioa',
-    mostChosenBadge: 'Aukeratuena',
+    mostChosenBadge: 'Nabarmendua',
     compareLabel: 'Konparatu',
     onlyDiffsLabel: 'Aldeak soilik',
     swipeHint: 'Irristatu →',
@@ -2371,7 +2395,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
   },
   va: {
     colFeatureShort: 'Prestació',
-    mostChosenBadge: 'Més triat',
+    mostChosenBadge: 'Destacat',
     compareLabel: 'Comparar',
     onlyDiffsLabel: 'Només diferències',
     swipeHint: 'Llisca →',
@@ -2404,7 +2428,7 @@ const COMPARISON_EXTRAS: Record<SupportedLanguage, PricingComparisonExtras> = {
   },
   ar: {
     colFeatureShort: 'الميزة',
-    mostChosenBadge: 'الأكثر اختياراً',
+    mostChosenBadge: 'مميز',
     compareLabel: 'مقارنة',
     onlyDiffsLabel: 'الاختلافات فقط',
     swipeHint: 'مرّر →',

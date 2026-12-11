@@ -81,7 +81,7 @@ const ES_HOME: LocalizedHomeOverlay = {
   hero: {
     title: 'Gestiona tu club y conecta cada pista con el jugador.',
     subtitle:
-      'Reservas sin comisiones, escuela, TPV, domótica, marca blanca propia y asistente IA para clubes, academias y profesionales.',
+      'Una plataforma profesional para organizar tu club con calma y ofrecer a cada jugador una experiencia a la altura de tu marca.',
     primaryCta: 'Solicitar alta',
     secondaryCta: 'Explorar demo por perfil',
     imageAlt: 'Pista de pádel contemporánea gestionada con Setmio Pro',
@@ -90,8 +90,9 @@ const ES_HOME: LocalizedHomeOverlay = {
     pro: {
       prefix: 'Setmio',
       highlight: 'Pro',
-      subtitle: 'Una herramienta para profesionales del pádel.',
-      valueLine: 'Reservas, escuela, cobros y marca blanca, sin comisiones.',
+      subtitle: 'Una herramienta para profesionales del pádel. Todo tu negocio en una sola plataforma',
+      valueLine:
+        'Gestiona tu club con tu propia marca y atiende mejor a tus jugadores, sin complicarte el día a día.',
       ctaLabel: 'Explorar soluciones',
       imageAlt: 'Club de pádel real al atardecer con pistas azules, cristales y focos encendidos',
     },
@@ -99,7 +100,8 @@ const ES_HOME: LocalizedHomeOverlay = {
       prefix: 'Setmio',
       highlight: 'Player',
       subtitle: 'Juega, reserva y mejora tu juego.',
-      valueLine: 'Reserva, entrena y sigue tu progreso.',
+      valueLine:
+        'Setmio Player es tu app como jugador, juegues donde juegues: organiza tus partidos y sigue tu evolución en un solo sitio.',
       ctaLabel: 'Conocer Setmio Player',
       imageAlt: 'Jugador de pádel mirando a la red y a la cámara con pelota en el aire',
     },
@@ -108,7 +110,7 @@ const ES_HOME: LocalizedHomeOverlay = {
     eyebrow: 'Setmio Pro',
     title: 'Setmio Pro. La única plataforma que necesitas para controlar todo tu negocio.',
     subtitle:
-      'Reservas, escuela, cobros, domótica, marca blanca, web pública, app para clientes y personal, y asistente IA. Todo en una sola plataforma.',
+      'Setmio Pro ordena la gestión diaria de tu club en un solo lugar, con tu marca y una experiencia sencilla para tu equipo y para tus clientes.',
     featuresCtaLabel: 'Ver todas las funcionalidades',
     whiteLabel: {
       title: 'Marca blanca',
@@ -162,7 +164,7 @@ const ES_HOME: LocalizedHomeOverlay = {
       ],
       channels: [
         { id: 'web', name: 'Web propia', badge: 'Destacado', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
-        { id: 'whatsapp', name: 'WhatsApp', badge: 'El más usado', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
+        { id: 'whatsapp', name: 'WhatsApp', badge: 'WhatsApp Business', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
         { id: 'instagram', name: 'Instagram', badge: 'Mensajes directos', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
         { id: 'facebook', name: 'Facebook', badge: 'Messenger', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
       ],
@@ -269,7 +271,7 @@ const ES_HOME: LocalizedHomeOverlay = {
     viewSolution: 'Ver solución',
     court2Label: 'Pista 2',
     directTitle: 'Atención directa del equipo Setmio',
-    directSla: 'Respuesta habitual en menos de 24 h laborables',
+    directSla: 'Atención directa en horario laboral',
     directContactHint: 'Formulario y preguntas frecuentes en la página de Contacto',
     requestAdvice: 'Solicitar asesoramiento',
     goToContact: 'Ir a Contacto',
@@ -297,19 +299,21 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
   gl: {
     hero: {
       title: 'Xestiona o teu club e conecta cada pista co xogador.',
-      subtitle: 'Reservas sen comisións, escola, TPV, domótica, marca branca propia e asistente IA para clubs, academias e profesionais.',
+      subtitle:
+        'Unha plataforma profesional para organizar o teu club con calma e ofrecer a cada xogador unha experiencia á altura da túa marca.',
       primaryCta: 'Solicitar alta',
       secondaryCta: 'Explorar demo por perfil',
       imageAlt: 'Pista de pádel contemporánea xestionada con Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Unha ferramenta para profesionais do pádel.', valueLine: 'Reservas, escola, cobros e marca branca, sen comisións.', ctaLabel: 'Explorar solucións', imageAlt: 'Club de pádel real ao solpor con pistas azuis e focos acendidos' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Xoga, reserva e mellora o teu xogo.', valueLine: 'Reserva, adestra e segue o teu progreso.', ctaLabel: 'Coñecer Setmio Player', imageAlt: 'Xogador de pádel mirando á rede con pelota no aire' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Unha ferramenta para profesionais do pádel. Todo o teu negocio nunha soa plataforma', valueLine: 'Xestiona o teu club coa túa propia marca e atende mellor os teus xogadores, sen complicarte o día a día.', ctaLabel: 'Explorar solucións', imageAlt: 'Club de pádel real ao solpor con pistas azuis e focos acendidos' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Xoga, reserva e mellora o teu xogo.', valueLine: 'Setmio Player é a túa app como xogador, xogues onde xogues: organiza os teus partidos e segue a túa evolución nun só sitio.', ctaLabel: 'Coñecer Setmio Player', imageAlt: 'Xogador de pádel mirando á rede con pelota no aire' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
       title: 'Setmio Pro. A única plataforma que precisas para controlar todo o teu negocio.',
-      subtitle: 'Reservas, escola, cobros, domótica, marca branca, web pública, app para clientes e persoal, e asistente IA. Todo nunha soa plataforma.',
+      subtitle:
+        'Setmio Pro ordena a xestión diaria do teu club nun só lugar, coa túa marca e unha experiencia sinxela para o teu equipo e para os teus clientes.',
       featuresCtaLabel: 'Ver todas as funcionalidades',
       whiteLabel: {
         title: 'Marca branca',
@@ -349,7 +353,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         ],
         channels: [
           { id: 'web', name: 'Web propia', badge: 'Destacado', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
-          { id: 'whatsapp', name: 'WhatsApp', badge: 'O máis usado', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
+          { id: 'whatsapp', name: 'WhatsApp', badge: 'WhatsApp Business', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'instagram', name: 'Instagram', badge: 'Mensaxes directas', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'facebook', name: 'Facebook', badge: 'Messenger', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
         ],
@@ -455,7 +459,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       viewSolution: 'Ver solución',
       court2Label: 'Pista 2',
       directTitle: 'Atención directa do equipo Setmio',
-      directSla: 'Resposta habitual en menos de 24 h laborables',
+      directSla: 'Atención directa en horario laboral',
       directContactHint: 'Formulario e preguntas frecuentes na páxina de Contacto',
       requestAdvice: 'Solicitar asesoramento',
       goToContact: 'Ir a Contacto',
@@ -480,19 +484,21 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
   en: {
     hero: {
       title: 'Run your club and connect every court with the player.',
-      subtitle: 'Zero-commission bookings, academy management, POS, court IoT automation, white-label branding, and an AI assistant for clubs and pros.',
+      subtitle:
+        'A professional platform to organize your club calmly and give every player an experience worthy of your brand.',
       primaryCta: 'Get started',
       secondaryCta: 'Explore profile demo',
       imageAlt: 'Modern padel court managed with Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Built for padel professionals and clubs.', valueLine: 'Bookings, academy, payments, and white-label with zero fees.', ctaLabel: 'Explore solutions', imageAlt: 'Padel club at dusk with blue courts and floodlights' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Play, book, and elevate your game.', valueLine: 'Book courts, train, and track your stats.', ctaLabel: 'Discover Setmio Player', imageAlt: 'Padel player looking over the net with ball mid-air' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'A tool built for padel professionals. Your entire business on one platform', valueLine: 'Run your club under your own brand and serve your players better without day-to-day friction.', ctaLabel: 'Explore solutions', imageAlt: 'Padel club at dusk with blue courts and floodlights' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Play, book, and elevate your game.', valueLine: 'Setmio Player is your app as a player, wherever you play: organize matches and track your progress in one place.', ctaLabel: 'Discover Setmio Player', imageAlt: 'Padel player looking over the net with ball mid-air' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
       title: 'Setmio Pro. The only platform you need to control your entire business.',
-      subtitle: 'Bookings, academy, billing, IoT automation, white-label website, client & staff apps, and AI assistant. All in one platform.',
+      subtitle:
+        'Setmio Pro organizes your club’s daily management in one place, with your own brand and a straightforward experience for your staff and players.',
       featuresCtaLabel: 'View all features',
       whiteLabel: {
         title: 'True White-Label',
@@ -532,7 +538,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         ],
         channels: [
           { id: 'web', name: 'Own Website', badge: 'Featured', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
-          { id: 'whatsapp', name: 'WhatsApp', badge: 'Most used', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
+          { id: 'whatsapp', name: 'WhatsApp', badge: 'WhatsApp Business', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'instagram', name: 'Instagram', badge: 'Direct DMs', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'facebook', name: 'Facebook', badge: 'Messenger', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
         ],
@@ -638,7 +644,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       viewSolution: 'View solution',
       court2Label: 'Court 2',
       directTitle: 'Direct support from the Setmio team',
-      directSla: 'Typical reply in under 24 business hours',
+      directSla: 'Direct support during business hours',
       directContactHint: 'Contact form and FAQs available on the Contact page',
       requestAdvice: 'Request advice',
       goToContact: 'Go to Contact',
@@ -663,19 +669,21 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
   pt: {
     hero: {
       title: 'Gira o teu clube e liga cada campo ao jogador.',
-      subtitle: 'Reservas sem comissões, escola, POS, domótica, marca branca própria e assistente IA para clubes, academias e profissionais.',
+      subtitle:
+        'Uma plataforma profissional para organizar o teu clube com calma e oferecer a cada jogador uma experiência à altura da tua marca.',
       primaryCta: 'Solicitar adesão',
       secondaryCta: 'Explorar demo por perfil',
       imageAlt: 'Campo de padel contemporâneo gerido com a Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Uma ferramenta para profissionais do padel.', valueLine: 'Reservas, escola, cobranças e marca branca, sem comissões.', ctaLabel: 'Explorar soluções', imageAlt: 'Clube de padel ao entardecer com campos azuis e holofotes acesos' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Joga, reserva e melhora o teu jogo.', valueLine: 'Reserva, treina e acompanha o teu progresso.', ctaLabel: 'Conhecer Setmio Player', imageAlt: 'Jogador de padel junto à rede com bola no ar' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Uma ferramenta para profissionais do padel. Todo o teu negócio numa só plataforma', valueLine: 'Gere o teu clube com a tua própria marca e atende melhor os teus jogadores, sem complicações no dia a dia.', ctaLabel: 'Explorar soluções', imageAlt: 'Clube de padel ao entardecer com campos azuis e holofotes acesos' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Joga, reserva e melhora o teu jogo.', valueLine: 'A Setmio Player é a tua app como jogador, jogues onde jogares: organiza os teus jogos e acompanha a tua evolução num só lugar.', ctaLabel: 'Conhecer Setmio Player', imageAlt: 'Jogador de padel junto à rede com bola no ar' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
       title: 'Setmio Pro. A única plataforma de que precisas para controlar todo o teu negócio.',
-      subtitle: 'Reservas, escola, pagamentos, domótica, marca branca, site público, app para clientes e equipa, e assistente IA. Tudo numa só plataforma.',
+      subtitle:
+        'A Setmio Pro organiza a gestão diária do teu clube num só lugar, com a tua marca e uma experiência simples para a tua equipa e para os teus clientes.',
       featuresCtaLabel: 'Ver todas as funcionalidades',
       whiteLabel: {
         title: 'Marca branca',
@@ -715,7 +723,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         ],
         channels: [
           { id: 'web', name: 'Site próprio', badge: 'Destaque', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
-          { id: 'whatsapp', name: 'WhatsApp', badge: 'Mais usado', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
+          { id: 'whatsapp', name: 'WhatsApp', badge: 'WhatsApp Business', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'instagram', name: 'Instagram', badge: 'Mensagens diretas', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'facebook', name: 'Facebook', badge: 'Messenger', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
         ],
@@ -821,7 +829,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       viewSolution: 'Ver solução',
       court2Label: 'Campo 2',
       directTitle: 'Atendimento direto da equipa Setmio',
-      directSla: 'Resposta habitual em menos de 24 h úteis',
+      directSla: 'Atendimento direto em horário laboral',
       directContactHint: 'Formulário e perguntas frequentes na página de Contacto',
       requestAdvice: 'Pedir aconselhamento',
       goToContact: 'Ir para Contacto',
@@ -846,19 +854,21 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
   fr: {
     hero: {
       title: 'Gérez votre club et reliez chaque piste au joueur.',
-      subtitle: 'Réservations sans commission, académie, caisse POS, domotique, marque blanche et assistant IA pour clubs et professionnels.',
+      subtitle:
+        'Une plateforme professionnelle pour organiser votre club sereinement et offrir à chaque joueur une expérience à la hauteur de votre marque.',
       primaryCta: 'Demander l’inscription',
       secondaryCta: 'Explorer démo par profil',
       imageAlt: 'Terrain de padel contemporain géré avec Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Un outil pensé pour les pros du padel.', valueLine: 'Réservations, école, paiements et marque blanche, sans commission.', ctaLabel: 'Explorer les solutions', imageAlt: 'Club de padel au crépuscule avec pistes bleues et éclairage' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Jouez, réservez et progressez.', valueLine: 'Réservez, entraînez-vous et suivez vos progrès.', ctaLabel: 'Découvrir Setmio Player', imageAlt: 'Joueur de padel près du filet avec balle en suspension' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Un outil pensé pour les pros du padel. Toute votre activité sur une seule plateforme', valueLine: 'Pilotez votre club sous votre propre marque et accompagnez mieux vos joueurs sans complexifier le quotidien.', ctaLabel: 'Explorer les solutions', imageAlt: 'Club de padel au crépuscule avec pistes bleues et éclairage' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Jouez, réservez et progressez.', valueLine: 'Setmio Player est votre app de joueur, où que vous jouiez : organisez vos matchs et suivez votre progression au même endroit.', ctaLabel: 'Découvrir Setmio Player', imageAlt: 'Joueur de padel près du filet avec balle en suspension' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
       title: 'Setmio Pro. La seule plateforme dont vous avez besoin pour piloter toute votre activité.',
-      subtitle: 'Réservations, école, paiements, domotique, marque blanche, site public, app clients et staff, et assistant IA. Tout en un.',
+      subtitle:
+        'Setmio Pro structure la gestion quotidienne de votre club au même endroit, avec votre marque et une expérience simple pour votre équipe et vos clients.',
       featuresCtaLabel: 'Voir toutes les fonctionnalités',
       whiteLabel: {
         title: 'Marque blanche',
@@ -898,7 +908,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         ],
         channels: [
           { id: 'web', name: 'Site propre', badge: 'Mis en avant', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
-          { id: 'whatsapp', name: 'WhatsApp', badge: 'Le plus utilisé', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
+          { id: 'whatsapp', name: 'WhatsApp', badge: 'WhatsApp Business', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'instagram', name: 'Instagram', badge: 'Messages directs', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'facebook', name: 'Facebook', badge: 'Messenger', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
         ],
@@ -1004,7 +1014,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       viewSolution: 'Voir la solution',
       court2Label: 'Piste 2',
       directTitle: 'Échange direct avec l’équipe Setmio',
-      directSla: 'Réponse habituelle en moins de 24 h ouvrées',
+      directSla: 'Assistance directe aux heures ouvrées',
       directContactHint: 'Formulaire et FAQ disponibles sur la page Contact',
       requestAdvice: 'Demander conseil',
       goToContact: 'Aller au Contact',
@@ -1029,19 +1039,21 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
   de: {
     hero: {
       title: 'Steuere deinen Club und verbinde jeden Platz mit dem Spieler.',
-      subtitle: 'Provisionsfreie Buchungen, Akademie, Kasse POS, Platzautomation, eigenes White-Label und KI-Assistent für Clubs und Profis.',
+      subtitle:
+        'Eine professionelle Plattform, um deinen Club in Ruhe zu organisieren und jedem Spieler ein Erlebnis auf Höhe deiner Marke zu bieten.',
       primaryCta: 'Registrieren',
       secondaryCta: 'Demo nach Profil entdecken',
       imageAlt: 'Moderner Padelplatz verwaltet mit Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Das Werkzeug für Padel-Profis und Clubs.', valueLine: 'Buchungen, Schule, Zahlungen und White-Label – ohne Provision.', ctaLabel: 'Lösungen entdecken', imageAlt: 'Padel-Club bei Sonnenuntergang mit blauen Plätzen und Flutlicht' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Spielen, buchen und dein Spiel verbessern.', valueLine: 'Buchen, trainieren und Fortschritt verfolgen.', ctaLabel: 'Setmio Player kennenlernen', imageAlt: 'Padelspieler am Netz mit Ball in der Luft' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Das Werkzeug für Padel-Profis. Dein gesamtes Geschäft auf einer Plattform', valueLine: 'Führe deinen Club unter eigener Marke und betreue deine Spieler besser ohne täglichen Mehraufwand.', ctaLabel: 'Lösungen entdecken', imageAlt: 'Padel-Club bei Sonnenuntergang mit blauen Plätzen und Flutlicht' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Spielen, buchen und dein Spiel verbessern.', valueLine: 'Setmio Player ist deine App als Spieler – egal wo du spielst: organisiere Spiele und verfolge deine Entwicklung an einem Ort.', ctaLabel: 'Setmio Player kennenlernen', imageAlt: 'Padelspieler am Netz mit Ball in der Luft' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
       title: 'Setmio Pro. Die einzige Plattform, um dein gesamtes Geschäft zu steuern.',
-      subtitle: 'Buchungen, Schule, Zahlungen, Automation, White-Label, eigene Website, Apps für Mitglieder & Team und KI-Assistent.',
+      subtitle:
+        'Setmio Pro bündelt den täglichen Clubbetrieb an einem Ort – mit deiner Marke und einer klaren Bedienung für dein Team und deine Kunden.',
       featuresCtaLabel: 'Alle Funktionen ansehen',
       whiteLabel: {
         title: 'White-Label',
@@ -1081,7 +1093,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         ],
         channels: [
           { id: 'web', name: 'Eigene Website', badge: 'Empfohlen', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
-          { id: 'whatsapp', name: 'WhatsApp', badge: 'Meistgenutzt', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
+          { id: 'whatsapp', name: 'WhatsApp', badge: 'WhatsApp Business', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'instagram', name: 'Instagram', badge: 'Direktnachrichten', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'facebook', name: 'Facebook', badge: 'Messenger', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
         ],
@@ -1187,7 +1199,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       viewSolution: 'Lösung ansehen',
       court2Label: 'Platz 2',
       directTitle: 'Direkte Betreuung durch Setmio',
-      directSla: 'Antwort meist in unter 24 Geschäftsstunden',
+      directSla: 'Direkte Betreuung während der Geschäftszeiten',
       directContactHint: 'Formular und FAQ auf der Kontaktseite',
       requestAdvice: 'Beratung anfragen',
       goToContact: 'Zum Kontakt',
@@ -1212,19 +1224,21 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
   it: {
     hero: {
       title: 'Gestisci il tuo club e collega ogni campo al giocatore.',
-      subtitle: 'Prenotazioni senza commissioni, scuola, POS, domotica, white-label e assistente IA per club, accademie e professionisti.',
+      subtitle:
+        'Una piattaforma professionale per organizzare il tuo club con serenità e offrire a ogni giocatore un’esperienza all’altezza del tuo brand.',
       primaryCta: 'Richiedi attivazione',
       secondaryCta: 'Esplora demo per profilo',
       imageAlt: 'Campo da padel moderno gestito con Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Uno strumento per i professionisti del padel.', valueLine: 'Prenotazioni, scuola, incassi e white-label senza commissioni.', ctaLabel: 'Esplora soluzioni', imageAlt: 'Club di padel al tramonto con campi blu e luci accese' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Gioca, prenota e migliora il tuo gioco.', valueLine: 'Prenota, allenati e segui i tuoi progressi.', ctaLabel: 'Scopri Setmio Player', imageAlt: 'Giocatore di padel a rete con pallina in volo' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Uno strumento per i professionisti del padel. Tutto il tuo business in un’unica piattaforma', valueLine: 'Gestisci il tuo club con il tuo brand e segui al meglio i tuoi giocatori senza complicarti la giornata.', ctaLabel: 'Esplora soluzioni', imageAlt: 'Club di padel al tramonto con campi blu e luci accese' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Gioca, prenota e migliora il tuo gioco.', valueLine: 'Setmio Player è la tua app da giocatore, ovunque giochi: organizza le partite e segui i tuoi progressi in un solo posto.', ctaLabel: 'Scopri Setmio Player', imageAlt: 'Giocatore di padel a rete con pallina in volo' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
       title: 'Setmio Pro. L’unica piattaforma che ti serve per gestire tutto il business.',
-      subtitle: 'Prenotazioni, scuola, pagamenti, domotica, white-label, sito pubblico, app per clienti e staff e assistente IA.',
+      subtitle:
+        'Setmio Pro mette ordine nella gestione quotidiana del tuo club in un solo luogo, con il tuo brand e un’esperienza semplice per team e clienti.',
       featuresCtaLabel: 'Vedi tutte le funzionalità',
       whiteLabel: {
         title: 'White-label completo',
@@ -1264,7 +1278,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         ],
         channels: [
           { id: 'web', name: 'Sito proprio', badge: 'In evidenza', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
-          { id: 'whatsapp', name: 'WhatsApp', badge: 'Il più usato', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
+          { id: 'whatsapp', name: 'WhatsApp', badge: 'WhatsApp Business', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'instagram', name: 'Instagram', badge: 'Messaggi diretti', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'facebook', name: 'Facebook', badge: 'Messenger', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
         ],
@@ -1370,7 +1384,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       viewSolution: 'Vedi soluzione',
       court2Label: 'Campo 2',
       directTitle: 'Supporto diretto dal team Setmio',
-      directSla: 'Risposta abituale entro 24 ore lavorative',
+      directSla: 'Assistenza diretta in orario lavorativo',
       directContactHint: 'Modulo e FAQ disponibili nella pagina Contatti',
       requestAdvice: 'Richiedi consulenza',
       goToContact: 'Vai ai Contatti',
@@ -1395,19 +1409,21 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
   ca: {
     hero: {
       title: 'Gestiona el teu club i connecta cada pista amb el jugador.',
-      subtitle: 'Reserves sense comissions, escola, TPV, domòtica, marca blanca pròpia i assistent IA per a clubs, acadèmies i professionals.',
+      subtitle:
+        'Una plataforma professional per organitzar el teu club amb calma i oferir a cada jugador una experiència a l’altura de la teva marca.',
       primaryCta: 'Sol·licitar alta',
       secondaryCta: 'Explorar demo per perfil',
       imageAlt: 'Pista de pàdel contemporània gestionada amb Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Una eina per a professionals del pàdel.', valueLine: 'Reserves, escola, cobraments i marca blanca, sense comissions.', ctaLabel: 'Explorar solucions', imageAlt: 'Club de pàdel al capvespre amb pistes blaves i focus encesos' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Juga, reserva i millora el teu joc.', valueLine: 'Reserva, entrena i segueix el teu progrés.', ctaLabel: 'Conèixer Setmio Player', imageAlt: 'Jugador de pàdel mirant a la xarxa amb pilota a l’aire' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Una eina per a professionals del pàdel. Tot el teu negoci en una sola plataforma', valueLine: 'Gestiona el teu club amb la teva pròpia marca i atén millor els teus jugadors, sense complicar-te el dia a dia.', ctaLabel: 'Explorar solucions', imageAlt: 'Club de pàdel al capvespre amb pistes blaves i focus encesos' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Juga, reserva i millora el teu joc.', valueLine: 'Setmio Player és la teva app com a jugador, juguis on juguis: organitza els teus partits i segueix la teva evolució en un sol lloc.', ctaLabel: 'Conèixer Setmio Player', imageAlt: 'Jugador de pàdel mirant a la xarxa amb pilota a l’aire' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
       title: 'Setmio Pro. L’única plataforma que necessites per controlar tot el teu negoci.',
-      subtitle: 'Reserves, escola, cobraments, domòtica, marca blanca, web pública, app per a clients i personal, i assistent IA.',
+      subtitle:
+        'Setmio Pro ordena la gestió diària del teu club en un sol lloc, amb la teva marca i una experiència senzilla per al teu equip i per als teus clients.',
       featuresCtaLabel: 'Veure totes les funcionalitats',
       whiteLabel: {
         title: 'Marca blanca',
@@ -1447,7 +1463,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         ],
         channels: [
           { id: 'web', name: 'Web pròpia', badge: 'Destacat', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
-          { id: 'whatsapp', name: 'WhatsApp', badge: 'El més usat', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
+          { id: 'whatsapp', name: 'WhatsApp', badge: 'WhatsApp Business', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'instagram', name: 'Instagram', badge: 'Missatges directes', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'facebook', name: 'Facebook', badge: 'Messenger', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
         ],
@@ -1553,7 +1569,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       viewSolution: 'Veure solució',
       court2Label: 'Pista 2',
       directTitle: 'Atenció directa de l’equip Setmio',
-      directSla: 'Resposta habitual en menys de 24 h laborables',
+      directSla: 'Atenció directa en horari laboral',
       directContactHint: 'Formulari i preguntes freqüents a la pàgina de Contacte',
       requestAdvice: 'Sol·licitar assessorament',
       goToContact: 'Anar a Contacte',
@@ -1578,19 +1594,21 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
   eu: {
     hero: {
       title: 'Kudeatu zure kluba eta konektatu pista bakoitza jokalariarekin.',
-      subtitle: 'Komisiorik gabeko erreserbak, eskola, TPV, domotika, marka zuri propioa eta IA laguntzailea klub, akademia eta profesionalentzat.',
+      subtitle:
+        'Plataforma profesional bat zure kluba lasaitasunez antolatzeko eta jokalari bakoitzari zure markaren mailako esperientzia eskaintzeko.',
       primaryCta: 'Alta eskatu',
       secondaryCta: 'Demoa arakatu',
       imageAlt: 'Setmio Prorekin kudeatutako padel pista modernoa',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Padel profesionalentzako tresna osoa.', valueLine: 'Erreserbak, eskola, kobrantzak eta marka zuria, komisiorik gabe.', ctaLabel: 'Soluzioak arakatu', imageAlt: 'Padel kluba iluntzean pista urdinekin eta fokuekin' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Jokatu, erreserbatu eta hobetu zure jokoa.', valueLine: 'Erreserbatu, entrenatu eta jarraitu zure aurrerapena.', ctaLabel: 'Setmio Player ezagutu', imageAlt: 'Padel jokalaria sare ondoan pilota airean duela' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Padel profesionalentzako tresna. Zure negozio osoa plataforma bakarrean', valueLine: 'Kudeatu zure kluba zure marka propioarekin eta eman arreta hobea jokalariei, egunerokoa zaildu gabe.', ctaLabel: 'Soluzioak arakatu', imageAlt: 'Padel kluba iluntzean pista urdinekin eta fokuekin' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Jokatu, erreserbatu eta hobetu zure jokoa.', valueLine: 'Setmio Player jokalari gisa duzun app-a da, edozein tokitan jokatzen duzula: antolatu zure partidak eta jarraitu zure bilakaera leku bakarrean.', ctaLabel: 'Setmio Player ezagutu', imageAlt: 'Padel jokalaria sare ondoan pilota airean duela' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
       title: 'Setmio Pro. Zure negozio osoa kontrolatzeko behar duzun plataforma bakarra.',
-      subtitle: 'Erreserbak, eskola, kobrantzak, domotika, marka zuria, webgune publikoa, bezero eta langileentzako app-a eta IA laguntzailea.',
+      subtitle:
+        'Setmio Prok zure klubaren eguneroko kudeaketa leku bakarrean antolatzen du, zure markarekin eta esperientzia errazarekin zure taldearentzat zein bezeroentzat.',
       featuresCtaLabel: 'Funtzionalitate guztiak ikusi',
       whiteLabel: {
         title: 'Marka zuria',
@@ -1630,7 +1648,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         ],
         channels: [
           { id: 'web', name: 'Web propioa', badge: 'Nabarmendua', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
-          { id: 'whatsapp', name: 'WhatsApp', badge: 'Erabiliena', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
+          { id: 'whatsapp', name: 'WhatsApp', badge: 'WhatsApp Business', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'instagram', name: 'Instagram', badge: 'Mezu zuzenak', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'facebook', name: 'Facebook', badge: 'Messenger', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
         ],
@@ -1736,7 +1754,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       viewSolution: 'Soluzioa ikusi',
       court2Label: '2. Pista',
       directTitle: 'Setmio taldearen arreta zuzena',
-      directSla: 'Ohiko erantzuna 24 lanordutan baino gutxiagoan',
+      directSla: 'Arreta zuzena lan-ordutegian',
       directContactHint: 'Formularioa eta ohiko galderak Kontaktu orrian',
       requestAdvice: 'Aholkularitza eskatu',
       goToContact: 'Kontaktura joan',
@@ -1761,19 +1779,21 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
   va: {
     hero: {
       title: 'Gestiona el teu club i connecta cada pista amb el jugador.',
-      subtitle: 'Reserves sense comissions, escola, TPV, domòtica, marca blanca pròpia i assistent IA per a clubs, acadèmies i professionals.',
+      subtitle:
+        'Una plataforma professional per a organitzar el teu club amb calma i oferir a cada jugador una experiència a l’altura de la teua marca.',
       primaryCta: 'Sol·licitar alta',
       secondaryCta: 'Explorar demo per perfil',
       imageAlt: 'Pista de pàdel contemporània gestionada amb Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Una ferramenta per a professionals del pàdel.', valueLine: 'Reserves, escola, cobraments i marca blanca, sense comissions.', ctaLabel: 'Explorar solucions', imageAlt: 'Club de pàdel al capvespre amb pistes blaves i focus encesos' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Juga, reserva i millora el teu joc.', valueLine: 'Reserva, entrena i seguix el teu progrés.', ctaLabel: 'Conéixer Setmio Player', imageAlt: 'Jugador de pàdel mirant a la xarxa amb pilota en l’aire' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Una ferramenta per a professionals del pàdel. Tot el teu negoci en una sola plataforma', valueLine: 'Gestiona el teu club amb la teua pròpia marca i atén millor els teus jugadors, sense complicar-te el dia a dia.', ctaLabel: 'Explorar solucions', imageAlt: 'Club de pàdel al capvespre amb pistes blaves i focus encesos' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Juga, reserva i millora el teu joc.', valueLine: 'Setmio Player és la teua app com a jugador, jugues on jugues: organitza els teus partits i seguix la teua evolució en un sol lloc.', ctaLabel: 'Conéixer Setmio Player', imageAlt: 'Jugador de pàdel mirant a la xarxa amb pilota en l’aire' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
       title: 'Setmio Pro. L’única plataforma que necessites per a controlar tot el teu negoci.',
-      subtitle: 'Reserves, escola, cobraments, domòtica, marca blanca, web pública, app per a clients i personal, i assistent IA.',
+      subtitle:
+        'Setmio Pro ordena la gestió diària del teu club en un sol lloc, amb la teua marca i una experiència senzilla per al teu equip i per als teus clients.',
       featuresCtaLabel: 'Veure totes les funcionalitats',
       whiteLabel: {
         title: 'Marca blanca',
@@ -1813,7 +1833,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         ],
         channels: [
           { id: 'web', name: 'Web pròpia', badge: 'Destacat', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
-          { id: 'whatsapp', name: 'WhatsApp', badge: 'El més usat', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
+          { id: 'whatsapp', name: 'WhatsApp', badge: 'WhatsApp Business', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'instagram', name: 'Instagram', badge: 'Missatges directes', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'facebook', name: 'Facebook', badge: 'Messenger', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
         ],
@@ -1919,7 +1939,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       viewSolution: 'Veure solució',
       court2Label: 'Pista 2',
       directTitle: 'Atenció directa de l’equip Setmio',
-      directSla: 'Resposta habitual en menys de 24 h laborables',
+      directSla: 'Atenció directa en horari laboral',
       directContactHint: 'Formulari i preguntes freqüents en la pàgina de Contacte',
       requestAdvice: 'Sol·licitar assessorament',
       goToContact: 'Anar a Contacte',
@@ -1944,19 +1964,21 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
   ar: {
     hero: {
       title: 'أدِر ناديك واربط كل ملعب باللاعب.',
-      subtitle: 'حجوزات بدون عمولة، أكاديميات، نقاط بيع، أتمتة ذكية للملاعب، هوية بيضاء خاصة بك ومساعد ذكي للأندية والمحترفين.',
+      subtitle:
+        'منصة احترافية لتنظيم ناديك بهدوء وتقديم تجربة لكل لاعب تليق بعلامتك التجارية.',
       primaryCta: 'طلب الاشتراك',
       secondaryCta: 'استكشف العرض حسب الفئة',
       imageAlt: 'ملعب بادل حديث مُدار عبر Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'أداة متكاملة لمحترفي إدارة البادل.', valueLine: 'حجوزات، أكاديمية، مدفوعات وهوية بيضاء دون عمولات.', ctaLabel: 'استكشف الحلول', imageAlt: 'نادي بادل عند الغروب بملاعب زرقاء وإضاءة ليلية' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'العب واحجز وطوّر مستواك.', valueLine: 'احجز وتدرّب وتابع تطورك داخل الملعب.', ctaLabel: 'تعرّف على Setmio Player', imageAlt: 'لاعب بادل ينظر إلى الشبكة والكرة في الهواء' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'أداة لمحترفي البادل. كل عملك في منصة واحدة', valueLine: 'أدِر ناديك بهويتك الخاصة وقدّم خدمة أفضل للاعبيك دون تعقيد يومي.', ctaLabel: 'استكشف الحلول', imageAlt: 'نادي بادل عند الغروب بملاعب زرقاء وإضاءة ليلية' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'العب واحجز وطوّر مستواك.', valueLine: 'Setmio Player هو تطبيقك كلاعب أينما لعبت: نظّم مبارياتك وتابع تطورك في مكان واحد.', ctaLabel: 'تعرّف على Setmio Player', imageAlt: 'لاعب بادل ينظر إلى الشبكة والكرة في الهواء' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
       title: 'Setmio Pro. المنصة الوحيدة التي تحتاجها للتحكم في عملك بالكامل.',
-      subtitle: 'الحجوزات، المدرسة، المدفوعات، الأتمتة الذكية، الهوية البيضاء، الموقع العام، تطبيقات العملاء والموظفين، والمساعد الذكي.',
+      subtitle:
+        'تنظم Setmio Pro الإدارة اليومية لناديك في مكان واحد، بعلامتك التجارية وتجربة سهلة لفريقك ولعملائك.',
       featuresCtaLabel: 'عرض جميع المميزات',
       whiteLabel: {
         title: 'هوية بيضاء كاملة',
@@ -1996,7 +2018,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         ],
         channels: [
           { id: 'web', name: 'الموقع الخاص', badge: 'مميز', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
-          { id: 'whatsapp', name: 'واتساب', badge: 'الأكثر استخداماً', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
+          { id: 'whatsapp', name: 'واتساب', badge: 'واتساب للأعمال', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'instagram', name: 'إنستغرام', badge: 'رسائل مباشرة', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
           { id: 'facebook', name: 'فيسبوك', badge: 'ماسنجر', enabled: true, summary: '', sampleQuestion: '', sampleAnswer: '' },
         ],
@@ -2102,7 +2124,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       viewSolution: 'عرض الحل',
       court2Label: 'ملعب 2',
       directTitle: 'تواصل مباشر مع فريق Setmio',
-      directSla: 'الرد المعتاد خلال أقل من 24 ساعة عمل',
+      directSla: 'دعم مباشر خلال ساعات العمل',
       directContactHint: 'النموذج والأسئلة الشائعة في صفحة التواصل',
       requestAdvice: 'اطلب استشارة',
       goToContact: 'الانتقال إلى التواصل',

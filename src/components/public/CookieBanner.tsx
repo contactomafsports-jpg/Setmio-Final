@@ -49,7 +49,7 @@ export const CookieBanner: React.FC = () => {
     <div
       role="dialog"
       aria-label={copy.ariaLabel}
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-40 sm:max-w-md rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md p-5 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[#040B14]/60 text-[#0B1A2D] dark:text-white"
+      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-40 sm:max-w-md rounded-2xl border border-[#E5E7EB] dark:border-white/[0.10] bg-white/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md p-5 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-black/50 text-[#0B1A2D] dark:text-white"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#0B1A2D] dark:text-[#B7F229]">
@@ -82,7 +82,7 @@ export const CookieBanner: React.FC = () => {
         <button
           type="button"
           onClick={() => saveConsent('all')}
-          className="flex-1 min-h-[40px] rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+          className="flex-1 min-h-[40px] rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
         >
           {copy.accept}
         </button>

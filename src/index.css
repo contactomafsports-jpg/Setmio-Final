@@ -75,6 +75,7 @@ button:disabled { cursor: not-allowed; }
 /* MODO OSCURO CORPORATIVO (#0B1A2D - Azul Profundo) */
 .dark body, body.dark { background: #0B1A2D; color: #FFFFFF; --color-background: #0B1A2D; --color-foreground: #FFFFFF; }
 .dark { color-scheme: dark; }
+html[data-cold-intro="1"], html[data-cold-intro="1"] body { background: #0B1A2D !important; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }

@@ -10,7 +10,6 @@ import {
   GraduationCap,
   Landmark,
   Medal,
-  Play,
   Shield,
   Sparkles,
   Trophy,
@@ -53,7 +52,7 @@ const SEGMENT_ICONS: Record<SetmioProSegmentId, React.ComponentType<{ className?
 type L3Tab = 'capabilities' | 'workflow' | 'deployment';
 
 const SOLUCIONES_BTN_PRIMARY =
-  'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow,background-color] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
+  'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow,background-color] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
 
 const SOLUCIONES_BTN_SECONDARY_ADAPTIVE =
   'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] transition-colors duration-200 motion-reduce:transition-none cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug';
@@ -136,7 +135,7 @@ const SolucionesCtaBanner: React.FC<{
   secondaryLabel: string;
   onSecondary: () => void;
 }> = ({ eyebrow, title, subtitle, primaryLabel, onPrimary, secondaryLabel, onSecondary }) => (
-  <section className="rounded-3xl bg-[#0B1A2D] dark:bg-[#193352] border border-[#1A314D] dark:border-white/25 dark:shadow-[0_16px_36px_rgba(0,0,0,0.45)] pt-10 sm:pt-14 lg:pt-16 pb-8 sm:pb-12 lg:pb-14 px-7 sm:px-12 lg:px-14 text-white">
+  <section className="rounded-3xl bg-[#0B1A2D] dark:bg-white/[0.05] border border-white/[0.14] dark:border-white/25 dark:shadow-[0_16px_36px_rgba(0,0,0,0.45)] pt-10 sm:pt-14 lg:pt-16 pb-8 sm:pb-12 lg:pb-14 px-7 sm:px-12 lg:px-14 text-white">
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
       <div className="space-y-3.5 max-w-2xl">
         <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B7F229]">
@@ -157,7 +156,6 @@ const SolucionesCtaBanner: React.FC<{
           <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
         </button>
         <button type="button" onClick={onSecondary} className={SOLUCIONES_BTN_SECONDARY_ON_DARK}>
-          <Play className="w-3.5 h-3.5 fill-current shrink-0 rtl:rotate-180" />
           <span>{secondaryLabel}</span>
         </button>
       </div>
@@ -176,7 +174,7 @@ const CapabilityMediaBanner: React.FC<{
   return (
     <div className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-[#E5E7EB]/90 dark:border-white/[0.1] bg-[#0B1A2D]">
       {hasError ? (
-        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#071220] via-[#0B1A2D] to-[#132A45]">
+        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#0B1A2D] via-[#0B1A2D] to-[#0B1A2D]">
           <span className="font-mono text-xs font-bold tracking-[0.18em] text-[#B7F229]">
             {indexLabel}
           </span>
@@ -271,7 +269,7 @@ const OtherProfilesCarousel: React.FC<{
   };
 
   return (
-    <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-5">
+    <div className="pt-4 border-t border-[#E5E7EB] dark:border-white/[0.10] space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
           {copy.otherProfilesTitle}
@@ -292,7 +290,7 @@ const OtherProfilesCarousel: React.FC<{
             onClick={() => scrollToIndex(activeIdx - 1)}
             disabled={!canPrev}
             aria-label={copy.otherProfilesTitle}
-            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-white/[0.16] bg-white dark:bg-white/[0.04] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
           </button>
@@ -316,12 +314,12 @@ const OtherProfilesCarousel: React.FC<{
                   e.preventDefault();
                   onSelectRole(seg.id);
                 }}
-                className="w-[272px] sm:w-[310px] lg:w-[calc((100%-2.5rem)/3.15)] shrink-0 snap-start text-start p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
+                className="w-[272px] sm:w-[310px] lg:w-[calc((100%-2.5rem)/3.15)] shrink-0 snap-start text-start p-5 rounded-2xl bg-white dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
               >
                 <div className="space-y-3 min-w-0">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono font-bold">
                     <span className="inline-flex items-center gap-2 text-[#0B1A2D] dark:text-[#B7F229]">
-                      <span className="w-7 h-7 rounded-lg bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-lg bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] inline-flex items-center justify-center shrink-0">
                         <SegIcon className="w-3.5 h-3.5" />
                       </span>
                       <span className="tabular-nums">{seg.order}</span>
@@ -349,7 +347,7 @@ const OtherProfilesCarousel: React.FC<{
             onClick={() => scrollToIndex(activeIdx + 1)}
             disabled={!canNext}
             aria-label={copy.viewSolution}
-            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-white/[0.16] bg-white dark:bg-white/[0.04] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
             <ChevronRight className="w-4 h-4 rtl:rotate-180" />
           </button>
@@ -373,7 +371,7 @@ const OtherProfilesCarousel: React.FC<{
                   className={`h-2 rounded-full transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
                     active
                       ? 'w-6 bg-[#0B1A2D] dark:bg-[#B7F229]'
-                      : 'w-2 bg-slate-300 dark:bg-[#244163] hover:bg-slate-400 dark:hover:bg-slate-500'
+                      : 'w-2 bg-slate-300 dark:bg-white/[0.20] hover:bg-slate-400 dark:hover:bg-slate-500'
                   }`}
                 />
               );
@@ -506,7 +504,7 @@ export function SolucionesPage({
     return (
       <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
         {/* 1. COMPACT HERO & SUMMARY */}
-        <section className="border-b border-[#E5E7EB] dark:border-[#1A314D] py-7 sm:py-11">
+        <section className="border-b border-[#E5E7EB] dark:border-white/[0.10] py-7 sm:py-11">
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
               aria-label={common.breadcrumbs.ariaLabel}
@@ -536,7 +534,7 @@ export function SolucionesPage({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start animate-float-in">
               <div className="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0">
+                  <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] inline-flex items-center justify-center shrink-0">
                     <ActiveIcon className="w-5 h-5" />
                   </span>
                   <CorporateEyebrow accent="lime">
@@ -566,20 +564,19 @@ export function SolucionesPage({
                     onClick={onOpenDemo}
                     className={SOLUCIONES_BTN_SECONDARY_ADAPTIVE}
                   >
-                    <Play className="w-3.5 h-3.5 fill-current shrink-0 rtl:rotate-180" />
                     <span>{copy.ctaSecondary}</span>
                   </button>
                 </div>
               </div>
 
-              <aside className="lg:col-span-4 rounded-2xl bg-[#E5E7EB]/35 dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 sm:p-6 space-y-3.5 min-w-0">
+              <aside className="lg:col-span-4 rounded-2xl bg-[#E5E7EB]/35 dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] p-5 sm:p-6 space-y-3.5 min-w-0">
                 <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300">
                   {copy.profileSummaryLabel}
                 </div>
                 <div className="text-base font-bold text-[#0B1A2D] dark:text-white font-display">
                   {segCopy?.title ?? activeSegment.title}
                 </div>
-                <ul className="space-y-2 text-xs text-[#0B1A2D] dark:text-slate-200 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                <ul className="space-y-2 text-xs text-[#0B1A2D] dark:text-slate-200 pt-2.5 border-t border-[#E5E7EB] dark:border-white/[0.10]">
                   {localizedHighlights.map((h) => (
                     <li key={h} className="flex items-start gap-2 leading-relaxed">
                       <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -593,7 +590,7 @@ export function SolucionesPage({
         </section>
 
         {/* 1.5 ROLE-SPECIFIC PRODUCT MOCKUP */}
-        <section className="py-8 sm:py-12 bg-white dark:bg-[#0B1A2D] border-b border-[#E5E7EB] dark:border-[#1A314D]">
+        <section className="py-8 sm:py-12 bg-white dark:bg-[#0B1A2D] border-b border-[#E5E7EB] dark:border-white/[0.10]">
           <CorporateContainer>
             <SolutionReveal>
               <SolutionMockup segmentId={activeSegment.id} />
@@ -602,7 +599,7 @@ export function SolucionesPage({
         </section>
 
         {/* 2. INTERACTIVE ARCHITECTURAL TABS & RELATED PROFILES */}
-        <section className="py-10 sm:py-16 bg-[#E5E7EB]/30 dark:bg-[#081424] border-b border-[#E5E7EB] dark:border-[#1A314D]">
+        <section className="py-10 sm:py-16 bg-[#E5E7EB]/30 dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.10]">
           <CorporateContainer className="space-y-8 sm:space-y-10">
             <div
               role="tablist"
@@ -621,7 +618,7 @@ export function SolucionesPage({
                     className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none cursor-pointer border-2 ${
                       isSelected
                         ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                        : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/60 hover:text-[#0B1A2D] dark:hover:text-white'
+                        : 'bg-white dark:bg-white/[0.04] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-white/[0.10] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/60 hover:text-[#0B1A2D] dark:hover:text-white'
                     }`}
                   >
                     {tab.label}
@@ -638,7 +635,7 @@ export function SolucionesPage({
                     return (
                       <article
                         key={cap.title}
-                        className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-5 min-w-0"
+                        className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-5 min-w-0"
                       >
                         <div className="space-y-4 min-w-0">
                           <CapabilityMediaBanner
@@ -656,7 +653,7 @@ export function SolucionesPage({
                             <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
                               {cap.desc}
                             </p>
-                            <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-slate-200">
+                            <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-white/[0.10] text-xs text-[#0B1A2D] dark:text-slate-200">
                               {cap.bullets.map((b) => (
                                 <li key={b} className="flex items-start gap-2 leading-relaxed">
                                   <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -667,7 +664,7 @@ export function SolucionesPage({
                           </div>
                         </div>
 
-                        <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-medium text-[#64748B] dark:text-slate-300">
+                        <div className="pt-3 border-t border-[#E5E7EB] dark:border-white/[0.10] text-[11px] font-medium text-[#64748B] dark:text-slate-300">
                           {cap.specLabel}
                         </div>
                       </article>
@@ -677,7 +674,7 @@ export function SolucionesPage({
               )}
 
               {activeL3Tab === 'workflow' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#E5E7EB] dark:border-[#1A314D] rounded-2xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] dark:divide-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#E5E7EB] dark:border-white/[0.10] rounded-2xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] dark:divide-white/[0.10] bg-white dark:bg-white/[0.04] overflow-hidden">
                   {localizedWorkflow.map((step) => (
                     <div key={step.number} className="p-6 sm:p-7 space-y-2.5">
                       <span className="font-mono text-lg font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
@@ -700,7 +697,7 @@ export function SolucionesPage({
                     {localizedDeployment.map((item) => (
                       <div
                         key={item.label}
-                        className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-4 min-w-0"
+                        className="p-6 rounded-2xl bg-white dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-4 min-w-0"
                       >
                         <div className="space-y-2">
                           <div className="text-xs font-semibold text-[#64748B] dark:text-slate-300">
@@ -714,7 +711,7 @@ export function SolucionesPage({
                           </p>
                         </div>
                         {item.points && item.points.length > 0 && (
-                          <ul className="space-y-1.5 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-slate-200">
+                          <ul className="space-y-1.5 pt-3 border-t border-[#E5E7EB] dark:border-white/[0.10] text-xs text-[#0B1A2D] dark:text-slate-200">
                             {item.points.map((pt) => (
                               <li key={pt} className="flex items-start gap-2 leading-relaxed">
                                 <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -727,7 +724,7 @@ export function SolucionesPage({
                     ))}
                   </div>
 
-                  <div className="p-6 sm:p-7 rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] space-y-4">
+                  <div className="p-6 sm:p-7 rounded-2xl border border-[#E5E7EB] dark:border-white/[0.10] bg-white dark:bg-white/[0.04] space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display">
                         {segCopy?.outcomeTitle ?? activeSegment.outcomeTitle}
@@ -788,7 +785,7 @@ export function SolucionesPage({
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
       {/* 1. COMPACT HERO */}
-      <section className="border-b border-[#E5E7EB] dark:border-[#1A314D] py-7 sm:py-11">
+      <section className="border-b border-[#E5E7EB] dark:border-white/[0.10] py-7 sm:py-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
           <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap">
             <button
@@ -817,10 +814,10 @@ export function SolucionesPage({
       </section>
 
       {/* 2. SETMIO PRO (8 PROFILES) + SETMIO PLAYER CONNECTION */}
-      <section className="py-10 sm:py-16 bg-[#E5E7EB]/30 dark:bg-[#081424] border-b border-[#E5E7EB] dark:border-[#1A314D]">
+      <section className="py-10 sm:py-16 bg-[#E5E7EB]/30 dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.10]">
         <CorporateContainer className="space-y-8 sm:space-y-10">
           <SolutionReveal>
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#1A314D] pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#E5E7EB] dark:border-white/[0.10] pb-4">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300">
                   {copy.ecosystemEyebrow}
@@ -842,7 +839,7 @@ export function SolucionesPage({
               const highlights = (segCopy?.highlights ?? seg.highlights).slice(0, 3);
               return (
                 <SolutionReveal key={seg.id} delayMs={(idx % 2) * 60} className="flex">
-                  <article className="w-full rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col min-w-0 group">
+                  <article className="w-full rounded-2xl bg-white dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col min-w-0 group">
                     <button
                       type="button"
                       onClick={() => handleSelectRole(seg.id)}
@@ -850,7 +847,7 @@ export function SolucionesPage({
                     >
                       <div className="space-y-3.5 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] flex items-center justify-center shrink-0">
                             <Icon className="w-5 h-5" />
                           </div>
                           <span className="font-mono text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
@@ -867,7 +864,7 @@ export function SolucionesPage({
                           </p>
                         </div>
 
-                        <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-slate-200">
+                        <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-white/[0.10] text-xs text-[#0B1A2D] dark:text-slate-200">
                           {highlights.map((h) => (
                             <li key={h} className="flex items-start gap-2 leading-relaxed">
                               <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -877,7 +874,7 @@ export function SolucionesPage({
                         </ul>
                       </div>
 
-                      <div className="w-full pt-3.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-end gap-3 text-xs">
+                      <div className="w-full pt-3.5 border-t border-[#E5E7EB] dark:border-white/[0.10] flex items-center justify-end gap-3 text-xs">
                         <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                           <span>{copy.viewSolution}</span>
                           <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-0.5 motion-reduce:transform-none rtl:rotate-180" />
@@ -892,7 +889,7 @@ export function SolucionesPage({
 
           {/* Setmio Player Independent Product Block */}
           <SolutionReveal>
-            <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 sm:p-8">
+            <article className="rounded-2xl bg-white dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] p-6 sm:p-8">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-10">
                 <div className="space-y-3 max-w-2xl min-w-0">
                   <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6]">

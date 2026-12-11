@@ -9,7 +9,7 @@ export const DE_PAGES: PagesCopy = {
     subtitle:
       'Technische und kaufmännische Beratung für Clubs, Akademien, Trainer, Kommunen, Verbände, Teams, Profispieler und Veranstalter.',
     aiHintPre:
-      'Nutzen Sie dieses Formular (Antwort meist unter 24 Geschäftsstunden). Für Sofortantworten öffnen Sie den ',
+      'Nutzen Sie dieses Formular während der Geschäftszeiten. Für Sofortantworten öffnen Sie den ',
     aiHintStrong: 'KI-Assistenten',
     aiHintPost: ' in der Kopfzeile.',
     writeEmail: 'E-Mail schreiben',

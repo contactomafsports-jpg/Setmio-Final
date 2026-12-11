@@ -1,12 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
   Menu,
   Moon,
-  Play,
   Sparkles,
   Sun,
   X,
@@ -23,30 +21,88 @@ interface CorporateHeaderProps {
   onOpenRegister?: () => void;
 }
 
-const renderLangFlag = (code: SupportedLanguage, flag: string) => {
+const renderLangFlag = (code: SupportedLanguage) => {
   const frameClass =
     'inline-block w-[18px] h-[13px] rounded-[2px] border border-[#E5E7EB] dark:border-white/25 overflow-hidden shrink-0';
 
+  if (code === 'es') {
+    return (
+      <svg viewBox="0 0 24 18" className={frameClass} aria-hidden="true">
+        <rect width="24" height="18" fill="#AA151B" />
+        <rect y="4.5" width="24" height="9" fill="#F1BF00" />
+        <rect x="4.5" y="6.2" width="3.2" height="5.2" rx="0.8" fill="#AA151B" />
+        <rect x="5.3" y="7.1" width="1.6" height="3.2" fill="#F1BF00" />
+      </svg>
+    );
+  }
+
   if (code === 'gl') {
     return (
-      <svg
-        viewBox="0 0 24 18"
-        className={frameClass}
-        aria-hidden="true"
-      >
+      <svg viewBox="0 0 24 18" className={frameClass} aria-hidden="true">
         <rect width="24" height="18" fill="#FFFFFF" />
         <polygon points="0,0 4.8,0 24,14.4 24,18 19.2,18 0,3.6" fill="#008FD5" />
       </svg>
     );
   }
 
+  if (code === 'en') {
+    return (
+      <svg viewBox="0 0 24 18" className={frameClass} aria-hidden="true">
+        <rect width="24" height="18" fill="#012169" />
+        <path d="M0,0 L24,18 M24,0 L0,18" stroke="#FFFFFF" strokeWidth="3.2" />
+        <path d="M0,0 L24,18 M24,0 L0,18" stroke="#C8102E" strokeWidth="1.4" />
+        <rect y="6.5" width="24" height="5" fill="#FFFFFF" />
+        <rect x="9.5" width="5" height="18" fill="#FFFFFF" />
+        <rect y="7.5" width="24" height="3" fill="#C8102E" />
+        <rect x="10.5" width="3" height="18" fill="#C8102E" />
+      </svg>
+    );
+  }
+
+  if (code === 'pt') {
+    return (
+      <svg viewBox="0 0 24 18" className={frameClass} aria-hidden="true">
+        <rect width="9.6" height="18" fill="#006600" />
+        <rect x="9.6" width="14.4" height="18" fill="#FF0000" />
+        <circle cx="9.6" cy="9" r="3.6" fill="#FFCC00" />
+        <circle cx="9.6" cy="9" r="2.1" fill="#FFFFFF" stroke="#003399" strokeWidth="0.9" />
+      </svg>
+    );
+  }
+
+  if (code === 'fr') {
+    return (
+      <svg viewBox="0 0 24 18" className={frameClass} aria-hidden="true">
+        <rect width="8" height="18" fill="#002654" />
+        <rect x="8" width="8" height="18" fill="#FFFFFF" />
+        <rect x="16" width="8" height="18" fill="#CE1126" />
+      </svg>
+    );
+  }
+
+  if (code === 'de') {
+    return (
+      <svg viewBox="0 0 24 18" className={frameClass} aria-hidden="true">
+        <rect width="24" height="6" fill="#000000" />
+        <rect y="6" width="24" height="6" fill="#DD0000" />
+        <rect y="12" width="24" height="6" fill="#FFCE00" />
+      </svg>
+    );
+  }
+
+  if (code === 'it') {
+    return (
+      <svg viewBox="0 0 24 18" className={frameClass} aria-hidden="true">
+        <rect width="8" height="18" fill="#009246" />
+        <rect x="8" width="8" height="18" fill="#FFFFFF" />
+        <rect x="16" width="8" height="18" fill="#CE2B37" />
+      </svg>
+    );
+  }
+
   if (code === 'ca') {
     return (
-      <svg
-        viewBox="0 0 24 18"
-        className={frameClass}
-        aria-hidden="true"
-      >
+      <svg viewBox="0 0 24 18" className={frameClass} aria-hidden="true">
         <rect width="24" height="18" fill="#FCDD09" />
         <rect y="2" width="24" height="2" fill="#DA121A" />
         <rect y="6" width="24" height="2" fill="#DA121A" />
@@ -58,11 +114,7 @@ const renderLangFlag = (code: SupportedLanguage, flag: string) => {
 
   if (code === 'eu') {
     return (
-      <svg
-        viewBox="0 0 24 18"
-        className={frameClass}
-        aria-hidden="true"
-      >
+      <svg viewBox="0 0 24 18" className={frameClass} aria-hidden="true">
         <rect width="24" height="18" fill="#D52B1E" />
         <line x1="-2" y1="-1.5" x2="26" y2="19.5" stroke="#009B48" strokeWidth="3.2" />
         <line x1="26" y1="-1.5" x2="-2" y2="19.5" stroke="#009B48" strokeWidth="3.2" />
@@ -74,11 +126,7 @@ const renderLangFlag = (code: SupportedLanguage, flag: string) => {
 
   if (code === 'va') {
     return (
-      <svg
-        viewBox="0 0 24 18"
-        className={frameClass}
-        aria-hidden="true"
-      >
+      <svg viewBox="0 0 24 18" className={frameClass} aria-hidden="true">
         <rect width="24" height="18" fill="#FCDD09" />
         <rect y="2" width="24" height="2" fill="#DA121A" />
         <rect y="6" width="24" height="2" fill="#DA121A" />
@@ -94,9 +142,12 @@ const renderLangFlag = (code: SupportedLanguage, flag: string) => {
   }
 
   return (
-    <span className="text-sm leading-none shrink-0" aria-hidden="true">
-      {flag}
-    </span>
+    <svg viewBox="0 0 24 18" className={frameClass} aria-hidden="true">
+      <rect width="24" height="18" fill="#006C35" />
+      <path d="M5 7h14M6.5 9.2h11M7.5 5.2h9" stroke="#FFFFFF" strokeWidth="1.2" strokeLinecap="round" />
+      <rect x="5.5" y="11.8" width="13" height="1.2" rx="0.6" fill="#FFFFFF" />
+      <polygon points="5.5,11.6 4,12.4 5.5,13.2" fill="#FFFFFF" />
+    </svg>
   );
 };
 
@@ -105,7 +156,6 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
   const [solutionsOpen, setSolutionsOpen] = useState(false);
   const [mobileSolutionsOpen, setMobileSolutionsOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
-  const [mobileLangOpen, setMobileLangOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   const solutionsRef = useRef<HTMLDivElement>(null);
@@ -129,7 +179,6 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     setMobileOpen(false);
     setSolutionsOpen(false);
     setLangOpen(false);
-    setMobileLangOpen(false);
   };
 
   useEffect(() => {
@@ -225,14 +274,14 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     `relative py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
       active
         ? 'text-[#0B1A2D] dark:text-white after:absolute after:left-0 after:right-0 after:-bottom-1 after:h-[2px] after:bg-[#0B1A2D] dark:after:bg-[#B7F229]'
-        : 'text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+        : 'text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white'
     }`;
 
   const mobileLinkClass = (active: boolean) =>
     `w-full flex items-center justify-between py-3.5 px-2.5 rounded-xl text-[15px] transition-colors ${
       active
-        ? 'font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#F7F9FC] dark:bg-[#0E2239]'
-        : 'font-semibold text-[#0B1A2D] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#0E2239]/80'
+        ? 'font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#F5F7F8] dark:bg-white/[0.06]'
+        : 'font-semibold text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-white/[0.06]'
     }`;
 
   const getSegmentShortTitle = (segId: string, fallback: string) =>
@@ -243,9 +292,9 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
       <header
         className={`fixed top-0 left-0 right-0 z-50 w-full max-w-full border-b transition-shadow duration-200 ${
           mobileOpen
-            ? 'border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0B1A2D] shadow-none'
-            : `border-slate-200/80 dark:border-[#1A314D] bg-white/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md ${
-                scrolled ? 'shadow-sm shadow-[#0B1A2D]/5 dark:shadow-[#071220]/40' : 'shadow-none'
+            ? 'border-[#E5E7EB] dark:border-white/[0.12] bg-white dark:bg-[#0B1A2D] shadow-none'
+            : `border-[#E5E7EB]/85 dark:border-white/[0.12] bg-white/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md ${
+                scrolled ? 'shadow-sm shadow-[#0B1A2D]/5 dark:shadow-[#0B1A2D]/50' : 'shadow-none'
               }`
         }`}
       >
@@ -293,9 +342,9 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               </button>
 
               {solutionsOpen && (
-                <div className="absolute start-0 top-10 z-50 w-[340px] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] p-3 shadow-xl shadow-[#0B1A2D]/10 dark:shadow-[#040B14]/60">
-                  <div className="px-3 py-1.5 flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] mb-2">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
+                <div className="absolute start-0 top-10 z-50 w-[340px] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-[#E5E7EB] dark:border-white/[0.14] bg-white dark:bg-[#0B1A2D] p-3 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[#0B1A2D]/70">
+                  <div className="px-3 py-1.5 flex items-center justify-between border-b border-[#E5E7EB] dark:border-white/[0.12] mb-2">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-white/60">
                       {common.nav.setmioProGroup}
                     </span>
                     <button
@@ -313,37 +362,37 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                         key={seg.id}
                         type="button"
                         onClick={() => navigate(seg.path, seg.pageKey)}
-                        className="flex items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-medium text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] transition-colors cursor-pointer group"
+                        className="flex items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-medium text-[#0B1A2D] dark:text-white/90 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.06] transition-colors cursor-pointer group"
                       >
                         <span className="flex items-center gap-2.5">
-                          <span className="font-mono text-[10px] text-[#64748B] dark:text-slate-400">
+                          <span className="font-mono text-[10px] text-[#64748B] dark:text-white/55">
                             {seg.order}
                           </span>
                           <span className="font-semibold group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229]">
                             {getSegmentShortTitle(seg.id, seg.shortTitle)}
                           </span>
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-500 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors rtl:rotate-180" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors rtl:rotate-180" />
                       </button>
                     ))}
                   </div>
 
-                  <div className="mt-2.5 pt-2.5 border-t border-slate-200 dark:border-[#1A314D] space-y-1.5">
+                  <div className="mt-2.5 pt-2.5 border-t border-[#E5E7EB] dark:border-white/[0.12] space-y-1.5">
                     <div className="px-3 flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6] dark:text-[#A78BFA]">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6] dark:text-white">
                         {common.nav.setmioPlayerTag}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => navigate('/para-jugadores', 'players_app')}
-                      className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-start bg-[#F7F9FC] dark:bg-[#0B1A2D] hover:border-[#8B5CF6]/60 border border-slate-200/70 dark:border-[#1A314D] transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-start bg-[#F5F7F8] dark:bg-white/[0.05] hover:border-[#8B5CF6] border border-[#E5E7EB] dark:border-[#8B5CF6]/45 transition-colors cursor-pointer"
                     >
                       <div>
                         <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
                           {common.nav.setmioPlayerTitle}
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="text-[11px] text-[#64748B] dark:text-white/70">
                           {common.nav.setmioPlayerDesc}
                         </div>
                       </div>
@@ -397,26 +446,27 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
 
           {/* Desktop & Mobile Right Actions */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* Language Switcher — visible on both mobile (44x44+ touch target) & desktop */}
+            {/* Unified Single-Column Language Switcher — opens the same single panel from top bar or menu row */}
             <div ref={langRef} className="relative order-1 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   setSolutionsOpen(false);
+                  setMobileOpen(false);
                   setLangOpen((v) => !v);
                 }}
                 aria-label={common.selectLanguage}
                 title={common.selectLanguage}
                 aria-expanded={langOpen}
                 aria-haspopup="listbox"
-                className="inline-flex h-11 min-w-[44px] md:h-9 md:min-w-0 items-center justify-center gap-1 rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-2 sm:px-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-100 hover:border-slate-300 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex h-11 min-w-[44px] md:h-9 md:min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#E5E7EB] dark:border-white/[0.16] bg-white dark:bg-white/[0.06] px-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors cursor-pointer whitespace-nowrap"
               >
-                {renderLangFlag(currentLangOption.code, currentLangOption.flag)}
+                {renderLangFlag(currentLangOption.code)}
                 <span className="text-[11px] font-bold uppercase tracking-wide">
                   {language.toUpperCase()}
                 </span>
                 <ChevronDown
-                  className={`w-3 h-3 text-[#64748B] dark:text-slate-300 transition-transform duration-150 shrink-0 ${
+                  className={`w-3 h-3 text-[#64748B] dark:text-white/75 transition-transform duration-150 shrink-0 ${
                     langOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -426,10 +476,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                 <div
                   role="listbox"
                   aria-label={common.selectLanguage}
-                  className="absolute end-0 top-12 md:top-10 z-50 w-52 max-h-[70vh] overflow-y-auto rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] p-1.5 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[#040B14]/70 space-y-0.5"
+                  className="absolute end-0 top-12 md:top-10 z-50 w-60 max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[#E5E7EB] dark:border-white/[0.14] bg-white dark:bg-[#0B1A2D] p-1.5 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[#0B1A2D]/80 flex flex-col gap-0.5"
                 >
                   {SUPPORTED_LANGUAGES.map((lang) => {
                     const isSelected = language === lang.code;
+                    const displayName = lang.code === 'ar' ? 'العربية' : lang.name;
                     return (
                       <button
                         key={lang.code}
@@ -437,21 +488,25 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                         role="option"
                         aria-selected={isSelected}
                         onClick={() => handleSelectLanguage(lang.code)}
-                        className={`w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors cursor-pointer ${
+                        className={`w-full min-h-[44px] flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors cursor-pointer text-start ${
                           isSelected
-                            ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold'
-                            : 'text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] font-medium'
+                            ? 'bg-[#B7F229] text-[#0B1A2D] font-bold'
+                            : 'text-[#0B1A2D] dark:text-white/90 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.06] font-medium'
                         }`}
                       >
-                        <span className="flex items-center gap-2 min-w-0">
-                          {renderLangFlag(lang.code, lang.flag)}
-                          <span className="truncate">{lang.name}</span>
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          {renderLangFlag(lang.code)}
+                          <span className="truncate">{displayName}</span>
                         </span>
-                        <span className="flex items-center gap-1 shrink-0">
-                          <span className="text-[10px] font-mono uppercase opacity-75">
+                        <span className="flex items-center gap-1.5 shrink-0">
+                          <span
+                            className={`text-[10px] font-mono uppercase ${
+                              isSelected ? 'text-[#0B1A2D]' : 'text-[#64748B] dark:text-white/60'
+                            }`}
+                          >
                             {lang.code}
                           </span>
-                          {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                          {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[#0B1A2D]" />}
                         </span>
                       </button>
                     );
@@ -469,11 +524,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                   window.dispatchEvent(new CustomEvent('setmio:toggle-corporate-ai'));
                 }
               }}
-              className="order-2 md:order-3 inline-flex h-11 w-11 md:h-9 md:w-auto items-center justify-center md:gap-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] md:border-[1.5px] md:border-[#0B1A2D] md:dark:border-white bg-transparent hover:bg-slate-100/70 dark:hover:bg-white/10 md:hover:bg-[#0B1A2D]/5 md:dark:hover:bg-white/10 p-0 md:px-3 md:text-xs md:font-semibold text-[#8B5CF6] md:text-[#0B1A2D] md:dark:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="order-2 md:order-3 inline-flex h-11 w-11 md:h-9 md:w-auto items-center justify-center md:gap-1.5 rounded-full border border-[#E5E7EB] dark:border-white/[0.16] md:border-[1.5px] md:border-[#0B1A2D] md:dark:border-white bg-transparent hover:bg-[#F5F7F8] dark:hover:bg-white/[0.08] p-0 md:px-3 md:text-xs md:font-semibold text-[#8B5CF6] md:text-[#0B1A2D] md:dark:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
               aria-label={common.nav.aiAssistant}
               title={common.nav.aiAssistant}
             >
-              <Sparkles className="h-[18px] w-[18px] md:h-3.5 md:w-3.5 shrink-0 text-[#8B5CF6] dark:text-[#8B5CF6] md:text-[#8B5CF6] md:dark:text-[#A78BFA]" />
+              <Sparkles className="h-[18px] w-[18px] md:h-3.5 md:w-3.5 shrink-0 text-[#8B5CF6] dark:text-white md:text-[#8B5CF6] md:dark:text-[#B7F229]" />
               <span className="hidden md:inline">{common.nav.aiAssistant}</span>
             </button>
 
@@ -481,7 +536,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             <button
               type="button"
               onClick={toggleCorporateTheme}
-              className="order-3 md:order-2 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer shrink-0"
+              className="order-3 md:order-2 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg border border-[#E5E7EB] dark:border-white/[0.16] bg-white dark:bg-white/[0.06] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors cursor-pointer shrink-0"
               aria-label={corporateTheme === 'dark' ? common.nav.themeLight : common.nav.themeDark}
               title={corporateTheme === 'dark' ? common.nav.themeLight : common.nav.themeDark}
             >
@@ -498,7 +553,6 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               onClick={onOpenDemo}
               className="order-4 hidden xl:inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 px-4 text-xs font-semibold text-[#0B1A2D] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Play className="w-3 h-3 fill-current shrink-0" />
               <span>{common.nav.demo}</span>
             </button>
 
@@ -515,7 +569,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             <button
               type="button"
               onClick={handleRegisterClick}
-              className="order-6 hidden md:inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-4 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="order-6 hidden md:inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] px-4 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               <span>{common.nav.register}</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
@@ -527,10 +581,9 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               onClick={() => {
                 setSolutionsOpen(false);
                 setLangOpen(false);
-                setMobileLangOpen(false);
                 setMobileOpen((v) => !v);
               }}
-              className="order-7 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-slate-300 dark:hover:border-[#244163] transition-colors lg:hidden cursor-pointer shrink-0"
+              className="order-7 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg border border-[#E5E7EB] dark:border-white/[0.16] bg-white dark:bg-white/[0.06] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/40 dark:hover:border-white/30 transition-colors lg:hidden cursor-pointer shrink-0"
               aria-label={mobileOpen ? common.nav.closeMenu : common.nav.openMenu}
               aria-expanded={mobileOpen}
             >
@@ -548,71 +601,13 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
           aria-modal="true"
           aria-label={common.nav.mobileMenu}
         >
-          {mobileLangOpen ? (
-            /* Full-Area Language Panel: replaces nav + hides fixed CTA dock so all 11 languages fit cleanly */
-            <div className="flex-1 min-h-0 flex flex-col">
-              <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#0B1A2D] shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setMobileLangOpen(false)}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-3 -ms-2 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition-colors cursor-pointer"
-                >
-                  <ArrowLeft className="w-4 h-4 shrink-0 rtl:rotate-180" />
-                  <span>{common.backLabel}</span>
-                </button>
-                <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#64748B] dark:text-slate-300">
-                  {common.selectLanguage}
-                </span>
-              </div>
-
-              <div
-                role="listbox"
-                aria-label={common.selectLanguage}
-                className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
-              >
-                <div className="grid grid-cols-2 gap-2">
-                  {SUPPORTED_LANGUAGES.map((lang) => {
-                    const isSelected = language === lang.code;
-                    return (
-                      <button
-                        key={lang.code}
-                        type="button"
-                        role="option"
-                        aria-selected={isSelected}
-                        onClick={() => handleSelectLanguage(lang.code)}
-                        className={`min-h-[44px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs border transition-colors cursor-pointer ${
-                          isSelected
-                            ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] font-bold'
-                            : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 font-medium'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2 min-w-0">
-                          {renderLangFlag(lang.code, lang.flag)}
-                          <span className="truncate">{lang.name}</span>
-                        </span>
-                        <span className="flex items-center gap-1 shrink-0">
-                          {isSelected ? (
-                            <Check className="w-3.5 h-3.5 shrink-0" />
-                          ) : (
-                            <span className="text-[10px] font-mono uppercase text-[#64748B] dark:text-slate-400">
-                              {lang.code}
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <>
+          <>
               {/* Smooth Internal Scrollable Links Area (always clears fixed bottom dock) */}
               <nav
                 className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth px-4 sm:px-6 py-3 pb-6"
                 aria-label={common.nav.mobileMenu}
               >
-                <div className="divide-y divide-slate-200/75 dark:divide-[#1A314D]">
+                <div className="divide-y divide-[#E5E7EB]/85 dark:divide-white/[0.1]">
                   <div className="py-1">
                     <a
                       href="/"
@@ -620,7 +615,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                       className={mobileLinkClass(publicPage === 'home')}
                     >
                       <span>{common.nav.home}</span>
-                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-white/55 shrink-0 rtl:rotate-180" />
                     </a>
                   </div>
 
@@ -634,16 +629,16 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                     >
                       <span>{common.nav.solutions}</span>
                       <ChevronDown
-                        className={`w-4 h-4 text-[#64748B] dark:text-slate-400 transition-transform duration-200 shrink-0 ${
+                        className={`w-4 h-4 text-[#64748B] dark:text-white/55 transition-transform duration-200 shrink-0 ${
                           mobileSolutionsOpen ? 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]' : ''
                         }`}
                       />
                     </button>
 
                     {mobileSolutionsOpen && (
-                      <div className="mt-1 mb-2.5 ms-3 ps-3.5 border-s-2 border-slate-200 dark:border-[#1A314D] space-y-1">
+                      <div className="mt-1 mb-2.5 ms-3 ps-3.5 border-s-2 border-[#E5E7EB] dark:border-white/[0.14] space-y-1">
                         <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-400">
+                          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-white/60">
                             Setmio Pro
                           </span>
                           <a
@@ -664,26 +659,26 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                               onClick={(e) => navigate(seg.path, seg.pageKey, e)}
                               className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2.5 text-[13px] transition-colors ${
                                 active
-                                  ? 'bg-[#F7F9FC] dark:bg-[#0E2239] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
-                                  : 'font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#0E2239]/70 hover:text-[#0B1A2D] dark:hover:text-white'
+                                  ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                  : 'font-medium text-[#0B1A2D]/85 dark:text-white/80 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05] hover:text-[#0B1A2D] dark:hover:text-white'
                               }`}
                             >
                               <span className="flex items-center gap-2.5 min-w-0">
-                                <span className="font-mono text-[10px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0">
+                                <span className="font-mono text-[10px] font-semibold text-[#64748B] dark:text-white/55 tabular-nums shrink-0">
                                   {seg.order}
                                 </span>
                                 <span className="leading-snug">
                                   {getSegmentShortTitle(seg.id, seg.shortTitle)}
                                 </span>
                               </span>
-                              <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-500 shrink-0 rtl:rotate-180" />
+                              <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
                             </a>
                           );
                         })}
 
-                        <div className="pt-2.5 mt-2.5 border-t border-slate-200 dark:border-[#1A314D] space-y-1.5">
+                        <div className="pt-2.5 mt-2.5 border-t border-[#E5E7EB] dark:border-white/[0.12] space-y-1.5">
                           <div className="px-2.5">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6] dark:text-[#A78BFA]">
+                            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6] dark:text-white">
                               {common.nav.setmioPlayerTag}
                             </span>
                           </div>
@@ -692,8 +687,8 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                             onClick={(e) => navigate('/para-jugadores', 'players_app', e)}
                             className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2.5 border transition-colors ${
                               publicPage === 'players_app'
-                                ? 'bg-[#0B1A2D] text-white border-[#8B5CF6] dark:bg-[#132A45]'
-                                : 'bg-[#F7F9FC] dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45]'
+                                ? 'bg-[#0B1A2D] text-white border-[#8B5CF6] dark:bg-[#8B5CF6]/20'
+                                : 'bg-[#F5F7F8] dark:bg-white/[0.05] border-[#E5E7EB] dark:border-[#8B5CF6]/45 hover:border-[#8B5CF6]'
                             }`}
                           >
                             <div className="min-w-0">
@@ -709,8 +704,8 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                               <div
                                 className={`text-[11px] leading-snug ${
                                   publicPage === 'players_app'
-                                    ? 'text-slate-300'
-                                    : 'text-[#64748B] dark:text-slate-400'
+                                    ? 'text-white/80'
+                                    : 'text-[#64748B] dark:text-white/70'
                                 }`}
                               >
                                 {common.nav.setmioPlayerMobileDesc}
@@ -784,34 +779,39 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                     </a>
                   </div>
 
-                  {/* Mobile Drawer Language Trigger — opens full-area language panel */}
+                  {/* Mobile Drawer Language Trigger — opens the exact same unified single-column panel */}
                   <div className="py-1">
                     <button
                       type="button"
-                      onClick={() => setMobileLangOpen(true)}
+                      onClick={() => {
+                        setMobileOpen(false);
+                        setLangOpen(true);
+                      }}
                       className={`${mobileLinkClass(false)} cursor-pointer`}
-                      aria-expanded={mobileLangOpen}
+                      aria-expanded={langOpen}
                       aria-label={common.selectLanguage}
                     >
                       <span className="flex items-center gap-2.5">
                         <span>{common.languageLabel}</span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] px-2.5 py-0.5 text-xs font-semibold text-[#0B1A2D] dark:text-white">
-                          {renderLangFlag(currentLangOption.code, currentLangOption.flag)}
-                          <span>{currentLangOption.name}</span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F7F8] dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-white/[0.14] px-2.5 py-0.5 text-xs font-semibold text-[#0B1A2D] dark:text-white">
+                          {renderLangFlag(currentLangOption.code)}
+                          <span>
+                            {currentLangOption.code === 'ar' ? 'العربية' : currentLangOption.name}
+                          </span>
                         </span>
                       </span>
-                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-white/55 shrink-0 rtl:rotate-180" />
                     </button>
                   </div>
                 </div>
               </nav>
 
-              {/* Pinned Bottom Action Dock — hidden when full-area language selector is open */}
-              <div className="shrink-0 border-t border-slate-200/90 dark:border-white/[0.12] bg-[#F7F9FC] dark:bg-[#0A1626] px-4 sm:px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2.5">
+              {/* Pinned Bottom Action Dock */}
+              <div className="shrink-0 border-t border-[#E5E7EB] dark:border-white/[0.12] bg-[#F5F7F8] dark:bg-[#0B1A2D] px-4 sm:px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2.5">
                 <button
                   type="button"
                   onClick={handleRegisterClick}
-                  className="w-full min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <span>{common.nav.register}</span>
                   <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
@@ -825,7 +825,6 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                   }}
                   className="w-full min-h-[44px] rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
-                  <Play className="w-3.5 h-3.5 fill-current shrink-0" />
                   <span>{common.nav.demo}</span>
                 </button>
 
@@ -842,7 +841,6 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                 </button>
               </div>
             </>
-          )}
         </div>
       )}
     </>

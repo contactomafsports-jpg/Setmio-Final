@@ -46,12 +46,12 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
 
   if (minimized) {
     return (
-      <footer className="border-t border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#0B1A2D] text-[#64748B] dark:text-slate-300 py-8 text-xs transition-colors">
+      <footer className="border-t border-[#E5E7EB] dark:border-white/[0.14] bg-white dark:bg-[#0B1A2D] text-[#64748B] dark:text-white/75 py-8 text-xs transition-colors">
         <div className="max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-start">
           <div className="flex items-center gap-3">
             <SetmioLogo variant="horizontal" size="sm" showSubtitle={true} theme="auto" />
-            <span className="hidden md:inline text-[#E5E7EB] dark:text-[#1A314D]">|</span>
-            <span className="hidden md:inline text-[11px] text-[#64748B] dark:text-slate-300">
+            <span className="hidden md:inline text-[#E5E7EB] dark:text-white/20">|</span>
+            <span className="hidden md:inline text-[11px] text-[#64748B] dark:text-white/75">
               {common.footer.tagline}
             </span>
           </div>
@@ -60,7 +60,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
             <span>
               {`© ${new Date().getFullYear()} Setmio. ${common.footer.rightsReserved}`}
             </span>
-            <span className="text-[#E5E7EB] dark:text-[#1A314D]">·</span>
+            <span className="text-[#E5E7EB] dark:text-white/20">·</span>
             <button
               type="button"
               onClick={() => navigateTo('/legal', 'legal')}
@@ -75,7 +75,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
   }
 
   return (
-    <footer className="bg-[#071220] text-slate-300 py-16 sm:py-20 border-t border-[#1A314D] text-xs">
+    <footer className="bg-[#0B1A2D] text-white/80 py-16 sm:py-20 border-t border-white/[0.14] text-xs">
       <div className="max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12">
           {/* Column 1: High-contrast white wordmark on dark navy footer */}
@@ -202,7 +202,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               </ul>
             </div>
 
-            <div className="pt-4 border-t border-[#1A314D]">
+            <div className="pt-4 border-t border-white/[0.14]">
               <h4 className="font-bold text-white mb-3 text-[11px] tracking-[0.14em] uppercase">
                 Setmio Player
               </h4>
@@ -211,7 +211,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                   <button
                     type="button"
                     onClick={() => navigateTo('/para-jugadores', 'players_app')}
-                    className="inline-flex min-h-[44px] sm:min-h-0 items-center text-slate-300 hover:text-[#B7F229] transition-colors text-start cursor-pointer"
+                    className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-[#B7F229] transition-colors text-start cursor-pointer"
                   >
                     {common.footer.playerExpLink}
                   </button>
@@ -230,7 +230,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 <button
                   type="button"
                   onClick={() => navigateTo('/funcionalidades', 'features')}
-                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
                   {common.nav.features}
                 </button>
@@ -239,7 +239,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 <button
                   type="button"
                   onClick={() => navigateTo('/domotica', 'modules')}
-                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
                   {common.nav.domotica}
                 </button>
@@ -248,7 +248,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 <button
                   type="button"
                   onClick={() => navigateTo('/precios', 'pricing')}
-                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
                   {common.nav.pricing}
                 </button>
@@ -257,7 +257,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 <button
                   type="button"
                   onClick={() => navigateTo('/blog', 'blog')}
-                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
                   {common.nav.blog}
                 </button>
@@ -266,7 +266,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 <button
                   type="button"
                   onClick={handleOpenDemo}
-                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
                   {common.nav.demo}
                 </button>
@@ -275,7 +275,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 <button
                   type="button"
                   onClick={handleOpenAuth}
-                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
                   {common.nav.access}
                 </button>
@@ -284,7 +284,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 <button
                   type="button"
                   onClick={handleOpenRegister}
-                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-[#B7F229] hover:text-[#c5f64e] font-semibold transition-colors text-start cursor-pointer"
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-[#B7F229] hover:text-[#B7F229]/85 font-semibold transition-colors text-start cursor-pointer"
                 >
                   {common.nav.register}
                 </button>
@@ -330,7 +330,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
           </div>
         </div>
 
-        <div className="mt-14 pt-7 border-t border-[#1A314D] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-start text-[11px] text-slate-300">
+        <div className="mt-14 pt-7 border-t border-white/[0.14] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-start text-[11px] text-white/75">
           <div>
             {`© ${new Date().getFullYear()} Setmio. ${common.footer.rightsReserved}`}
           </div>
@@ -342,7 +342,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
             >
               {common.footer.legalNotice}
             </button>
-            <span className="text-[#244163]">·</span>
+            <span className="text-white/30">·</span>
             <button
               type="button"
               onClick={() => navigateTo('/legal?tab=privacy', 'legal')}
@@ -350,7 +350,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
             >
               {common.footer.privacy}
             </button>
-            <span className="text-[#244163]">·</span>
+            <span className="text-white/30">·</span>
             <button
               type="button"
               onClick={() => {
@@ -362,7 +362,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
             >
               {common.footer.configureCookies}
             </button>
-            <span className="text-[#244163]">·</span>
+            <span className="text-white/30">·</span>
             <button
               type="button"
               onClick={() => navigateTo('/contacto', 'contact')}

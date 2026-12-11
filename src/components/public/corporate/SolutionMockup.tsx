@@ -755,9 +755,9 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
   };
 
   return (
-    <div className="rounded-[24px] border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] dark:bg-[#142A45] text-white overflow-hidden shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_14px_34px_rgba(0,0,0,0.42)]">
+    <div className="rounded-[24px] border border-[#E5E7EB] dark:border-white/[0.10] bg-[#0B1A2D] dark:bg-white/[0.06] text-white overflow-hidden shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_14px_34px_rgba(0,0,0,0.42)]">
       {/* Cabecera de ventana del mockup */}
-      <div className="px-4 sm:px-6 py-3 bg-[#081424] dark:bg-[#0F2138] border-b border-white/[0.12] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="px-4 sm:px-6 py-3 bg-[#0B1A2D] dark:bg-[#0B1A2D] border-b border-white/[0.12] flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" aria-hidden="true" />
           <span className="font-semibold text-white truncate">{meta.label}</span>

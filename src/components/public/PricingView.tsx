@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowRight,
   Building2,
@@ -63,6 +63,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>(getInitialBillingCycle);
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
   const [activeFAQ, setActiveFAQ] = useState<number | null>(0);
+  const playerComparisonScrollRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
   const { setPublicPage, triggerDemoToast, language } = useApp();
 
@@ -86,6 +87,12 @@ export const PricingView: React.FC<PricingViewProps> = ({
       // Ignore storage write restrictions
     }
   }, [billingCycle]);
+
+  useEffect(() => {
+    if (productTrack === 'player' && playerComparisonScrollRef.current) {
+      playerComparisonScrollRef.current.scrollLeft = 0;
+    }
+  }, [productTrack]);
 
   const navigate = (path: string, page: PublicPage) => {
     navigateCorporateRoute(path, page, setPublicPage);
@@ -133,7 +140,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
     if (val === false) {
       return (
         <span
-          className="inline-flex items-center justify-center text-[#64748B] dark:text-slate-400"
+          className="inline-flex items-center justify-center text-[#64748B] dark:text-white/50"
           aria-label={copy.comparison.notIncludedAria}
         >
           <Minus className="w-4 h-4" />
@@ -141,7 +148,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
       );
     }
     return (
-      <span className="text-[12px] font-medium text-[#0B1A2D] dark:text-slate-200 leading-snug inline-block">
+      <span className="text-[12px] font-medium text-[#0B1A2D] dark:text-white/90 leading-snug inline-block">
         {val}
       </span>
     );
@@ -230,7 +237,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
     gratis: {
       id: 'gratis',
       name: copy.playerTrack.levels[0]?.name ?? 'Gratis',
-      priceText: copy.playerTrack.levels[0]?.name ?? 'Gratis',
+      priceText: '0 €',
       ctaLabel: extras.playerComparison.notifyShortCta,
       onCta: () =>
         triggerDemoToast(
@@ -276,8 +283,8 @@ export const PricingView: React.FC<PricingViewProps> = ({
 
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-      {/* 1. STATIC SHARED HERO + HORIZONTAL PRODUCT SWITCHER */}
-      <section className="border-b border-[#E5E7EB] dark:border-[#1A314D] py-7 sm:py-11">
+      {/* 1. STATIC SHARED HERO + TWO-CARD PRODUCT SWITCHER */}
+      <section className="border-b border-[#E5E7EB] dark:border-white/[0.12] py-7 sm:py-11">
         <CorporateContainer className="space-y-6 sm:space-y-7">
           <nav
             aria-label={common.breadcrumbs.ariaLabel}
@@ -286,12 +293,12 @@ export const PricingView: React.FC<PricingViewProps> = ({
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
-              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer"
             >
               {common.breadcrumbs.home}
             </button>
             <ChevronRight
-              className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-500 shrink-0 rtl:rotate-180"
+              className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180"
               aria-hidden="true"
             />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
@@ -305,17 +312,17 @@ export const PricingView: React.FC<PricingViewProps> = ({
             <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
               {copy.sharedHero.title}
             </h1>
-            <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
+            <p className="text-sm sm:text-base text-[#64748B] dark:text-white/75 leading-relaxed max-w-2xl">
               {copy.sharedHero.subtitle}
             </p>
           </div>
 
-          {/* Horizontal Segmented Tablist (full width 2-col grid on mobile to avoid border clipping) */}
+          {/* Selector Pro / Player — 2 tarjetas lado a lado (76-84 px, radio 20-24 px, tinte pálido + borde + check) */}
           <div className="pt-1">
             <div
               role="tablist"
               aria-label={copy.sharedHero.tablistAria}
-              className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex h-[54px] items-center gap-1 p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239]"
+              className="grid grid-cols-2 gap-3 sm:gap-4 w-full max-w-xl"
             >
               <button
                 type="button"
@@ -325,15 +332,32 @@ export const PricingView: React.FC<PricingViewProps> = ({
                   setProductTrack('pro');
                   setActiveFAQ(0);
                 }}
-                className={`min-w-0 h-[44px] px-3 sm:px-5 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer inline-flex items-center justify-center ${
+                className={`min-w-0 min-h-[76px] h-[80px] max-h-[84px] px-3.5 sm:px-5 py-3 rounded-[22px] flex items-center justify-between gap-2.5 text-start transition-colors duration-150 motion-reduce:transition-none cursor-pointer ${
                   productTrack === 'pro'
-                    ? 'bg-[#B7F229] text-[#0B1A2D]'
-                    : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                    ? 'bg-[#B7F229]/15 dark:bg-[#B7F229]/12 border-2 border-[#B7F229]'
+                    : 'bg-[#F5F7F8] dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/15 hover:border-[#0B1A2D]/35 dark:hover:border-white/30'
                 }`}
               >
-                <span className="sm:hidden truncate">{copy.sharedHero.proTabShort}</span>
-                <span className="hidden sm:inline whitespace-nowrap">{copy.sharedHero.proTab}</span>
+                <div className="min-w-0">
+                  <div className="text-[13px] sm:text-base font-extrabold font-display leading-tight text-[#0B1A2D] dark:text-white">
+                    Setmio Pro
+                  </div>
+                  <div className="text-[11px] sm:text-xs font-medium leading-tight mt-0.5 text-[#64748B] dark:text-white/75">
+                    {copy.sharedHero.proCardSub}
+                  </div>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                    productTrack === 'pro'
+                      ? 'bg-[#B7F229] text-[#0B1A2D]'
+                      : 'border border-[#E5E7EB] dark:border-white/25 bg-transparent text-transparent'
+                  }`}
+                >
+                  {productTrack === 'pro' && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                </span>
               </button>
+
               <button
                 type="button"
                 role="tab"
@@ -342,14 +366,30 @@ export const PricingView: React.FC<PricingViewProps> = ({
                   setProductTrack('player');
                   setActiveFAQ(0);
                 }}
-                className={`min-w-0 h-[44px] px-3 sm:px-5 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer inline-flex items-center justify-center ${
+                className={`min-w-0 min-h-[76px] h-[80px] max-h-[84px] px-3.5 sm:px-5 py-3 rounded-[22px] flex items-center justify-between gap-2.5 text-start transition-colors duration-150 motion-reduce:transition-none cursor-pointer ${
                   productTrack === 'player'
-                    ? 'bg-[#8B5CF6] text-white'
-                    : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                    ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/18 border-2 border-[#8B5CF6]'
+                    : 'bg-[#F5F7F8] dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/15 hover:border-[#8B5CF6]/50 dark:hover:border-[#8B5CF6]/60'
                 }`}
               >
-                <span className="sm:hidden truncate">{copy.sharedHero.playerTabShort}</span>
-                <span className="hidden sm:inline whitespace-nowrap">{copy.sharedHero.playerTab}</span>
+                <div className="min-w-0">
+                  <div className="text-[13px] sm:text-base font-extrabold font-display leading-tight text-[#0B1A2D] dark:text-white">
+                    Setmio Player
+                  </div>
+                  <div className="text-[11px] sm:text-xs font-medium leading-tight mt-0.5 text-[#64748B] dark:text-white/75">
+                    {copy.sharedHero.playerCardSub}
+                  </div>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                    productTrack === 'player'
+                      ? 'bg-[#8B5CF6] text-white'
+                      : 'border border-[#E5E7EB] dark:border-white/25 bg-transparent text-transparent'
+                  }`}
+                >
+                  {productTrack === 'player' && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                </span>
               </button>
             </div>
           </div>
@@ -358,35 +398,35 @@ export const PricingView: React.FC<PricingViewProps> = ({
 
       {/* 2. TRACK-SPECIFIC SUBHEADER, BILLING TOGGLE & PLANS / LEVELS */}
       {productTrack === 'player' ? (
-        <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[#0D1F35] border-b border-[#E5E7EB] dark:border-[#1A314D]">
+        <section className="py-10 sm:py-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.12]">
           <CorporateContainer className="space-y-8 sm:space-y-10">
             {/* Track-specific heading placed strictly BELOW the tablist */}
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[#E5E7EB] dark:border-white/[0.12]">
               <div className="max-w-2xl space-y-2.5">
                 <CorporateEyebrow accent="violet">{copy.trackHeader.playerEyebrow}</CorporateEyebrow>
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white font-display leading-tight">
                   {copy.trackHeader.playerTitle}
                 </h2>
-                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed">
+                <p className="text-sm sm:text-base text-[#64748B] dark:text-white/75 leading-relaxed">
                   {copy.trackHeader.playerSubtitle}
                 </p>
               </div>
-              <span className="text-xs text-[#64748B] dark:text-slate-300 lg:text-end shrink-0">
+              <span className="text-xs text-[#64748B] dark:text-white/75 lg:text-end shrink-0">
                 {copy.trackHeader.playerBillingNote}
               </span>
             </div>
 
             <FeaturesRevealBlock reducedMotion={reducedMotion}>
-              <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 sm:p-10 space-y-8">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+              <div className="rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-white/[0.14] p-6 sm:p-10 space-y-8">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E5E7EB] dark:border-white/[0.12]">
                   <div className="max-w-2xl space-y-2.5">
-                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] text-[11px] font-bold uppercase tracking-[0.14em]">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#8B5CF6]/15 dark:bg-[#8B5CF6] text-[#8B5CF6] dark:text-white text-[11px] font-bold uppercase tracking-[0.14em]">
                       {copy.playerTrack.badge}
                     </span>
                     <h3 className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-display tracking-tight">
                       {copy.playerTrack.title}
                     </h3>
-                    <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed">
+                    <p className="text-sm sm:text-base text-[#64748B] dark:text-white/75 leading-relaxed">
                       {copy.playerTrack.desc}
                     </p>
                   </div>
@@ -401,7 +441,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                           'info'
                         )
                       }
-                      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-bold text-xs sm:text-sm px-6 py-2.5 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#8B5CF6] hover:bg-[#8B5CF6]/90 text-white font-bold text-xs sm:text-sm px-6 py-2.5 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                     >
                       <span>{copy.playerTrack.notifyCta}</span>
                       <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
@@ -419,14 +459,14 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   {copy.playerTrack.levels.map((level, idx) => {
                     const isFeatured = idx === 1;
-                    const levelPriceLabel = idx === 0 ? level.name : copy.playerTrack.tbdBadge;
+                    const levelPriceLabel = idx === 0 ? '0 €' : copy.playerTrack.tbdBadge;
                     return (
                       <div
                         key={level.name}
                         className={`rounded-2xl overflow-hidden flex flex-col justify-between ${
                           isFeatured
-                            ? 'bg-white dark:bg-[#112640] text-[#0B1A2D] dark:text-white border-2 border-[#8B5CF6] shadow-md shadow-[#8B5CF6]/10 dark:shadow-black/30'
-                            : 'bg-[#F7F9FC] dark:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D]'
+                            ? 'bg-white dark:bg-white/[0.06] text-[#0B1A2D] dark:text-white border-2 border-[#8B5CF6] shadow-md shadow-[#8B5CF6]/10 dark:shadow-black/30'
+                            : 'bg-[#F5F7F8] dark:bg-white/[0.04] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-white/[0.12]'
                         }`}
                       >
                         {isFeatured && (
@@ -444,26 +484,26 @@ export const PricingView: React.FC<PricingViewProps> = ({
                             <div className="text-xl font-extrabold font-display text-[#0B1A2D] dark:text-white">
                               {level.name}
                             </div>
-                            <p className="text-xs font-semibold text-[#8B5CF6] dark:text-[#A78BFA]">
+                            <p className="text-xs font-semibold text-[#8B5CF6] dark:text-white/90">
                               {level.subtitle}
                             </p>
                           </div>
 
-                          <div className="py-3 border-y border-[#E5E7EB] dark:border-[#1A314D]">
+                          <div className="py-3 border-y border-[#E5E7EB] dark:border-white/[0.12]">
                             <span
-                              className={`text-sm sm:text-base font-extrabold font-display tracking-tight ${
+                              className={`text-base sm:text-lg font-extrabold font-mono tabular-nums tracking-tight ${
                                 idx === 0
                                   ? 'text-[#0B1A2D] dark:text-white'
                                   : isFeatured
-                                    ? 'text-[#8B5CF6] dark:text-[#A78BFA]'
-                                    : 'text-[#0B1A2D] dark:text-slate-200'
+                                    ? 'text-[#8B5CF6] dark:text-white'
+                                    : 'text-[#0B1A2D] dark:text-white/85'
                               }`}
                             >
                               {levelPriceLabel}
                             </span>
                           </div>
 
-                          <p className="text-xs sm:text-sm leading-relaxed text-[#64748B] dark:text-slate-300">
+                          <p className="text-xs sm:text-sm leading-relaxed text-[#64748B] dark:text-white/75">
                             {level.detail}
                           </p>
                         </div>
@@ -474,7 +514,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
               </div>
             </FeaturesRevealBlock>
 
-            {/* 3-LEVEL PLAYER COMPARISON TABLE (no selectors, compact sticky header, CTA footer row, blue + violet) */}
+            {/* 3-LEVEL PLAYER COMPARISON TABLE (Gratis 0 € visible first, sticky first column, blue + violet) */}
             <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
               <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
@@ -485,23 +525,26 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     </h3>
                   </div>
 
-                  <span className="md:hidden text-xs font-semibold text-[#64748B] dark:text-slate-300 self-end shrink-0">
+                  <span className="md:hidden text-xs font-semibold text-[#64748B] dark:text-white/75 self-end shrink-0">
                     {extras.swipeHint}
                   </span>
                 </div>
 
                 {/* Multi-Column Responsive Sticky-First-Column Comparison Table */}
-                <div className="relative rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
+                <div className="relative rounded-2xl border border-[#E5E7EB] dark:border-white/[0.14] bg-white dark:bg-[#0B1A2D] overflow-hidden">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none md:hidden absolute top-0 bottom-0 end-0 w-5 z-40 bg-gradient-to-l from-[#0B1A2D]/[0.07] dark:from-black/30 to-transparent"
+                    className="pointer-events-none md:hidden absolute top-0 bottom-0 end-0 w-5 z-40 bg-gradient-to-l from-[#0B1A2D]/[0.07] dark:from-[#0B1A2D]/70 to-transparent"
                   />
-                  <div className="overflow-auto max-h-[75vh] md:max-h-[78vh] snap-x snap-mandatory scroll-smooth">
-                    <table className="w-full min-w-[608px] text-start border-separate border-spacing-0">
+                  <div
+                    ref={playerComparisonScrollRef}
+                    className="overflow-auto max-h-[75vh] md:max-h-[78vh] snap-x snap-mandatory scroll-smooth"
+                  >
+                    <table className="w-full min-w-[540px] sm:min-w-[608px] text-start border-separate border-spacing-0">
                       <thead>
                         <tr>
-                          <th className="sticky top-0 start-0 z-30 w-[140px] min-w-[140px] max-w-[152px] min-[480px]:w-[194px] min-[480px]:min-w-[194px] min-[480px]:max-w-[204px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-[#F7F9FC] dark:bg-[#132A45] py-3.5 px-3.5 sm:px-5 text-start align-bottom border-e border-b border-[#E5E7EB] dark:border-[#1A314D] shadow-[4px_3px_10px_-3px_rgba(11,26,45,0.14)] dark:shadow-[4px_3px_12px_-3px_rgba(0,0,0,0.5)]">
-                            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B] dark:text-slate-300">
+                          <th className="sticky top-0 start-0 z-30 w-[124px] min-w-[124px] max-w-[134px] min-[480px]:w-[164px] min-[480px]:min-w-[164px] min-[480px]:max-w-[174px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-[#F5F7F8] dark:bg-[#0B1A2D] py-3.5 px-3 sm:px-5 text-start align-bottom border-e border-b border-[#E5E7EB] dark:border-white/[0.14] shadow-[4px_3px_10px_-3px_rgba(11,26,45,0.14)] dark:shadow-[4px_3px_12px_-3px_rgba(0,0,0,0.5)]">
+                            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B] dark:text-white/75">
                               <span className="sm:hidden">{extras.colFeatureShort}</span>
                               <span className="hidden sm:inline">{copy.comparison.colFeature}</span>
                             </span>
@@ -511,10 +554,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
                             return (
                               <th
                                 key={colId}
-                                className={`sticky top-0 z-20 w-[156px] min-w-[156px] sm:w-auto sm:min-w-[168px] snap-start py-3.5 px-3 sm:px-4 text-center align-bottom border-b border-[#E5E7EB] dark:border-[#1A314D] ${
+                                className={`sticky top-0 z-20 w-[134px] min-w-[134px] sm:w-auto sm:min-w-[168px] snap-start py-3.5 px-2.5 sm:px-4 text-center align-bottom border-b border-[#E5E7EB] dark:border-white/[0.14] ${
                                   col.featured
-                                    ? 'bg-[#EFEAFE] dark:bg-[#1E2B4E] text-[#0B1A2D] dark:text-white border-x-2 border-x-[#8B5CF6] shadow-[inset_0_3px_0_0_#8B5CF6,0_3px_8px_-3px_rgba(11,26,45,0.10)] dark:shadow-[inset_0_3px_0_0_#8B5CF6,0_3px_10px_-3px_rgba(0,0,0,0.45)]'
-                                    : 'bg-[#F7F9FC] dark:bg-[#132A45] text-[#0B1A2D] dark:text-white border-s border-s-[#E5E7EB] dark:border-s-[#1A314D] shadow-[0_3px_8px_-3px_rgba(11,26,45,0.10)] dark:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.45)]'
+                                    ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border-x-2 border-x-[#8B5CF6] shadow-[inset_0_3px_0_0_#8B5CF6,0_3px_8px_-3px_rgba(11,26,45,0.10)] dark:shadow-[inset_0_3px_0_0_#8B5CF6,0_3px_10px_-3px_rgba(0,0,0,0.45)]'
+                                    : 'bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white border-s border-s-[#E5E7EB] dark:border-s-white/[0.12] shadow-[0_3px_8px_-3px_rgba(11,26,45,0.10)] dark:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.45)]'
                                 }`}
                               >
                                 <div className="flex flex-col items-center justify-end gap-1">
@@ -527,10 +570,12 @@ export const PricingView: React.FC<PricingViewProps> = ({
                                     {col.name}
                                   </div>
                                   <div
-                                    className={`text-[11px] font-semibold ${
+                                    className={`text-[11px] font-mono tabular-nums font-bold ${
                                       col.featured
-                                        ? 'text-[#8B5CF6] dark:text-[#A78BFA]'
-                                        : 'text-[#64748B] dark:text-slate-300'
+                                        ? 'text-[#8B5CF6] dark:text-white'
+                                        : col.id === 'gratis'
+                                          ? 'text-[#0B1A2D] dark:text-white'
+                                          : 'text-[#64748B] dark:text-white/75'
                                     }`}
                                   >
                                     {col.priceText}
@@ -546,10 +591,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
                           if (group.rows.length === 0) return null;
                           return (
                             <React.Fragment key={group.groupIndex}>
-                              <tr className="bg-[#F7F9FC] dark:bg-[#132A45]">
+                              <tr className="bg-[#F5F7F8] dark:bg-white/[0.04]">
                                 <th
                                   scope="row"
-                                  className="sticky start-0 z-10 w-[140px] min-w-[140px] max-w-[152px] min-[480px]:w-[194px] min-[480px]:min-w-[194px] min-[480px]:max-w-[204px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-[#F7F9FC] dark:bg-[#132A45] py-2 px-3.5 sm:px-5 text-start text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#64748B] dark:text-slate-300 whitespace-normal break-words leading-snug border-e border-b border-[#E5E7EB] dark:border-[#1A314D] shadow-[4px_0_12px_-4px_rgba(11,26,45,0.12)] dark:shadow-[4px_0_14px_-4px_rgba(0,0,0,0.45)]"
+                                  className="sticky start-0 z-10 w-[124px] min-w-[124px] max-w-[134px] min-[480px]:w-[164px] min-[480px]:min-w-[164px] min-[480px]:max-w-[174px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-[#F5F7F8] dark:bg-[#0B1A2D] py-2 px-3 sm:px-5 text-start text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#64748B] dark:text-white/75 whitespace-normal break-words leading-snug border-e border-b border-[#E5E7EB] dark:border-white/[0.12] shadow-[4px_0_12px_-4px_rgba(11,26,45,0.12)] dark:shadow-[4px_0_14px_-4px_rgba(0,0,0,0.45)]"
                                 >
                                   {group.title}
                                 </th>
@@ -558,10 +603,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
                                   return (
                                     <td
                                       key={colId}
-                                      className={`py-2 px-3 border-b border-[#E5E7EB] dark:border-[#1A314D] ${
+                                      className={`py-2 px-3 border-b border-[#E5E7EB] dark:border-white/[0.12] ${
                                         isFeatured
-                                          ? 'bg-[#EFEAFE] dark:bg-[#1A2847] border-x-2 border-x-[#8B5CF6]'
-                                          : 'border-s border-s-[#E5E7EB]/60 dark:border-s-[#1A314D]'
+                                          ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/16 border-x-2 border-x-[#8B5CF6]'
+                                          : 'border-s border-s-[#E5E7EB]/60 dark:border-s-white/[0.10]'
                                       }`}
                                     />
                                   );
@@ -570,11 +615,11 @@ export const PricingView: React.FC<PricingViewProps> = ({
                               {group.rows.map((row) => (
                                 <tr
                                   key={row.feature}
-                                  className="hover:bg-[#F7F9FC]/60 dark:hover:bg-[#132A45]/40 transition-colors"
+                                  className="hover:bg-[#F5F7F8]/60 dark:hover:bg-white/[0.04] transition-colors"
                                 >
                                   <th
                                     scope="row"
-                                    className="sticky start-0 z-10 w-[140px] min-w-[140px] max-w-[152px] min-[480px]:w-[194px] min-[480px]:min-w-[194px] min-[480px]:max-w-[204px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-white dark:bg-[#0E2239] py-3 px-3.5 sm:px-5 font-semibold text-[#0B1A2D] dark:text-white align-middle text-start leading-snug border-e border-b border-[#E5E7EB] dark:border-[#1A314D] shadow-[4px_0_12px_-4px_rgba(11,26,45,0.12)] dark:shadow-[4px_0_14px_-4px_rgba(0,0,0,0.45)]"
+                                    className="sticky start-0 z-10 w-[124px] min-w-[124px] max-w-[134px] min-[480px]:w-[164px] min-[480px]:min-w-[164px] min-[480px]:max-w-[174px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-white dark:bg-[#0B1A2D] py-3 px-3 sm:px-5 font-semibold text-[#0B1A2D] dark:text-white align-middle text-start leading-snug border-e border-b border-[#E5E7EB] dark:border-white/[0.12] shadow-[4px_0_12px_-4px_rgba(11,26,45,0.12)] dark:shadow-[4px_0_14px_-4px_rgba(0,0,0,0.45)]"
                                   >
                                     {row.feature}
                                   </th>
@@ -583,10 +628,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
                                     return (
                                       <td
                                         key={colId}
-                                        className={`w-[156px] min-w-[156px] sm:w-auto sm:min-w-[168px] py-3 px-3 sm:px-4 text-center align-middle border-b border-[#E5E7EB] dark:border-[#1A314D] ${
+                                        className={`w-[134px] min-w-[134px] sm:w-auto sm:min-w-[168px] py-3 px-2.5 sm:px-4 text-center align-middle border-b border-[#E5E7EB] dark:border-white/[0.12] ${
                                           isFeatured
-                                            ? 'bg-[#8B5CF6]/[0.10] dark:bg-[#8B5CF6]/[0.12] border-x-2 border-x-[#8B5CF6]'
-                                            : 'border-s border-s-[#E5E7EB]/60 dark:border-s-[#1A314D]'
+                                            ? 'bg-[#8B5CF6]/[0.10] dark:bg-[#8B5CF6]/[0.14] border-x-2 border-x-[#8B5CF6]'
+                                            : 'border-s border-s-[#E5E7EB]/60 dark:border-s-white/[0.10]'
                                         }`}
                                       >
                                         {renderComparisonCell(row[colId], 'player')}
@@ -600,17 +645,17 @@ export const PricingView: React.FC<PricingViewProps> = ({
                         })}
                       </tbody>
                       <tfoot>
-                        <tr className="bg-white dark:bg-[#0E2239]">
-                          <td className="sticky start-0 z-10 w-[140px] min-w-[140px] max-w-[152px] min-[480px]:w-[194px] min-[480px]:min-w-[194px] min-[480px]:max-w-[204px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-white dark:bg-[#0E2239] py-4 px-3.5 sm:px-5 border-e border-[#E5E7EB] dark:border-[#1A314D] shadow-[4px_0_12px_-4px_rgba(11,26,45,0.12)] dark:shadow-[4px_0_14px_-4px_rgba(0,0,0,0.45)]" />
+                        <tr className="bg-white dark:bg-[#0B1A2D]">
+                          <td className="sticky start-0 z-10 w-[124px] min-w-[124px] max-w-[134px] min-[480px]:w-[164px] min-[480px]:min-w-[164px] min-[480px]:max-w-[174px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-white dark:bg-[#0B1A2D] py-4 px-3 sm:px-5 border-e border-[#E5E7EB] dark:border-white/[0.12] shadow-[4px_0_12px_-4px_rgba(11,26,45,0.12)] dark:shadow-[4px_0_14px_-4px_rgba(0,0,0,0.45)]" />
                           {PLAYER_COL_ORDER.map((colId) => {
                             const col = playerColMeta[colId];
                             return (
                               <td
                                 key={colId}
-                                className={`w-[156px] min-w-[156px] sm:w-auto sm:min-w-[168px] py-4 px-3 sm:px-4 text-center align-middle ${
+                                className={`w-[134px] min-w-[134px] sm:w-auto sm:min-w-[168px] py-4 px-2.5 sm:px-4 text-center align-middle ${
                                   col.featured
-                                    ? 'bg-[#8B5CF6]/[0.10] dark:bg-[#8B5CF6]/[0.12] border-x-2 border-b-2 border-[#8B5CF6]'
-                                    : 'border-s border-s-[#E5E7EB]/60 dark:border-s-[#1A314D]'
+                                    ? 'bg-[#8B5CF6]/[0.10] dark:bg-[#8B5CF6]/[0.14] border-x-2 border-b-2 border-[#8B5CF6]'
+                                    : 'border-s border-s-[#E5E7EB]/60 dark:border-s-white/[0.10]'
                                 }`}
                               >
                                 <button
@@ -618,8 +663,8 @@ export const PricingView: React.FC<PricingViewProps> = ({
                                   onClick={col.onCta}
                                   className={`w-full max-w-[144px] min-h-[44px] px-3 py-2 rounded-full text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
                                     col.featured
-                                      ? 'bg-[#8B5CF6] hover:bg-[#7C3AED] text-white'
-                                      : 'bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#193352] dark:hover:bg-[#22436B]'
+                                      ? 'bg-[#8B5CF6] hover:bg-[#8B5CF6]/90 text-white'
+                                      : 'bg-[#0B1A2D] hover:bg-[#0B1A2D]/90 text-white dark:bg-white/[0.10] dark:hover:bg-white/[0.16] dark:border dark:border-white/20'
                                   }`}
                                 >
                                   {col.ctaLabel}
@@ -637,16 +682,16 @@ export const PricingView: React.FC<PricingViewProps> = ({
           </CorporateContainer>
         </section>
       ) : (
-        <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[#0D1F35] border-b border-[#E5E7EB] dark:border-[#1A314D]">
+        <section className="py-10 sm:py-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.12]">
           <CorporateContainer className="space-y-10 sm:space-y-12">
             {/* Track-specific heading & billing cycle toggle placed strictly BELOW the tablist */}
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#E5E7EB] dark:border-white/[0.12]">
               <div className="max-w-2xl space-y-2.5">
                 <CorporateEyebrow accent="lime">{copy.trackHeader.proEyebrow}</CorporateEyebrow>
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white font-display leading-tight">
                   {copy.trackHeader.proTitle}
                 </h2>
-                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed">
+                <p className="text-sm sm:text-base text-[#64748B] dark:text-white/75 leading-relaxed">
                   {copy.trackHeader.proSubtitle}
                 </p>
               </div>
@@ -655,7 +700,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 <div
                   role="group"
                   aria-label={copy.trackHeader.periodGroupAria}
-                  className="inline-flex items-center gap-1.5 p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239]"
+                  className="inline-flex items-center gap-1.5 p-1 rounded-full border border-[#E5E7EB] dark:border-white/15 bg-white dark:bg-[#0B1A2D]"
                 >
                   <button
                     type="button"
@@ -664,7 +709,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     className={`min-h-[44px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap ${
                       billingCycle === 'monthly'
                         ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                        : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                        : 'text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white'
                     }`}
                   >
                     {copy.trackHeader.monthlyLabel}
@@ -676,7 +721,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     className={`min-h-[44px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer inline-flex items-center gap-2 whitespace-nowrap ${
                       billingCycle === 'yearly'
                         ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                        : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                        : 'text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white'
                     }`}
                   >
                     <span>{copy.trackHeader.yearlyLabel}</span>
@@ -684,14 +729,14 @@ export const PricingView: React.FC<PricingViewProps> = ({
                       className={`text-[10px] tabular-nums ${
                         billingCycle === 'yearly'
                           ? 'text-[#B7F229] dark:text-[#0B1A2D]/80'
-                          : 'text-[#64748B] dark:text-slate-300'
+                          : 'text-[#64748B] dark:text-white/75'
                       }`}
                     >
                       {copy.trackHeader.discountBadge}
                     </span>
                   </button>
                 </div>
-                <span className="text-xs text-[#64748B] dark:text-slate-300">
+                <span className="text-xs text-[#64748B] dark:text-white/75">
                   {copy.trackHeader.proBillingNote}
                 </span>
               </div>
@@ -711,8 +756,8 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     <article
                       className={`w-full rounded-2xl overflow-hidden flex flex-col justify-between transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none min-w-0 ${
                         tier.featured
-                          ? 'bg-white dark:bg-[#112640] text-[#0B1A2D] dark:text-white border-2 border-[#B7F229] shadow-lg shadow-[#0B1A2D]/10 dark:shadow-black/30'
-                          : 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25'
+                          ? 'bg-white dark:bg-white/[0.06] text-[#0B1A2D] dark:text-white border-2 border-[#B7F229] shadow-lg shadow-[#0B1A2D]/10 dark:shadow-black/30'
+                          : 'bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-white/[0.14] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25'
                       }`}
                     >
                       {tier.featured && (
@@ -727,12 +772,12 @@ export const PricingView: React.FC<PricingViewProps> = ({
                                 className={
                                   tier.featured
                                     ? 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-bold uppercase tracking-[0.12em]'
-                                    : 'font-bold uppercase tracking-[0.14em] text-[#64748B] dark:text-slate-300'
+                                    : 'font-bold uppercase tracking-[0.14em] text-[#64748B] dark:text-white/75'
                                 }
                               >
                                 {tier.featured ? extras.mostChosenBadge : tier.badge}
                               </span>
-                              <span className="font-mono font-bold tabular-nums text-[#64748B] dark:text-slate-400">
+                              <span className="font-mono font-bold tabular-nums text-[#64748B] dark:text-white/60">
                                 {tier.order}
                               </span>
                             </div>
@@ -741,13 +786,13 @@ export const PricingView: React.FC<PricingViewProps> = ({
                               {tier.name}
                             </h3>
 
-                            <p className="text-xs leading-relaxed text-[#64748B] dark:text-slate-300">
+                            <p className="text-xs leading-relaxed text-[#64748B] dark:text-white/75">
                               {tier.desc}
                             </p>
                           </div>
 
                           {/* Price */}
-                          <div className="py-4 border-y border-[#E5E7EB] dark:border-[#1A314D]">
+                          <div className="py-4 border-y border-[#E5E7EB] dark:border-white/[0.12]">
                             <div className="flex items-baseline gap-1.5">
                               <span
                                 className={`text-4xl font-extrabold font-mono tabular-nums tracking-tight ${
@@ -758,7 +803,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                               >
                                 {price}€
                               </span>
-                              <span className="text-xs font-medium text-[#64748B] dark:text-slate-300">
+                              <span className="text-xs font-medium text-[#64748B] dark:text-white/75">
                                 {billingCycle === 'yearly'
                                   ? copy.trackHeader.perMonthYearly
                                   : copy.trackHeader.perMonthMonthly}
@@ -777,10 +822,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
                             {tier.includedModules.map((mod) => (
                               <li
                                 key={mod.label}
-                                className="text-xs flex items-start gap-2.5 leading-relaxed text-slate-700 dark:text-slate-200"
+                                className="text-xs flex items-start gap-2.5 leading-relaxed text-[#0B1A2D]/85 dark:text-white/85"
                               >
                                 {mod.isAi ? (
-                                  <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#8B5CF6]" />
+                                  <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#8B5CF6] dark:text-white" />
                                 ) : mod.domoticaHref ? (
                                   <Cpu className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                                 ) : (
@@ -806,14 +851,14 @@ export const PricingView: React.FC<PricingViewProps> = ({
                         </div>
 
                         {/* Unified Pill Card CTA */}
-                        <div className="pt-6 mt-6 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                        <div className="pt-6 mt-6 border-t border-[#E5E7EB] dark:border-white/[0.12]">
                           <button
                             type="button"
                             onClick={() => handleSelectPlan(tier)}
                             className={`w-full min-h-[44px] px-5 py-3 rounded-full text-xs sm:text-sm font-bold transition-colors duration-150 motion-reduce:transition-none flex items-center justify-center gap-2 cursor-pointer ${
                               tier.featured
-                                ? 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
-                                : 'bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1B385C] dark:border dark:border-[#2A4A70]'
+                                ? 'bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D]'
+                                : 'bg-[#0B1A2D] hover:bg-[#0B1A2D]/90 text-white dark:bg-white/[0.10] dark:hover:bg-white/[0.16] dark:border dark:border-white/20'
                             }`}
                           >
                             <span>{tier.cta}</span>
@@ -829,10 +874,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
 
             {/* 4. CUSTOM / INSTITUTIONAL INQUIRY PATH */}
             <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
-              <article className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] p-6 sm:p-8">
+              <article className="rounded-2xl border border-[#E5E7EB] dark:border-white/[0.14] bg-white dark:bg-[#0B1A2D] p-6 sm:p-8">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
                   <div className="lg:col-span-8 space-y-4 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#64748B] dark:text-slate-300">
+                    <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#64748B] dark:text-white/75">
                       <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                       <span>{copy.customPlan.eyebrow}</span>
                     </div>
@@ -841,10 +886,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
                       <h3 className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-display tracking-tight">
                         {copy.customPlan.title}
                       </h3>
-                      <p className="text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 leading-snug">
+                      <p className="text-sm font-semibold text-[#0B1A2D] dark:text-white/90 leading-snug">
                         {copy.customPlan.subtitle}
                       </p>
-                      <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
+                      <p className="text-xs sm:text-sm text-[#64748B] dark:text-white/75 leading-relaxed max-w-2xl">
                         {copy.customPlan.desc}
                       </p>
                     </div>
@@ -853,7 +898,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                       {copy.customPlan.modules.map((item) => (
                         <div
                           key={item}
-                          className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"
+                          className="flex items-start gap-2 text-xs text-[#0B1A2D]/85 dark:text-white/80 leading-relaxed"
                         >
                           <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                           <span>{item}</span>
@@ -862,12 +907,12 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="lg:col-span-4 lg:border-s border-[#E5E7EB] dark:border-[#1A314D] lg:ps-8 flex flex-col justify-between gap-4 min-w-0">
+                  <div className="lg:col-span-4 lg:border-s border-[#E5E7EB] dark:border-white/[0.12] lg:ps-8 flex flex-col justify-between gap-4 min-w-0">
                     <div className="space-y-1">
                       <div className="text-lg font-extrabold text-[#0B1A2D] dark:text-white font-display">
                         {copy.customPlan.priceLabel}
                       </div>
-                      <p className="text-xs text-[#64748B] dark:text-slate-300 leading-relaxed">
+                      <p className="text-xs text-[#64748B] dark:text-white/75 leading-relaxed">
                         {copy.customPlan.priceNote}
                       </p>
                     </div>
@@ -875,7 +920,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     <button
                       type="button"
                       onClick={() => navigate('/contacto', 'contact')}
-                      className="w-full min-h-[44px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1B385C] dark:border dark:border-[#2A4A70] font-bold text-sm transition-colors duration-150 motion-reduce:transition-none flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full min-h-[44px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#0B1A2D]/90 text-white dark:bg-white/[0.10] dark:hover:bg-white/[0.16] dark:border dark:border-white/20 font-bold text-sm transition-colors duration-150 motion-reduce:transition-none flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <span>{copy.customPlan.cta}</span>
                       <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
@@ -896,23 +941,23 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     </h3>
                   </div>
 
-                  <span className="md:hidden text-xs font-semibold text-[#64748B] dark:text-slate-300 self-end shrink-0">
+                  <span className="md:hidden text-xs font-semibold text-[#64748B] dark:text-white/75 self-end shrink-0">
                     {extras.swipeHint}
                   </span>
                 </div>
 
                 {/* Unified Horizontal Scroll Multi-Column Table (Sticky 1st Col + Compact Sticky Header + Bottom CTA Row) */}
-                <div className="relative rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
+                <div className="relative rounded-2xl border border-[#E5E7EB] dark:border-white/[0.14] bg-white dark:bg-[#0B1A2D] overflow-hidden">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none md:hidden absolute top-0 bottom-0 end-0 w-5 z-40 bg-gradient-to-l from-[#0B1A2D]/[0.07] dark:from-black/30 to-transparent"
+                    className="pointer-events-none md:hidden absolute top-0 bottom-0 end-0 w-5 z-40 bg-gradient-to-l from-[#0B1A2D]/[0.07] dark:from-[#0B1A2D]/70 to-transparent"
                   />
                   <div className="overflow-auto max-h-[75vh] md:max-h-[78vh] snap-x snap-mandatory scroll-smooth">
                     <table className="w-full min-w-[764px] text-start border-separate border-spacing-0">
                       <thead>
                         <tr>
-                          <th className="sticky top-0 start-0 z-30 w-[140px] min-w-[140px] max-w-[152px] min-[480px]:w-[194px] min-[480px]:min-w-[194px] min-[480px]:max-w-[204px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-[#F7F9FC] dark:bg-[#132A45] py-3.5 px-3.5 sm:px-5 text-start align-bottom border-e border-b border-[#E5E7EB] dark:border-[#1A314D] shadow-[4px_3px_10px_-3px_rgba(11,26,45,0.14)] dark:shadow-[4px_3px_12px_-3px_rgba(0,0,0,0.5)]">
-                            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B] dark:text-slate-300">
+                          <th className="sticky top-0 start-0 z-30 w-[140px] min-w-[140px] max-w-[152px] min-[480px]:w-[194px] min-[480px]:min-w-[194px] min-[480px]:max-w-[204px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-[#F5F7F8] dark:bg-[#0B1A2D] py-3.5 px-3.5 sm:px-5 text-start align-bottom border-e border-b border-[#E5E7EB] dark:border-white/[0.14] shadow-[4px_3px_10px_-3px_rgba(11,26,45,0.14)] dark:shadow-[4px_3px_12px_-3px_rgba(0,0,0,0.5)]">
+                            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B] dark:text-white/75">
                               <span className="sm:hidden">{extras.colFeatureShort}</span>
                               <span className="hidden sm:inline">{copy.comparison.colFeature}</span>
                             </span>
@@ -922,10 +967,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
                             return (
                               <th
                                 key={colId}
-                                className={`sticky top-0 z-20 w-[156px] min-w-[156px] sm:w-auto sm:min-w-[168px] snap-start py-3.5 px-3 sm:px-4 text-center align-bottom border-b border-[#E5E7EB] dark:border-[#1A314D] ${
+                                className={`sticky top-0 z-20 w-[156px] min-w-[156px] sm:w-auto sm:min-w-[168px] snap-start py-3.5 px-3 sm:px-4 text-center align-bottom border-b border-[#E5E7EB] dark:border-white/[0.14] ${
                                   col.featured
-                                    ? 'bg-[#F0FAD6] dark:bg-[#19343E] text-[#0B1A2D] dark:text-white border-x-2 border-x-[#B7F229] shadow-[inset_0_3px_0_0_#B7F229,0_3px_8px_-3px_rgba(11,26,45,0.10)] dark:shadow-[inset_0_3px_0_0_#B7F229,0_3px_10px_-3px_rgba(0,0,0,0.45)]'
-                                    : 'bg-[#F7F9FC] dark:bg-[#132A45] text-[#0B1A2D] dark:text-white border-s border-s-[#E5E7EB] dark:border-s-[#1A314D] shadow-[0_3px_8px_-3px_rgba(11,26,45,0.10)] dark:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.45)]'
+                                    ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-white border-x-2 border-x-[#B7F229] shadow-[inset_0_3px_0_0_#B7F229,0_3px_8px_-3px_rgba(11,26,45,0.10)] dark:shadow-[inset_0_3px_0_0_#B7F229,0_3px_10px_-3px_rgba(0,0,0,0.45)]'
+                                    : 'bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white border-s border-s-[#E5E7EB] dark:border-s-white/[0.12] shadow-[0_3px_8px_-3px_rgba(11,26,45,0.10)] dark:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.45)]'
                                 }`}
                               >
                                 <div className="flex flex-col items-center justify-end gap-1">
@@ -941,7 +986,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                                     className={`font-mono font-extrabold text-xs sm:text-sm tabular-nums ${
                                       col.featured
                                         ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-                                        : 'text-[#0B1A2D] dark:text-slate-200'
+                                        : 'text-[#0B1A2D] dark:text-white/90'
                                     }`}
                                   >
                                     {col.priceText}
@@ -957,10 +1002,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
                           if (group.rows.length === 0) return null;
                           return (
                             <React.Fragment key={group.groupIndex}>
-                              <tr className="bg-[#F7F9FC] dark:bg-[#132A45]">
+                              <tr className="bg-[#F5F7F8] dark:bg-white/[0.04]">
                                 <th
                                   scope="row"
-                                  className="sticky start-0 z-10 w-[140px] min-w-[140px] max-w-[152px] min-[480px]:w-[194px] min-[480px]:min-w-[194px] min-[480px]:max-w-[204px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-[#F7F9FC] dark:bg-[#132A45] py-2 px-3.5 sm:px-5 text-start text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#64748B] dark:text-slate-300 whitespace-normal break-words leading-snug border-e border-b border-[#E5E7EB] dark:border-[#1A314D] shadow-[4px_0_12px_-4px_rgba(11,26,45,0.12)] dark:shadow-[4px_0_14px_-4px_rgba(0,0,0,0.45)]"
+                                  className="sticky start-0 z-10 w-[140px] min-w-[140px] max-w-[152px] min-[480px]:w-[194px] min-[480px]:min-w-[194px] min-[480px]:max-w-[204px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-[#F5F7F8] dark:bg-[#0B1A2D] py-2 px-3.5 sm:px-5 text-start text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#64748B] dark:text-white/75 whitespace-normal break-words leading-snug border-e border-b border-[#E5E7EB] dark:border-white/[0.12] shadow-[4px_0_12px_-4px_rgba(11,26,45,0.12)] dark:shadow-[4px_0_14px_-4px_rgba(0,0,0,0.45)]"
                                 >
                                   {group.title}
                                 </th>
@@ -969,10 +1014,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
                                   return (
                                     <td
                                       key={colId}
-                                      className={`py-2 px-3 border-b border-[#E5E7EB] dark:border-[#1A314D] ${
+                                      className={`py-2 px-3 border-b border-[#E5E7EB] dark:border-white/[0.12] ${
                                         isFeatured
-                                          ? 'bg-[#F0FAD6] dark:bg-[#19343E] border-x-2 border-x-[#B7F229]'
-                                          : 'border-s border-s-[#E5E7EB]/60 dark:border-s-[#1A314D]'
+                                          ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/12 border-x-2 border-x-[#B7F229]'
+                                          : 'border-s border-s-[#E5E7EB]/60 dark:border-s-white/[0.10]'
                                       }`}
                                     />
                                   );
@@ -981,11 +1026,11 @@ export const PricingView: React.FC<PricingViewProps> = ({
                               {group.rows.map((row) => (
                                 <tr
                                   key={row.feature}
-                                  className="hover:bg-[#F7F9FC]/60 dark:hover:bg-[#132A45]/40 transition-colors"
+                                  className="hover:bg-[#F5F7F8]/60 dark:hover:bg-white/[0.04] transition-colors"
                                 >
                                   <th
                                     scope="row"
-                                    className="sticky start-0 z-10 w-[140px] min-w-[140px] max-w-[152px] min-[480px]:w-[194px] min-[480px]:min-w-[194px] min-[480px]:max-w-[204px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-white dark:bg-[#0E2239] py-3 px-3.5 sm:px-5 font-semibold text-[#0B1A2D] dark:text-white align-middle text-start leading-snug border-e border-b border-[#E5E7EB] dark:border-[#1A314D] shadow-[4px_0_12px_-4px_rgba(11,26,45,0.12)] dark:shadow-[4px_0_14px_-4px_rgba(0,0,0,0.45)]"
+                                    className="sticky start-0 z-10 w-[140px] min-w-[140px] max-w-[152px] min-[480px]:w-[194px] min-[480px]:min-w-[194px] min-[480px]:max-w-[204px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-white dark:bg-[#0B1A2D] py-3 px-3.5 sm:px-5 font-semibold text-[#0B1A2D] dark:text-white align-middle text-start leading-snug border-e border-b border-[#E5E7EB] dark:border-white/[0.12] shadow-[4px_0_12px_-4px_rgba(11,26,45,0.12)] dark:shadow-[4px_0_14px_-4px_rgba(0,0,0,0.45)]"
                                   >
                                     {row.domoticaLink ? (
                                       <a
@@ -1008,10 +1053,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
                                     return (
                                       <td
                                         key={colId}
-                                        className={`w-[156px] min-w-[156px] sm:w-auto sm:min-w-[168px] py-3 px-3 sm:px-4 text-center align-middle border-b border-[#E5E7EB] dark:border-[#1A314D] ${
+                                        className={`w-[156px] min-w-[156px] sm:w-auto sm:min-w-[168px] py-3 px-3 sm:px-4 text-center align-middle border-b border-[#E5E7EB] dark:border-white/[0.12] ${
                                           isFeatured
                                             ? 'bg-[#B7F229]/[0.10] dark:bg-[#B7F229]/[0.10] border-x-2 border-x-[#B7F229]'
-                                            : 'border-s border-s-[#E5E7EB]/60 dark:border-s-[#1A314D]'
+                                            : 'border-s border-s-[#E5E7EB]/60 dark:border-s-white/[0.10]'
                                         }`}
                                       >
                                         {renderComparisonCell(row[colId], 'pro')}
@@ -1025,8 +1070,8 @@ export const PricingView: React.FC<PricingViewProps> = ({
                         })}
                       </tbody>
                       <tfoot>
-                        <tr className="bg-white dark:bg-[#0E2239]">
-                          <td className="sticky start-0 z-10 w-[140px] min-w-[140px] max-w-[152px] min-[480px]:w-[194px] min-[480px]:min-w-[194px] min-[480px]:max-w-[204px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-white dark:bg-[#0E2239] py-4 px-3.5 sm:px-5 border-e border-[#E5E7EB] dark:border-[#1A314D] shadow-[4px_0_12px_-4px_rgba(11,26,45,0.12)] dark:shadow-[4px_0_14px_-4px_rgba(0,0,0,0.45)]" />
+                        <tr className="bg-white dark:bg-[#0B1A2D]">
+                          <td className="sticky start-0 z-10 w-[140px] min-w-[140px] max-w-[152px] min-[480px]:w-[194px] min-[480px]:min-w-[194px] min-[480px]:max-w-[204px] sm:w-[255px] sm:min-w-[235px] sm:max-w-[285px] bg-white dark:bg-[#0B1A2D] py-4 px-3.5 sm:px-5 border-e border-[#E5E7EB] dark:border-white/[0.12] shadow-[4px_0_12px_-4px_rgba(11,26,45,0.12)] dark:shadow-[4px_0_14px_-4px_rgba(0,0,0,0.45)]" />
                           {PRO_COL_ORDER.map((colId) => {
                             const col = proColMeta[colId];
                             return (
@@ -1035,7 +1080,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                                 className={`w-[156px] min-w-[156px] sm:w-auto sm:min-w-[168px] py-4 px-3 sm:px-4 text-center align-middle ${
                                   col.featured
                                     ? 'bg-[#B7F229]/[0.10] dark:bg-[#B7F229]/[0.10] border-x-2 border-b-2 border-[#B7F229]'
-                                    : 'border-s border-s-[#E5E7EB]/60 dark:border-s-[#1A314D]'
+                                    : 'border-s border-s-[#E5E7EB]/60 dark:border-s-white/[0.10]'
                                 }`}
                               >
                                 <button
@@ -1043,8 +1088,8 @@ export const PricingView: React.FC<PricingViewProps> = ({
                                   onClick={col.onCta}
                                   className={`w-full max-w-[144px] min-h-[44px] px-3 py-2 rounded-full text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
                                     col.featured
-                                      ? 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
-                                      : 'bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#193352] dark:hover:bg-[#22436B]'
+                                      ? 'bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D]'
+                                      : 'bg-[#0B1A2D] hover:bg-[#0B1A2D]/90 text-white dark:bg-white/[0.10] dark:hover:bg-white/[0.16] dark:border dark:border-white/20'
                                   }`}
                                 >
                                   {col.ctaLabel}
@@ -1063,25 +1108,26 @@ export const PricingView: React.FC<PricingViewProps> = ({
             {/* Transparency Strip: Installation & Independent Setmio Player */}
             <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 sm:p-7 space-y-2.5">
+                <div className="rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-white/[0.14] p-6 sm:p-7 space-y-2.5">
                   <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
                     <ShieldCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                     <span>{copy.transparency.installTitle}</span>
                   </div>
-                  <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
                     {copy.transparency.installDesc}
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-6 sm:p-7 flex flex-col justify-between gap-4">
+                <div className="rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-white/[0.14] p-6 sm:p-7 flex flex-col justify-between gap-4">
                   <div className="space-y-2">
-                    <div className="text-xs font-bold uppercase tracking-[0.14em] text-[#8B5CF6]">
-                      {copy.transparency.playerEyebrow}
+                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#8B5CF6] dark:text-white">
+                      <span className="h-[2px] w-3 bg-[#8B5CF6] shrink-0" aria-hidden="true" />
+                      <span>{copy.transparency.playerEyebrow}</span>
                     </div>
                     <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
                       {copy.transparency.playerTitle}
                     </div>
-                    <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
                       {copy.transparency.playerDesc}
                     </p>
                   </div>
@@ -1103,7 +1149,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
       )}
 
       {/* 2.5 PRICING FAQ */}
-      <section className="py-12 sm:py-16 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+      <section className="py-12 sm:py-16 border-b border-[#E5E7EB] dark:border-white/[0.12]">
         <CorporateContainer className="space-y-6 sm:space-y-8">
           <FeaturesRevealBlock delayMs={50} reducedMotion={reducedMotion}>
             <div className="max-w-2xl space-y-2.5">
@@ -1117,7 +1163,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
           </FeaturesRevealBlock>
 
           <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
-            <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+            <div className="rounded-2xl border border-[#E5E7EB] dark:border-white/[0.14] bg-[#F5F7F8] dark:bg-white/[0.04] divide-y divide-[#E5E7EB] dark:divide-white/[0.12] overflow-hidden">
               {activeFaqs.map((faq, idx) => {
                 const isOpen = activeFAQ === idx;
                 const panelId = `pricing-faq-panel-${idx}`;
@@ -1131,16 +1177,16 @@ export const PricingView: React.FC<PricingViewProps> = ({
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => setActiveFAQ(isOpen ? null : idx)}
-                      className="w-full min-h-[56px] px-5 sm:px-6 py-4 text-start flex items-center justify-between gap-4 font-semibold text-sm sm:text-base text-[#0B1A2D] dark:text-white hover:bg-white/70 dark:hover:bg-[#132A45]/60 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                      className="w-full min-h-[56px] px-5 sm:px-6 py-4 text-start flex items-center justify-between gap-4 font-semibold text-sm sm:text-base text-[#0B1A2D] dark:text-white hover:bg-white/70 dark:hover:bg-white/[0.06] transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                     >
                       <span className="leading-snug">{faq.q}</span>
                       <ChevronDown
                         className={`w-4 h-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
                           isOpen
                             ? productTrack === 'player'
-                              ? 'rotate-180 text-[#8B5CF6] dark:text-[#A78BFA]'
+                              ? 'rotate-180 text-[#8B5CF6] dark:text-white'
                               : 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]'
-                            : 'text-[#64748B] dark:text-slate-300'
+                            : 'text-[#64748B] dark:text-white/75'
                         }`}
                       />
                     </button>
@@ -1154,7 +1200,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                       }`}
                     >
                       <div className="overflow-hidden">
-                        <div className="px-5 sm:px-6 pb-5 pt-0.5 text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-3xl space-y-2">
+                        <div className="px-5 sm:px-6 pb-5 pt-0.5 text-xs sm:text-sm text-[#64748B] dark:text-white/75 leading-relaxed max-w-3xl space-y-2">
                           <p>{faq.a}</p>
                           {faq.hasDomoticaLink && (
                             <p>

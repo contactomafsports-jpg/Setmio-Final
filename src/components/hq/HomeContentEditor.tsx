@@ -264,7 +264,7 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
             }
             className="rounded border-slate-300"
           />
-          <span>Mostrar animación sutil de marca con el logo oficial al entrar en Inicio (3,0 s, saltable)</span>
+          <span>Mostrar transición inicial sutil con el logo oficial al arrancar Inicio en frío (&le; 900 ms, sin destello)</span>
         </label>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -309,6 +309,8 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
         <div className="space-y-4">
           <HeroMediaManager
             fallbackPosterUrl={draft.hero.imageUrl || DEFAULT_HOME_CONTENT.hero.imageUrl}
+            draftFocalPoint={draft.hero.focalPoint}
+            draftImageAlt={draft.hero.imageAlt}
             onDraftVideoUrlChange={(nextVideoUrl) =>
               setDraft((prev) => ({
                 ...prev,
@@ -321,8 +323,46 @@ export const HomeContentEditor: React.FC<HomeContentEditorProps> = ({
                 hero: { ...prev.hero, imageUrl: nextImageUrl },
               }))
             }
+            onDraftFocalPointChange={(nextFocalPoint) =>
+              setDraft((prev) => ({
+                ...prev,
+                hero: { ...prev.hero, focalPoint: nextFocalPoint },
+              }))
+            }
+            onDraftImageAltChange={(nextImageAlt) =>
+              setDraft((prev) => ({
+                ...prev,
+                hero: { ...prev.hero, imageAlt: nextImageAlt },
+              }))
+            }
             onNotify={onSaved}
           />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Punto focal de la imagen del Hero (CSS object-position)</label>
+              <input
+                type="text"
+                value={draft.hero.focalPoint}
+                onChange={(e) =>
+                  setDraft({ ...draft, hero: { ...draft.hero, focalPoint: e.target.value } })
+                }
+                placeholder="50% 50%"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Texto alternativo (alt) de la imagen del Hero</label>
+              <input
+                type="text"
+                value={draft.hero.imageAlt}
+                onChange={(e) =>
+                  setDraft({ ...draft, hero: { ...draft.hero, imageAlt: e.target.value } })
+                }
+                className={inputClass}
+              />
+            </div>
+          </div>
 
           <ImageSlotField
             label="Imagen de respaldo local del Hero (si no hay imagen ni vídeo en Supabase)"

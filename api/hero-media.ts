@@ -309,14 +309,42 @@ async function fetchHeroSiteContentRows(client: SupabaseClient): Promise<SiteCon
 function pickCanonicalRows(rows: SiteContentRow[]) {
   const videoRow = rows.find((r) => r.key === 'video_url') || null;
   const imageRow = rows.find((r) => r.key === 'image_url') || null;
+  const focalRow = rows.find((r) => r.key === 'focal_point') || null;
+  const altRow = rows.find((r) => r.key === 'image_alt') || null;
   const activeVideoUrl = String(videoRow?.media_url || videoRow?.value || '').trim();
   const activeImageUrl = String(imageRow?.media_url || imageRow?.value || '').trim();
-  return { videoRow, imageRow, activeVideoUrl, activeImageUrl };
+  const activeFocalPoint = String(focalRow?.value || '').trim() || '50% 50%';
+  const activeImageAlt = String(altRow?.value || '').trim();
+  return {
+    videoRow,
+    imageRow,
+    focalRow,
+    altRow,
+    activeVideoUrl,
+    activeImageUrl,
+    activeFocalPoint,
+    activeImageAlt,
+  };
+}
+
+function isSafeFocalPoint(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 40) return false;
+  return /^[0-9]{1,3}(?:\.[0-9]+)?%\s+[0-9]{1,3}(?:\.[0-9]+)?%$/.test(trimmed);
 }
 
 async function listHeroInventory(supabaseAdmin: SupabaseClient) {
   const rows = await fetchHeroSiteContentRows(supabaseAdmin);
-  const { videoRow, imageRow, activeVideoUrl, activeImageUrl } = pickCanonicalRows(rows);
+  const {
+    videoRow,
+    imageRow,
+    focalRow,
+    altRow,
+    activeVideoUrl,
+    activeImageUrl,
+    activeFocalPoint,
+    activeImageAlt,
+  } = pickCanonicalRows(rows);
   const activeVideoNorm = normalizeUrlForCompare(activeVideoUrl);
   const activeImageNorm = normalizeUrlForCompare(activeImageUrl);
 
@@ -403,19 +431,25 @@ async function listHeroInventory(supabaseAdmin: SupabaseClient) {
       imageRow &&
       Boolean(activeImageUrl) &&
       (row.id !== undefined ? row.id === imageRow.id : row === imageRow);
+    const isCanonicalFocal =
+      focalRow && (row.id !== undefined ? row.id === focalRow.id : row === focalRow);
+    const isCanonicalAlt =
+      altRow && (row.id !== undefined ? row.id === altRow.id : row === altRow);
     return {
       id: row.id,
       key: row.key,
       value: String(row.value || ''),
       mediaUrl: String(row.media_url || ''),
       updatedAt: row.updated_at || null,
-      isActive: Boolean(isCanonicalVideo || isCanonicalImage),
+      isActive: Boolean(isCanonicalVideo || isCanonicalImage || isCanonicalFocal || isCanonicalAlt),
     };
   });
 
   return {
     activeVideoUrl,
     activeImageUrl,
+    activeFocalPoint,
+    activeImageAlt,
     updatedAt: videoRow?.updated_at || imageRow?.updated_at || null,
     files,
     siteContentRows,
@@ -424,9 +458,11 @@ async function listHeroInventory(supabaseAdmin: SupabaseClient) {
 
 async function upsertHeroSiteContentKey(
   supabaseAdmin: SupabaseClient,
-  key: 'video_url' | 'image_url',
-  url: string
+  key: 'video_url' | 'image_url' | 'focal_point' | 'image_alt',
+  val: string
 ) {
+  const isMediaKey = key === 'video_url' || key === 'image_url';
+  const mediaVal = isMediaKey ? val : '';
   const now = new Date().toISOString();
   const existingRows = await fetchHeroSiteContentRows(supabaseAdmin);
   const matchingRows = existingRows.filter((r) => r.key === key);
@@ -436,8 +472,8 @@ async function upsertHeroSiteContentKey(
     let updateQuery = supabaseAdmin
       .from('site_content')
       .update({
-        value: url,
-        media_url: url,
+        value: val,
+        media_url: mediaVal,
         updated_at: now,
       });
 
@@ -459,8 +495,8 @@ async function upsertHeroSiteContentKey(
       page: HERO_CONTENT_PAGE,
       section: HERO_CONTENT_SECTION,
       key,
-      value: url,
-      media_url: url,
+      value: val,
+      media_url: mediaVal,
       updated_at: now,
     });
     if (error) {
@@ -484,17 +520,22 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           configured: false,
           videoUrl: '',
           imageUrl: '',
+          focalPoint: '50% 50%',
+          imageAlt: '',
           updatedAt: null,
         });
         return;
       }
 
       const rows = await fetchHeroSiteContentRows(readClient);
-      const { videoRow, activeVideoUrl, activeImageUrl } = pickCanonicalRows(rows);
+      const { videoRow, activeVideoUrl, activeImageUrl, activeFocalPoint, activeImageAlt } =
+        pickCanonicalRows(rows);
       sendJson(res, 200, {
         configured: true,
         videoUrl: isSafeMediaUrl(activeVideoUrl) ? activeVideoUrl : '',
         imageUrl: isSafeMediaUrl(activeImageUrl) ? activeImageUrl : '',
+        focalPoint: isSafeFocalPoint(activeFocalPoint) ? activeFocalPoint : '50% 50%',
+        imageAlt: activeImageAlt,
         updatedAt: videoRow?.updated_at || null,
       });
       return;
@@ -675,6 +716,24 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return;
     }
 
+    if (action === 'save_meta') {
+      const rawFocal = String(body.focalPoint || '').trim();
+      const rawAlt = String(body.imageAlt || '').trim().slice(0, 260);
+      if (rawFocal && !isSafeFocalPoint(rawFocal)) {
+        sendJson(res, 400, { error: 'Formato de punto focal inválido.' });
+        return;
+      }
+      if (rawFocal) {
+        await upsertHeroSiteContentKey(supabaseAdmin, 'focal_point', rawFocal);
+      }
+      if (typeof body.imageAlt === 'string') {
+        await upsertHeroSiteContentKey(supabaseAdmin, 'image_alt', rawAlt);
+      }
+      const inventory = await listHeroInventory(supabaseAdmin);
+      sendJson(res, 200, { ok: true, ...inventory });
+      return;
+    }
+
     if (action === 'delete_file') {
       const targetPath = String(body.path || '').trim();
       if (!isValidHeroStoragePath(targetPath)) {
@@ -727,7 +786,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
       // Eliminar filas antiguas/sin usar de site_content (solo section='hero', manteniendo la fila activa video_url e image_url si está activa)
       const allRows = await fetchHeroSiteContentRows(supabaseAdmin);
-      const { videoRow, imageRow, activeImageUrl } = pickCanonicalRows(allRows);
+      const { videoRow, imageRow, focalRow, altRow, activeImageUrl } = pickCanonicalRows(allRows);
       let deletedRows = 0;
 
       for (const row of allRows) {
@@ -737,8 +796,12 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           imageRow &&
           Boolean(activeImageUrl) &&
           (row.id !== undefined ? row.id === imageRow.id : row === imageRow);
+        const keepAsFocal =
+          focalRow && (row.id !== undefined ? row.id === focalRow.id : row === focalRow);
+        const keepAsAlt =
+          altRow && (row.id !== undefined ? row.id === altRow.id : row === altRow);
 
-        if (keepAsVideo || keepAsImage) continue;
+        if (keepAsVideo || keepAsImage || keepAsFocal || keepAsAlt) continue;
 
         if (row.id !== undefined && row.id !== null) {
           const { error: delErr } = await supabaseAdmin

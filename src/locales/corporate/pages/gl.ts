@@ -9,7 +9,7 @@ export const GL_PAGES: PagesCopy = {
     subtitle:
       'Asesoramento técnico e comercial para clubs, academias, adestradores, administracións públicas, federacións, equipos, xogadores profesionais e organizadores de eventos.',
     aiHintPre:
-      'Se prefires falar co equipo, usa este formulario (resposta habitual en menos de 24 h laborables). Para respostas inmediatas, usa o ',
+      'Se prefires falar co equipo, usa este formulario en horario laboral. Para respostas inmediatas, usa o ',
     aiHintStrong: 'Asistente IA',
     aiHintPost: ' da cabeceira.',
     writeEmail: 'Escribir email',

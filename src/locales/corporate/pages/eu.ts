@@ -9,7 +9,7 @@ export const EU_PAGES: PagesCopy = {
     subtitle:
       'Aholkularitza tekniko eta komertziala klub, akademia, entrenatzaile, udal, federazio, talde, jokalari profesional eta ekitaldi antolatzaileentzat.',
     aiHintPre:
-      'Taldearekin hitz egin nahi baduzu, erabili inprimaki hau (ohiko erantzuna 24 lanordutan baino lehen). Berehalako erantzunetarako, erabili goiburuko ',
+      'Taldearekin hitz egin nahi baduzu, erabili inprimaki hau lan-ordutegian. Berehalako erantzunetarako, erabili goiburuko ',
     aiHintStrong: 'IA Laguntzailea',
     aiHintPost: '.',
     writeEmail: 'Idatzi emaila',

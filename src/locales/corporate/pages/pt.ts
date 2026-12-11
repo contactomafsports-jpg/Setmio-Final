@@ -9,7 +9,7 @@ export const PT_PAGES: PagesCopy = {
     subtitle:
       'Aconselhamento técnico e comercial para clubes, academias, treinadores, municípios, federações, equipas, jogadores profissionais e organizadores de eventos.',
     aiHintPre:
-      'Se preferir falar com a equipa, utilize este formulário (resposta habitual em menos de 24 h úteis). Para respostas imediatas, use o ',
+      'Se preferir falar com a equipa, utilize este formulário em horário laboral. Para respostas imediatas, use o ',
     aiHintStrong: 'Assistente IA',
     aiHintPost: ' no cabeçalho.',
     writeEmail: 'Escrever email',

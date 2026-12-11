@@ -9,7 +9,7 @@ export const IT_PAGES: PagesCopy = {
     subtitle:
       'Consulenza tecnica e commerciale per club, accademie, maestri, enti pubblici, federazioni, squadre, giocatori pro e organizzatori di eventi.',
     aiHintPre:
-      'Se preferisci parlare con il team, usa questo modulo (risposta di norma entro 24 ore lavorative). Per risposte immediate usa l’',
+      'Se preferisci parlare con il team, usa questo modulo in orario lavorativo. Per risposte immediate usa l’',
     aiHintStrong: 'Assistente IA',
     aiHintPost: ' nell’intestazione.',
     writeEmail: 'Scrivi email',

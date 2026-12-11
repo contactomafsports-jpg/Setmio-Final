@@ -274,7 +274,6 @@ export interface Booking {
     amount: number;
     avatar?: string;
     level?: number;
-    position?: string;
   }[];
   accessPin?: string;
   notes?: string;
@@ -302,8 +301,8 @@ export interface CustomerItem {
   customDiscountType?: 'none' | 'percent' | 'free_tariff' | 'staff' | 'coach';
   customDiscountPercent?: number;
   roleInClub?: 'member' | 'coach' | 'staff' | 'vip' | 'regular';
-  internalNotes?: string;
   tags?: string[];
+  internalNotes?: string;
   rgpdEmailConsent?: boolean;
   rgpdWhatsappConsent?: boolean;
 }
@@ -630,8 +629,8 @@ export interface CafeProduct {
   price: number;
   stock: number;
   active?: boolean;
-  imageUrl?: string;
   isFeatured?: boolean;
+  imageUrl?: string;
 }
 
 export interface AuditLogItem {
@@ -654,9 +653,9 @@ export interface NotificationItem {
   timestamp: string;
   read: boolean;
   actionUrl?: string;
-  originSection?: 'agenda' | 'all_bookings' | 'matches' | 'tournaments' | 'pos_cafe' | 'courts_management' | 'customers' | 'settings' | 'academy' | 'staff';
+  originSection?: string;
   originLabel?: string;
-  metadata?: Record<string, string>;
+  metadata?: Record<string, string | number | undefined>;
 }
 
 export interface DiscountCoupon {

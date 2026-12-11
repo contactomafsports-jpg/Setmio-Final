@@ -10,7 +10,6 @@ import {
   Landmark,
   Lightbulb,
   LockKeyhole,
-  Play,
   Power,
   Sliders,
   Thermometer,
@@ -309,7 +308,7 @@ export function ModulosDomoticaPage({
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
       {/* 1. BREADCRUMB & HERO SUMMARY (ALIGNED WITH MODULES 01-08) */}
-      <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
+      <section className="border-b border-slate-200/80 dark:border-white/[0.10] py-7 sm:py-11">
         <CorporateContainer className="space-y-6 sm:space-y-8">
           <nav
             aria-label={common.breadcrumbs.ariaLabel}
@@ -340,7 +339,7 @@ export function ModulosDomoticaPage({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
               <div className="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0 text-start">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0">
+                  <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] inline-flex items-center justify-center shrink-0">
                     <Cpu className="w-5 h-5" />
                   </span>
                   <CorporateEyebrow accent="lime">
@@ -364,16 +363,13 @@ export function ModulosDomoticaPage({
                   <FeaturesPrimaryButton onClick={handleOpenRegisterClick}>
                     {common.nav.register}
                   </FeaturesPrimaryButton>
-                  <FeaturesSecondaryButton
-                    onClick={handleOpenDemoClick}
-                    icon={<Play className="w-3.5 h-3.5 fill-current shrink-0" />}
-                  >
+                  <FeaturesSecondaryButton onClick={handleOpenDemoClick}>
                     {copy.ctaSecondary}
                   </FeaturesSecondaryButton>
                 </div>
               </div>
 
-              <aside className="lg:col-span-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-7 space-y-3 min-w-0 text-start">
+              <aside className="lg:col-span-4 rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] p-6 sm:p-7 space-y-3 min-w-0 text-start">
                 <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
                   {copy.advantageLabel}
                 </div>
@@ -396,12 +392,12 @@ export function ModulosDomoticaPage({
       </section>
 
       {/* 2. HARDWARE SIMULATOR, SYSTEMS, WORKFLOW, IDEAL PROFILES & RELATED CAROUSEL */}
-      <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]">
+      <section className="py-10 sm:py-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.10]">
         <CorporateContainer className="space-y-10 sm:space-y-12">
           {/* Interactive Minimalist Controller Preview */}
           <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
-            <div className="rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] p-5 sm:p-7 space-y-5 text-start">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200/80 dark:border-[#1A314D]">
+            <div className="rounded-2xl border border-slate-200/90 dark:border-white/[0.10] bg-white dark:bg-white/[0.04] p-5 sm:p-7 space-y-5 text-start">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200/80 dark:border-white/[0.10]">
                 <div className="space-y-1 min-w-0">
                   <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#0B1A2D] dark:text-[#B7F229]">
                     <Cpu className="w-4 h-4 shrink-0" />
@@ -422,14 +418,14 @@ export function ModulosDomoticaPage({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {/* LED Lighting Panel */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] flex flex-col justify-between space-y-5 min-w-0">
+                <div className="p-5 sm:p-6 rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-white/[0.10] flex flex-col justify-between space-y-5 min-w-0">
                   <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors duration-150 motion-reduce:transition-none shrink-0 ${
                           simCourtLight
                             ? 'bg-[#B7F229] text-[#0B1A2D]'
-                            : 'bg-[#0B1A2D] dark:bg-[#132A45] text-slate-300'
+                            : 'bg-[#0B1A2D] dark:bg-white/[0.08] text-slate-300'
                         }`}
                       >
                         <Lightbulb className="w-5 h-5" />
@@ -450,8 +446,8 @@ export function ModulosDomoticaPage({
                       aria-label={domotica.simLedTitle}
                       className={`min-h-[38px] px-4 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 ${
                         simCourtLight
-                          ? 'bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1B385C] dark:border dark:border-[#2A4A70]'
-                          : 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
+                          ? 'bg-[#0B1A2D] hover:bg-[#0B1A2D]/90 text-white dark:bg-white/[0.08] dark:hover:bg-white/[0.14] dark:border dark:border-white/[0.16]'
+                          : 'bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D]'
                       }`}
                     >
                       <Power className="w-3.5 h-3.5 shrink-0" />
@@ -459,7 +455,7 @@ export function ModulosDomoticaPage({
                     </button>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 gap-2">
+                  <div className="pt-4 border-t border-slate-200/80 dark:border-white/[0.10] flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 gap-2">
                     <span>{domotica.simFootnote}</span>
                     <span className="font-mono font-semibold text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
                       19:25 — 21:10
@@ -468,13 +464,13 @@ export function ModulosDomoticaPage({
                 </div>
 
                 {/* PIN Lock Panel */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] flex flex-col justify-between space-y-4 min-w-0">
+                <div className="p-5 sm:p-6 rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-white/[0.10] flex flex-col justify-between space-y-4 min-w-0">
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors duration-150 motion-reduce:transition-none shrink-0 ${
                         !simDoorLocked
                           ? 'bg-[#B7F229] text-[#0B1A2D]'
-                          : 'bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229]'
+                          : 'bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229]'
                       }`}
                     >
                       <LockKeyhole className="w-5 h-5" />
@@ -499,11 +495,11 @@ export function ModulosDomoticaPage({
                         placeholder="4829#"
                         value={simKeyInput}
                         onChange={(e) => setSimKeyInput(e.target.value)}
-                        className="flex-1 min-w-0 min-h-[40px] px-3 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder-slate-500 dark:placeholder-slate-400 font-mono tabular-nums text-xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] text-center"
+                        className="flex-1 min-w-0 min-h-[40px] px-3 py-2 rounded-full bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] text-[#0B1A2D] dark:text-white placeholder-slate-500 dark:placeholder-slate-400 font-mono tabular-nums text-xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] text-center"
                       />
                       <button
                         type="submit"
-                        className="min-h-[40px] px-5 py-2 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
+                        className="min-h-[40px] px-5 py-2 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-bold text-xs transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
                       >
                         {domotica.simSubmit}
                       </button>
@@ -558,7 +554,7 @@ export function ModulosDomoticaPage({
                       className={`inline-flex items-center gap-1.5 min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                         active
                           ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                          : 'bg-white dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-[#1A314D] hover:border-[#0B1A2D]/50 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
+                          : 'bg-white dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-white/[0.10] hover:border-[#0B1A2D]/50 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
                       }`}
                     >
                       <span>{cat.label}</span>
@@ -590,11 +586,11 @@ export function ModulosDomoticaPage({
                 return (
                   <article
                     key={item.id}
-                    className="rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 p-6 sm:p-7 flex flex-col justify-between space-y-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none min-w-0 text-start"
+                    className="rounded-2xl border border-slate-200/90 dark:border-white/[0.10] bg-white dark:bg-white/[0.04] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 p-6 sm:p-7 flex flex-col justify-between space-y-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none min-w-0 text-start"
                   >
                     <div className="space-y-4 min-w-0">
                       <div className="flex items-center justify-between gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] flex items-center justify-center shrink-0">
                           <Icon className="w-5 h-5" />
                         </div>
                         <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-end">
@@ -614,7 +610,7 @@ export function ModulosDomoticaPage({
                         </p>
                       </div>
 
-                      <ul className="space-y-2 pt-3 border-t border-slate-100 dark:border-[#1A314D] text-xs text-slate-700 dark:text-slate-300">
+                      <ul className="space-y-2 pt-3 border-t border-slate-100 dark:border-white/[0.10] text-xs text-slate-700 dark:text-slate-300">
                         {itemSpecs.map((spec) => (
                           <li key={spec} className="flex items-start gap-2">
                             <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -624,7 +620,7 @@ export function ModulosDomoticaPage({
                       </ul>
                     </div>
 
-                    <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between text-xs">
+                    <div className="pt-4 border-t border-slate-100 dark:border-white/[0.10] flex items-center justify-between text-xs">
                       <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
                         {itemBenefit}
                       </span>
@@ -647,7 +643,7 @@ export function ModulosDomoticaPage({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-slate-200/90 dark:border-[#1A314D] rounded-2xl divide-y sm:divide-y-0 sm:divide-x rtl:sm:divide-x-reverse divide-slate-200/90 dark:divide-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-slate-200/90 dark:border-white/[0.10] rounded-2xl divide-y sm:divide-y-0 sm:divide-x rtl:sm:divide-x-reverse divide-slate-200/90 dark:divide-white/[0.10] bg-white dark:bg-white/[0.04] overflow-hidden">
                 {domotica.workflowSteps.map((step) => (
                   <div key={step.number} className="p-6 sm:p-7 space-y-2.5">
                     <span className="font-mono text-lg font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
@@ -667,7 +663,7 @@ export function ModulosDomoticaPage({
 
           {/* Ideal para */}
           <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
-            <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-8 space-y-5 text-start">
+            <div className="rounded-2xl bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] p-6 sm:p-8 space-y-5 text-start">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="space-y-1">
                   <CorporateEyebrow accent="lime">{domotica.idealEyebrow}</CorporateEyebrow>
@@ -692,10 +688,10 @@ export function ModulosDomoticaPage({
                         e.preventDefault();
                         navigate(profile.path, profile.pageKey);
                       }}
-                      className="p-5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors flex flex-col justify-between gap-4 group"
+                      className="p-5 rounded-xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.10] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors flex flex-col justify-between gap-4 group"
                     >
                       <div className="space-y-2.5">
-                        <div className="w-9 h-9 rounded-lg bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] inline-flex items-center justify-center shrink-0">
                           <ProfileIcon className="w-4 h-4" />
                         </div>
                         <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display group-hover:underline">

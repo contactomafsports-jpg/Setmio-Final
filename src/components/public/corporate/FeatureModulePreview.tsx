@@ -85,8 +85,8 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
       case 'asistente-ia':
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            <div className="lg:col-span-8 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden flex flex-col">
-              <div className="px-4 sm:px-5 py-3.5 bg-[#0B1A2D] dark:bg-[#142A45] text-white flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.12]">
+            <div className="lg:col-span-8 rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.10] overflow-hidden flex flex-col">
+              <div className="px-4 sm:px-5 py-3.5 bg-[#0B1A2D] dark:bg-white/[0.06] text-white flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.12]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-8 h-8 rounded-lg bg-[#8B5CF6] text-white inline-flex items-center justify-center shrink-0">
                     <Bot className="w-4 h-4" />
@@ -108,7 +108,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
 
               <div className="p-4 sm:p-5 space-y-4 text-xs sm:text-[13px] flex-1">
                 <div className="flex justify-end">
-                  <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-ee-sm bg-[#0B1A2D] dark:bg-[#1B3657] text-white px-4 py-3 space-y-1 shadow-xs text-start">
+                  <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-ee-sm bg-[#0B1A2D] dark:bg-white/[0.10] text-white px-4 py-3 space-y-1 shadow-xs text-start">
                     <p className="leading-relaxed">
                       {p.aiUserMsg}
                     </p>
@@ -121,7 +121,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
                     <span className="w-7 h-7 rounded-lg bg-[#8B5CF6]/15 dark:bg-[#8B5CF6]/25 text-[#8B5CF6] inline-flex items-center justify-center shrink-0 mt-0.5">
                       <Bot className="w-3.5 h-3.5" />
                     </span>
-                    <div className="max-w-[90%] sm:max-w-[82%] rounded-2xl rounded-ss-sm bg-white dark:bg-[#142A45] border border-slate-200/90 dark:border-white/[0.12] text-[#0B1A2D] dark:text-white px-4 py-3 space-y-3 shadow-xs text-start">
+                    <div className="max-w-[90%] sm:max-w-[82%] rounded-2xl rounded-ss-sm bg-white dark:bg-white/[0.06] border border-slate-200/90 dark:border-white/[0.12] text-[#0B1A2D] dark:text-white px-4 py-3 space-y-3 shadow-xs text-start">
                       <p className="leading-relaxed text-slate-700 dark:text-slate-200">
                         {p.aiAssistantReplyPre}{' '}
                         <strong className="text-[#0B1A2D] dark:text-white">{p.aiAssistantReplyCourt1}</strong>{' '}
@@ -147,25 +147,25 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 flex flex-col justify-between gap-4 text-xs text-start">
+            <div className="lg:col-span-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.10] p-4 sm:p-5 flex flex-col justify-between gap-4 text-xs text-start">
               <div className="space-y-3">
                 <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
                   {p.aiConnectedHeading}
                 </div>
-                <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-1">
+                <div className="p-3.5 rounded-xl bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.12] space-y-1">
                   <div className="font-bold text-[#0B1A2D] dark:text-white">{p.aiAvailTitle}</div>
                   <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                     {p.aiAvailDesc}
                   </p>
                 </div>
-                <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-1">
+                <div className="p-3.5 rounded-xl bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.12] space-y-1">
                   <div className="font-bold text-[#0B1A2D] dark:text-white">{p.aiHandoffTitle}</div>
                   <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                     {p.aiHandoffDesc}
                   </p>
                 </div>
               </div>
-              <div className="pt-3 border-t border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="pt-3 border-t border-slate-200/80 dark:border-white/[0.10] flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                 <span>{p.aiIdentityLabel}</span>
                 <span className="font-mono font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
                   clubpadelnorte.es
@@ -177,8 +177,8 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
 
       case 'cuadrante-reservas':
         return (
-          <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
+          <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.10] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-white/[0.10] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <Calendar className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>{p.gridHeader}</span>
@@ -190,7 +190,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               {p.gridCourts.map((row, idx) => (
                 <SingleFadeIn key={row.court} reducedMotion={reducedMotion} delayMs={idx * 70}>
-                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2.5 h-full text-start">
+                  <div className="p-3.5 rounded-xl bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.12] space-y-2.5 h-full text-start">
                     <div className="font-bold text-[#0B1A2D] dark:text-white">{row.court}</div>
                     <div className="space-y-2">
                       {row.slots.map((slot) => (
@@ -200,8 +200,8 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
                             slot.type === 'free'
                               ? 'bg-[#B7F229] text-[#0B1A2D] font-bold'
                               : slot.type === 'booked'
-                              ? 'bg-[#0B1A2D] dark:bg-[#1B3657] text-white'
-                              : 'bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200 dark:border-[#244163] text-[#0B1A2D] dark:text-slate-200'
+                              ? 'bg-[#0B1A2D] dark:bg-white/[0.10] text-white'
+                              : 'bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200 dark:border-white/[0.16] text-[#0B1A2D] dark:text-slate-200'
                           }`}
                         >
                           <span className="font-mono tabular-nums">{slot.time}</span>
@@ -218,8 +218,8 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
 
       case 'escuela-academias':
         return (
-          <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
+          <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.10] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-white/[0.10] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <GraduationCap className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>{p.schoolHeader}</span>
@@ -231,13 +231,13 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               {p.schoolStudents.map((st, idx) => (
                 <SingleFadeIn key={st.name} reducedMotion={reducedMotion} delayMs={idx * 70}>
-                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2 h-full text-start">
+                  <div className="p-3.5 rounded-xl bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.12] space-y-2 h-full text-start">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-[#0B1A2D] dark:text-white">{st.name}</span>
                       <UserCheck className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                     </div>
                     <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{st.note}</p>
-                    <span className="inline-block rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200 dark:border-[#244163] px-2.5 py-0.5 text-[10px] font-semibold text-[#0B1A2D] dark:text-slate-200">
+                    <span className="inline-block rounded-full bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200 dark:border-white/[0.16] px-2.5 py-0.5 text-[10px] font-semibold text-[#0B1A2D] dark:text-slate-200">
                       {st.badge}
                     </span>
                   </div>
@@ -249,8 +249,8 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
 
       case 'torneos-ligas':
         return (
-          <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
+          <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.10] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-white/[0.10] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <Trophy className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>{p.tournHeader}</span>
@@ -262,7 +262,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               {p.tournMatches.map((match, idx) => (
                 <SingleFadeIn key={match.court} reducedMotion={reducedMotion} delayMs={idx * 90}>
-                  <div className="p-4 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2.5 text-start">
+                  <div className="p-4 rounded-xl bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.12] space-y-2.5 text-start">
                     <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-300">
                       <span className="font-semibold">{match.court}</span>
                       <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229]">
@@ -282,8 +282,8 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
 
       case 'equipos-convocatorias':
         return (
-          <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
+          <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.10] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-white/[0.10] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>{p.teamHeader}</span>
@@ -295,7 +295,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               {p.teamPairs.map((pair, idx) => (
                 <SingleFadeIn key={pair.label} reducedMotion={reducedMotion} delayMs={idx * 70}>
-                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-1.5 h-full text-start">
+                  <div className="p-3.5 rounded-xl bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.12] space-y-1.5 h-full text-start">
                     <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                       {pair.label}
                     </div>
@@ -311,8 +311,8 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
 
       case 'pagos-divididos':
         return (
-          <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
+          <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.10] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-white/[0.10] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <CreditCard className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>{p.payHeader}</span>
@@ -324,14 +324,14 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               {p.payRows.map((row, idx) => (
                 <SingleFadeIn key={row.player} reducedMotion={reducedMotion} delayMs={idx * 65}>
-                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2 h-full text-start">
+                  <div className="p-3.5 rounded-xl bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.12] space-y-2 h-full text-start">
                     <div className="font-bold text-[#0B1A2D] dark:text-white">{row.player}</div>
                     <div className="text-slate-600 dark:text-slate-300 font-mono">{row.method}</div>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                         row.paid
                           ? 'bg-[#B7F229] text-[#0B1A2D]'
-                          : 'bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-300 dark:border-[#244163] text-slate-600 dark:text-slate-300'
+                          : 'bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-300 dark:border-white/[0.16] text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {row.paid ? row.paidLabel : row.pendingLabel}
@@ -345,8 +345,8 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
 
       case 'tpv-facturacion':
         return (
-          <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
+          <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.10] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-white/[0.10] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <ShoppingBag className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>{p.posHeader}</span>
@@ -357,7 +357,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             </div>
             <SingleFadeIn reducedMotion={reducedMotion} delayMs={150}>
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4 text-xs text-start">
-                <div className="md:col-span-8 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] divide-y divide-slate-100 dark:divide-white/[0.08]">
+                <div className="md:col-span-8 rounded-xl bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.12] divide-y divide-slate-100 dark:divide-white/[0.08]">
                   {p.posLines.map((line) => (
                     <div key={line.item} className="px-4 py-2.5 flex items-center justify-between gap-2">
                       <span className="font-medium text-[#0B1A2D] dark:text-white">{line.item}</span>
@@ -365,7 +365,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
                     </div>
                   ))}
                 </div>
-                <div className="md:col-span-4 rounded-xl bg-[#0B1A2D] dark:bg-[#142A45] border border-[#1A314D] p-4 text-white flex flex-col justify-between gap-3">
+                <div className="md:col-span-4 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.06] border border-white/[0.14] p-4 text-white flex flex-col justify-between gap-3">
                   <div>
                     <div className="text-[11px] text-slate-300">{p.posTotalLabel}</div>
                     <div className="text-xl font-extrabold font-mono text-[#B7F229] mt-0.5">16,00 €</div>
@@ -382,8 +382,8 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
       case 'marca-blanca':
       default:
         return (
-          <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
+          <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.10] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-white/[0.10] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <Globe className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>{p.wlHeader}</span>
@@ -394,13 +394,13 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             </div>
             <SingleFadeIn reducedMotion={reducedMotion} delayMs={150}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-start">
-                <div className="p-4 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2">
+                <div className="p-4 rounded-xl bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.12] space-y-2">
                   <div className="font-bold text-[#0B1A2D] dark:text-white">{p.wlCard1Title}</div>
                   <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                     {p.wlCard1Desc}
                   </p>
                 </div>
-                <div className="p-4 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2">
+                <div className="p-4 rounded-xl bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.12] space-y-2">
                   <div className="font-bold text-[#0B1A2D] dark:text-white">{p.wlCard2Title}</div>
                   <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                     {p.wlCard2Desc}
@@ -414,7 +414,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
   };
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-5 sm:p-7 space-y-4">
+    <div className="rounded-2xl bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] p-5 sm:p-7 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
           {p.exampleLabel}

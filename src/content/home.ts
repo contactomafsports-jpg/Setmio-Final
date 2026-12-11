@@ -42,6 +42,7 @@ export interface HomeContent {
     secondaryCta: string;
     imageUrl: string;
     imageAlt: string;
+    focalPoint: string;
     videoUrl: string;
   };
   splitCards: {
@@ -172,19 +173,21 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   hero: {
     title: 'Gestiona tu club y conecta cada pista con el jugador.',
     subtitle:
-      'Reservas sin comisiones, escuela, TPV, domótica, marca blanca propia y asistente IA para clubes, academias y profesionales.',
+      'Una plataforma profesional para organizar tu club con calma y ofrecer a cada jugador una experiencia a la altura de tu marca.',
     primaryCta: 'Solicitar alta',
     secondaryCta: 'Explorar demo por perfil',
     imageUrl: '/media/hero.jpg',
     imageAlt: 'Pista de pádel contemporánea gestionada con Setmio Pro',
+    focalPoint: '50% 50%',
     videoUrl: '',
   },
   splitCards: {
     pro: {
       prefix: 'Setmio',
       highlight: 'Pro',
-      subtitle: 'Una herramienta para profesionales del pádel.',
-      valueLine: 'Reservas, escuela, cobros y marca blanca, sin comisiones.',
+      subtitle: 'Una herramienta para profesionales del pádel. Todo tu negocio en una sola plataforma',
+      valueLine:
+        'Gestiona tu club con tu propia marca y atiende mejor a tus jugadores, sin complicarte el día a día.',
       ctaLabel: 'Explorar soluciones',
       imageUrl: '/media/setmio-pro-fondo.jpg',
       imageAlt: 'Club de pádel real al atardecer con pistas azules, cristales y focos encendidos',
@@ -193,7 +196,8 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
       prefix: 'Setmio',
       highlight: 'Player',
       subtitle: 'Juega, reserva y mejora tu juego.',
-      valueLine: 'Reserva, entrena y sigue tu progreso.',
+      valueLine:
+        'Setmio Player es tu app como jugador, juegues donde juegues: organiza tus partidos y sigue tu evolución en un solo sitio.',
       ctaLabel: 'Conocer Setmio Player',
       imageUrl: '/media/setmio-player-fondo.jpg',
       imageAlt: 'Jugador de pádel mirando a la red y a la cámara con pelota en el aire',
@@ -203,7 +207,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     eyebrow: 'Setmio Pro',
     title: 'Setmio Pro. La única plataforma que necesitas para controlar todo tu negocio.',
     subtitle:
-      'Reservas, escuela, cobros, domótica, marca blanca, web pública, app para clientes y personal, y asistente IA. Todo en una sola plataforma.',
+      'Setmio Pro ordena la gestión diaria de tu club en un solo lugar, con tu marca y una experiencia sencilla para tu equipo y para tus clientes.',
     featuresCtaLabel: 'Ver todas las funcionalidades',
     whiteLabel: {
       title: 'Marca blanca',
@@ -270,7 +274,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         {
           id: 'whatsapp',
           name: 'WhatsApp',
-          badge: 'El más usado',
+          badge: 'WhatsApp Business',
           enabled: true,
           summary: 'Respuestas inmediatas y reserva directa en el canal favorito de tus jugadores.',
           sampleQuestion: '¿Hay pista libre hoy a las 19:00?',
@@ -513,6 +517,15 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
     hero: {
       ...base.hero,
       ...(partial.hero || {}),
+      subtitle:
+        partial.hero?.subtitle ===
+        'Reservas sin comisiones, escuela, TPV, domótica, marca blanca propia y asistente IA para clubes, academias y profesionales.'
+          ? base.hero.subtitle
+          : partial.hero?.subtitle || base.hero.subtitle,
+      focalPoint:
+        typeof partial.hero?.focalPoint === 'string' && partial.hero.focalPoint.trim()
+          ? partial.hero.focalPoint.trim()
+          : base.hero.focalPoint,
       videoUrl:
         typeof partial.hero?.videoUrl === 'string' &&
         !partial.hero.videoUrl.trim().startsWith('data:video/')
@@ -520,10 +533,26 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
           : '',
     },
     splitCards: {
-      pro: { ...base.splitCards.pro, ...(partial.splitCards?.pro || {}) },
+      pro: {
+        ...base.splitCards.pro,
+        ...(partial.splitCards?.pro || {}),
+        subtitle:
+          partial.splitCards?.pro?.subtitle === 'Una herramienta para profesionales del pádel.'
+            ? base.splitCards.pro.subtitle
+            : partial.splitCards?.pro?.subtitle || base.splitCards.pro.subtitle,
+        valueLine:
+          partial.splitCards?.pro?.valueLine ===
+          'Reservas, escuela, cobros y marca blanca, sin comisiones.'
+            ? base.splitCards.pro.valueLine
+            : partial.splitCards?.pro?.valueLine || base.splitCards.pro.valueLine,
+      },
       player: {
         ...base.splitCards.player,
         ...(partial.splitCards?.player || {}),
+        valueLine:
+          partial.splitCards?.player?.valueLine === 'Reserva, entrena y sigue tu progreso.'
+            ? base.splitCards.player.valueLine
+            : partial.splitCards?.player?.valueLine || base.splitCards.player.valueLine,
         ctaLabel:
           partial.splitCards?.player?.ctaLabel === 'Ir a Setmio Player' ||
           partial.splitCards?.player?.ctaLabel === 'Abrir Setmio Player' ||
@@ -546,7 +575,9 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
           : partial.platformSection?.title || base.platformSection.title,
       subtitle:
         partial.platformSection?.subtitle ===
-        'Reservas, escuela, cobros, domótica, marca blanca, web pública, app para clientes y personal, y agente IA. Todo en una sola plataforma.'
+          'Reservas, escuela, cobros, domótica, marca blanca, web pública, app para clientes y personal, y agente IA. Todo en una sola plataforma.' ||
+        partial.platformSection?.subtitle ===
+          'Reservas, escuela, cobros, domótica, marca blanca, web pública, app para clientes y personal, y asistente IA. Todo en una sola plataforma.'
           ? base.platformSection.subtitle
           : partial.platformSection?.subtitle || base.platformSection.subtitle,
       whiteLabel: {
@@ -618,7 +649,11 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
         channels:
           Array.isArray(partial.platformSection?.aiAgent?.channels) &&
           partial.platformSection.aiAgent.channels.length > 0
-            ? partial.platformSection.aiAgent.channels
+            ? partial.platformSection.aiAgent.channels.map((ch) =>
+                ch.id === 'whatsapp' && ch.badge === 'El más usado'
+                  ? { ...ch, badge: 'WhatsApp Business' }
+                  : ch
+              )
             : base.platformSection.aiAgent.channels,
       },
     },
