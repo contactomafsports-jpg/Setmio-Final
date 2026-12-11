@@ -34,6 +34,13 @@ import {
   parseSafeDateParts,
 } from './modalShared';
 import { formatEuro } from '../../lib/format';
+import { Booking } from '../../types/database';
+import {
+  cleanCourtDisplayName,
+  cleanVenueShortName,
+  resolveBookingStatus,
+  resolvePaymentStatus,
+} from '../../lib/bookingStatus';
 
 export interface ReservationDrawerParticipant {
   name: string;
@@ -63,7 +70,8 @@ export interface ReservationDrawerData {
   endTime?: string;
   timeSlot?: string;
   totalPrice?: number | string;
-  paymentStatus?: 'paid' | 'pending' | 'partially_paid';
+  paymentStatus?: Booking['paymentStatus'];
+  bookingStatusCode?: Booking['status'];
   status?: string;
   accessPin?: string;
   lightsStatus?: 'on' | 'off' | 'auto';
@@ -123,6 +131,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
   const [copiedPin, setCopiedPin] = useState(false);
   const [showPin, setShowPin] = useState(false);
+  const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   const [isReassigning, setIsReassigning] = useState(false);
   const [tpvChoiceModal, setTpvChoiceModal] = useState(false);
   const [ticketModalOpen, setTicketModalOpen] = useState(false);
@@ -140,7 +149,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const [editCourtName, setEditCourtName] = useState(reservation?.courtName || '');
   const [editPrice, setEditPrice] = useState(String(reservation?.totalPrice ?? 28));
   const [editNotes, setEditNotes] = useState(reservation?.notes || '');
-  const [editStatus, setEditStatus] = useState(reservation?.status || 'confirmed');
+  const [editStatus, setEditStatus] = useState<string>(reservation?.bookingStatusCode || 'confirmed');
   const [editMode, setEditMode] = useState<'friendly' | 'competitive'>(reservation?.mode || 'friendly');
   const [editGender, setEditGender] = useState<'male' | 'female' | 'mixed'>(reservation?.gender || 'mixed');
   const [editDate, setEditDate] = useState(() => extractIsoDateSafe(reservation?.startTime));
@@ -155,6 +164,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     setShowMoreActions(false);
     setTicketModalOpen(false);
     setShowPin(false);
+    setIsHistoryExpanded(false);
   }, [reservation?.id]);
 
   useEffect(() => {
@@ -174,7 +184,17 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     setEditCourtName(reservation.courtName);
     setEditPrice(String(parseFloat(String(reservation.totalPrice ?? 28)) || 28));
     setEditNotes(reservation.notes || '');
-    setEditStatus(reservation.status || 'confirmed');
+    const lowerRaw = String(reservation.status || '').toLowerCase();
+    const inferredStatus =
+      reservation.bookingStatusCode ||
+      (lowerRaw.includes('cancel')
+        ? 'canceled'
+        : lowerRaw.includes('no present')
+        ? 'no_show'
+        : lowerRaw.includes('finaliz')
+        ? 'completed'
+        : 'confirmed');
+    setEditStatus(inferredStatus);
     setEditMode(reservation.mode || 'friendly');
     setEditGender(reservation.gender || 'mixed');
     setEditDate(extractIsoDateSafe(reservation.startTime));
@@ -251,16 +271,40 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const endHm = reservation.endTime ? extractTimeHmSafe(reservation.endTime, '') : '';
   const endDateTime = endHm ? new Date(`${rawIsoDate}T${endHm}:00`) : parsedStart;
 
-  const isCanceled =
-    String(reservation.status || '').toLowerCase() === 'canceled' ||
-    String(reservation.status || '').toLowerCase() === 'cancelada';
-  const isPast = !isNaN(endDateTime.getTime()) && endDateTime < now;
+  const rawLowerStatus = String(reservation.status || '').toLowerCase();
+  const inferredStatusCode: Booking['status'] =
+    reservation.bookingStatusCode ||
+    (rawLowerStatus.includes('cancel')
+      ? 'canceled'
+      : rawLowerStatus.includes('no present') || rawLowerStatus === 'no_show'
+      ? 'no_show'
+      : rawLowerStatus.includes('finaliz') || rawLowerStatus === 'completed'
+      ? 'completed'
+      : 'confirmed');
+
+  const unifiedBookingStatus = resolveBookingStatus({
+    status: inferredStatusCode,
+    startTime: reservation.startTime,
+    endTime: reservation.endTime || reservation.startTime,
+  });
+
+  const isCanceled = unifiedBookingStatus.code === 'canceled';
+  const isPast =
+    unifiedBookingStatus.code === 'completed' ||
+    (!isNaN(endDateTime.getTime()) && endDateTime < now);
   const isPaid = reservation.paymentStatus === 'paid';
 
   const totalCourtPrice =
     typeof reservation.totalPrice === 'number'
       ? reservation.totalPrice
       : parseFloat(String(reservation.totalPrice).replace(',', '.').replace(/[^\d.-]/g, '')) || 0;
+
+  const unifiedPaymentStatus = resolvePaymentStatus({
+    status: inferredStatusCode,
+    paymentStatus: reservation.paymentStatus || 'pending',
+    totalPrice: totalCourtPrice,
+    participants: reservation.participants || [],
+  });
 
   const resolvedCustomer = customers.find(
     (c) => c.name.toLowerCase() === reservation.creatorName.toLowerCase()
@@ -441,17 +485,24 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     }
   };
 
-  // Historial breve
+  // Historial breve (sin PIN en texto plano)
   const timelineEvents: Array<{ label: string; detail: string }> = [
     {
       label: 'Reserva registrada',
-      detail: `${reservation.creatorName} · ${reservation.courtName.split('—')[0].trim()}`,
+      detail: `${reservation.creatorName} · ${cleanCourtDisplayName(reservation.courtName)}`,
     },
     ...(isPast
       ? [{ label: 'Franja completada', detail: `${formattedExplicitDate} · ${cleanTimeSlot}` }]
-      : [{ label: 'Acceso domótico programado', detail: `PIN ${pinCode} · Luces auto` }]),
+      : [{ label: 'Acceso domótico programado', detail: 'Código privado · Luces auto' }]),
     {
-      label: isPaid ? 'Cobro completado' : reservation.paymentStatus === 'partially_paid' ? 'Pago parcial registrado' : 'Pendiente de cobro',
+      label:
+        unifiedPaymentStatus.code === 'paid'
+          ? 'Cobro completado'
+          : unifiedPaymentStatus.code === 'partially_paid'
+          ? 'Pago parcial registrado'
+          : unifiedPaymentStatus.code === 'refunded'
+          ? 'Pago reembolsado'
+          : 'Pendiente de cobro',
       detail: `${participants.filter((p) => p.paid).length}/${participants.length} plazas abonadas`,
     },
     ...(reservation.matchScore
@@ -476,32 +527,29 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       >
         <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-2.5 mb-0.5 sm:hidden shrink-0" />
 
-        {/* 1. CABECERA: pista, sede, fecha, hora, estado */}
+        {/* CABECERA: pista, sede, fecha, hora, estado unificado */}
         <header className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0B1A2D] dark:text-white truncate">
-                {reservation.courtName.split('—')[0].trim()}
+              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0B1A2D] dark:text-white">
+                {cleanCourtDisplayName(reservation.courtName)}
               </h2>
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                  isCanceled
-                    ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300'
-                    : isPast
-                    ? 'bg-slate-100 dark:bg-[#0E2239] text-slate-600 dark:text-slate-300'
-                    : 'bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]'
-                }`}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11.5px] font-bold ${unifiedBookingStatus.badgeClass}`}
               >
-                {isCanceled ? 'Cancelada' : isPast ? t('booking.status_past', 'Efectuada') : t('booking.status_upcoming', 'Próxima')}
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${unifiedBookingStatus.dotClass}`} />
+                <span>{unifiedBookingStatus.label}</span>
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
+            <div className="flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-slate-400 flex-wrap">
               <Building2 className="w-3.5 h-3.5 shrink-0" />
+              <span>{cleanVenueShortName(venueDisplayName, reservation.venueId)}</span>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
               <span className="truncate">{venueDisplayName}</span>
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-[#0B1A2D] dark:text-slate-200 font-semibold flex-wrap pt-0.5">
+            <div className="flex items-center gap-2 text-[12.5px] text-[#0B1A2D] dark:text-slate-200 font-semibold flex-wrap pt-0.5">
               <span className="inline-flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
                 {formattedExplicitDate}
@@ -524,142 +572,39 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           </button>
         </header>
 
-        {/* CUERPO SCROLLABLE MINIMALISTA SEPARADO POR LÍNEAS FINAS */}
+        {/* CUERPO SCROLLABLE ORDEN ESTRICTO: Resumen → Cliente/jugadores → Pago → Acceso → Historial (plegado) */}
         <div className="px-5 sm:px-6 overflow-y-auto overscroll-contain flex-1 divide-y divide-slate-100 dark:divide-[#1A314D]">
-          {/* 2. IMPORTE Y PAGO */}
-          <section className="py-4 flex items-center justify-between gap-4">
-            <div className="min-w-0 space-y-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-                Importe y pago
-              </span>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`inline-flex items-center gap-1 text-xs font-bold ${
-                    isPaid
-                      ? 'text-[#5b8700] dark:text-[#B7F229]'
-                      : 'text-amber-700 dark:text-amber-300'
-                  }`}
-                >
-                  {isPaid ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-                  {isPaid ? 'Pagado' : reservation.paymentStatus === 'partially_paid' ? 'Pago parcial' : 'Pendiente de cobro'}
-                </span>
-                <span className="text-slate-300 dark:text-slate-700">·</span>
-                <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                  {primaryPaymentMethod}
-                </span>
-              </div>
-            </div>
-
-            <div className="text-right shrink-0">
-              <span className="text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
-                {formatEuro(totalCourtPrice)}
-              </span>
-              {participants.length > 1 && (
-                <span className="block text-[11px] font-mono tabular-nums text-slate-400">
-                  {formatEuro(pricePerPlayer)} / jugador
-                </span>
-              )}
-            </div>
-          </section>
-
-          {/* 3. TITULAR (Llamar + WhatsApp grandes) */}
-          <section className="py-4 space-y-3">
+          {/* 1. RESUMEN */}
+          <section className="py-4 space-y-2.5">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-              Titular de la reserva
+              Resumen
             </span>
-
-            <div className="flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => handlePlayerClick(reservation.creatorName)}
-                className="flex items-center gap-3 min-w-0 flex-1 text-left group cursor-pointer"
-              >
-                <PlayerAvatar
-                  name={reservation.creatorName}
-                  customers={customers}
-                  currentUser={currentUser}
-                  size="md"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate flex items-center gap-1 group-hover:text-[#8B5CF6] transition-colors">
-                    <span className="truncate">{reservation.creatorName}</span>
-                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                  </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
-                    {creatorMemberLabel} · {creatorPhone}
-                  </div>
-                </div>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <a
-                href={`tel:${creatorPhoneClean}`}
-                className="min-h-[44px] px-3 rounded-xl border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#0E2239] text-[#0B1A2D] dark:text-white font-bold text-xs flex items-center justify-center gap-2 transition"
-              >
-                <Phone className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                <span>Llamar</span>
-              </a>
-              <button
-                type="button"
-                onClick={handleWhatsAppContact}
-                className="min-h-[44px] px-3 rounded-xl border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#0E2239] text-[#0B1A2D] dark:text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
-              >
-                <MessageCircle className="w-4 h-4 text-[#659b02] dark:text-[#B7F229]" />
-                <span>WhatsApp</span>
-              </button>
-            </div>
-          </section>
-
-          {/* 4. PIN DE ACCESO + LUCES (OMITIDO COMPLETAMENTE SI ES PASADA O CANCELADA) */}
-          {!isPast && !isCanceled && (
-            <section className="py-4 flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-4">
               <div className="min-w-0 space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-                  PIN de acceso y luces
-                </span>
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <span className="font-mono tabular-nums text-lg font-extrabold text-[#0B1A2D] dark:text-white tracking-wider">
-                    {showPin ? pinCode : '••••'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowPin((prev) => !prev)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#0E2239] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] transition cursor-pointer"
-                    aria-label={showPin ? 'Ocultar PIN' : 'Mostrar PIN'}
-                  >
-                    {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    <span>{showPin ? 'Ocultar' : 'Mostrar'}</span>
-                  </button>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                    {reservation.lightsStatus === 'on' ? 'Luces encendidas' : 'Luces programadas'}
-                  </span>
+                <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">
+                  {reservation.title || 'Reserva de Pista'}
+                </div>
+                <div className="text-[13px] text-slate-500 dark:text-slate-400">
+                  {sportType} · {reservation.courtType || 'Indoor Cristal Pro'}
                 </div>
               </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleCopyPin}
-                  className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  aria-label="Copiar PIN"
-                >
-                  {copiedPin ? <Check className="w-4 h-4 text-[#659b02] dark:text-[#B7F229]" /> : <Copy className="w-4 h-4 text-slate-400" />}
-                  <span className="hidden sm:inline">{copiedPin ? 'Copiado' : 'Copiar'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleWhatsAppPin}
-                  className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  aria-label="Enviar PIN por WhatsApp"
-                >
-                  <MessageCircle className="w-4 h-4 text-[#659b02] dark:text-[#B7F229]" />
-                  <span className="hidden sm:inline">Enviar PIN</span>
-                </button>
+              <div className="text-right shrink-0">
+                <span className="text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
+                  {formatEuro(totalCourtPrice)}
+                </span>
+                {participants.length > 1 && (
+                  <span className="block text-[11.5px] font-mono tabular-nums text-slate-400">
+                    {formatEuro(pricePerPlayer)} / jugador
+                  </span>
+                )}
               </div>
-            </section>
-          )}
+            </div>
+            {reservation.notes && (
+              <p className="text-[12.5px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] rounded-xl px-3 py-2">
+                {reservation.notes}
+              </p>
+            )}
+          </section>
 
           {/* Panel inline de Reasignar pista si se activa desde ··· */}
           {isReassigning && (
@@ -699,18 +644,59 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             </section>
           )}
 
-          {/* 5. JUGADORES */}
-          <section className="py-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Jugadores ({participants.length})
-              </span>
-              <span className="text-[11px] text-slate-400 font-medium">
-                D Drive · R Revés · A Ambas
-              </span>
+          {/* 2. CLIENTE Y JUGADORES */}
+          <section className="py-4 space-y-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+              Cliente / jugadores ({participants.length})
+            </span>
+
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => handlePlayerClick(reservation.creatorName)}
+                className="flex items-center gap-3 min-w-0 flex-1 text-left group cursor-pointer"
+              >
+                <PlayerAvatar
+                  name={reservation.creatorName}
+                  customers={customers}
+                  currentUser={currentUser}
+                  size="md"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold text-[14px] text-[#0B1A2D] dark:text-white truncate flex items-center gap-1 group-hover:underline">
+                    <span className="truncate">{reservation.creatorName}</span>
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  </div>
+                  <div className="text-[12px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
+                    {creatorMemberLabel} · {creatorPhone}
+                  </div>
+                </div>
+              </button>
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+            <div className="grid grid-cols-2 gap-2.5">
+              <a
+                href={`tel:${creatorPhoneClean}`}
+                className="min-h-[44px] px-3 rounded-xl border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#0E2239] text-[#0B1A2D] dark:text-white font-bold text-xs flex items-center justify-center gap-2 transition"
+              >
+                <Phone className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                <span>Llamar</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleWhatsAppContact}
+                className="min-h-[44px] px-3 rounded-xl border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#0E2239] text-[#0B1A2D] dark:text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>WhatsApp</span>
+              </button>
+            </div>
+
+            <div className="pt-1 divide-y divide-slate-100 dark:divide-[#1A314D]">
+              <div className="pb-1.5 flex items-center justify-between text-[11px] text-slate-400 font-medium">
+                <span>Participantes</span>
+                <span>D Drive · R Revés · A Ambas</span>
+              </div>
               {participants.map((p, idx) => {
                 const posCode = getPositionCode(p.position);
                 return (
@@ -729,25 +715,25 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                         size="sm"
                       />
                       <div className="min-w-0">
-                        <div className="font-bold text-xs text-[#0B1A2D] dark:text-white truncate">
+                        <div className="font-bold text-[13px] text-[#0B1A2D] dark:text-white truncate">
                           {p.name}
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
+                        <div className="text-[11.5px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
                           Nivel {(p.level ?? 4.0).toFixed(2)} · Pos. {posCode}
                         </div>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="text-xs font-bold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
+                      <div className="text-[13px] font-bold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
                         {formatEuro(p.amount ?? pricePerPlayer)}
                       </div>
                       <div
                         className={`text-[11px] font-semibold ${
-                          p.paid ? 'text-[#5b8700] dark:text-[#B7F229]' : 'text-amber-600 dark:text-amber-400'
+                          p.paid ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'
                         }`}
                       >
-                        {p.paid ? 'Pagado' : 'Pendiente'}
+                        {p.paid ? 'Pagado' : 'Pendiente de cobro'}
                       </div>
                     </div>
                   </button>
@@ -756,58 +742,162 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             </div>
           </section>
 
-          {/* 6. RESULTADO (SOLO SI EL PARTIDO ES COMPETITIVO) */}
-          {matchMode === 'competitive' && (
-            <section className="py-4 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <Trophy className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                  <span>Resultado competitivo (ELO)</span>
+          {/* 3. PAGO */}
+          <section className="py-4 space-y-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+              Pago
+            </span>
+
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0 space-y-1">
+                <span
+                  className={`inline-flex items-center gap-1.5 text-[12px] font-bold px-2.5 py-0.5 rounded-full border ${unifiedPaymentStatus.badgeClass}`}
+                >
+                  {isPaid ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+                  <span>{unifiedPaymentStatus.label}</span>
                 </span>
-                {isScoreSaved && (
-                  <span className="text-[11px] text-[#5b8700] dark:text-[#B7F229] font-bold flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" />
-                    Guardado
-                  </span>
+                <div className="text-[12.5px] text-slate-500 dark:text-slate-400">
+                  Canal: {primaryPaymentMethod}
+                </div>
+              </div>
+
+              <div className="text-right shrink-0 space-y-0.5 font-mono tabular-nums text-[12.5px]">
+                <div className="text-emerald-700 dark:text-emerald-300 font-bold">
+                  Cobrado: {formatEuro(unifiedPaymentStatus.paidAmount)}
+                </div>
+                {unifiedPaymentStatus.pendingAmount > 0 && (
+                  <div className="text-amber-700 dark:text-amber-300 font-bold">
+                    Pendiente: {formatEuro(unifiedPaymentStatus.pendingAmount)}
+                  </div>
                 )}
               </div>
+            </div>
 
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="Ej. 6-4, 3-6, 7-6"
-                  value={matchScoreInput}
-                  onChange={(e) => setMatchScoreInput(e.target.value)}
-                  className="flex-1 min-h-[44px] px-3 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] rounded-xl font-mono text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                />
-                <button
-                  type="button"
-                  onClick={handleSaveScore}
-                  className="min-h-[44px] px-4 rounded-xl bg-[#0B1A2D] dark:bg-[#0E2239] hover:bg-[#132A45] text-white border border-slate-200/20 dark:border-[#1A314D] font-bold text-xs transition shrink-0 cursor-pointer"
-                >
-                  Guardar
-                </button>
+            {matchMode === 'competitive' && (
+              <div className="pt-2 space-y-2 border-t border-slate-100 dark:border-[#1A314D]">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11.5px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <Trophy className="w-3.5 h-3.5 text-slate-400" />
+                    <span>Resultado competitivo (ELO)</span>
+                  </span>
+                  {isScoreSaved && (
+                    <span className="text-[11.5px] text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5" />
+                      Guardado
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    placeholder="Ej. 6-4, 3-6, 7-6"
+                    value={matchScoreInput}
+                    onChange={(e) => setMatchScoreInput(e.target.value)}
+                    className="flex-1 min-h-[44px] px-3 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] rounded-xl font-mono text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveScore}
+                    className="min-h-[44px] px-4 rounded-xl bg-[#0B1A2D] dark:bg-[#0E2239] hover:bg-[#132A45] text-white border border-slate-200/20 dark:border-[#1A314D] font-bold text-xs transition shrink-0 cursor-pointer"
+                  >
+                    Guardar
+                  </button>
+                </div>
               </div>
-            </section>
-          )}
+            )}
+          </section>
 
-          {/* 7. HISTORIAL BREVE */}
+          {/* 4. ACCESO (ÚNICO LUGAR DONDE SE MUESTRA EL PIN) */}
           <section className="py-4 space-y-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-              Historial breve
+              Acceso a pista
             </span>
-            <ul className="space-y-1.5">
-              {timelineEvents.map((ev, i) => (
-                <li key={i} className="flex items-baseline justify-between gap-3 text-xs">
-                  <span className="font-semibold text-[#0B1A2D] dark:text-slate-200 shrink-0">
-                    {ev.label}
-                  </span>
-                  <span className="text-slate-500 dark:text-slate-400 text-right truncate">
-                    {ev.detail}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {isPast || isCanceled ? (
+              <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                {isCanceled
+                  ? 'Reserva cancelada · Código de acceso desactivado.'
+                  : 'Franja finalizada · Código de acceso expirado.'}
+              </p>
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="font-mono tabular-nums text-lg font-extrabold text-[#0B1A2D] dark:text-white tracking-wider">
+                      {showPin ? pinCode : '••••'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowPin((prev) => !prev)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#0E2239] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[12px] font-bold text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
+                      aria-label={showPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+                    >
+                      {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      <span>{showPin ? 'Ocultar' : 'Mostrar'}</span>
+                    </button>
+                    <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-600 dark:text-slate-300">
+                      <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                      {reservation.lightsStatus === 'on' ? 'Luces encendidas' : 'Luces programadas'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleCopyPin}
+                    className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    aria-label="Copiar PIN"
+                  >
+                    {copiedPin ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4 text-slate-400" />}
+                    <span className="hidden sm:inline">{copiedPin ? 'Copiado' : 'Copiar'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleWhatsAppPin}
+                    className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    aria-label="Enviar PIN por WhatsApp"
+                  >
+                    <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span className="hidden sm:inline">Enviar PIN</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* 5. HISTORIAL (PLEGADO POR DEFECTO) */}
+          <section className="py-3.5">
+            <button
+              type="button"
+              onClick={() => setIsHistoryExpanded((prev) => !prev)}
+              aria-expanded={isHistoryExpanded}
+              className="w-full min-h-[36px] flex items-center justify-between gap-2 text-left cursor-pointer group"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-slate-200 transition-colors">
+                Historial ({timelineEvents.length})
+              </span>
+              <ChevronRight
+                className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+                  isHistoryExpanded ? 'rotate-90 text-[#0B1A2D] dark:text-white' : ''
+                }`}
+              />
+            </button>
+
+            {isHistoryExpanded && (
+              <ul className="mt-2.5 space-y-1.5 pb-1 animate-in fade-in duration-150">
+                {timelineEvents.map((ev, i) => (
+                  <li key={i} className="flex items-baseline justify-between gap-3 text-[12.5px]">
+                    <span className="font-semibold text-[#0B1A2D] dark:text-slate-200 shrink-0">
+                      {ev.label}
+                    </span>
+                    <span className="text-slate-500 dark:text-slate-400 text-right truncate">
+                      {ev.detail}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
 
@@ -1284,7 +1374,8 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-semibold"
                     >
                       <option value="confirmed">Confirmada</option>
-                      <option value="pending">Pendiente</option>
+                      <option value="completed">Finalizada</option>
+                      <option value="no_show">No presentada</option>
                       <option value="canceled">Cancelada</option>
                     </select>
                   </div>

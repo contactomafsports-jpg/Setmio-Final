@@ -44,6 +44,7 @@ import {
 import { NewMatchModal } from './NewMatchModal';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h } from '../../lib/format';
+import { buildClubAdminPath } from '../../lib/bookingStatus';
 import {
   PlayerAvatar,
   extractTimeHmSafe,
@@ -1055,14 +1056,14 @@ export const AdminMatches: React.FC = () => {
             onClick={() => {
               setAdminTab('new_match');
               if (typeof window !== 'undefined') {
-                window.history.pushState({}, '', '/gestion/partidas/nueva');
+                window.history.pushState({}, '', buildClubAdminPath('/gestion/partidas/nueva', currentTenant.slug));
               }
             }}
             className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva partida"
             aria-label="Nueva partida"
           >
-            <Plus className="w-5 h-5 stroke-[2.5]" />
+            <Plus className="w-[22px] h-[22px] stroke-[2.5]" />
           </button>
         }
       />

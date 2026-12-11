@@ -82,7 +82,7 @@ export const AdminSmartCourts: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
             Domótica IoT & Control de Pistas
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-2">

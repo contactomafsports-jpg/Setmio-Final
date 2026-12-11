@@ -264,9 +264,9 @@ export interface Booking {
   creatorName: string;
   startTime: string; // ISO string
   endTime: string; // ISO string
-  status: 'confirmed' | 'pending' | 'completed' | 'canceled';
+  status: 'confirmed' | 'pending' | 'completed' | 'canceled' | 'no_show';
   totalPrice: number;
-  paymentStatus: 'paid' | 'pending' | 'partially_paid';
+  paymentStatus: 'paid' | 'pending' | 'partially_paid' | 'refunded';
   isSplitPayment: boolean;
   participants: {
     name: string;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus } from 'lucide-react';
+import { LayoutGrid } from 'lucide-react';
 import { useApp, AdminTab } from '../../context/AppContext';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
 
@@ -16,7 +16,7 @@ export const PrivateMobileNav: React.FC<PrivateMobileNavProps> = ({
   onMore,
   moreOpen,
 }) => {
-  const { t, currentTenant, currentUser, isMultiVenue, venues } = useApp();
+  const { currentTenant, currentUser, isMultiVenue, venues } = useApp();
 
   const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
   const primaryNavItems = navConfig.primaryItems;
@@ -68,19 +68,22 @@ export const PrivateMobileNav: React.FC<PrivateMobileNavProps> = ({
         );
       })}
 
-      {/* Botón flotante central "+" con acento corporativo Verde Lima (#B7F229) e icono #0B1A2D */}
+      {/* Botón central de menú secundario ("Más") con icono grid neutro */}
       <button
         type="button"
         onClick={onMore}
         className="relative -top-2.5 flex flex-col items-center justify-center p-0 transition-all duration-200 active:scale-95 cursor-pointer shrink-0 mx-1"
         aria-label="Más módulos y herramientas"
+        aria-expanded={moreOpen}
       >
         <div
-          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-300 border-2 border-white dark:border-[#0B1A2D] bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] ring-2 ring-[#B7F229]/30 shadow-lg shadow-[#B7F229]/25 ${
-            moreOpen ? 'rotate-45 scale-105' : 'hover:scale-105'
+          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 border-2 border-white dark:border-[#0B1A2D] shadow-lg ${
+            moreOpen
+              ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] scale-105'
+              : 'bg-[#0B1A2D] text-white hover:bg-[#132A45] dark:bg-[#132A45] dark:text-slate-100 dark:hover:bg-[#1a385c]'
           }`}
         >
-          <Plus className="w-5 h-5 transition-transform duration-200 text-[#0B1A2D]" strokeWidth={2.75} />
+          <LayoutGrid className="w-5 h-5" strokeWidth={2} />
         </div>
         <span className="text-[11px] font-bold tracking-tight leading-tight mt-0.5 text-[#0B1A2D] dark:text-slate-200">
           Más

@@ -10,6 +10,7 @@ import { AdminHeader } from './AdminHeader';
 import { PrivateMobileNav } from '../common/PrivateMobileNav';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
 import { SetmioLogo } from '../common/SetmioLogo';
+import { buildClubAdminPath } from '../../lib/bookingStatus';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -86,8 +87,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
     if (tab === 'customers') {
       setSelectedCustomerId(null);
-      if (typeof window !== 'undefined' && window.location.pathname.startsWith('/gestion/jugadores/')) {
-        window.history.pushState({}, '', '/gestion/jugadores');
+      if (typeof window !== 'undefined' && window.location.pathname.includes('/gestion/jugadores/')) {
+        window.history.pushState({}, '', buildClubAdminPath('/gestion/jugadores', currentTenant.slug));
       }
     }
     setAdminTab(tab);
@@ -95,8 +96,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const isCreationSubpage = adminTab === 'new_booking' || adminTab === 'new_match';
+
   return (
-    <div data-admin-shell className="min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 flex flex-col md:flex-row pb-36 md:pb-0 transition-colors duration-200 w-full max-w-full overflow-x-clip font-sans">
+    <div
+      data-admin-shell
+      className={`min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 flex flex-col md:flex-row ${
+        isCreationSubpage ? 'pb-0' : 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-0'
+      } transition-colors duration-200 w-full max-w-full overflow-x-clip font-sans`}
+    >
       {/* ======================================================================
           SIDEBAR LATERAL UNIFICADO (ESCRITORIO / TABLET)
           - En Marca Blanca (Recepción): Menú único, adaptado y limpio
@@ -306,22 +314,20 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         {/* Contenido Dinámico de la Pestaña Activa con márgenes generosos */}
         <main className={`flex-1 px-4 py-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto ${(adminTab === 'all_bookings' || adminTab === 'new_match' || adminTab === 'new_booking') ? 'pt-5 sm:pt-7' : ''}`}>
           {children}
-          <footer className="mt-10 pt-4 pb-2 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between text-xs text-slate-400 dark:text-slate-500">
-            <span>Fin de la vista</span>
-            <span className="font-medium truncate">{currentTenant.shortName || currentTenant.name}</span>
-          </footer>
         </main>
       </div>
 
       {/* ======================================================================
           BARRA INFERIOR MÓVIL UNIFICADA (SINCRONIZADA CON EL SIDEBAR)
           ====================================================================== */}
-      <PrivateMobileNav
-        currentTab={adminTab}
-        onSelectTab={handleSelectTab}
-        onMore={() => setMobileMoreOpen(!mobileMoreOpen)}
-        moreOpen={mobileMoreOpen}
-      />
+      {!isCreationSubpage && (
+        <PrivateMobileNav
+          currentTab={adminTab}
+          onSelectTab={handleSelectTab}
+          onMore={() => setMobileMoreOpen(!mobileMoreOpen)}
+          moreOpen={mobileMoreOpen}
+        />
+      )}
 
       {/* ======================================================================
           VISTA A PANTALLA COMPLETA "PANEL DE CONTROL" (+)

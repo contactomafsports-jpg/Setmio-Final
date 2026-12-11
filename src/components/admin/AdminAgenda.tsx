@@ -9,9 +9,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  ArrowRight,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { formatEuro, getTodayIso, isSameIsoDate } from '../../lib/format';
+import {
+  buildClubAdminPath,
+  cleanCourtDisplayName,
+  cleanVenueShortName,
+  resolveBookingStatus,
+  resolvePaymentStatus,
+} from '../../lib/bookingStatus';
 
 const GRID_START_HOUR = 8;
 const GRID_START_MINUTE = 30;
@@ -41,15 +49,16 @@ const parseTimeToMins = (isoOrHm?: string, fallbackMins = 18 * 60): number => {
 };
 
 const getVenueBadgeInfo = (venueId?: string) => {
-  if (venueId === 'venue-san-mateo') return { name: 'Narón', dot: 'bg-[#B7F229]', accent: 'border-l-[#B7F229]' };
-  if (venueId === 'venue-coruna') return { name: 'A Coruña', dot: 'bg-[#0B1A2D] dark:bg-sky-400', accent: 'border-l-[#0B1A2D] dark:border-l-sky-400' };
-  if (venueId === 'venue-santiago') return { name: 'Santiago', dot: 'bg-[#8B5CF6]', accent: 'border-l-[#8B5CF6]' };
-  if (venueId === 'venue-vigo') return { name: 'Vigo', dot: 'bg-sky-500', accent: 'border-l-sky-500' };
-  return { name: 'Central', dot: 'bg-slate-400', accent: 'border-l-slate-400' };
+  if (venueId === 'venue-san-mateo') return { name: 'Narón', dot: 'bg-emerald-500', accent: 'border-l-[#0B1A2D] dark:border-l-sky-400' };
+  if (venueId === 'venue-coruna') return { name: 'A Coruña', dot: 'bg-sky-500', accent: 'border-l-sky-500' };
+  if (venueId === 'venue-santiago') return { name: 'Santiago', dot: 'bg-amber-500', accent: 'border-l-amber-500' };
+  if (venueId === 'venue-vigo') return { name: 'Vigo', dot: 'bg-teal-500', accent: 'border-l-teal-500' };
+  return { name: 'Narón', dot: 'bg-slate-400', accent: 'border-l-slate-400' };
 };
 
 export const AdminAgenda: React.FC = () => {
   const {
+    currentTenant,
     courts,
     bookings,
     customers,
@@ -57,15 +66,21 @@ export const AdminAgenda: React.FC = () => {
     currentUser,
     venues,
     selectedVenueId,
+    setSelectedVenueId,
+    isConsolidatedView,
     navigateToPlayerProfile,
     currentView,
     setAdminTab,
     setNewBookingDraft,
+    agendaDate,
+    setAgendaDate,
+    setAgendaScrollY,
     t,
   } = useApp();
 
   const todayIso = getTodayIso();
-  const [currentDate, setCurrentDate] = useState<string>(todayIso);
+  const currentDate = agendaDate || todayIso;
+  const setCurrentDate = setAgendaDate;
   const [selectedDrawerData, setSelectedDrawerData] = useState<ReservationDrawerData | null>(null);
   const [isGridTransitioning, setIsGridTransitioning] = useState(false);
   const [nowMinutes, setNowMinutes] = useState<number>(() => {
@@ -78,6 +93,7 @@ export const AdminAgenda: React.FC = () => {
   const hasAutoScrolledRef = useRef(false);
 
   const isViewingToday = isSameIsoDate(currentDate, todayIso);
+  const isPastDate = currentDate < todayIso;
 
   // Live current-time clock tick (every 60s)
   useEffect(() => {
@@ -92,7 +108,7 @@ export const AdminAgenda: React.FC = () => {
   // Subtle non-jumping skeleton pulse on date or venue switch
   useEffect(() => {
     setIsGridTransitioning(true);
-    const id = window.setTimeout(() => setIsGridTransitioning(false), 150);
+    const id = window.setTimeout(() => setIsGridTransitioning(false), 120);
     return () => window.clearTimeout(id);
   }, [currentDate, selectedVenueId]);
 
@@ -106,7 +122,6 @@ export const AdminAgenda: React.FC = () => {
     container.scrollTo({ top: Math.max(0, offsetTop), behavior });
   };
 
-  // Auto-scroll to current time on mount when viewing today
   useEffect(() => {
     if (!hasAutoScrolledRef.current && isViewingToday) {
       hasAutoScrolledRef.current = true;
@@ -114,7 +129,7 @@ export const AdminAgenda: React.FC = () => {
     }
   }, [isViewingToday]);
 
-  // Sync with browser URL deep links (/admin/reservas/:id)
+  // Sync with browser URL deep links (/club/:slug/gestion/reservas/:id)
   useEffect(() => {
     const handleUrlSync = () => {
       if (typeof window === 'undefined') return;
@@ -124,7 +139,7 @@ export const AdminAgenda: React.FC = () => {
         return;
       }
       const match = path.match(/\/(?:admin|gestion)\/reservas\/([^/]+)$/);
-      if (match && match[1] && match[1] !== 'todas') {
+      if (match && match[1] && match[1] !== 'todas' && match[1] !== 'nueva') {
         const found = bookings.find((b) => b.id === match[1]);
         if (found) {
           setSelectedDrawerData(convertBookingToDrawer(found));
@@ -183,8 +198,9 @@ export const AdminAgenda: React.FC = () => {
   }, [venues]);
 
   const displayedCourts = useMemo(() => {
-    if (selectedVenueId === 'all') return courts;
-    return courts.filter(
+    const ordered = [...courts].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+    if (selectedVenueId === 'all') return ordered;
+    return ordered.filter(
       (c) => c.venueId === selectedVenueId || (!c.venueId && selectedVenueId === 'venue-san-mateo')
     );
   }, [courts, selectedVenueId]);
@@ -217,10 +233,8 @@ export const AdminAgenda: React.FC = () => {
 
   const convertBookingToDrawer = (b: Booking): ReservationDrawerData => {
     const timeSlot = `${b.startTime.split('T')[1]?.slice(0, 5) || ''} - ${b.endTime?.split('T')[1]?.slice(0, 5) || ''}`;
-    let statusText: string = b.status === 'canceled' ? 'Cancelada' : 'Confirmada';
-    if (b.paymentStatus === 'pending') statusText = 'Pendiente TPV';
-    else if (b.paymentStatus === 'partially_paid') statusText = 'Pago parcial';
-    else if (b.paymentStatus === 'paid') statusText = 'Pagado';
+    const bookingState = resolveBookingStatus(b);
+    const paymentState = resolvePaymentStatus(b);
 
     const court = courts.find((c) => c.id === b.courtId);
     const resolvedVenueId = b.venueId || court?.venueId || 'venue-san-mateo';
@@ -235,7 +249,7 @@ export const AdminAgenda: React.FC = () => {
       venueName: b.venueName || venueObj?.name,
       venueShortName: b.venueShortName || venueObj?.shortName,
       courtId: b.courtId,
-      courtName: b.courtName || court?.name || 'Pista',
+      courtName: cleanCourtDisplayName(b.courtName || court?.name),
       courtType: court?.courtType || 'Indoor Cristal Pro',
       startTime: b.startTime,
       endTime: b.endTime,
@@ -245,7 +259,8 @@ export const AdminAgenda: React.FC = () => {
       creatorMemberNum: customer?.isMember ? `Socio #${customer.memberNum}` : 'Cliente',
       totalPrice: b.totalPrice,
       paymentStatus: b.paymentStatus,
-      status: statusText,
+      bookingStatusCode: b.status,
+      status: bookingState.label,
       accessPin: b.accessPin || court?.accessPin || '4821#',
       lightsStatus: court?.isLightOn ? 'on' : 'auto',
       category: b.category || (b.isSplitPayment ? 'match' : 'private'),
@@ -255,7 +270,7 @@ export const AdminAgenda: React.FC = () => {
           ? 'Clase de Escuela'
           : b.isSplitPayment
           ? 'Pádel Abierto'
-          : `Reserva ${(b.courtName || court?.name || '').split('—')[0].trim()}`),
+          : `Reserva ${cleanCourtDisplayName(b.courtName || court?.name)}`),
       sport: 'Pádel Indoor WPT',
       mode: b.mode || 'friendly',
       gender: b.gender || 'mixed',
@@ -267,8 +282,8 @@ export const AdminAgenda: React.FC = () => {
           level: p.level ?? pCust?.level ?? 4.0,
           paid: p.paid,
           amount: p.amount,
-          paymentMethod: p.paid ? 'Online / Monedero' : 'Pendiente TPV',
-          statusText: p.paid ? 'Pagado' : 'Pendiente TPV',
+          paymentMethod: p.paid ? 'Online / Monedero' : 'Pendiente de cobro',
+          statusText: p.paid ? 'Pagado' : paymentState.label,
         };
       }),
       notes: b.notes,
@@ -278,30 +293,58 @@ export const AdminAgenda: React.FC = () => {
   const handleOpenBooking = (b: Booking) => {
     setSelectedDrawerData(convertBookingToDrawer(b));
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', `/admin/reservas/${b.id}`);
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath(`/gestion/reservas/${b.id}`, currentTenant.slug)
+      );
     }
   };
 
   const handleCloseBooking = () => {
     setSelectedDrawerData(null);
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/admin/reservas');
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath('/gestion/reservas', currentTenant.slug)
+      );
     }
   };
 
   const handleNewBooking = (courtId?: string, time?: string) => {
+    if (typeof window !== 'undefined') {
+      setAgendaScrollY(window.scrollY || 0);
+    }
+    const targetCourt = courtId ? courts.find((c) => c.id === courtId) : undefined;
     if (setNewBookingDraft) {
       setNewBookingDraft({
         courtId,
         time,
-        date: currentDate,
-        venueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+        date: isPastDate ? todayIso : currentDate,
+        venueId: targetCourt?.venueId || (selectedVenueId !== 'all' ? selectedVenueId : 'venue-san-mateo'),
       });
     }
     setAdminTab('new_booking');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/gestion/reservas/nueva');
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath('/gestion/reservas/nueva', currentTenant.slug)
+      );
     }
+  };
+
+  const handleOpenAllBookings = () => {
+    if (typeof window !== 'undefined') {
+      setAgendaScrollY(window.scrollY || 0);
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath('/gestion/reservas/todas', currentTenant.slug)
+      );
+    }
+    setAdminTab('all_bookings');
   };
 
   const isPlayerRole =
@@ -312,14 +355,18 @@ export const AdminAgenda: React.FC = () => {
   const showLiveLine = isViewingToday && nowMinutes >= GRID_START_MINS && nowMinutes <= GRID_END_MINS;
   const liveLineTop = ((nowMinutes - GRID_START_MINS) / SLOT_MINUTES) * SLOT_HEIGHT;
 
-  const isBookingPast = (b: Booking) => {
-    const endDate = b.endTime ? new Date(b.endTime) : new Date(b.startTime);
-    return !isNaN(endDate.getTime()) && endDate.getTime() < Date.now();
+  const isSlotPast = (slotHm: string) => {
+    if (isPastDate) return true;
+    if (!isViewingToday) return false;
+    const slotMins = parseTimeToMins(slotHm, 0);
+    return slotMins + SLOT_MINUTES <= nowMinutes;
   };
 
+  const previewBookings = dayBookings.slice(0, 4);
+
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-6 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
-      {/* 1. CABECERA ESTÁNDAR + UN ÚNICO BOTÓN PRINCIPAL */}
+    <div className="max-w-7xl mx-auto pb-8 space-y-6 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+      {/* 1. CABECERA ESTÁNDAR + BOTÓN PRIMARIO + */}
       <AdminSectionHeader
         title={t('agenda.title', 'Reservas')}
         rightSlot={
@@ -330,12 +377,12 @@ export const AdminAgenda: React.FC = () => {
             title="Nueva reserva"
             aria-label="Nueva reserva"
           >
-            <Plus className="w-5 h-5 stroke-[2.5]" />
+            <Plus className="w-[22px] h-[22px] stroke-[2.5]" />
           </button>
         }
       />
 
-      {/* 2. SELECTOR DE FECHA LIMPIO (CON ACCESO DIRECTO A HOY) */}
+      {/* 2. SELECTOR DE FECHA LIMPIO */}
       <div className="flex items-center justify-between bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl px-2 py-1.5 min-h-[48px]">
         <button
           type="button"
@@ -348,7 +395,7 @@ export const AdminAgenda: React.FC = () => {
         </button>
 
         <div className="flex items-center gap-2 min-w-0">
-          <div className="relative flex items-center justify-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white cursor-pointer select-none px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-[#132A45]/60">
+          <div className="relative flex items-center justify-center gap-2 text-[14px] font-bold text-[#0B1A2D] dark:text-white cursor-pointer select-none px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-[#132A45]/60">
             <Calendar className="w-4 h-4 text-[#8B5CF6] shrink-0" />
             <span className="truncate whitespace-nowrap">{formattedDateLabel}</span>
             <input
@@ -370,7 +417,7 @@ export const AdminAgenda: React.FC = () => {
                 setCurrentDate(todayIso);
                 requestAnimationFrame(() => scrollToCurrentTime('smooth'));
               }}
-              className="min-h-[32px] px-2.5 rounded-lg bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-[11px] font-bold transition cursor-pointer active:scale-95 shrink-0"
+              className="min-h-[32px] px-2.5 rounded-lg bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] text-[12px] font-bold transition cursor-pointer active:scale-95 shrink-0"
             >
               Hoy
             </button>
@@ -378,10 +425,10 @@ export const AdminAgenda: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollToCurrentTime('smooth')}
-              className="min-h-[32px] px-2 rounded-lg text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1 transition cursor-pointer shrink-0"
+              className="min-h-[32px] px-2 rounded-lg text-[12px] font-semibold text-[#8B5CF6] dark:text-[#C4B5FD] hover:bg-[#EDE9FE]/60 dark:hover:bg-[#8B5CF6]/15 inline-flex items-center gap-1 transition cursor-pointer shrink-0"
               title="Ir a la hora actual"
             >
-              <Clock className="w-3 h-3" />
+              <Clock className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Ahora</span>
             </button>
           )}
@@ -398,16 +445,43 @@ export const AdminAgenda: React.FC = () => {
         </button>
       </div>
 
-      {/* 3. CUADRANTE HORARIO UNIFORME (TRAMOS DE 30 MIN, 1 BLOQUE CONTINUO POR RESERVA) */}
+      {/* 3. CUADRANTE HORARIO UNIFORME */}
       <section className="space-y-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-[19px] sm:text-[20px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
             Cuadrante de Pistas
           </h2>
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium tabular-nums">
+          <span className="text-[12.5px] text-slate-500 dark:text-slate-400 font-medium tabular-nums">
             {displayedCourts.length} {displayedCourts.length === 1 ? 'pista' : 'pistas'} · desliza →
           </span>
         </div>
+
+        {/* Filtro rápido por sede si está en vista consolidada ("Todas las sedes") */}
+        {isConsolidatedView && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {availableVenues.map((v) => {
+              const count =
+                v.id === 'all'
+                  ? courts.length
+                  : courts.filter((c) => c.venueId === v.id).length;
+              const isSelected = selectedVenueId === v.id;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setSelectedVenueId(v.id)}
+                  className={`px-3 py-1.5 rounded-full text-[12px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer border ${
+                    isSelected
+                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-white dark:text-[#0B1A2D] dark:border-white'
+                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-slate-200 dark:border-[#1A314D] hover:border-[#0B1A2D]/40'
+                  }`}
+                >
+                  {v.id === 'all' ? `Todas · ${count}` : `${cleanVenueShortName(v.shortName, v.id)} · ${count}`}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
           <div
@@ -415,36 +489,41 @@ export const AdminAgenda: React.FC = () => {
             className="overflow-auto max-h-[540px] sm:max-h-[620px] snap-x snap-mandatory scroll-pl-[60px] sm:scroll-pl-[72px] select-none"
           >
             <div className="relative inline-flex flex-col min-w-full">
-              {/* Cabecera Sticky de Pistas */}
+              {/* Cabecera Sticky de Pistas: formato único en todas las columnas */}
               <div className="sticky top-0 z-30 flex bg-white dark:bg-[#0E2239] border-b border-slate-200/80 dark:border-[#1A314D]">
                 <div className="sticky left-0 z-40 w-[60px] sm:w-[72px] shrink-0 bg-white dark:bg-[#0E2239] border-r border-slate-100 dark:border-[#1A314D] px-2 py-3 flex items-center justify-center">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 whitespace-nowrap">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 whitespace-nowrap">
                     Hora
                   </span>
                 </div>
 
-                {displayedCourts.map((court) => {
+                {displayedCourts.map((court, idx) => {
                   const venueInfo = getVenueBadgeInfo(court.venueId);
-                  const shortCourt = court.name.split('—')[0].trim();
+                  const shortCourt = cleanCourtDisplayName(court.name);
+                  const prevCourt = idx > 0 ? displayedCourts[idx - 1] : null;
+                  const startsNewVenue = Boolean(
+                    isConsolidatedView && prevCourt && prevCourt.venueId !== court.venueId
+                  );
+
                   return (
                     <div
                       key={court.id}
-                      className="w-[146px] sm:w-[172px] shrink-0 snap-start px-3 py-2.5 border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0 flex flex-col justify-between gap-1"
+                      className={`w-[146px] sm:w-[172px] shrink-0 snap-start px-3 py-2.5 border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0 flex flex-col justify-center gap-0.5 ${
+                        startsNewVenue ? 'border-l-2 border-l-[#0B1A2D]/25 dark:border-l-white/25' : ''
+                      }`}
                     >
-                      <div className="flex items-start justify-between gap-1.5">
-                        <span
-                          className="text-xs sm:text-[13px] font-bold text-[#0B1A2D] dark:text-white line-clamp-2 break-words leading-snug"
-                          title={`${shortCourt} · ${venueInfo.name}`}
-                        >
-                          {shortCourt} · {venueInfo.name}
-                        </span>
-                        <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
-                          {formatEuro(court.hourlyRate)}/h
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 min-w-0">
+                      <span
+                        className="text-[13px] font-bold text-[#0B1A2D] dark:text-white leading-snug truncate"
+                        title={`${shortCourt} · ${venueInfo.name}`}
+                      >
+                        {shortCourt}
+                      </span>
+                      <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 min-w-0">
                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${venueInfo.dot}`} />
-                        <span className="line-clamp-1">{venueInfo.name}</span>
+                        <span className="truncate">{venueInfo.name}</span>
+                        <span className="font-mono tabular-nums shrink-0">
+                          · {formatEuro(court.hourlyRate)}/h
+                        </span>
                       </div>
                     </div>
                   );
@@ -481,7 +560,7 @@ export const AdminAgenda: React.FC = () => {
                       className="absolute left-0 right-0 z-30 pointer-events-none flex items-center"
                       style={{ top: `${liveLineTop}px` }}
                     >
-                      <span className="ml-auto mr-0.5 px-1 py-0.5 rounded bg-[#8B5CF6] text-white text-[9px] font-mono font-bold tabular-nums leading-none">
+                      <span className="ml-auto mr-0.5 px-1 py-0.5 rounded bg-[#8B5CF6] text-white text-[10px] font-mono font-bold tabular-nums leading-none">
                         {`${String(Math.floor(nowMinutes / 60)).padStart(2, '0')}:${String(nowMinutes % 60).padStart(2, '0')}`}
                       </span>
                     </div>
@@ -489,34 +568,56 @@ export const AdminAgenda: React.FC = () => {
                 </div>
 
                 {/* Columnas por Pista */}
-                {displayedCourts.map((court) => {
+                {displayedCourts.map((court, idx) => {
                   const courtBookings = bookingsByCourt.get(court.id) || [];
                   const venueInfo = getVenueBadgeInfo(court.venueId);
+                  const prevCourt = idx > 0 ? displayedCourts[idx - 1] : null;
+                  const startsNewVenue = Boolean(
+                    isConsolidatedView && prevCourt && prevCourt.venueId !== court.venueId
+                  );
 
                   return (
                     <div
                       key={court.id}
-                      className="relative w-[146px] sm:w-[172px] shrink-0 snap-start border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0"
+                      className={`relative w-[146px] sm:w-[172px] shrink-0 snap-start border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0 ${
+                        startsNewVenue ? 'border-l-2 border-l-[#0B1A2D]/25 dark:border-l-white/25' : ''
+                      }`}
                     >
-                      {/* Slots clicables vacíos cada 30 min */}
-                      {TIME_SLOTS.map((slot) => (
-                        <button
-                          key={slot}
-                          type="button"
-                          onClick={() => handleNewBooking(court.id, slot)}
-                          style={{ height: `${SLOT_HEIGHT}px` }}
-                          className={`w-full block border-b text-left transition-colors cursor-pointer group hover:bg-slate-50 dark:hover:bg-[#132A45]/40 ${
-                            slot.endsWith(':00')
-                              ? 'border-slate-200/70 dark:border-[#1A314D]/80'
-                              : 'border-slate-100/70 dark:border-[#1A314D]/40'
-                          }`}
-                          aria-label={`Reservar ${court.name} a las ${slot}`}
-                        >
-                          <span className="opacity-75 group-hover:opacity-100 text-[10px] font-semibold text-slate-400 px-2 pt-1 block transition-opacity">
-                            + {slot}
-                          </span>
-                        </button>
-                      ))}
+                      {/* Franjas vacías cada 30 min: solo "+" en futuras, bloqueadas en pasadas */}
+                      {TIME_SLOTS.map((slot) => {
+                        const slotDisabled = isSlotPast(slot);
+                        return (
+                          <button
+                            key={slot}
+                            type="button"
+                            disabled={slotDisabled}
+                            onClick={() => {
+                              if (!slotDisabled) handleNewBooking(court.id, slot);
+                            }}
+                            style={{ height: `${SLOT_HEIGHT}px` }}
+                            className={`w-full flex items-center justify-center border-b transition-colors ${
+                              slot.endsWith(':00')
+                                ? 'border-slate-200/70 dark:border-[#1A314D]/80'
+                                : 'border-slate-100/70 dark:border-[#1A314D]/40'
+                            } ${
+                              slotDisabled
+                                ? 'bg-slate-50/75 dark:bg-[#081526]/70 cursor-not-allowed opacity-55'
+                                : 'cursor-pointer group hover:bg-slate-50 dark:hover:bg-[#132A45]/40'
+                            }`}
+                            aria-label={
+                              slotDisabled
+                                ? `${cleanCourtDisplayName(court.name)} a las ${slot} (franja pasada)`
+                                : `Reservar ${cleanCourtDisplayName(court.name)} a las ${slot}`
+                            }
+                          >
+                            {!slotDisabled && (
+                              <span className="text-[14px] font-semibold text-slate-300 dark:text-slate-600 group-hover:text-[#0B1A2D] dark:group-hover:text-white transition-colors select-none">
+                                +
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
 
                       {/* Skeleton suave sin salto al cambiar día/sede */}
                       {isGridTransitioning ? (
@@ -525,7 +626,7 @@ export const AdminAgenda: React.FC = () => {
                           <div className="h-28 rounded-xl bg-slate-100/60 dark:bg-[#132A45]/40 animate-pulse mt-16" />
                         </div>
                       ) : (
-                        /* 1 reserva = 1 bloque continuo según duración real */
+                        /* 1 reserva = 1 bloque continuo sin PIN */
                         courtBookings.map((booking) => {
                           const startM = Math.max(GRID_START_MINS, parseTimeToMins(booking.startTime, 18 * 60));
                           const rawEndM = parseTimeToMins(booking.endTime, startM + 90);
@@ -537,8 +638,9 @@ export const AdminAgenda: React.FC = () => {
                           );
                           const startHm = booking.startTime.split('T')[1]?.slice(0, 5) || '';
                           const endHm = booking.endTime?.split('T')[1]?.slice(0, 5) || '';
-                          const isPaid = booking.paymentStatus === 'paid';
-                          const past = isBookingPast(booking);
+                          const bookingState = resolveBookingStatus(booking, Date.now());
+                          const paymentState = resolvePaymentStatus(booking);
+                          const isFinished = bookingState.code === 'completed';
                           const nameParts = booking.creatorName.split(' ');
                           const shortPlayer = `${nameParts[0]}${nameParts[1] ? ` ${nameParts[1][0]}.` : ''}`;
 
@@ -549,21 +651,19 @@ export const AdminAgenda: React.FC = () => {
                               onClick={() => handleOpenBooking(booking)}
                               style={{ top: `${topPx}px`, height: `${heightPx}px` }}
                               className={`absolute left-1 right-1 z-10 rounded-xl px-2.5 py-2 text-left flex flex-col justify-between border border-slate-200/90 dark:border-[#1A314D] border-l-4 ${venueInfo.accent} ${
-                                past
-                                  ? 'bg-slate-50/95 dark:bg-[#09182B]/90 opacity-80'
-                                  : 'bg-white dark:bg-[#102642] shadow-2xs hover:border-[#8B5CF6]/60'
+                                isFinished
+                                  ? 'bg-slate-50/95 dark:bg-[#09182B]/90 opacity-85'
+                                  : 'bg-white dark:bg-[#102642] shadow-2xs hover:border-[#0B1A2D]/40 dark:hover:border-white/30'
                               } transition cursor-pointer overflow-hidden active:scale-[0.98]`}
                             >
                               <div className="min-w-0 space-y-0.5">
                                 <div className="flex items-center justify-between gap-1">
-                                  <span className="text-xs font-bold text-[#0B1A2D] dark:text-white truncate">
+                                  <span className="text-[12px] font-bold text-[#0B1A2D] dark:text-white truncate">
                                     {shortPlayer}
                                   </span>
                                   <span
-                                    className={`w-2 h-2 rounded-full shrink-0 ${
-                                      isPaid ? 'bg-[#82b805] dark:bg-[#B7F229]' : 'bg-amber-500'
-                                    }`}
-                                    title={isPaid ? 'Pagado' : 'Pendiente de cobro'}
+                                    className={`w-2 h-2 rounded-full shrink-0 ${paymentState.dotClass}`}
+                                    title={paymentState.label}
                                   />
                                 </div>
                                 <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 truncate">
@@ -582,8 +682,8 @@ export const AdminAgenda: React.FC = () => {
                                     ? formatEuro(booking.participants?.[0]?.amount ?? booking.totalPrice / 4)
                                     : formatEuro(booking.totalPrice)}
                                 </span>
-                                <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                                  {past ? 'Finalizada' : booking.accessPin ? 'PIN ••••' : ''}
+                                <span className="text-[10.5px] font-sans font-semibold text-slate-500 dark:text-slate-400 truncate">
+                                  {bookingState.label}
                                 </span>
                               </div>
                             </button>
@@ -594,7 +694,7 @@ export const AdminAgenda: React.FC = () => {
                   );
                 })}
 
-                {/* Línea Roja/Violeta de Hora Actual cuando se visualiza HOY */}
+                {/* Línea Violeta de Hora Actual cuando se visualiza HOY */}
                 {showLiveLine && (
                   <div
                     className="absolute left-[60px] sm:left-[72px] right-0 z-20 pointer-events-none border-t-2 border-[#8B5CF6]"
@@ -605,30 +705,56 @@ export const AdminAgenda: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Leyenda compacta y legible de estado de reserva y cobro */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-[12px] text-[#64748B] dark:text-slate-400">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span>Pagado</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-amber-500" />
+            <span>Pendiente / Pago parcial</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-sky-500" />
+            <span>En curso</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-slate-400" />
+            <span>Finalizada</span>
+          </span>
+        </div>
       </section>
 
-      {/* 4. BLOQUE "RESERVAS DEL DÍA" */}
-      <section className="pt-2 space-y-4">
-        <div className="flex items-baseline justify-between gap-2 border-b border-slate-200/70 dark:border-[#1A314D] pb-2.5">
+      {/* 4. BLOQUE "RESERVAS DEL DÍA" (MÁX. 4 TARJETAS COMPACTAS + ENLACE A TODAS) */}
+      <section className="pt-2 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/70 dark:border-[#1A314D] pb-2.5">
           <div className="flex items-baseline gap-2 min-w-0">
-            <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap shrink-0">
+            <h2 className="text-[19px] sm:text-[20px] font-bold text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap shrink-0">
               Reservas del Día
             </h2>
-            <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
-              · {formattedDayTitleLabel}
+            <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 truncate whitespace-nowrap">
+              · {formattedDayTitleLabel} ({dayBookings.length})
             </span>
           </div>
-          <span className="text-xs font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-400 shrink-0">
-            {dayBookings.length}
-          </span>
+
+          <button
+            type="button"
+            onClick={handleOpenAllBookings}
+            className="inline-flex items-center gap-1 text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 hover:underline cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Todas las reservas</span>
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+          </button>
         </div>
 
         {isGridTransitioning ? (
-          <div className="space-y-3 motion-reduce:hidden">
+          <div className="space-y-2.5 motion-reduce:hidden">
             {[1, 2].map((i) => (
               <div
                 key={i}
-                className="h-32 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] animate-pulse"
+                className="h-20 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] animate-pulse"
               />
             ))}
           </div>
@@ -636,31 +762,43 @@ export const AdminAgenda: React.FC = () => {
           <div className="py-10 px-6 text-center bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] space-y-3">
             <Calendar className="w-8 h-8 mx-auto text-slate-400 dark:text-slate-500" />
             <div className="space-y-1">
-              <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+              <p className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">
                 No hay reservas para este día
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-[13px] text-[#64748B] dark:text-slate-400">
                 Todas las pistas están disponibles en esta fecha y sede.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => handleNewBooking()}
-              className="min-h-[44px] px-5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
-            >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Crear reserva</span>
-            </button>
+            {!isPastDate && (
+              <button
+                type="button"
+                onClick={() => handleNewBooking()}
+                className="min-h-[44px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-[13px] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>Crear reserva</span>
+              </button>
+            )}
           </div>
         ) : (
-          <div className="space-y-3.5">
-            {dayBookings.map((b) => (
+          <div className="space-y-2.5">
+            {previewBookings.map((b) => (
               <BookingListItem
                 key={b.id}
                 booking={convertBookingToDrawer(b)}
+                variant="compact"
                 onClick={() => handleOpenBooking(b)}
               />
             ))}
+
+            <button
+              type="button"
+              onClick={handleOpenAllBookings}
+              className="w-full min-h-[46px] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-white/30 text-[13.5px] font-bold text-[#0B1A2D] dark:text-white flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.99]"
+            >
+              <span>Ver todas las reservas ({dayBookings.length})</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         )}
       </section>

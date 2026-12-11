@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useApp, INITIAL_VENUES } from '../../context/AppContext';
 import { Booking } from '../../types/database';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
 import { ReservationDrawer, ReservationDrawerData } from './ReservationDrawer';
@@ -10,9 +10,24 @@ import {
   Plus,
   ChevronDown,
   CreditCard,
+  CheckCircle2,
+  Clock,
+  Sun,
+  Moon,
+  X,
 } from 'lucide-react';
-import { AdminSectionHeader } from './AdminSectionHeader';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
+import {
+  BOOKING_STATUS_FILTER_OPTIONS,
+  PAYMENT_STATUS_FILTER_OPTIONS,
+  UnifiedBookingStatusCode,
+  UnifiedPaymentStatusCode,
+  buildClubAdminPath,
+  cleanCourtDisplayName,
+  cleanVenueShortName,
+  resolveBookingStatus,
+  resolvePaymentStatus,
+} from '../../lib/bookingStatus';
 
 interface AllBookingsPageProps {
   onBackToQuadrant?: () => void;
@@ -20,92 +35,131 @@ interface AllBookingsPageProps {
   isModal?: boolean;
 }
 
+type DatePreset = 'today' | 'tomorrow' | 'week' | 'all' | 'custom';
+
+const addDaysIso = (baseIso: string, deltaDays: number): string => {
+  const parts = baseIso.split('-').map(Number);
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  d.setDate(d.getDate() + deltaDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   onBackToQuadrant,
 }) => {
   const {
     bookings,
     courts,
+    venues,
+    currentTenant,
     selectedVenueId,
-    selectedVenue,
+    setSelectedVenueId,
     isConsolidatedView,
     setAdminTab,
+    setShouldRestoreAgendaScroll,
+    setNewBookingDraft,
     navigateToPlayerProfile,
-    t,
+    theme,
+    toggleTheme,
+    agendaDate,
   } = useApp();
 
   // Scroll to top on mount
   useEffect(() => {
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
     }
   }, []);
 
-  // Today's local calendar date in YYYY-MM-DD format
   const todayStr = useMemo(() => getTodayIso(), []);
+  const tomorrowStr = useMemo(() => addDaysIso(todayStr, 1), [todayStr]);
+  const weekEndStr = useMemo(() => addDaysIso(todayStr, 6), [todayStr]);
 
-  // Search & Filter state
+  // Filter & Search state
   const [searchTerm, setSearchTerm] = useState('');
   const [courtFilter, setCourtFilter] = useState<string>('all');
-  const [dateFilter, setDateFilter] = useState<string>(todayStr);
+  const [statusFilter, setStatusFilter] = useState<'all' | UnifiedBookingStatusCode>('all');
+  const [paymentFilter, setPaymentFilter] = useState<'all' | UnifiedPaymentStatusCode>('all');
+  const [datePreset, setDatePreset] = useState<DatePreset>(() =>
+    agendaDate && agendaDate !== todayStr ? 'custom' : 'today'
+  );
+  const [customDate, setCustomDate] = useState<string>(agendaDate || todayStr);
 
-  // Drawer
-  const [selectedDrawerBooking, setSelectedDrawerBooking] = useState<ReservationDrawerData | null>(null);
+  // Selected booking ID for reactive Drawer
+  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
 
-  // Dynamic Courts Filter: Filter courts belonging to the selected venue
+  const availableVenues = useMemo(
+    () => (venues && venues.length > 1 ? venues : INITIAL_VENUES).filter((v) => v.id !== 'all'),
+    [venues]
+  );
+
+  // Dynamic Courts Filter synced with selectedVenueId
   const availableCourts = useMemo(() => {
+    const ordered = [...courts].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
     if (isConsolidatedView || selectedVenueId === 'all') {
-      return courts;
+      return ordered;
     }
-    return courts.filter(
+    return ordered.filter(
       (c) => c.venueId === selectedVenueId || (!c.venueId && selectedVenueId === 'venue-san-mateo')
     );
   }, [courts, selectedVenueId, isConsolidatedView]);
 
-  // Reset court filter if selected court doesn't belong to the active venue
+  // Reset court filter if selected court doesn't belong to active venue
   useEffect(() => {
     if (courtFilter !== 'all' && !availableCourts.some((c) => c.id === courtFilter)) {
       setCourtFilter('all');
     }
   }, [selectedVenueId, availableCourts, courtFilter]);
 
-  // Navigation handlers
   const handleGoToAgenda = () => {
+    setShouldRestoreAgendaScroll(true);
     setAdminTab('agenda');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/gestion/reservas');
+      window.history.pushState({}, '', buildClubAdminPath('/gestion/reservas', currentTenant.slug));
     }
-    if (onBackToQuadrant) {
-      onBackToQuadrant();
-    }
+    onBackToQuadrant?.();
   };
 
   const handleOpenNewBooking = () => {
+    setNewBookingDraft({
+      date:
+        datePreset === 'tomorrow'
+          ? tomorrowStr
+          : datePreset === 'custom' && customDate
+          ? customDate
+          : todayStr,
+      venueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+      courtId: courtFilter !== 'all' ? courtFilter : undefined,
+    });
     setAdminTab('new_booking');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/gestion/reservas/nueva');
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath('/gestion/reservas/nueva', currentTenant.slug)
+      );
     }
   };
 
-  // Convert Booking to Drawer & ListItem data
   const mapBookingToItemData = (b: Booking): BookingListItemData => {
-    const timeSlot = `${b.startTime.split('T')[1]?.slice(0, 5) || ''} - ${b.endTime?.split('T')[1]?.slice(0, 5) || ''}`;
-    let statusText: string = b.status === 'canceled' ? 'Cancelada' : 'Confirmada';
-    if (b.paymentStatus === 'pending' || b.paymentStatus === 'partially_paid') {
-      statusText = 'Pendiente TPV';
-    } else if (b.paymentStatus === 'paid') {
-      statusText = 'Pagado';
-    }
+    const startHm = b.startTime?.split('T')[1]?.slice(0, 5) || '';
+    const endHm = b.endTime?.split('T')[1]?.slice(0, 5) || '';
+    const timeSlot = endHm ? `${startHm}–${endHm}` : startHm;
+    const court = courts.find((c) => c.id === b.courtId);
+    const resolvedVenueId = b.venueId || court?.venueId || 'venue-san-mateo';
+    const bStatus = resolveBookingStatus(b);
+    const pStatus = resolvePaymentStatus(b);
 
     return {
       id: b.id,
-      venueId: b.venueId,
+      venueId: resolvedVenueId,
       venueName: b.venueName,
-      venueShortName: b.venueShortName,
+      venueShortName: cleanVenueShortName(b.venueShortName || b.venueName, resolvedVenueId),
       courtId: b.courtId,
-      courtName: b.courtName,
+      courtName: b.courtName || court?.name || 'Pista',
       startTime: b.startTime,
       endTime: b.endTime,
       timeSlot,
@@ -113,11 +167,15 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       creatorPhone: '+34 611 22 33 44',
       creatorMemberNum: 'Socio #SM-408',
       totalPrice: b.totalPrice,
-      status: statusText,
-      paymentStatus: b.paymentStatus,
-      accessPin: b.accessPin || '4821#',
+      status: bStatus.label,
+      bookingStatusCode: b.status,
+      paymentStatus: pStatus.code,
       category: b.category || (b.isSplitPayment ? 'match' : 'private'),
-      title: b.title || (b.isSplitPayment ? 'Pádel Abierto' : `Reserva ${b.courtName}`),
+      title:
+        b.title ||
+        (b.isSplitPayment
+          ? 'Pádel Abierto'
+          : `Reserva ${cleanCourtDisplayName(b.courtName || court?.name)}`),
       sport: 'Pádel Indoor WPT',
       mode: b.mode || 'competitive',
       gender: b.gender || 'mixed',
@@ -125,323 +183,545 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         name: p.name,
         paid: p.paid,
         amount: p.amount,
-        statusText: p.paid ? 'Pagado' : 'Pendiente TPV',
+        statusText: p.paid ? 'Pagado' : 'Pendiente de cobro',
       })),
       notes: b.notes,
     };
   };
 
-  const handleOpenBookingDetail = (b: Booking) => {
-    const itemData = mapBookingToItemData(b);
-    setSelectedDrawerBooking({
-      ...itemData,
-      courtType: 'Indoor Cristal Pro',
-      creatorPhone: '+34 611 22 33 44',
-      creatorMemberNum: 'Socio #SM-408',
+  const selectedDrawerBooking: ReservationDrawerData | null = useMemo(() => {
+    if (!selectedBookingId) return null;
+    const found = bookings.find((b) => b.id === selectedBookingId);
+    if (!found) return null;
+    const court = courts.find((c) => c.id === found.courtId);
+    const base = mapBookingToItemData(found);
+    return {
+      ...base,
+      accessPin: found.accessPin || court?.accessPin || '4821#',
+      courtType: court?.surface || 'Indoor Cristal Pro',
       lightsStatus: 'auto',
       doorStatus: 'auto',
-    });
+    };
+  }, [selectedBookingId, bookings, courts]);
+
+  const handleOpenBookingDetail = (b: Booking) => {
+    setSelectedBookingId(b.id);
+    if (typeof window !== 'undefined') {
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath(`/gestion/reservas/${b.id}`, currentTenant.slug)
+      );
+    }
   };
 
-  // Filter bookings with clean search, dynamic court and date
+  const handleCloseDrawer = () => {
+    setSelectedBookingId(null);
+    if (typeof window !== 'undefined') {
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath('/gestion/reservas/todas', currentTenant.slug)
+      );
+    }
+  };
+
+  // Filtered bookings (NO accessPin matching!)
   const filteredBookings = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
 
     return bookings
       .filter((b) => {
-        // 1. Search by player name, court, PIN or title
+        const bCourtName = cleanCourtDisplayName(b.courtName).toLowerCase();
         const matchesSearch =
           !term ||
           b.creatorName.toLowerCase().includes(term) ||
+          bCourtName.includes(term) ||
           b.courtName.toLowerCase().includes(term) ||
-          (b.accessPin && b.accessPin.toLowerCase().includes(term)) ||
-          (b.title && b.title.toLowerCase().includes(term));
+          (b.title && b.title.toLowerCase().includes(term)) ||
+          (b.notes && b.notes.toLowerCase().includes(term));
 
-        // 2. Filter by Venue (from top master venue selector)
         const bVenue = b.venueId || courts.find((c) => c.id === b.courtId)?.venueId || 'venue-san-mateo';
         const matchesVenue = isConsolidatedView || selectedVenueId === 'all' || bVenue === selectedVenueId;
 
-        // 3. Filter by Court
         const matchesCourt = courtFilter === 'all' || b.courtId === courtFilter;
 
-        // 4. Filter by Date (or show all dates when cleared)
-        const matchesDate = !dateFilter || b.startTime.startsWith(dateFilter);
+        const bDate = b.startTime?.slice(0, 10) || '';
+        let matchesDate = true;
+        if (datePreset === 'today') {
+          matchesDate = bDate === todayStr;
+        } else if (datePreset === 'tomorrow') {
+          matchesDate = bDate === tomorrowStr;
+        } else if (datePreset === 'week') {
+          matchesDate = bDate >= todayStr && bDate <= weekEndStr;
+        } else if (datePreset === 'custom' && customDate) {
+          matchesDate = bDate === customDate;
+        }
 
-        return matchesSearch && matchesVenue && matchesCourt && matchesDate;
+        const bStatus = resolveBookingStatus(b);
+        const matchesStatus = statusFilter === 'all' || bStatus.code === statusFilter;
+
+        const pStatus = resolvePaymentStatus(b);
+        const matchesPayment = paymentFilter === 'all' || pStatus.code === paymentFilter;
+
+        return matchesSearch && matchesVenue && matchesCourt && matchesDate && matchesStatus && matchesPayment;
       })
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-  }, [bookings, searchTerm, isConsolidatedView, selectedVenueId, courtFilter, dateFilter, courts]);
+  }, [
+    bookings,
+    searchTerm,
+    isConsolidatedView,
+    selectedVenueId,
+    courtFilter,
+    datePreset,
+    customDate,
+    todayStr,
+    tomorrowStr,
+    weekEndStr,
+    statusFilter,
+    paymentFilter,
+    courts,
+  ]);
 
-  // KPIs strictly synchronized with the filtered list
-  const totalCount = filteredBookings.length;
-  const confirmedCount = filteredBookings.filter(
-    (b) => b.status === 'confirmed' || b.status === 'completed'
-  ).length;
-  const pendingCount = filteredBookings.filter(
-    (b) => b.status !== 'canceled' && (b.paymentStatus === 'pending' || b.paymentStatus === 'partially_paid' || b.status === 'pending')
-  ).length;
-  const totalAmountSum = filteredBookings
-    .filter((b) => b.status !== 'canceled')
-    .reduce((acc, curr) => acc + (curr.totalPrice || 0), 0);
+  // Coherent KPIs synchronized strictly with filteredBookings
+  const metrics = useMemo(() => {
+    let activeCount = 0;
+    let collectedSum = 0;
+    let pendingSum = 0;
+    let paidCount = 0;
+    let partialCount = 0;
+    let pendingCount = 0;
+
+    filteredBookings.forEach((b) => {
+      const bStatus = resolveBookingStatus(b);
+      if (bStatus.code === 'confirmed' || bStatus.code === 'in_progress') {
+        activeCount += 1;
+      }
+      if (bStatus.code === 'canceled') return;
+
+      const pStatus = resolvePaymentStatus(b);
+      collectedSum += pStatus.paidAmount;
+      pendingSum += pStatus.pendingAmount;
+
+      if (pStatus.code === 'paid') paidCount += 1;
+      else if (pStatus.code === 'partially_paid') {
+        partialCount += 1;
+        if (pStatus.pendingAmount > 0) pendingCount += 1;
+      } else if (pStatus.code === 'pending' && pStatus.pendingAmount > 0) {
+        pendingCount += 1;
+      }
+    });
+
+    return {
+      totalCount: filteredBookings.length,
+      activeCount,
+      collectedSum,
+      pendingSum,
+      paidCount,
+      partialCount,
+      pendingCount,
+    };
+  }, [filteredBookings]);
+
+  const activeVenuesCount = availableVenues.length;
+  const activeVenueObj = availableVenues.find((v) => v.id === selectedVenueId);
+  const venueScopeLabel =
+    isConsolidatedView || selectedVenueId === 'all'
+      ? `Todas las sedes (${activeVenuesCount})`
+      : cleanVenueShortName(activeVenueObj?.shortName || activeVenueObj?.name, selectedVenueId);
+
+  const periodLabel =
+    datePreset === 'today'
+      ? 'Hoy'
+      : datePreset === 'tomorrow'
+      ? 'Mañana'
+      : datePreset === 'week'
+      ? 'Próx. 7 días'
+      : datePreset === 'all'
+      ? 'Todas las fechas'
+      : customDate
+      ? formatDateDdMmYyyy(customDate)
+      : 'Todas las fechas';
+
+  const hasActiveFilters =
+    searchTerm.trim() !== '' ||
+    courtFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    paymentFilter !== 'all' ||
+    datePreset !== 'all';
+
+  const handleClearFilters = () => {
+    setSearchTerm('');
+    setCourtFilter('all');
+    setStatusFilter('all');
+    setPaymentFilter('all');
+    setDatePreset('all');
+  };
 
   return (
-    <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-32 sm:pb-20 font-sans antialiased">
+    <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-8 font-sans antialiased">
       {/* ======================================================================
-          1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE UNIFICADO
+          1. CABECERA NIVEL 2 (Sin AdminHeader global: Atrás + H1 + Tema + CTA +)
           ====================================================================== */}
-      <AdminSectionHeader
-        title={t('allBookings.title', 'Todas las Reservas')}
-        leftSlot={
+      <header className="flex items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <button
             type="button"
             onClick={handleGoToAgenda}
-            className="p-2 -ml-2 text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer active:scale-95"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
             title="Volver a Reservas"
             aria-label="Volver a Reservas"
           >
             <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
           </button>
-        }
-        rightSlot={
+
+          <div className="min-w-0 flex-1">
+            <span className="text-[12.5px] sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 block truncate">
+              {currentTenant?.name || 'Centro de Pádel San Mateo'}
+            </span>
+            <h1 className="text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+              Todas las reservas
+            </h1>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+            title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-5 h-5 text-amber-400" />
+            ) : (
+              <Moon className="w-5 h-5 text-[#0B1A2D]" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={handleOpenNewBooking}
-            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer active:scale-95"
             title="Nueva reserva"
             aria-label="Nueva reserva"
           >
-            <Plus className="w-5 h-5 stroke-[2.5]" />
+            <Plus className="w-[22px] h-[22px] stroke-[2.5]" />
           </button>
-        }
-      />
+        </div>
+      </header>
 
       {/* ======================================================================
-          3. TARJETAS ANALÍTICAS KPIS (SINCRONIZADAS CON FILTRO ACTIVO)
+          2. KPIS COHERENTES (Sincronizados con filtro, Cobrado vs Pendiente)
           ====================================================================== */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4" data-purpose="bento-metrics">
-        {/* KPI 1: Total Registradas */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
-              Total Registradas
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" data-purpose="bento-metrics">
+        {/* KPI 1: Total */}
+        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 leading-snug">
+              Total reservas
             </p>
-            <span className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#071220] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 shrink-0">
               <Calendar className="w-4 h-4" />
             </span>
           </div>
-          <div className="my-2">
-            <span className="text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono tabular-nums">
-              {totalCount}
-            </span>
-          </div>
-          <p className="text-xs sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
-            {isConsolidatedView ? 'Todas las sedes' : selectedVenue.shortName || 'Sede activa'} · {dateFilter ? formatDateDdMmYyyy(dateFilter) : 'Todas las fechas'}
+          <span className="text-[28px] leading-[32px] font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
+            {metrics.totalCount}
+          </span>
+          <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
+            {venueScopeLabel} · {periodLabel}
           </p>
         </div>
 
-        {/* KPI 2: Confirmadas */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-[#B7F229]/60 dark:border-[#B7F229]/40 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
-              Confirmadas
+        {/* KPI 2: Activas / Confirmadas */}
+        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 leading-snug">
+              Activas ahora
             </p>
-            <span className="px-2 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide shrink-0 whitespace-nowrap">
-              Activo
+            <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
+              <CheckCircle2 className="w-4 h-4" />
             </span>
           </div>
-          <div className="my-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tracking-tight font-mono tabular-nums">
-              {confirmedCount}
-            </span>
-            <span className="w-2.5 h-2.5 rounded-full bg-[#B7F229]" />
-          </div>
-          <p className="text-xs sm:text-[13px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] truncate whitespace-nowrap">
-            {totalCount > 0 ? `${Math.round((confirmedCount / totalCount) * 100)}% confirmadas` : 'Sin registros'}
+          <span className="text-[28px] leading-[32px] font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
+            {metrics.activeCount}
+          </span>
+          <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
+            {metrics.totalCount > 0
+              ? `${Math.round((metrics.activeCount / metrics.totalCount) * 100)}% confirmadas o en curso`
+              : 'Sin reservas en este filtro'}
           </p>
         </div>
 
-        {/* KPI 3: Pendiente TPV */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0 transition-colors duration-200 motion-reduce:transition-none hover:border-[#8B5CF6]/50 dark:hover:border-[#8B5CF6]/60">
-          <div className="flex items-center justify-between gap-1.5 min-w-0">
-            <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
-              Pendiente TPV
+        {/* KPI 3: Cobrado */}
+        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 leading-snug">
+              Cobrado
             </p>
-            {pendingCount > 0 ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#EDE9FE] dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD] text-[10px] sm:text-[11px] font-bold border border-[#8B5CF6]/30 whitespace-nowrap shrink-0">
-                {pendingCount} pend.
-              </span>
-            ) : (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] text-[10px] sm:text-[11px] font-bold border border-[#B7F229]/50 whitespace-nowrap shrink-0">
-                Al día
-              </span>
-            )}
-          </div>
-          <div className="my-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-[#7C3AED] dark:text-[#C4B5FD] tracking-tight font-mono tabular-nums">
-              {pendingCount}
-            </span>
-          </div>
-          <p className="text-xs sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
-            Cobro mostrador / split
-          </p>
-        </div>
-
-        {/* KPI 4: Facturación Total */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
-              Facturación Total
-            </p>
-            <span className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
               <CreditCard className="w-4 h-4" />
             </span>
           </div>
-          <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono tabular-nums whitespace-nowrap">
-              {formatEuro(totalAmountSum)}
+          <span className="text-[26px] sm:text-[28px] leading-[32px] font-extrabold text-emerald-700 dark:text-emerald-300 font-mono tabular-nums">
+            {formatEuro(metrics.collectedSum)}
+          </span>
+          <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
+            {metrics.paidCount} pagadas · {metrics.partialCount} parciales
+          </p>
+        </div>
+
+        {/* KPI 4: Pendiente de cobro */}
+        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 leading-snug">
+              Pendiente de cobro
+            </p>
+            <span className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-500/15 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0">
+              <Clock className="w-4 h-4" />
             </span>
           </div>
-          <p className="text-xs sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
-            Tarifas de pista sumadas
+          <span className="text-[26px] sm:text-[28px] leading-[32px] font-extrabold text-amber-700 dark:text-amber-300 font-mono tabular-nums">
+            {formatEuro(metrics.pendingSum)}
+          </span>
+          <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
+            {metrics.pendingCount > 0
+              ? `${metrics.pendingCount} ${metrics.pendingCount === 1 ? 'reserva por cobrar' : 'reservas por cobrar'}`
+              : 'Todo cobrado'}
           </p>
         </div>
       </section>
 
       {/* ======================================================================
-          4. BARRA DE BÚSQUEDA Y FILTROS MINIMALISTAS
+          3. BARRA STICKY COMPACTA DE BÚSQUEDA Y FILTROS
           ====================================================================== */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
-        {/* Buscador minimalista */}
-        <div className="relative flex-1 min-w-0">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+      <section
+        aria-label="Filtros de reservas"
+        className="sticky top-2 z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-[#1A314D] p-3 sm:p-4 shadow-sm space-y-3"
+      >
+        {/* Fila 1: Buscador (sin PIN) */}
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar por titular, pista o PIN..."
-            className="w-full h-11 pl-10 pr-8 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#B7F229] transition shadow-2xs"
+            placeholder="Buscar por titular, pista o concepto..."
+            className="w-full min-h-[48px] pl-10 pr-10 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[15px] text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition"
           />
           {searchTerm && (
             <button
               type="button"
               onClick={() => setSearchTerm('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              aria-label="Limpiar búsqueda"
+              className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        {/* Selectores Dinámicos: Pista, Fecha y Acceso Rápido Todas las fechas */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
-          <div className="relative flex-1 sm:flex-none min-w-[140px] flex items-center justify-between">
+        {/* Fila 2: Sede primero + Pista dependiente + Estados separados */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {/* Sede (sincronizada con selector global) */}
+          {activeVenuesCount > 1 && (
+            <div className="relative">
+              <select
+                aria-label="Filtrar por sede"
+                value={selectedVenueId}
+                onChange={(e) => setSelectedVenueId(e.target.value)}
+                className="w-full min-h-[46px] pl-3.5 pr-9 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[14px] font-semibold text-[#0B1A2D] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+              >
+                <option value="all">Todas las sedes · {activeVenuesCount}</option>
+                {availableVenues.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {cleanVenueShortName(v.shortName || v.name, v.id)}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            </div>
+          )}
+
+          {/* Pista dependiente de Sede */}
+          <div className="relative">
             <select
+              aria-label="Filtrar por pista"
               value={courtFilter}
               onChange={(e) => setCourtFilter(e.target.value)}
-              className="w-full h-11 pl-4 pr-9 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#B7F229] transition shadow-2xs cursor-pointer appearance-none"
-              title="Filtrar por pista de la sede activa"
+              className="w-full min-h-[46px] pl-3.5 pr-9 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[14px] font-semibold text-[#0B1A2D] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
             >
-              <option value="all">Todas las Pistas</option>
-              {availableCourts.map((court) => (
-                <option key={court.id} value={court.id}>
-                  {court.name}
+              <option value="all">Todas las pistas</option>
+              {availableCourts.map((court) => {
+                const venueName = cleanVenueShortName(undefined, court.venueId);
+                const courtShort = cleanCourtDisplayName(court.name);
+                return (
+                  <option key={court.id} value={court.id}>
+                    {isConsolidatedView || selectedVenueId === 'all'
+                      ? `${venueName} · ${courtShort}`
+                      : courtShort}
+                  </option>
+                );
+              })}
+            </select>
+            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+          </div>
+
+          {/* Estado de reserva */}
+          <div className="relative">
+            <select
+              aria-label="Filtrar por estado de reserva"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | UnifiedBookingStatusCode)}
+              className="w-full min-h-[46px] pl-3.5 pr-9 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[14px] font-semibold text-[#0B1A2D] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+            >
+              {BOOKING_STATUS_FILTER_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
                 </option>
               ))}
             </select>
             <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
           </div>
 
-          <div className="relative flex-1 sm:flex-none min-w-[140px] flex items-center justify-between">
-            <input
-              type="date"
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
-              className="w-full h-11 pl-4 pr-9 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#B7F229] transition shadow-2xs cursor-pointer appearance-none [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
-              title="Filtrar por fecha específica"
-            />
+          {/* Estado de pago */}
+          <div className="relative">
+            <select
+              aria-label="Filtrar por estado de pago"
+              value={paymentFilter}
+              onChange={(e) => setPaymentFilter(e.target.value as 'all' | UnifiedPaymentStatusCode)}
+              className="w-full min-h-[46px] pl-3.5 pr-9 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[14px] font-semibold text-[#0B1A2D] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+            >
+              {PAYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
             <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
           </div>
-
-          <button
-            type="button"
-            onClick={() => setDateFilter(dateFilter === '' ? todayStr : '')}
-            className={`h-11 px-3.5 rounded-full text-xs font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
-              dateFilter === ''
-                ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                : 'bg-white dark:bg-slate-900 text-[#0B1A2D] dark:text-slate-200 border-slate-200/80 dark:border-slate-800 hover:border-[#0B1A2D]/40'
-            }`}
-          >
-            {dateFilter === '' ? 'Ver solo hoy' : 'Todas las fechas'}
-          </button>
         </div>
-      </div>
+
+        {/* Fila 3: Presets rápidos de fecha + fecha específica */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: 'today' as const, label: 'Hoy' },
+              { id: 'tomorrow' as const, label: 'Mañana' },
+              { id: 'week' as const, label: 'Esta semana' },
+              { id: 'all' as const, label: 'Todas' },
+            ].map((preset) => {
+              const active = datePreset === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    setDatePreset(preset.id);
+                    if (preset.id === 'today') setCustomDate(todayStr);
+                    else if (preset.id === 'tomorrow') setCustomDate(tomorrowStr);
+                  }}
+                  className={`min-h-[40px] px-3.5 rounded-full text-[13px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-white dark:text-[#0B1A2D] dark:border-white'
+                      : 'bg-slate-50 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-600'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2 ml-auto">
+            <input
+              type="date"
+              aria-label="Fecha específica"
+              value={datePreset === 'custom' ? customDate : datePreset === 'tomorrow' ? tomorrowStr : datePreset === 'today' ? todayStr : ''}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (!val) {
+                  setDatePreset('all');
+                } else {
+                  setCustomDate(val);
+                  setDatePreset('custom');
+                }
+              }}
+              className="min-h-[40px] px-3 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer"
+            />
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="min-h-[40px] px-3 rounded-xl text-[13px] font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer whitespace-nowrap"
+              >
+                Limpiar
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* ======================================================================
-          5. LISTADO DE RESERVAS (Renderizado directamente sobre el fondo limpio)
+          4. LISTADO DE RESERVAS (Tarjetas detalladas con estados unificados)
           ====================================================================== */}
-      <div className="space-y-4 pt-1">
-        <div className="flex items-center justify-between text-[13px] text-slate-600 dark:text-slate-300 px-1">
-          <span className="font-semibold uppercase tracking-wider">
-            {filteredBookings.length} {filteredBookings.length === 1 ? 'Reserva' : 'Reservas'} encontradas
+      <section className="space-y-3 pt-1">
+        <div className="flex items-center justify-between text-[13px] text-[#64748B] dark:text-slate-300 px-1">
+          <span className="font-bold text-[#0B1A2D] dark:text-white">
+            {filteredBookings.length}{' '}
+            {filteredBookings.length === 1 ? 'reserva encontrada' : 'reservas encontradas'}
           </span>
-          <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
-            {dateFilter ? `Fecha: ${formatDateDdMmYyyy(dateFilter)}` : 'Histórico completo'}
+          <span className="font-medium">
+            {venueScopeLabel} · {periodLabel}
           </span>
         </div>
 
         {filteredBookings.length === 0 ? (
-          <div className="p-10 sm:p-12 text-center text-slate-500 dark:text-slate-400 text-sm rounded-2xl bg-white/60 dark:bg-[#0E2239]/60 border border-dashed border-slate-200 dark:border-[#1A314D]">
-            <Calendar className="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-            <h3 className="font-bold text-base text-[#0B1A2D] dark:text-white">
-              No se encontraron reservas
+          <div className="p-8 sm:p-12 text-center rounded-2xl bg-white dark:bg-[#0E2239] border border-dashed border-slate-200 dark:border-[#1A314D] space-y-3">
+            <Calendar className="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto" />
+            <h3 className="font-bold text-[17px] text-[#0B1A2D] dark:text-white">
+              No hay reservas con estos filtros
             </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5 max-w-sm mx-auto">
-              No hay registros que coincidan con los filtros seleccionados. Prueba a ver todas las fechas o cambiar de pista.
+            <p className="text-[14px] text-[#64748B] dark:text-slate-300 max-w-md mx-auto">
+              Ajusta la sede, fecha o estado seleccionado, o limpia los filtros activos para ver todo el listado.
             </p>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-              {dateFilter !== '' && (
-                <button
-                  type="button"
-                  onClick={() => setDateFilter('')}
-                  className="px-4 py-2.5 bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] rounded-full text-xs sm:text-sm font-bold transition active:scale-95 cursor-pointer"
-                >
-                  Ver todas las fechas
-                </button>
-              )}
-              {dateFilter !== todayStr && (
-                <button
-                  type="button"
-                  onClick={() => setDateFilter(todayStr)}
-                  className="px-4 py-2.5 bg-[#0B1A2D] dark:bg-white/10 text-white rounded-full text-xs sm:text-sm font-bold transition hover:opacity-90 active:scale-95 cursor-pointer"
-                >
-                  Volver a la fecha actual
-                </button>
-              )}
+            <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="min-h-[44px] px-5 py-2.5 bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] rounded-full text-[13.5px] font-bold transition hover:opacity-90 active:scale-95 cursor-pointer"
+              >
+                Limpiar filtros
+              </button>
             </div>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {filteredBookings.map((b) => {
               const itemData = mapBookingToItemData(b);
               return (
                 <BookingListItem
                   key={b.id}
                   booking={itemData}
+                  variant="detailed"
+                  showDate={true}
+                  showVenue={true}
                   onClick={() => handleOpenBookingDetail(b)}
                 />
               );
             })}
           </div>
         )}
-      </div>
+      </section>
 
       {/* Bottom Sheet Drawer de Detalle Operativo */}
       <ReservationDrawer
         isOpen={!!selectedDrawerBooking}
         reservation={selectedDrawerBooking}
-        onClose={() => setSelectedDrawerBooking(null)}
+        onClose={handleCloseDrawer}
         onOpenPlayerProfile={(playerName) => {
-          setSelectedDrawerBooking(null);
+          handleCloseDrawer();
           navigateToPlayerProfile(playerName);
         }}
       />

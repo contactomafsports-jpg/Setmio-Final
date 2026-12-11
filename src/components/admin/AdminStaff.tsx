@@ -343,6 +343,10 @@ export const AdminStaff: React.FC = () => {
   const [selectedStaffForAssignment, setSelectedStaffForAssignment] = useState<StaffMember | null>(null);
   const [assignedGroupsTemp, setAssignedGroupsTemp] = useState<string[]>([]);
 
+  // Modal Editar Sedes Asignadas (1, varias o todas)
+  const [editingVenuesStaff, setEditingVenuesStaff] = useState<StaffMember | null>(null);
+  const [editStaffVenueIds, setEditStaffVenueIds] = useState<string[]>([]);
+
   // Filtros Auditoría
   const [auditActorFilter] = useState('all');
   const [auditActionFilter, setAuditActionFilter] = useState('all');
@@ -639,6 +643,56 @@ export const AdminStaff: React.FC = () => {
     setSelectedStaffForAssignment(null);
   };
 
+  const handleOpenEditStaffVenues = (staff: StaffMember) => {
+    setEditingVenuesStaff(staff);
+    const current = staff.venueIds?.length ? staff.venueIds : [staff.venueId];
+    setEditStaffVenueIds(current);
+  };
+
+  const handleSaveStaffVenues = () => {
+    if (!editingVenuesStaff) return;
+    const cleanedVenueIds = editStaffVenueIds.includes('all')
+      ? ['all']
+      : editStaffVenueIds.length > 0
+      ? editStaffVenueIds
+      : [effectiveVenueId];
+    const isAllSelected = cleanedVenueIds.includes('all') || cleanedVenueIds.length >= realVenues.length;
+    const targetVenues = isAllSelected
+      ? realVenues
+      : realVenues.filter((v) => cleanedVenueIds.includes(v.id));
+    const primaryVenue = targetVenues[0] || realVenues[0] || venues[0];
+    const resolvedVenueName = isAllSelected
+      ? `Todas las sedes (${realVenues.length})`
+      : targetVenues.map((v) => v.shortName || v.name).join(' · ');
+
+    setStaffList((prev) =>
+      prev.map((s) =>
+        s.id === editingVenuesStaff.id
+          ? {
+              ...s,
+              venueId: isAllSelected ? 'all' : primaryVenue.id,
+              venueIds: isAllSelected ? ['all'] : cleanedVenueIds,
+              venueName: resolvedVenueName,
+            }
+          : s
+      )
+    );
+
+    addAuditLog({
+      action: 'Asignación de Sedes de Personal',
+      target: editingVenuesStaff.name,
+      details: `Sedes actualizadas a: ${resolvedVenueName}.`,
+    });
+
+    triggerDemoToast(
+      'Sedes actualizadas',
+      `${editingVenuesStaff.name} ahora está asociado a ${resolvedVenueName}.`,
+      'success'
+    );
+
+    setEditingVenuesStaff(null);
+  };
+
   const contractLabels: Record<StaffMember['contractType'], string> = {
     indefinido: 'Indefinido',
     temporal: 'Temporal',
@@ -710,7 +764,7 @@ export const AdminStaff: React.FC = () => {
                     className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-slate-200 dark:border-[#1A314D] shrink-0"
                   />
                   <div className="min-w-0 space-y-1">
-                    <h1 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+                    <h1 className="text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
                       {selectedStaffDetail.name}
                     </h1>
                     <p className="text-sm font-medium text-slate-600 dark:text-slate-300 truncate">
@@ -721,6 +775,15 @@ export const AdminStaff: React.FC = () => {
                         <Building2 className="w-3.5 h-3.5" />
                         {selectedStaffDetail.venueName}
                       </span>
+                      {isMultiVenueActive && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditStaffVenues(selectedStaffDetail)}
+                          className="text-[12px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+                        >
+                          Editar sedes
+                        </button>
+                      )}
                       {selectedStaffDetail.certifications && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -954,7 +1017,7 @@ export const AdminStaff: React.FC = () => {
                   title="Añadir Personal o Nuevo Turno"
                   aria-label="Añadir Personal o Nuevo Turno"
                 >
-                  <Plus className="w-5 h-5 stroke-[2.5] shrink-0" />
+                  <Plus className="w-[22px] h-[22px] stroke-[2.5] shrink-0" />
                 </button>
 
                 {isActionMenuOpen && (
@@ -2075,6 +2138,94 @@ export const AdminStaff: React.FC = () => {
                 className="px-4 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
               >
                 Guardar Asignaciones
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================================
+          MODAL 4: EDITAR SEDES ASIGNADAS DE UN EMPLEADO (1, VARIAS O TODAS)
+          ====================================================================== */}
+      {editingVenuesStaff && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
+              <div className="flex items-center gap-2.5">
+                <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                <h3 className="font-bold text-base text-[#0B1A2D] dark:text-white">
+                  Sedes de {editingVenuesStaff.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingVenuesStaff(null)}
+                className="p-1.5 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 rounded-2xl border border-slate-200 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] p-3">
+              <label className="flex items-center gap-2.5 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer py-1.5">
+                <input
+                  type="checkbox"
+                  checked={editStaffVenueIds.includes('all')}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      setEditStaffVenueIds(['all']);
+                    } else {
+                      setEditStaffVenueIds([realVenues[0]?.id || 'venue-san-mateo']);
+                    }
+                  }}
+                  className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                />
+                <span>Todas las sedes ({realVenues.length})</span>
+              </label>
+
+              <div className="grid grid-cols-1 gap-1.5 pt-2 border-t border-slate-200/70 dark:border-[#1A314D]">
+                {realVenues.map((v) => {
+                  const checked = editStaffVenueIds.includes('all') || editStaffVenueIds.includes(v.id);
+                  return (
+                    <label
+                      key={v.id}
+                      className="flex items-center gap-2.5 text-sm font-medium text-[#0B1A2D] dark:text-slate-200 cursor-pointer py-1.5"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          const allRealIds = realVenues.map((rv) => rv.id);
+                          const current = editStaffVenueIds.includes('all') ? allRealIds : editStaffVenueIds;
+                          const next = e.target.checked
+                            ? Array.from(new Set([...current, v.id]))
+                            : current.filter((id) => id !== v.id);
+                          if (next.length === 0) return;
+                          setEditStaffVenueIds(next.length >= allRealIds.length ? ['all'] : next);
+                        }}
+                        className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                      />
+                      <span>{v.shortName || v.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingVenuesStaff(null)}
+                className="min-h-[44px] px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer text-xs sm:text-sm"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveStaffVenues}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs sm:text-sm"
+              >
+                Guardar sedes
               </button>
             </div>
           </div>

@@ -270,8 +270,8 @@ const routeForAdminTab: Record<AdminTab, string> = {
   dashboard: '/gestion',
   agenda: '/gestion/reservas',
   courts_management: '/gestion/pistas',
-  all_bookings: '/gestion/todas-las-reservas',
-  bookings: '/gestion/todas-las-reservas',
+  all_bookings: '/gestion/reservas/todas',
+  bookings: '/gestion/reservas/todas',
   matches: '/gestion/partidas',
   customers: '/gestion/socios',
   teams: '/gestion/equipos',
@@ -532,7 +532,22 @@ const readRoute = () => {
         isCorporate: false,
       };
     }
-    let admin = (Object.entries(routeForAdminTab).find(([, route]) => route === remainingPath || remainingPath.startsWith(route))?.[0] || 'dashboard') as AdminTab;
+    if (
+      remainingPath === '/gestion/reservas/todas' ||
+      remainingPath === '/gestion/todas-las-reservas' ||
+      remainingPath === '/admin/reservas/todas'
+    ) {
+      return {
+        view: 'admin' as MainView,
+        page: 'home' as PublicPage,
+        admin: 'all_bookings' as AdminTab,
+        player: 'dashboard' as PlayerTab,
+        clubSlug: activeClubSlug,
+        isCorporate: false,
+      };
+    }
+    const sortedRoutes = Object.entries(routeForAdminTab).sort(([, a], [, b]) => b.length - a.length);
+    let admin = (sortedRoutes.find(([, route]) => remainingPath === route || remainingPath.startsWith(`${route}/`))?.[0] || 'dashboard') as AdminTab;
     if (
       remainingPath === '/gestion/tpv' ||
       remainingPath.startsWith('/gestion/tpv') ||
@@ -975,9 +990,15 @@ interface AppContextType {
   triggerDemoToast: (title: string, description: string, type?: 'info' | 'success' | 'warning') => void;
   clearDemoToast: () => void;
 
-  // Level 2 New Booking Draft State
+  // Level 2 New Booking Draft State & Agenda persistence
   newBookingDraft: BookingDraft | null;
   setNewBookingDraft: (draft: BookingDraft | null) => void;
+  agendaDate: string;
+  setAgendaDate: (date: string) => void;
+  agendaScrollY: number;
+  setAgendaScrollY: (scrollY: number) => void;
+  shouldRestoreAgendaScroll: boolean;
+  setShouldRestoreAgendaScroll: (val: boolean) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -1368,6 +1389,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [adminTab, setAdminTabState] = useState<AdminTab>(initialRoute.admin);
   const [playerTab, setPlayerTabState] = useState<PlayerTab>(initialRoute.player);
   const [newBookingDraft, setNewBookingDraft] = useState<BookingDraft | null>(null);
+  const [agendaDate, setAgendaDate] = useState<string>(() => getTodayIso());
+  const [agendaScrollY, setAgendaScrollY] = useState<number>(0);
+  const [shouldRestoreAgendaScroll, setShouldRestoreAgendaScroll] = useState<boolean>(false);
 
   const setCurrentView = useCallback((view: MainView) => {
     if (view !== 'public') {
@@ -1462,14 +1486,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (stored && INITIAL_VENUES.some((v) => v.id === stored)) {
         return stored;
       }
-      return 'all';
+      return 'venue-san-mateo';
     } catch {
-      return 'all';
+      return 'venue-san-mateo';
     }
   });
 
   const setSelectedVenueId = useCallback((venueId: string) => {
-    const validId = INITIAL_VENUES.some((v) => v.id === venueId) ? venueId : 'all';
+    const validId = INITIAL_VENUES.some((v) => v.id === venueId) ? venueId : 'venue-san-mateo';
     setSelectedVenueIdState(validId);
     try {
       localStorage.setItem('setmio_selected_venue_id', validId);
@@ -1480,10 +1504,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const validSelectedVenueId = INITIAL_VENUES.some((v) => v.id === selectedVenueId)
     ? selectedVenueId
-    : 'all';
+    : 'venue-san-mateo';
   const effectiveSelectedVenueId = isMultiVenue ? validSelectedVenueId : INITIAL_VENUES[1].id;
   const selectedVenue = isMultiVenue
-    ? (INITIAL_VENUES.find((v) => v.id === effectiveSelectedVenueId) || INITIAL_VENUES[0])
+    ? (INITIAL_VENUES.find((v) => v.id === effectiveSelectedVenueId) || INITIAL_VENUES[1])
     : INITIAL_VENUES[1];
   const isConsolidatedView = isMultiVenue && effectiveSelectedVenueId === 'all';
 
@@ -1704,7 +1728,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const currentPath = window.location.pathname;
     const isPRoute = currentPath.startsWith('/p/');
     const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
-    const path = currentView === 'admin'
+    const bookingDetailSuffix =
+      currentView === 'admin' &&
+      adminTab === 'agenda' &&
+      currentPath.startsWith(`${prefix}/gestion/reservas/`) &&
+      currentPath !== `${prefix}/gestion/reservas/todas` &&
+      currentPath !== `${prefix}/gestion/reservas/nueva`
+        ? currentPath
+        : null;
+    const path = bookingDetailSuffix
+      ? bookingDetailSuffix
+      : currentView === 'admin'
       ? `${prefix}${routeForAdminTab[adminTab]}`
       : currentView === 'player'
         ? `${prefix}${routeForPlayerTab[playerTab]}`
@@ -3890,6 +3924,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         newBookingDraft,
         setNewBookingDraft,
+        agendaDate,
+        setAgendaDate,
+        agendaScrollY,
+        setAgendaScrollY,
+        shouldRestoreAgendaScroll,
+        setShouldRestoreAgendaScroll,
       }}
     >
       {children}

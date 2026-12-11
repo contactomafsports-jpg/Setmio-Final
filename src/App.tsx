@@ -96,6 +96,9 @@ export function App() {
     navigateToCorporate,
     isWhiteLabelPlayerPreview,
     language,
+    agendaScrollY,
+    shouldRestoreAgendaScroll,
+    setShouldRestoreAgendaScroll,
   } = useApp();
 
   const [cartOpen, setCartOpen] = useState(false);
@@ -770,10 +773,17 @@ export function App() {
     setPublicPage,
   ]);
 
-  // Scroll Reset Obligatorio: Al cambiar de página, vista o pestaña, forzar scroll arriba
+  // Scroll Reset Obligatorio: Al cambiar de página/pestaña (excepto al volver a Reservas con scroll guardado)
   useEffect(() => {
+    if (currentView === 'admin' && adminTab === 'agenda' && shouldRestoreAgendaScroll) {
+      setShouldRestoreAgendaScroll(false);
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: agendaScrollY, left: 0, behavior: 'instant' });
+      });
+      return;
+    }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [currentView, publicPage, adminTab]);
+  }, [currentView, publicPage, adminTab, shouldRestoreAgendaScroll, agendaScrollY, setShouldRestoreAgendaScroll]);
 
   useEffect(() => {
     if (isCorporateLanding) return;
@@ -956,14 +966,22 @@ export function App() {
       case 'bookings':
         return <AdminAgenda />;
       case 'all_bookings':
-        return <AllBookingsPage onBackToQuadrant={() => setAdminTab('agenda')} />;
+        return (
+          <AllBookingsPage
+            onBackToQuadrant={() => {
+              setShouldRestoreAgendaScroll(true);
+              setAdminTab('agenda');
+            }}
+          />
+        );
       case 'new_booking':
         return (
           <NewBookingPage
             onBack={() => {
+              setShouldRestoreAgendaScroll(true);
               setAdminTab('agenda');
               if (typeof window !== 'undefined') {
-                window.history.pushState({}, '', '/gestion/reservas');
+                window.history.pushState({}, '', `/club/${currentTenant.slug}/gestion/reservas`);
               }
             }}
           />
@@ -987,7 +1005,7 @@ export function App() {
             onBack={() => {
               setAdminTab('matches');
               if (typeof window !== 'undefined') {
-                window.history.pushState({}, '', '/gestion/partidas');
+                window.history.pushState({}, '', `/club/${currentTenant.slug}/gestion/partidas`);
               }
             }}
           />

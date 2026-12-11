@@ -158,13 +158,20 @@ export const AdminCafePOS: React.FC = () => {
   }, [availablePaymentMethods, paymentMethod]);
 
   const hasMultipleVenues = Boolean(isMultiVenue) && Array.isArray(venues) && venues.length > 1;
-  const [posVenueFilter, setPosVenueFilter] = useState<string>('all');
+  const posVenueFilter = selectedVenueId || 'all';
+  const setPosVenueFilter = setSelectedVenueId;
 
   // Navegación Nivel 2: Gestión Integral de Catálogo e Inventario
   const [isCatalogManagementOpen, setIsCatalogManagementOpen] = useState(false);
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogCategoryFilter, setCatalogCategoryFilter] = useState('all');
-  const [catalogVenueFilter, setCatalogVenueFilter] = useState('all');
+  const [catalogVenueFilter, setCatalogVenueFilter] = useState(selectedVenueId || 'all');
+
+  useEffect(() => {
+    if (selectedVenueId) {
+      setCatalogVenueFilter(selectedVenueId);
+    }
+  }, [selectedVenueId]);
 
   // Modal Nivel 3: Pagos Consolidados (Historial Global de Todos los Turnos y Recepcionistas)
   const [transactionsModalOpen, setTransactionsModalOpen] = useState(false);
@@ -1277,7 +1284,7 @@ export const AdminCafePOS: React.FC = () => {
                   <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
                 </button>
                 <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="text-xl sm:text-2xl font-black text-[#0B1A2D] dark:text-white tracking-tight truncate">
+                  <h1 className="text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
                     Productos
                   </h1>
                   <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-slate-700 dark:text-[#B7F229] font-mono text-xs font-bold shrink-0">
@@ -1863,7 +1870,7 @@ export const AdminCafePOS: React.FC = () => {
                   <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
                 </button>
                 <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="text-xl sm:text-2xl font-black text-[#0B1A2D] dark:text-white tracking-tight truncate">
+                  <h1 className="text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
                     Pagos
                   </h1>
                   <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-slate-700 dark:text-[#B7F229] font-mono text-xs font-bold shrink-0">

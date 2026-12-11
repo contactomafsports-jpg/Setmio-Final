@@ -61,19 +61,11 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
         <div className="flex items-center gap-2.5 min-w-[155px] flex-1">
           {leftSlot && <div className="shrink-0">{leftSlot}</div>}
           <div className="min-w-0 flex-1">
-            <span
-              className={`${
-                compact ? 'text-[11px] sm:text-xs' : 'text-xs sm:text-[13px]'
-              } font-medium text-slate-500 dark:text-slate-400 tracking-wide block mb-0.5 truncate`}
-            >
+            <span className="text-[12.5px] sm:text-[13px] font-medium text-slate-500 dark:text-slate-400 tracking-wide block mb-0.5 truncate">
               {currentTenant?.name || 'Centro de Pádel San Mateo'}
             </span>
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <h1
-                className={`${
-                  compact ? 'text-xl sm:text-2xl leading-snug' : 'text-[28px] sm:text-[32px] leading-tight'
-                } font-bold text-[#0B1A2D] dark:text-white tracking-tight`}
-              >
+              <h1 className="text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
                 {title}
               </h1>
               {titleBadge && <div className="shrink-0">{titleBadge}</div>}
@@ -101,10 +93,10 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
               <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-white" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1 min-w-0">
-                <span className="text-sm sm:text-[15px] font-bold text-[#0B1A2D] dark:text-white truncate whitespace-nowrap">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-[14px] sm:text-[15px] font-bold text-[#0B1A2D] dark:text-white truncate whitespace-nowrap">
                   {isConsolidatedView
-                    ? 'Todas las Sedes'
+                    ? `Todas las sedes · ${activeVenuesCount}`
                     : selectedVenue?.shortName || selectedVenue?.name || 'Sede'}
                 </span>
                 <ChevronDown
@@ -113,42 +105,36 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
                   }`}
                 />
               </div>
-              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block truncate whitespace-nowrap">
-                {activeVenuesCount > 1 ? `${activeVenuesCount} sedes conectadas` : 'Sede oficial'}
-              </span>
+              {!isConsolidatedView && (
+                <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400 block truncate whitespace-nowrap">
+                  {selectedVenue?.address || 'Sede operativa'}
+                </span>
+              )}
             </div>
           </button>
 
-          {/* Badge Dinámico de Apertura / Resumen Multisede */}
-          <button
-            type="button"
-            onClick={
-              isConsolidatedView
-                ? () => setIsVenueSelectorOpen((prev) => !prev)
-                : toggleClubOpenState
-            }
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/20 border border-[#B7F229]/50 transition-all duration-200 motion-reduce:transition-none cursor-pointer shrink-0 select-none whitespace-nowrap"
-            title={
-              isConsolidatedView
-                ? `Red multisede consolidada (${activeVenuesCount} sedes operativas)`
-                : 'Haz clic para conmutar estado de apertura de la sede'
-            }
-          >
-            <span
-              className={`w-2 h-2 rounded-full shrink-0 ${
-                isConsolidatedView || isClubOpen
-                  ? 'bg-[#82b805] dark:bg-[#B7F229]'
-                  : 'bg-rose-500'
+          {/* Estado de apertura cuando hay sede única seleccionada */}
+          {!isConsolidatedView && (
+            <button
+              type="button"
+              onClick={toggleClubOpenState}
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border transition-all duration-200 motion-reduce:transition-none cursor-pointer shrink-0 select-none whitespace-nowrap ${
+                isClubOpen
+                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
+                  : 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
               }`}
-            />
-            <span className="text-[11px] sm:text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-              {isConsolidatedView
-                ? `${activeVenuesCount} Sedes Activas`
-                : isClubOpen
-                ? 'Abierto · hasta 23:30'
-                : 'Cerrado temporal'}
-            </span>
-          </button>
+              title="Haz clic para conmutar estado de apertura de la sede"
+            >
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  isClubOpen ? 'bg-emerald-500' : 'bg-rose-500'
+                }`}
+              />
+              <span className="text-[12px] font-bold whitespace-nowrap">
+                {isClubOpen ? 'Abierto · 23:30' : 'Cerrado'}
+              </span>
+            </button>
+          )}
         </div>
 
         {/* Menú Desplegable de Sedes */}
