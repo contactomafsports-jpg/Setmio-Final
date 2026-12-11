@@ -12,6 +12,8 @@ import {
   Trophy,
   UserCheck,
 } from 'lucide-react';
+import { useApp } from '../../../context/AppContext';
+import { getFeaturesCopy } from '../../../locales/corporate';
 import { FeatureModuleDetail } from './corporateData';
 
 interface FeatureModulePreviewProps {
@@ -73,65 +75,71 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
   module,
   reducedMotion,
 }) => {
+  const { language } = useApp();
+  const copy = getFeaturesCopy(language);
+  const p = copy.preview;
+  const localizedTitle = copy.modules[module.id]?.title || module.title;
+
   const renderBody = () => {
     switch (module.id) {
       case 'asistente-ia':
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            {/* Conversación realista en marca blanca del club */}
             <div className="lg:col-span-8 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden flex flex-col">
               <div className="px-4 sm:px-5 py-3.5 bg-[#0B1A2D] dark:bg-[#142A45] text-white flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.12]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-8 h-8 rounded-lg bg-[#8B5CF6] text-white inline-flex items-center justify-center shrink-0">
                     <Bot className="w-4 h-4" />
                   </span>
-                  <div className="min-w-0">
+                  <div className="min-w-0 text-start">
                     <div className="text-xs font-bold text-white truncate">
-                      Club Pádel Norte · Asistente IA
+                      {p.aiClubTitle}
                     </div>
                     <div className="text-[11px] text-slate-300">
-                      WhatsApp oficial y widget web · Marca blanca
+                      {p.aiClubSub}
                     </div>
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B7F229] px-3 py-1 text-[11px] font-bold text-[#0B1A2D] shrink-0">
                   <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>WhatsApp oficial · Atención continua</span>
+                  <span>{p.aiWhatsappBadge}</span>
                 </span>
               </div>
 
               <div className="p-4 sm:p-5 space-y-4 text-xs sm:text-[13px] flex-1">
-                {/* Mensaje del jugador */}
                 <div className="flex justify-end">
-                  <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-br-sm bg-[#0B1A2D] dark:bg-[#1B3657] text-white px-4 py-3 space-y-1 shadow-xs">
+                  <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-ee-sm bg-[#0B1A2D] dark:bg-[#1B3657] text-white px-4 py-3 space-y-1 shadow-xs text-start">
                     <p className="leading-relaxed">
-                      Buenos días, ¿qué horario tenéis libre mañana a las 11:00 para una pista cubierta?
+                      {p.aiUserMsg}
                     </p>
-                    <div className="text-[10px] text-slate-300 text-right font-mono">10:22</div>
+                    <div className="text-[10px] text-slate-300 text-end font-mono">10:22</div>
                   </div>
                 </div>
 
-                {/* Respuesta del asistente (micro-movimiento único con fade) */}
                 <SingleFadeIn reducedMotion={reducedMotion} delayMs={260}>
                   <div className="flex items-start gap-2.5">
                     <span className="w-7 h-7 rounded-lg bg-[#8B5CF6]/15 dark:bg-[#8B5CF6]/25 text-[#8B5CF6] inline-flex items-center justify-center shrink-0 mt-0.5">
                       <Bot className="w-3.5 h-3.5" />
                     </span>
-                    <div className="max-w-[90%] sm:max-w-[82%] rounded-2xl rounded-tl-sm bg-white dark:bg-[#142A45] border border-slate-200/90 dark:border-white/[0.12] text-[#0B1A2D] dark:text-white px-4 py-3 space-y-3 shadow-xs">
+                    <div className="max-w-[90%] sm:max-w-[82%] rounded-2xl rounded-ss-sm bg-white dark:bg-[#142A45] border border-slate-200/90 dark:border-white/[0.12] text-[#0B1A2D] dark:text-white px-4 py-3 space-y-3 shadow-xs text-start">
                       <p className="leading-relaxed text-slate-700 dark:text-slate-200">
-                        ¡Buenos días! Mañana a las <strong className="text-[#0B1A2D] dark:text-white">11:00</strong> tienes disponible la <strong className="text-[#0B1A2D] dark:text-white">Pista 2 Cubierta</strong> y la <strong className="text-[#0B1A2D] dark:text-white">Pista 4 Panorámica</strong>. La tarifa socio en franja valle es de <strong className="text-[#0B1A2D] dark:text-white">18,00 €</strong> (4,50 € por jugador con pago dividido).
+                        {p.aiAssistantReplyPre}{' '}
+                        <strong className="text-[#0B1A2D] dark:text-white">{p.aiAssistantReplyCourt1}</strong>{' '}
+                        {p.aiAssistantReplyAnd}{' '}
+                        <strong className="text-[#0B1A2D] dark:text-white">{p.aiAssistantReplyCourt2}</strong>.{' '}
+                        {p.aiAssistantReplyPrice}
                       </p>
                       <div className="flex flex-wrap gap-2 pt-0.5">
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B7F229] text-[#0B1A2D] px-3 py-1.5 text-[11px] font-bold">
                           <Check className="w-3 h-3 shrink-0" />
-                          <span>Reservar Pista 2 · 11:00</span>
+                          <span>{p.aiBtnBook}</span>
                         </span>
                         <span className="inline-flex items-center rounded-full border border-slate-300 dark:border-white/20 px-3 py-1.5 text-[11px] font-semibold text-[#0B1A2D] dark:text-slate-200">
-                          Ver tarifas punta
+                          {p.aiBtnPeak}
                         </span>
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                        10:22 · Respuesta automática según cuadrante del club
+                        {p.aiTimestampNote}
                       </div>
                     </div>
                   </div>
@@ -139,27 +147,26 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
               </div>
             </div>
 
-            {/* Contexto conectado en tiempo real */}
-            <div className="lg:col-span-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 flex flex-col justify-between gap-4 text-xs">
+            <div className="lg:col-span-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 flex flex-col justify-between gap-4 text-xs text-start">
               <div className="space-y-3">
                 <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
-                  Conectado al centro
+                  {p.aiConnectedHeading}
                 </div>
                 <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-1">
-                  <div className="font-bold text-[#0B1A2D] dark:text-white">Disponibilidad real</div>
+                  <div className="font-bold text-[#0B1A2D] dark:text-white">{p.aiAvailTitle}</div>
                   <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Consulta pistas libres, luz incluida y suplementos sin intervención manual.
+                    {p.aiAvailDesc}
                   </p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-1">
-                  <div className="font-bold text-[#0B1A2D] dark:text-white">Derivación a recepción</div>
+                  <div className="font-bold text-[#0B1A2D] dark:text-white">{p.aiHandoffTitle}</div>
                   <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Si el socio solicita factura especial o evento, transfiere el hilo con todo el contexto.
+                    {p.aiHandoffDesc}
                   </p>
                 </div>
               </div>
               <div className="pt-3 border-t border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                <span>Identidad del club</span>
+                <span>{p.aiIdentityLabel}</span>
                 <span className="font-mono font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
                   clubpadelnorte.es
                 </span>
@@ -174,38 +181,16 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <Calendar className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Cuadrante multi-sede · Hoy</span>
+                <span>{p.gridHeader}</span>
               </div>
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-300">
-                Tarifa valle / punta activa
+                {p.gridRateBadge}
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-              {[
-                {
-                  court: 'Pista 1 · Indoor',
-                  slots: [
-                    { time: '18:00', status: 'Socio · Pagada', type: 'booked' },
-                    { time: '19:30', status: 'Libre · 22 €', type: 'free' },
-                  ],
-                },
-                {
-                  court: 'Pista 2 · Cristal',
-                  slots: [
-                    { time: '18:00', status: 'Escuela Nivel 3', type: 'school' },
-                    { time: '19:30', status: 'Pago dividido 4/4', type: 'booked' },
-                  ],
-                },
-                {
-                  court: 'Pista 3 · Panorámica',
-                  slots: [
-                    { time: '18:00', status: 'Libre · 18 €', type: 'free' },
-                    { time: '19:30', status: 'Partido abierto 3/4', type: 'school' },
-                  ],
-                },
-              ].map((row, idx) => (
+              {p.gridCourts.map((row, idx) => (
                 <SingleFadeIn key={row.court} reducedMotion={reducedMotion} delayMs={idx * 70}>
-                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2.5 h-full">
+                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2.5 h-full text-start">
                     <div className="font-bold text-[#0B1A2D] dark:text-white">{row.court}</div>
                     <div className="space-y-2">
                       {row.slots.map((slot) => (
@@ -237,20 +222,16 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <GraduationCap className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Grupo Adulto Nivel 3 · Jueves 18:30 · Pista 4</span>
+                <span>{p.schoolHeader}</span>
               </div>
               <span className="rounded-full bg-[#B7F229] text-[#0B1A2D] px-2.5 py-0.5 text-[10px] font-bold">
-                Remesa SEPA activa
+                {p.schoolBadge}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              {[
-                { name: 'Laura Martínez', note: 'Asiste hoy · Bandeja y globo', badge: 'Confirmada' },
-                { name: 'Carlos Ruiz', note: 'Asiste hoy · Cuota mensual al día', badge: 'Confirmada' },
-                { name: 'Sofía Gómez', note: 'Recuperación en hueco viernes 19:00', badge: 'Recuperación' },
-              ].map((st, idx) => (
+              {p.schoolStudents.map((st, idx) => (
                 <SingleFadeIn key={st.name} reducedMotion={reducedMotion} delayMs={idx * 70}>
-                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2 h-full">
+                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2 h-full text-start">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-[#0B1A2D] dark:text-white">{st.name}</span>
                       <UserCheck className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
@@ -272,31 +253,16 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <Trophy className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Open Primavera · 2ª Categoría · Cuartos de Final</span>
+                <span>{p.tournHeader}</span>
               </div>
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-300">
-                Acta arbitral en directo
+                {p.tournBadge}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              {[
-                {
-                  court: 'Pista Central · 19:00',
-                  pairA: 'Navarro / Vidal',
-                  pairB: 'Torres / Blanco',
-                  score: '6-4  6-3',
-                  state: 'Finalizado · Pasan a semifinal',
-                },
-                {
-                  court: 'Pista 2 · 20:15',
-                  pairA: 'Ramos / Gil',
-                  pairB: 'Castro / León',
-                  score: '7-5  3-2',
-                  state: 'En juego · Ranking actualizado al cierre',
-                },
-              ].map((match, idx) => (
+              {p.tournMatches.map((match, idx) => (
                 <SingleFadeIn key={match.court} reducedMotion={reducedMotion} delayMs={idx * 90}>
-                  <div className="p-4 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2.5">
+                  <div className="p-4 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2.5 text-start">
                     <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-300">
                       <span className="font-semibold">{match.court}</span>
                       <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229]">
@@ -320,20 +286,16 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Equipo Alameda A · Convocatoria Jornada 6</span>
+                <span>{p.teamHeader}</span>
               </div>
               <span className="rounded-full bg-[#B7F229] text-[#0B1A2D] px-2.5 py-0.5 text-[10px] font-bold">
-                Alineación publicada
+                {p.teamBadge}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              {[
-                { label: 'Pareja 1 · Ranking 1', players: 'M. Prieto (Drive) + A. Soler (Revés)' },
-                { label: 'Pareja 2 · Ranking 2', players: 'J. Mena (Drive) + D. Pardo (Revés)' },
-                { label: 'Pareja 3 · Ranking 3', players: 'R. Cano (Drive) + L. Vera (Revés)' },
-              ].map((pair, idx) => (
+              {p.teamPairs.map((pair, idx) => (
                 <SingleFadeIn key={pair.label} reducedMotion={reducedMotion} delayMs={idx * 70}>
-                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-1.5 h-full">
+                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-1.5 h-full text-start">
                     <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                       {pair.label}
                     </div>
@@ -353,31 +315,26 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <CreditCard className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Reserva #4821 · Pista 2 Cristal · 24,00 € total</span>
+                <span>{p.payHeader}</span>
               </div>
               <span className="text-[11px] font-mono font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
-                0 € comisiones por pista
+                {p.payBadge}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              {[
-                { player: 'Jugador 1 (Titular)', method: 'Bizum · 6,00 €', paid: true },
-                { player: 'Jugador 2', method: 'Monedero club · 6,00 €', paid: true },
-                { player: 'Jugador 3', method: 'Tarjeta · 6,00 €', paid: true },
-                { player: 'Jugador 4', method: 'Enlace enviado · 6,00 €', paid: false },
-              ].map((p, idx) => (
-                <SingleFadeIn key={p.player} reducedMotion={reducedMotion} delayMs={idx * 65}>
-                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2 h-full">
-                    <div className="font-bold text-[#0B1A2D] dark:text-white">{p.player}</div>
-                    <div className="text-slate-600 dark:text-slate-300 font-mono">{p.method}</div>
+              {p.payRows.map((row, idx) => (
+                <SingleFadeIn key={row.player} reducedMotion={reducedMotion} delayMs={idx * 65}>
+                  <div className="p-3.5 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2 h-full text-start">
+                    <div className="font-bold text-[#0B1A2D] dark:text-white">{row.player}</div>
+                    <div className="text-slate-600 dark:text-slate-300 font-mono">{row.method}</div>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        p.paid
+                        row.paid
                           ? 'bg-[#B7F229] text-[#0B1A2D]'
                           : 'bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-300 dark:border-[#244163] text-slate-600 dark:text-slate-300'
                       }`}
                     >
-                      {p.paid ? 'Cobrado al IBAN' : 'Pendiente antes de entrar'}
+                      {row.paid ? row.paidLabel : row.pendingLabel}
                     </span>
                   </div>
                 </SingleFadeIn>
@@ -392,20 +349,16 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <ShoppingBag className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>TPV Recepción · Cargo rápido a Pista 3</span>
+                <span>{p.posHeader}</span>
               </div>
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-300">
-                Veri*factu · Cierre diario unificado
+                {p.posBadge}
               </span>
             </div>
             <SingleFadeIn reducedMotion={reducedMotion} delayMs={150}>
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 text-xs text-start">
                 <div className="md:col-span-8 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] divide-y divide-slate-100 dark:divide-white/[0.08]">
-                  {[
-                    { item: '3x Agua mineral 500 ml', price: '4,50 €' },
-                    { item: '1x Bote bolas Pro', price: '6,50 €' },
-                    { item: '1x Prueba de pala Test Center', price: '5,00 €' },
-                  ].map((line) => (
+                  {p.posLines.map((line) => (
                     <div key={line.item} className="px-4 py-2.5 flex items-center justify-between gap-2">
                       <span className="font-medium text-[#0B1A2D] dark:text-white">{line.item}</span>
                       <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229]">{line.price}</span>
@@ -414,11 +367,11 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
                 </div>
                 <div className="md:col-span-4 rounded-xl bg-[#0B1A2D] dark:bg-[#142A45] border border-[#1A314D] p-4 text-white flex flex-col justify-between gap-3">
                   <div>
-                    <div className="text-[11px] text-slate-300">Total cuenta de pista</div>
+                    <div className="text-[11px] text-slate-300">{p.posTotalLabel}</div>
                     <div className="text-xl font-extrabold font-mono text-[#B7F229] mt-0.5">16,00 €</div>
                   </div>
                   <div className="text-[11px] text-slate-200">
-                    Ticket fiscal emitido y conciliado en caja del turno tarde.
+                    {p.posNote}
                   </div>
                 </div>
               </div>
@@ -433,24 +386,24 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] text-xs">
               <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <Globe className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <span>Entorno propio · https://reservas.clubpadelalameda.es</span>
+                <span>{p.wlHeader}</span>
               </div>
               <span className="rounded-full bg-[#B7F229] text-[#0B1A2D] px-2.5 py-0.5 text-[10px] font-bold">
-                SSL + App instalable
+                {p.wlBadge}
               </span>
             </div>
             <SingleFadeIn reducedMotion={reducedMotion} delayMs={150}>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-start">
                 <div className="p-4 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2">
-                  <div className="font-bold text-[#0B1A2D] dark:text-white">Web pública bajo tu dominio</div>
+                  <div className="font-bold text-[#0B1A2D] dark:text-white">{p.wlCard1Title}</div>
                   <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Tus jugadores reservan pistas, clases y bonos dentro de tu propia web, sin escaparates de otros clubes.
+                    {p.wlCard1Desc}
                   </p>
                 </div>
                 <div className="p-4 rounded-xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] space-y-2">
-                  <div className="font-bold text-[#0B1A2D] dark:text-white">Icono e identidad en el móvil</div>
+                  <div className="font-bold text-[#0B1A2D] dark:text-white">{p.wlCard2Title}</div>
                   <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                    El socio instala la app directa del club con tu logotipo, colores corporativos y acceso por PIN.
+                    {p.wlCard2Desc}
                   </p>
                 </div>
               </div>
@@ -464,13 +417,14 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
     <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-5 sm:p-7 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
-          Ejemplo en entorno real
+          {p.exampleLabel}
         </div>
         <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-          {module.title}
+          {localizedTitle}
         </span>
       </div>
       {renderBody()}
     </div>
   );
 };
+

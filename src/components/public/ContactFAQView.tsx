@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Building2,
   Check,
@@ -20,9 +20,18 @@ import {
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
 import { CORPORATE_CONTACT } from '../../config/corporateContact';
+import { getCorporateCommon, getPagesCopy } from '../../locales/corporate';
 
 export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onBack }) => {
-  const { triggerDemoToast, setPublicPage } = useApp();
+  const { triggerDemoToast, setPublicPage, language } = useApp();
+  const common = getCorporateCommon(language);
+  const copy = getPagesCopy(language).contact;
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.title = copy.pageTitle;
+    }
+  }, [copy.pageTitle]);
 
   const [formName, setFormName] = useState('');
   const [formEmail, setFormEmail] = useState('');
@@ -42,32 +51,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
     navigateCorporateRoute(path, page, setPublicPage);
   };
 
-  const corporateFaqs = [
-    {
-      q: '¿Cómo funciona la suscripción y qué incluye la puesta en marcha inicial?',
-      a: 'Coste único de instalación: a consultar según tu caso. Esta puesta en marcha incluye la configuración de pistas, tarifas, dominio propio seguro, pasarela de cobro directo e importación ordenada de tus socios y bonos activos.',
-    },
-    {
-      q: '¿Cómo se realiza la migración de datos desde nuestro sistema actual?',
-      a: 'Durante la implantación asistida, nuestro equipo técnico importa tu base de socios, saldos de monedero, grupos de escuela y reservas futuras durante la puesta en marcha sin detener la operativa diaria del centro.',
-    },
-    {
-      q: '¿Qué requiere instalar el control automático de luces y cerraduras por PIN?',
-      a: 'Preparamos el esquema eléctrico para el control automático de luces y cerraduras electrónicas compatibles. Un electricista autorizado realiza la conexión en el cuadro sin obra civil.',
-    },
-    {
-      q: '¿Existen comisiones sobre reservas o pagos divididos?',
-      a: 'No. Setmio funciona mediante cuota fija mensual o anual tras la instalación inicial. El 100 % de los cobros de tus jugadores llega directamente a la cuenta bancaria de tu organización.',
-    },
-    {
-      q: '¿Pueden contratar la plataforma ayuntamientos, federaciones, entrenadores o jugadores profesionales?',
-      a: 'Sí. Disponemos de planes adaptados para entrenadores, equipos y jugadores profesionales, además de configuraciones completas para clubes, academias y propuestas a medida para administraciones públicas y federaciones.',
-    },
-    {
-      q: '¿Cómo protege Setmio la relación de nuestra entidad con sus socios?',
-      a: 'Toda la web y app operan bajo tu marca blanca y dominio propio. Setmio no incluye directorios de clubes competidores ni desvía tráfico a terceros.',
-    },
-  ];
+  const corporateFaqs = copy.faq.items;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,19 +60,19 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
     const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail.trim());
     const phoneDigits = formPhone.replace(/\D/g, '');
     if (!emailValid) {
-      setFormError('Introduce un correo electrónico válido.');
+      setFormError(copy.form.errEmail);
       return;
     }
     if (phoneDigits.length < 7) {
-      setFormError('Introduce un número de teléfono válido.');
+      setFormError(copy.form.errPhone);
       return;
     }
     if (!formEntityType) {
-      setFormError('Selecciona tu perfil de entidad.');
+      setFormError(copy.form.errEntity);
       return;
     }
     if (!rgpdAccepted) {
-      setFormError('Acepta la política de privacidad para enviar la consulta.');
+      setFormError(copy.form.errRgpd);
       return;
     }
 
@@ -96,11 +80,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
     setTimeout(() => {
       setIsSubmitting(false);
       setSubmitted(true);
-      triggerDemoToast(
-        'Consulta enviada',
-        'Nuestro equipo revisará los datos de tu organización y se pondrá en contacto contigo.',
-        'success'
-      );
+      triggerDemoToast(copy.form.toastTitle, copy.form.toastDesc, 'success');
       setFormName('');
       setFormEmail('');
       setFormPhone('');
@@ -116,31 +96,32 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
       {/* 1. COMPACT HERO & SINGLE-LINE BREADCRUMB */}
       <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
-          <nav aria-label="Ruta de navegación" className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+          <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap">
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
               className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
             >
-              Inicio
+              {common.breadcrumbs.home}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
-              Contacto
+              {copy.breadcrumbCurrent}
             </span>
           </nav>
 
           <div className="max-w-3xl space-y-3.5">
-            <CorporateEyebrow accent="lime">Contacto Directo Setmio</CorporateEyebrow>
+            <CorporateEyebrow accent="lime">{copy.eyebrow}</CorporateEyebrow>
             <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-              Contacta con el equipo técnico y comercial de Setmio.
+              {copy.title}
             </h1>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-              Asesoramiento técnico y comercial para clubes, academias, entrenadores, administraciones públicas, federaciones, equipos, jugadores profesionales y organizadores de eventos.
+              {copy.subtitle}
             </p>
             <p className="pt-3 border-t border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
-              Si prefieres hablar con el equipo, usa este formulario (respuesta habitual en menos de 24 h laborables). Para respuestas inmediatas, usa el{' '}
-              <span className="font-semibold text-[#0B1A2D] dark:text-white">Asistente IA</span> de la cabecera.
+              {copy.aiHintPre}
+              <span className="font-semibold text-[#0B1A2D] dark:text-white">{copy.aiHintStrong}</span>
+              {copy.aiHintPost}
             </p>
           </div>
         </CorporateContainer>
@@ -157,10 +138,10 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   <Mail className="w-5 h-5" />
                 </div>
                 <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                  Comercial y Demostraciones
+                  {copy.channels.sales.title}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Presentaciones personalizadas según tu perfil, módulos activos y número de pistas.
+                  {copy.channels.sales.desc}
                 </p>
               </div>
               <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-3 text-xs">
@@ -183,7 +164,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   className="inline-flex min-h-[38px] items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#0B1A2D] dark:border-white text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 font-semibold text-xs transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 shrink-0" />
-                  <span>Escribir email</span>
+                  <span>{copy.writeEmail}</span>
                 </a>
               </div>
             </article>
@@ -194,10 +175,10 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   <Cpu className="w-5 h-5" />
                 </div>
                 <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                  Soporte Técnico y Control de Pistas
+                  {copy.channels.support.title}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Consultas sobre cuadros eléctricos, control de luces, accesos por PIN y pasarelas de pago.
+                  {copy.channels.support.desc}
                 </p>
               </div>
               <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-3 text-xs">
@@ -220,7 +201,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   className="inline-flex min-h-[38px] items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#0B1A2D] dark:border-white text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 font-semibold text-xs transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 shrink-0" />
-                  <span>Escribir email</span>
+                  <span>{copy.writeEmail}</span>
                 </a>
               </div>
             </article>
@@ -231,10 +212,10 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   <Building2 className="w-5 h-5" />
                 </div>
                 <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                  Sector Público y Federaciones
+                  {copy.channels.partners.title}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Memorias técnicas, licitaciones municipales y convenios federativos multi-sede.
+                  {copy.channels.partners.desc}
                 </p>
               </div>
               <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-3 text-xs">
@@ -253,7 +234,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   className="inline-flex min-h-[38px] items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#0B1A2D] dark:border-white text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 font-semibold text-xs transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 shrink-0" />
-                  <span>Escribir email</span>
+                  <span>{copy.writeEmail}</span>
                 </a>
               </div>
             </article>
@@ -263,9 +244,9 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
             <div className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] space-y-6 min-w-0">
               <div className="space-y-2">
-                <CorporateEyebrow accent="lime">Formulario de Contacto</CorporateEyebrow>
+                <CorporateEyebrow accent="lime">{copy.form.eyebrow}</CorporateEyebrow>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-display tracking-tight">
-                  Cuéntanos qué necesita tu entidad
+                  {copy.form.title}
                 </h2>
               </div>
 
@@ -274,10 +255,10 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                   <div>
                     <div className="font-bold text-[#0B1A2D] dark:text-white">
-                      Solicitud recibida correctamente
+                      {copy.form.successTitle}
                     </div>
                     <p className="text-slate-600 dark:text-slate-300 mt-0.5">
-                      Un especialista revisará tus datos y responderá en horario laboral.
+                      {copy.form.successDesc}
                     </p>
                   </div>
                 </div>
@@ -296,13 +277,13 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       htmlFor="contact-name"
                       className="block text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs mb-1.5"
                     >
-                      Nombre y apellidos *
+                      {copy.form.nameLabel}
                     </label>
                     <input
                       id="contact-name"
                       type="text"
                       required
-                      placeholder="ej. Mateo Varela"
+                      placeholder={copy.form.namePlaceholder}
                       value={formName}
                       onChange={(e) => setFormName(e.target.value)}
                       className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
@@ -314,13 +295,13 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       htmlFor="contact-email"
                       className="block text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs mb-1.5"
                     >
-                      Correo electrónico *
+                      {copy.form.emailLabel}
                     </label>
                     <input
                       id="contact-email"
                       type="email"
                       required
-                      placeholder="contacto@tuorganizacion.es"
+                      placeholder={copy.form.emailPlaceholder}
                       value={formEmail}
                       onChange={(e) => setFormEmail(e.target.value)}
                       className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
@@ -334,13 +315,13 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       htmlFor="contact-phone"
                       className="block text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs mb-1.5"
                     >
-                      Teléfono / WhatsApp *
+                      {copy.form.phoneLabel}
                     </label>
                     <input
                       id="contact-phone"
                       type="tel"
                       required
-                      placeholder="+34 600 123 456"
+                      placeholder={copy.form.phonePlaceholder}
                       value={formPhone}
                       onChange={(e) => setFormPhone(e.target.value)}
                       className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
@@ -352,7 +333,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       htmlFor="contact-entity"
                       className="block text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs mb-1.5"
                     >
-                      Perfil de entidad *
+                      {copy.form.entityLabel}
                     </label>
                     <select
                       id="contact-entity"
@@ -361,15 +342,15 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       onChange={(e) => setFormEntityType(e.target.value)}
                       className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                     >
-                      <option value="">Selecciona tu perfil</option>
-                      <option value="club">Club de pádel / centro deportivo</option>
-                      <option value="school">Academia o escuela</option>
-                      <option value="coach">Entrenador o profesor</option>
-                      <option value="council">Administración pública / ayuntamiento</option>
-                      <option value="federation">Federación territorial o nacional</option>
-                      <option value="team">Equipo independiente o liga</option>
-                      <option value="pro">Jugador profesional</option>
-                      <option value="events">Organizador de eventos</option>
+                      <option value="">{copy.form.entityPlaceholder}</option>
+                      <option value="club">{copy.form.entityOptions.club}</option>
+                      <option value="school">{copy.form.entityOptions.school}</option>
+                      <option value="coach">{copy.form.entityOptions.coach}</option>
+                      <option value="council">{copy.form.entityOptions.council}</option>
+                      <option value="federation">{copy.form.entityOptions.federation}</option>
+                      <option value="team">{copy.form.entityOptions.team}</option>
+                      <option value="pro">{copy.form.entityOptions.pro}</option>
+                      <option value="events">{copy.form.entityOptions.events}</option>
                     </select>
                   </div>
                 </div>
@@ -379,12 +360,12 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     htmlFor="contact-courts"
                     className="block text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs mb-1.5"
                   >
-                    Pistas, sedes o tamaño de plantilla
+                    {copy.form.courtsLabel}
                   </label>
                   <input
                     id="contact-courts"
                     type="text"
-                    placeholder="ej. 6 pistas o 120 alumnos"
+                    placeholder={copy.form.courtsPlaceholder}
                     value={formCourts}
                     onChange={(e) => setFormCourts(e.target.value)}
                     className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
@@ -396,13 +377,13 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     htmlFor="contact-message"
                     className="block text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs mb-1.5"
                   >
-                    Mensaje *
+                    {copy.form.messageLabel}
                   </label>
                   <textarea
                     id="contact-message"
                     required
                     rows={4}
-                    placeholder="Indícanos tus objetivos, plazos o dudas sobre módulos, instalación y domótica..."
+                    placeholder={copy.form.messagePlaceholder}
                     value={formMessage}
                     onChange={(e) => setFormMessage(e.target.value)}
                     className="w-full px-5 py-3.5 rounded-3xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
@@ -419,7 +400,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     className="mt-0.5 rounded border-slate-300 dark:border-[#1A314D] accent-[#0B1A2D] dark:accent-[#B7F229] cursor-pointer"
                   />
                   <label htmlFor="rgpd-contact" className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed cursor-pointer">
-                    Acepto el tratamiento de mis datos de contacto conforme al{' '}
+                    {copy.form.rgpdPre}
                     <a
                       href="/legal?tab=notice"
                       onClick={(e) => {
@@ -429,9 +410,9 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       }}
                       className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] underline underline-offset-2"
                     >
-                      Aviso Legal
-                    </a>{' '}
-                    y la{' '}
+                      {copy.form.rgpdNotice}
+                    </a>
+                    {copy.form.rgpdMid}
                     <a
                       href="/legal?tab=privacy"
                       onClick={(e) => {
@@ -441,9 +422,9 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       }}
                       className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] underline underline-offset-2"
                     >
-                      Política de Privacidad
-                    </a>{' '}
-                    de Setmio.
+                      {copy.form.rgpdPrivacy}
+                    </a>
+                    {copy.form.rgpdPost}
                   </label>
                 </div>
 
@@ -453,7 +434,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   icon={<Send className="w-4 h-4 shrink-0" />}
                   className="w-full rounded-full"
                 >
-                  {isSubmitting ? 'Enviando consulta...' : 'Enviar consulta'}
+                  {isSubmitting ? copy.form.submitting : copy.form.submit}
                 </CorporatePrimaryButton>
               </form>
             </div>
@@ -462,25 +443,15 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
               <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] space-y-4">
                 <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
                   <ShieldCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <span>Garantías operativas Setmio</span>
+                  <span>{copy.guarantees.title}</span>
                 </div>
                 <ul className="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                  <li className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
-                    <span>Instalación guiada y migración asistida en el arranque sin detener tu centro.</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
-                    <span>Sin comisiones por reserva ni retenciones sobre tus cobros.</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
-                    <span>Alojamiento en la Unión Europea conforme a RGPD.</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
-                    <span>Soporte técnico y atención directa en español.</span>
-                  </li>
+                  {copy.guarantees.items.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
 
@@ -488,10 +459,10 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                 <div className="p-6 sm:p-7 rounded-2xl bg-[#0B1A2D] dark:bg-[#071220] text-white border border-[#1A314D] space-y-4">
                   <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#B7F229]">
                     <span className="h-[2px] w-4 bg-[#B7F229]" aria-hidden="true" />
-                    <span>Atención telefónica directa</span>
+                    <span>{copy.phoneBlock.eyebrow}</span>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    Si prefieres resolver dudas sobre implantación, planes y tarifas o automatización por teléfono, habla directamente con nuestro equipo técnico.
+                    {copy.phoneBlock.desc}
                   </p>
                   <a
                     href={`tel:${CORPORATE_CONTACT.phones.main.replace(/\s+/g, '')}`}
@@ -511,9 +482,9 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
       <section className="py-12 sm:py-16">
         <CorporateContainer className="space-y-6 sm:space-y-8">
           <div className="max-w-2xl space-y-2.5">
-            <CorporateEyebrow accent="lime">Preguntas Frecuentes</CorporateEyebrow>
+            <CorporateEyebrow accent="lime">{copy.faq.eyebrow}</CorporateEyebrow>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-display tracking-tight">
-              Dudas habituales antes de empezar
+              {copy.faq.title}
             </h2>
           </div>
 
@@ -531,7 +502,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => setActiveFAQ(isOpen ? null : idx)}
-                    className="w-full min-h-[56px] px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4 font-semibold text-sm sm:text-base text-[#0B1A2D] dark:text-white hover:bg-white/70 dark:hover:bg-[#132A45]/60 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                    className="w-full min-h-[56px] px-5 sm:px-6 py-4 text-start flex items-center justify-between gap-4 font-semibold text-sm sm:text-base text-[#0B1A2D] dark:text-white hover:bg-white/70 dark:hover:bg-[#132A45]/60 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                   >
                     <span className="leading-snug">{faq.q}</span>
                     <ChevronDown

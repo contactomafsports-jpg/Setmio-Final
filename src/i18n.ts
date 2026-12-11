@@ -29,6 +29,12 @@ export const resources = {
 
 const getInitialLanguage = (): string => {
   try {
+    if (typeof window !== 'undefined') {
+      const urlLang = new URLSearchParams(window.location.search).get('lang')?.trim().toLowerCase();
+      if (urlLang && Object.keys(resources).includes(urlLang)) {
+        return urlLang;
+      }
+    }
     const saved = localStorage.getItem('setmio_lang');
     if (saved && Object.keys(resources).includes(saved.toLowerCase())) {
       return saved.toLowerCase();

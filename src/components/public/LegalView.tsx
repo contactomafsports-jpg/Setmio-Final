@@ -9,6 +9,7 @@ import {
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
 import { CORPORATE_CONTACT } from '../../config/corporateContact';
+import { getCorporateCommon, getPagesCopy } from '../../locales/corporate';
 
 type LegalSection = 'all' | 'notice' | 'privacy' | 'cookies' | 'terms';
 
@@ -30,8 +31,16 @@ function getLegalTabFromUrl(): LegalSection {
 }
 
 export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
-  const { currentTenant, isCorporateLanding, setPublicPage } = useApp();
+  const { currentTenant, isCorporateLanding, setPublicPage, language } = useApp();
   const [activeTab, setActiveTab] = useState<LegalSection>(getLegalTabFromUrl);
+  const common = getCorporateCommon(language);
+  const copy = getPagesCopy(language).legal;
+
+  useEffect(() => {
+    if (isCorporateLanding && typeof document !== 'undefined') {
+      document.title = copy.pageTitle;
+    }
+  }, [isCorporateLanding, copy.pageTitle]);
 
   useEffect(() => {
     const syncFromUrl = () => {
@@ -48,7 +57,13 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const handleSelectTab = (tabId: LegalSection) => {
     setActiveTab(tabId);
     if (typeof window !== 'undefined' && isCorporateLanding) {
-      const targetUrl = tabId === 'all' ? '/legal' : `/legal?tab=${tabId}`;
+      const currentParams = new URLSearchParams(window.location.search);
+      const nextParams = new URLSearchParams();
+      if (tabId !== 'all') nextParams.set('tab', tabId);
+      const langParam = currentParams.get('lang');
+      if (langParam) nextParams.set('lang', langParam);
+      const qs = nextParams.toString();
+      const targetUrl = qs ? `/legal?${qs}` : '/legal';
       if (window.location.pathname + window.location.search !== targetUrl) {
         window.history.replaceState({}, '', targetUrl);
       }
@@ -58,16 +73,24 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const entityName = isCorporateLanding ? 'Setmio Pádel Pro' : currentTenant.name;
   const entityEmail = isCorporateLanding ? CORPORATE_CONTACT.emails.general : currentTenant.contactEmail;
   const entityAddress = isCorporateLanding
-    ? 'España · Unión Europea'
+    ? copy.entityAddressCorp
     : currentTenant.address;
 
-  const tabs: { id: LegalSection; label: string }[] = [
-    { id: 'all', label: 'Documento completo' },
-    { id: 'notice', label: 'Aviso legal' },
-    { id: 'privacy', label: 'Privacidad y RGPD' },
-    { id: 'cookies', label: 'Política de Cookies' },
-    { id: 'terms', label: 'Condiciones de servicio' },
-  ];
+  const tabs: { id: LegalSection; label: string }[] = isCorporateLanding
+    ? [
+        { id: 'all', label: copy.tabs.all },
+        { id: 'notice', label: copy.tabs.notice },
+        { id: 'privacy', label: copy.tabs.privacy },
+        { id: 'cookies', label: copy.tabs.cookies },
+        { id: 'terms', label: copy.tabs.terms },
+      ]
+    : [
+        { id: 'all', label: 'Documento completo' },
+        { id: 'notice', label: 'Aviso legal' },
+        { id: 'privacy', label: 'Privacidad y RGPD' },
+        { id: 'cookies', label: 'Política de Cookies' },
+        { id: 'terms', label: 'Condiciones de servicio' },
+      ];
 
   const showSection = (id: Exclude<LegalSection, 'all'>) =>
     activeTab === 'all' || activeTab === id;
@@ -78,20 +101,20 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
         {isCorporateLanding ? (
           <CorporateBreadcrumb
             items={[
-              { label: 'Inicio', onClick: () => navigateCorporateRoute('/', 'home', setPublicPage) },
-              { label: 'Información Legal' },
+              { label: common.breadcrumbs.home, onClick: () => navigateCorporateRoute('/', 'home', setPublicPage) },
+              { label: copy.breadcrumbCurrent },
             ]}
             onBack={onBack}
-            backLabel="Volver al inicio"
+            backLabel={copy.backLabel}
           />
         ) : (
           <SubpageHeaderNav onBack={onBack} />
         )}
 
         <header className="space-y-3">
-          <CorporateEyebrow>Transparencia y Cumplimiento</CorporateEyebrow>
+          <CorporateEyebrow>{isCorporateLanding ? copy.eyebrow : 'Transparencia y Cumplimiento'}</CorporateEyebrow>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-display">
-            Información Legal y Protección de Datos
+            {isCorporateLanding ? copy.title : 'Información Legal y Protección de Datos'}
           </h1>
           <p className="text-sm text-[#64748B] dark:text-slate-300">
             {entityName} · {entityAddress}
@@ -100,7 +123,7 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
 
         <div
           role="tablist"
-          aria-label="Secciones legales"
+          aria-label={isCorporateLanding ? copy.tabAria : 'Secciones legales'}
           className="flex flex-wrap items-center gap-2 pb-3 border-b border-[#E5E7EB] dark:border-[#1A314D]"
         >
           {tabs.map((tab) => {
@@ -132,42 +155,60 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             <section className="p-6 sm:p-8 space-y-3">
               <div className="flex items-center gap-2.5 text-base font-bold text-[#0B1A2D] dark:text-white">
                 <FileText className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>1. Aviso Legal e Identificación</span>
+                <span>{isCorporateLanding ? copy.notice.heading : '1. Aviso Legal e Identificación'}</span>
               </div>
-              <p>
-                En cumplimiento del artículo 10 de la Ley 34/2002 de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE), se informa de que este portal está operado por{' '}
-                <strong className="text-[#0B1A2D] dark:text-white">{entityName}</strong>, con ámbito en{' '}
-                {entityAddress} y correo de contacto{' '}
-                <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
-              </p>
-              <p>
-                La infraestructura tecnológica de marca blanca está provista en la nube por{' '}
-                <strong className="text-[#0B1A2D] dark:text-white">Setmio Pádel Pro</strong> con aislamiento de datos por organización.
-              </p>
-              {isCorporateLanding && (
-                <div className="pt-2 space-y-2">
-                  <p className="text-xs font-semibold text-[#64748B] dark:text-slate-300">
-                    Datos identificativos completos de la entidad titular (pendientes de incorporación definitiva):
+              {isCorporateLanding ? (
+                <>
+                  <p>
+                    {copy.notice.p1Before}
+                    <strong className="text-[#0B1A2D] dark:text-white">{entityName}</strong>
+                    {copy.notice.p1Mid}
+                    {entityAddress}
+                    {copy.notice.p1Email}
+                    <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
                   </p>
-                  <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
-                    <li>
-                      <strong className="text-[#0B1A2D] dark:text-white">Titular / Denominación social:</strong>{' '}
-                      Setmio Pádel Pro [Razón social: pendiente de completar por Mariano]
-                    </li>
-                    <li>
-                      <strong className="text-[#0B1A2D] dark:text-white">Domicilio social:</strong>{' '}
-                      [Domicilio social: pendiente de completar por Mariano]
-                    </li>
-                    <li>
-                      <strong className="text-[#0B1A2D] dark:text-white">CIF / NIF:</strong>{' '}
-                      [CIF/NIF: pendiente de completar por Mariano]
-                    </li>
-                    <li>
-                      <strong className="text-[#0B1A2D] dark:text-white">Datos registrales:</strong>{' '}
-                      [Datos registrales: pendiente de completar por Mariano]
-                    </li>
-                  </ul>
-                </div>
+                  <p>
+                    {copy.notice.p2Before}
+                    <strong className="text-[#0B1A2D] dark:text-white">Setmio Pádel Pro</strong>
+                    {copy.notice.p2After}
+                  </p>
+                  <div className="pt-2 space-y-2">
+                    <p className="text-xs font-semibold text-[#64748B] dark:text-slate-300">
+                      {copy.notice.marianoIntro}
+                    </p>
+                    <ul className="list-disc ps-5 space-y-1.5 text-xs sm:text-sm">
+                      <li>
+                        <strong className="text-[#0B1A2D] dark:text-white">{copy.notice.labelHolder}</strong>{' '}
+                        Setmio Pádel Pro [Razón social: pendiente de completar por Mariano]
+                      </li>
+                      <li>
+                        <strong className="text-[#0B1A2D] dark:text-white">{copy.notice.labelAddress}</strong>{' '}
+                        [Domicilio social: pendiente de completar por Mariano]
+                      </li>
+                      <li>
+                        <strong className="text-[#0B1A2D] dark:text-white">{copy.notice.labelTaxId}</strong>{' '}
+                        [CIF/NIF: pendiente de completar por Mariano]
+                      </li>
+                      <li>
+                        <strong className="text-[#0B1A2D] dark:text-white">{copy.notice.labelRegistry}</strong>{' '}
+                        [Datos registrales: pendiente de completar por Mariano]
+                      </li>
+                    </ul>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>
+                    En cumplimiento del artículo 10 de la Ley 34/2002 de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE), se informa de que este portal está operado por{' '}
+                    <strong className="text-[#0B1A2D] dark:text-white">{entityName}</strong>, con ámbito en{' '}
+                    {entityAddress} y correo de contacto{' '}
+                    <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
+                  </p>
+                  <p>
+                    La infraestructura tecnológica de marca blanca está provista en la nube por{' '}
+                    <strong className="text-[#0B1A2D] dark:text-white">Setmio Pádel Pro</strong> con aislamiento de datos por organización.
+                  </p>
+                </>
               )}
             </section>
           )}
@@ -176,13 +217,17 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             <section className="p-6 sm:p-8 space-y-3">
               <div className="flex items-center gap-2.5 text-base font-bold text-[#0B1A2D] dark:text-white">
                 <Lock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>2. Privacidad y Protección de Datos (RGPD)</span>
+                <span>{isCorporateLanding ? copy.privacy.heading : '2. Privacidad y Protección de Datos (RGPD)'}</span>
               </div>
               <p>
-                De conformidad con el Reglamento (UE) 2016/679 (RGPD) y la Ley Orgánica 3/2018 (LOPDGDD), los datos personales facilitados mediante formularios o reservas se tratan exclusivamente para prestar los servicios solicitados y atender consultas técnicas o comerciales.
+                {isCorporateLanding
+                  ? copy.privacy.p1
+                  : 'De conformidad con el Reglamento (UE) 2016/679 (RGPD) y la Ley Orgánica 3/2018 (LOPDGDD), los datos personales facilitados mediante formularios o reservas se tratan exclusivamente para prestar los servicios solicitados y atender consultas técnicas o comerciales.'}
               </p>
               <p>
-                Los registros se alojan en infraestructura ubicada dentro de la Unión Europea con cifrado en tránsito y en reposo. Puedes ejercer tus derechos de acceso, rectificación o supresión escribiendo a{' '}
+                {isCorporateLanding
+                  ? copy.privacy.p2Before
+                  : 'Los registros se alojan en infraestructura ubicada dentro de la Unión Europea con cifrado en tránsito y en reposo. Puedes ejercer tus derechos de acceso, rectificación o supresión escribiendo a '}
                 <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
               </p>
             </section>
@@ -192,27 +237,42 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             <section className="p-6 sm:p-8 space-y-3">
               <div className="flex items-center gap-2.5 text-base font-bold text-[#0B1A2D] dark:text-white">
                 <Cookie className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>3. Política de Cookies</span>
+                <span>{isCorporateLanding ? copy.cookies.heading : '3. Política de Cookies'}</span>
               </div>
               <p>
-                Las cookies y tecnologías equivalentes de almacenamiento en navegador son pequeños archivos que permiten a la plataforma recordar información técnica necesaria para ofrecer una navegación segura y coherente.
+                {isCorporateLanding
+                  ? copy.cookies.intro
+                  : 'Las cookies y tecnologías equivalentes de almacenamiento en navegador son pequeños archivos que permiten a la plataforma recordar información técnica necesaria para ofrecer una navegación segura y coherente.'}
               </p>
-              <ul className="list-disc pl-5 space-y-2">
-                <li>
-                  <strong className="text-[#0B1A2D] dark:text-white">Cookies técnicas y de sesión:</strong>{' '}
-                  estrictamente necesarias para gestionar la autenticación segura, la seguridad de formularios y la continuidad de la navegación.
-                </li>
-                <li>
-                  <strong className="text-[#0B1A2D] dark:text-white">Cookies y almacenamiento de preferencias:</strong>{' '}
-                  conservan opciones elegidas explícitamente por el usuario, como el modo visual claro/oscuro, el idioma o la selección de visualización en pantallas de información.
-                </li>
-                <li>
-                  <strong className="text-[#0B1A2D] dark:text-white">Medición y analítica:</strong>{' '}
-                  cuando aplique, permiten analizar de forma agregada el rendimiento de las páginas para detectar fallos y mejorar la usabilidad sin elaborar perfiles comerciales invasivos.
-                </li>
-              </ul>
+              {isCorporateLanding ? (
+                <ul className="list-disc ps-5 space-y-2">
+                  {copy.cookies.items.map((item) => (
+                    <li key={item.title}>
+                      <strong className="text-[#0B1A2D] dark:text-white">{item.title}</strong>{' '}
+                      {item.desc}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="list-disc pl-5 space-y-2">
+                  <li>
+                    <strong className="text-[#0B1A2D] dark:text-white">Cookies técnicas y de sesión:</strong>{' '}
+                    estrictamente necesarias para gestionar la autenticación segura, la seguridad de formularios y la continuidad de la navegación.
+                  </li>
+                  <li>
+                    <strong className="text-[#0B1A2D] dark:text-white">Cookies y almacenamiento de preferencias:</strong>{' '}
+                    conservan opciones elegidas explícitamente por el usuario, como el modo visual claro/oscuro, el idioma o la selección de visualización en pantallas de información.
+                  </li>
+                  <li>
+                    <strong className="text-[#0B1A2D] dark:text-white">Medición y analítica:</strong>{' '}
+                    cuando aplique, permiten analizar de forma agregada el rendimiento de las páginas para detectar fallos y mejorar la usabilidad sin elaborar perfiles comerciales invasivos.
+                  </li>
+                </ul>
+              )}
               <p>
-                Puedes permitir, bloquear o eliminar las cookies instaladas en tu equipo mediante la configuración de privacidad de tu navegador habitual (Chrome, Safari, Firefox o Edge). Para cualquier consulta sobre esta política puedes escribir a{' '}
+                {isCorporateLanding
+                  ? copy.cookies.outroBefore
+                  : 'Puedes permitir, bloquear o eliminar las cookies instaladas en tu equipo mediante la configuración de privacidad de tu navegador habitual (Chrome, Safari, Firefox o Edge). Para cualquier consulta sobre esta política puedes escribir a '}
                 <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
               </p>
               {isCorporateLanding && (
@@ -227,7 +287,7 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                     className="inline-flex min-h-[38px] items-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white/30 bg-white dark:bg-[#0B1A2D] px-4 py-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
                   >
                     <Cookie className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                    <span>Configurar preferencias de cookies</span>
+                    <span>{copy.cookies.configureBtn}</span>
                   </button>
                 </div>
               )}
@@ -238,19 +298,13 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             <section className="p-6 sm:p-8 space-y-3">
               <div className="flex items-center gap-2.5 text-base font-bold text-[#0B1A2D] dark:text-white">
                 <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>4. Condiciones de Servicio y Uso</span>
+                <span>{isCorporateLanding ? copy.terms.heading : '4. Condiciones de Servicio y Uso'}</span>
               </div>
               {isCorporateLanding ? (
-                <ul className="list-disc pl-5 space-y-2">
-                  <li>
-                    Las suscripciones Setmio Pro se contratan sin comisiones sobre reservas y con alta guiada por nuestro equipo.
-                  </li>
-                  <li>
-                    Cada cliente conserva en todo momento la titularidad íntegra de su base de socios, datos contables y dominio corporativo.
-                  </li>
-                  <li>
-                    Las pasarelas bancarias conectadas liquidan directamente en la cuenta designada por cada organización titular.
-                  </li>
+                <ul className="list-disc ps-5 space-y-2">
+                  {copy.terms.corpItems.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
                 </ul>
               ) : (
                 <ul className="list-disc pl-5 space-y-2">

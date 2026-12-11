@@ -18,6 +18,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
+import { getCorporateCommon, getFeaturesCopy } from '../../locales/corporate';
 import { RoleSelectorModal } from '../common/RoleSelectorModal';
 import {
   CorporateContainer,
@@ -216,7 +217,10 @@ export function ModulosDomoticaPage({
   onOpenDemo,
   onOpenRegister,
 }: ModulosDomoticaPageProps) {
-  const { setPublicPage, t } = useApp();
+  const { setPublicPage, language } = useApp();
+  const common = getCorporateCommon(language);
+  const copy = getFeaturesCopy(language);
+  const domotica = copy.domotica;
   const reducedMotion = usePrefersReducedMotion();
 
   const [simCourtLight, setSimCourtLight] = useState<boolean>(true);
@@ -230,9 +234,9 @@ export function ModulosDomoticaPage({
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      document.title = 'Domótica y Accesos — Setmio';
+      document.title = domotica.pageTitle;
     }
-  }, []);
+  }, [domotica.pageTitle]);
 
   const navigate = (path: string, page: PublicPage) => {
     navigateCorporateRoute(path, page, setPublicPage);
@@ -257,7 +261,8 @@ export function ModulosDomoticaPage({
 
   const handleTestPin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (simKeyInput.trim() === '4829' || simKeyInput.trim() === '1234') {
+    const cleaned = simKeyInput.replace('#', '').trim();
+    if (cleaned === '4829' || cleaned === '1234') {
       setSimAccessStatus('granted');
       setSimDoorLocked(false);
       setTimeout(() => {
@@ -272,20 +277,20 @@ export function ModulosDomoticaPage({
   };
 
   const categories: { id: HardwareCategory; label: string; count: number }[] = [
-    { id: 'all', label: 'Todos los sistemas', count: DOMOTICA_ITEMS.length },
+    { id: 'all', label: domotica.filters.all, count: DOMOTICA_ITEMS.length },
     {
       id: 'energy',
-      label: 'Iluminación y Energía',
+      label: domotica.filters.energy,
       count: DOMOTICA_ITEMS.filter((i) => i.category === 'energy').length,
     },
     {
       id: 'access',
-      label: 'Control de Accesos',
+      label: domotica.filters.access,
       count: DOMOTICA_ITEMS.filter((i) => i.category === 'access').length,
     },
     {
       id: 'media',
-      label: 'Pistas y Señalización',
+      label: domotica.filters.media,
       count: DOMOTICA_ITEMS.filter((i) => i.category === 'media').length,
     },
   ];
@@ -296,6 +301,7 @@ export function ModulosDomoticaPage({
       : DOMOTICA_ITEMS.filter((item) => item.category === selectedCategory);
 
   const domoticaModule = CORPORATE_MODULES.find((m) => m.id === 'domotica-accesos');
+  const domoticaModCopy = copy.modules['domotica-accesos'];
   const otherModules = CORPORATE_MODULES.filter((m) => m.id !== 'domotica-accesos').sort(
     (a, b) => Number(a.order) - Number(b.order)
   );
@@ -306,7 +312,7 @@ export function ModulosDomoticaPage({
       <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
         <CorporateContainer className="space-y-6 sm:space-y-8">
           <nav
-            aria-label="Ruta de navegación"
+            aria-label={common.breadcrumbs.ariaLabel}
             className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
           >
             <button
@@ -314,68 +320,65 @@ export function ModulosDomoticaPage({
               onClick={() => navigate('/', 'home')}
               className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
-              Inicio
+              {common.breadcrumbs.home}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <button
               type="button"
               onClick={() => navigate('/funcionalidades', 'features')}
               className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
-              Funcionalidades
+              {copy.breadcrumbFeatures}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
-              Domótica y Accesos
+              {domotica.breadcrumb}
             </span>
           </nav>
 
           <FeaturesRevealBlock reducedMotion={reducedMotion}>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-              <div className="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0">
+              <div className="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0 text-start">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0">
                     <Cpu className="w-5 h-5" />
                   </span>
                   <CorporateEyebrow accent="lime">
-                    {domoticaModule?.order || '09'} · {domoticaModule?.title || 'Domótica y Accesos'}
+                    {domotica.heroEyebrow}
                   </CorporateEyebrow>
                 </div>
 
                 <FeaturesRevealBlock reducedMotion={reducedMotion}>
                   <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-                    Domótica y Accesos
+                    {domotica.heroTitle}
                   </h1>
                 </FeaturesRevealBlock>
 
                 <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
                   <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                    Capa de ejecución física para focos LED, cerraduras con PIN dinámico y lectores QR conectada al cuadrante de reservas: cada partido o clase confirmada en el módulo 01 ejecuta automáticamente la apertura y la iluminación de la pista sin recepción presencial.
+                    {domotica.heroSubtitle}
                   </p>
                 </FeaturesRevealBlock>
 
                 <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                   <FeaturesPrimaryButton onClick={handleOpenRegisterClick}>
-                    {t('nav.register', 'Solicitar alta')}
+                    {common.nav.register}
                   </FeaturesPrimaryButton>
                   <FeaturesSecondaryButton
                     onClick={handleOpenDemoClick}
                     icon={<Play className="w-3.5 h-3.5 fill-current shrink-0" />}
                   >
-                    Explorar demo por perfil
+                    {copy.ctaSecondary}
                   </FeaturesSecondaryButton>
                 </div>
               </div>
 
-              <aside className="lg:col-span-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-7 space-y-3 min-w-0">
+              <aside className="lg:col-span-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-7 space-y-3 min-w-0 text-start">
                 <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
-                  Ventaja operativa
+                  {copy.advantageLabel}
                 </div>
                 <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
-                  {(domoticaModule?.workflowNotes || [
-                    'Ejecuta en el hardware físico las órdenes generadas por Cuadrante y Reservas (01)',
-                    'Memoria horaria local para mantener iluminación y acceso ante cortes puntuales de red',
-                  ]).map((note) => (
+                  {(domoticaModCopy?.workflowNotes || domoticaModule?.workflowNotes || []).map((note) => (
                     <li key={note} className="flex items-start gap-2 leading-relaxed">
                       <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                       <span>{note}</span>
@@ -383,7 +386,7 @@ export function ModulosDomoticaPage({
                   ))}
                   <li className="flex items-start gap-2 leading-relaxed">
                     <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
-                    <span>No sustituye la agenda: convierte las reservas del módulo 01 en ejecución real en pista</span>
+                    <span>{domotica.advantageExtra}</span>
                   </li>
                 </ul>
               </aside>
@@ -397,24 +400,23 @@ export function ModulosDomoticaPage({
         <CorporateContainer className="space-y-10 sm:space-y-12">
           {/* Interactive Minimalist Controller Preview */}
           <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
-            <div className="rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] p-5 sm:p-7 space-y-5">
+            <div className="rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] p-5 sm:p-7 space-y-5 text-start">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200/80 dark:border-[#1A314D]">
                 <div className="space-y-1 min-w-0">
                   <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#0B1A2D] dark:text-[#B7F229]">
                     <Cpu className="w-4 h-4 shrink-0" />
-                    <span>Simulación operativa de pista</span>
+                    <span>{domotica.simTitle}</span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300">
-                    Prueba cómo responde el encendido eléctrico y el teclado PIN temporal ante una reserva confirmada.
+                    {domotica.simSub}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSimKeyInput('4829')}
                   className="self-start sm:self-auto text-[11px] font-mono font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4 transition-colors cursor-pointer shrink-0 tabular-nums"
-                  title="Rellenar PIN de prueba 4829"
                 >
-                  Usar PIN de prueba: 4829
+                  4829#
                 </button>
               </div>
 
@@ -434,10 +436,10 @@ export function ModulosDomoticaPage({
                       </div>
                       <div className="min-w-0">
                         <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug">
-                          Circuito Focos LED · Pista 1
+                          {domotica.simLedTitle} · {domotica.simCourtLabel}
                         </h2>
                         <span className="text-xs text-slate-600 dark:text-slate-300">
-                          Estado: {simCourtLight ? 'Encendido automático' : 'Apagado'}
+                          {simCourtLight ? domotica.simLedOn : domotica.simLedOff}
                         </span>
                       </div>
                     </div>
@@ -445,6 +447,7 @@ export function ModulosDomoticaPage({
                     <button
                       type="button"
                       onClick={() => setSimCourtLight((v) => !v)}
+                      aria-label={domotica.simLedTitle}
                       className={`min-h-[38px] px-4 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 ${
                         simCourtLight
                           ? 'bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1B385C] dark:border dark:border-[#2A4A70]'
@@ -452,13 +455,13 @@ export function ModulosDomoticaPage({
                       }`}
                     >
                       <Power className="w-3.5 h-3.5 shrink-0" />
-                      <span>{simCourtLight ? 'Apagar' : 'Encender'}</span>
+                      <span>{simCourtLight ? domotica.simLedOn : domotica.simLedOff}</span>
                     </button>
                   </div>
 
                   <div className="pt-4 border-t border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 gap-2">
-                    <span>Franja programada</span>
-                    <span className="font-mono font-semibold text-[#0B1A2D] dark:text-white tabular-nums">
+                    <span>{domotica.simFootnote}</span>
+                    <span className="font-mono font-semibold text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
                       19:25 — 21:10
                     </span>
                   </div>
@@ -478,10 +481,10 @@ export function ModulosDomoticaPage({
                     </div>
                     <div className="min-w-0">
                       <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug">
-                        Cerradura de Acceso · Puerta Sur
+                        {domotica.simPinTitle}
                       </h2>
                       <span className="text-xs text-slate-600 dark:text-slate-300">
-                        Estado: {!simDoorLocked ? 'Puerta abierta' : 'Cerrada'}
+                        {!simDoorLocked ? domotica.simBookingActive : domotica.simBookingPending}
                       </span>
                     </div>
                   </div>
@@ -491,8 +494,9 @@ export function ModulosDomoticaPage({
                       <input
                         type="text"
                         inputMode="numeric"
-                        maxLength={4}
-                        placeholder="PIN (4829)"
+                        maxLength={5}
+                        aria-label={domotica.simInputLabel}
+                        placeholder="4829#"
                         value={simKeyInput}
                         onChange={(e) => setSimKeyInput(e.target.value)}
                         className="flex-1 min-w-0 min-h-[40px] px-3 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder-slate-500 dark:placeholder-slate-400 font-mono tabular-nums text-xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] text-center"
@@ -501,7 +505,7 @@ export function ModulosDomoticaPage({
                         type="submit"
                         className="min-h-[40px] px-5 py-2 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
                       >
-                        Validar
+                        {domotica.simSubmit}
                       </button>
                     </form>
 
@@ -510,12 +514,12 @@ export function ModulosDomoticaPage({
                         <span className="w-5 h-5 rounded-md bg-[#B7F229] text-[#0B1A2D] inline-flex items-center justify-center shrink-0">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                         </span>
-                        <span>Acceso concedido. Puerta desbloqueada temporalmente.</span>
+                        <span>{domotica.simSuccessMsg}</span>
                       </div>
                     )}
                     {simAccessStatus === 'denied' && (
                       <div className="text-xs font-semibold text-[#0B1A2D] dark:text-white">
-                        PIN no válido para esta franja. Prueba con 4829.
+                        {domotica.simErrorMsg}
                       </div>
                     )}
                   </div>
@@ -527,19 +531,19 @@ export function ModulosDomoticaPage({
           {/* 6 Hardware Systems with Pill Filters */}
           <div className="space-y-6">
             <div className="space-y-4">
-              <div className="space-y-2 max-w-2xl">
-                <CorporateEyebrow accent="navy">Equipamiento compatible</CorporateEyebrow>
+              <div className="space-y-2 max-w-2xl text-start">
+                <CorporateEyebrow accent="navy">{domotica.catalogEyebrow}</CorporateEyebrow>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-display">
-                  Sistemas y módulos conectables por pista y acceso
+                  {domotica.catalogTitle}
                 </h2>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
-                  Instalación limpia mediante cuadros eléctricos estándar y electricista autorizado.
+                  {domotica.catalogSubtitle}
                 </p>
               </div>
 
               <div
                 role="tablist"
-                aria-label="Filtrar sistemas de domótica por categoría"
+                aria-label={domotica.filterAria}
                 className="flex flex-wrap items-center gap-1.5 sm:gap-2"
               >
                 {categories.map((cat) => {
@@ -577,35 +581,41 @@ export function ModulosDomoticaPage({
             >
               {visibleItems.map((item) => {
                 const Icon = item.icon;
+                const itemCopy = domotica.items[item.id];
+                const itemCat = itemCopy?.categoryLabel || item.categoryLabel;
+                const itemTitle = itemCopy?.title || item.title;
+                const itemDesc = itemCopy?.desc || item.desc;
+                const itemSpecs = itemCopy?.specs || item.specs;
+                const itemBenefit = itemCopy?.benefit || item.benefit;
                 return (
                   <article
                     key={item.id}
-                    className="rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 p-6 sm:p-7 flex flex-col justify-between space-y-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none min-w-0"
+                    className="rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 p-6 sm:p-7 flex flex-col justify-between space-y-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none min-w-0 text-start"
                   >
                     <div className="space-y-4 min-w-0">
                       <div className="flex items-center justify-between gap-3">
                         <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                           <Icon className="w-5 h-5" />
                         </div>
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-right">
-                          <span className="font-mono font-bold tabular-nums mr-1.5 text-[#0B1A2D] dark:text-[#B7F229]">
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-end">
+                          <span className="font-mono font-bold tabular-nums me-1.5 text-[#0B1A2D] dark:text-[#B7F229]">
                             {item.order}
                           </span>
-                          · {item.categoryLabel}
+                          · {itemCat}
                         </span>
                       </div>
 
                       <div className="space-y-2">
                         <h3 className="text-lg font-bold text-[#0B1A2D] dark:text-white leading-snug font-display">
-                          {item.title}
+                          {itemTitle}
                         </h3>
                         <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                          {item.desc}
+                          {itemDesc}
                         </p>
                       </div>
 
                       <ul className="space-y-2 pt-3 border-t border-slate-100 dark:border-[#1A314D] text-xs text-slate-700 dark:text-slate-300">
-                        {item.specs.map((spec) => (
+                        {itemSpecs.map((spec) => (
                           <li key={spec} className="flex items-start gap-2">
                             <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                             <span className="leading-relaxed">{spec}</span>
@@ -616,7 +626,7 @@ export function ModulosDomoticaPage({
 
                     <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between text-xs">
                       <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
-                        {item.benefit}
+                        {itemBenefit}
                       </span>
                     </div>
                   </article>
@@ -627,21 +637,18 @@ export function ModulosDomoticaPage({
 
           {/* ¿Cómo funciona? */}
           <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
-            <div className="space-y-4">
+            <div className="space-y-4 text-start">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                 <div className="space-y-1.5">
-                  <CorporateEyebrow accent="navy">Ejecución de principio a fin</CorporateEyebrow>
+                  <CorporateEyebrow accent="navy">{domotica.workflowEyebrow}</CorporateEyebrow>
                   <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
-                    ¿Cómo funciona?
+                    {domotica.workflowTitle}
                   </h2>
                 </div>
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Sincronizado con el módulo 01 · Cuadrante y Reservas
-                </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-slate-200/90 dark:border-[#1A314D] rounded-2xl divide-y sm:divide-y-0 sm:divide-x divide-slate-200/90 dark:divide-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
-                {WORKFLOW_STEPS.map((step) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-slate-200/90 dark:border-[#1A314D] rounded-2xl divide-y sm:divide-y-0 sm:divide-x rtl:sm:divide-x-reverse divide-slate-200/90 dark:divide-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
+                {domotica.workflowSteps.map((step) => (
                   <div key={step.number} className="p-6 sm:p-7 space-y-2.5">
                     <span className="font-mono text-lg font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                       {step.number}
@@ -660,19 +667,23 @@ export function ModulosDomoticaPage({
 
           {/* Ideal para */}
           <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
-            <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-8 space-y-5">
+            <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-8 space-y-5 text-start">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
-                  Ideal para
-                </h2>
+                <div className="space-y-1">
+                  <CorporateEyebrow accent="lime">{domotica.idealEyebrow}</CorporateEyebrow>
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
+                    {domotica.idealTitle}
+                  </h2>
+                </div>
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Perfiles con pistas físicas e instalaciones autónomas
+                  {domotica.idealSub}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {IDEAL_PROFILES.map((profile) => {
                   const ProfileIcon = profile.icon;
+                  const pCopy = domotica.idealProfiles.find((x) => x.id === profile.id);
                   return (
                     <a
                       key={profile.id}
@@ -688,15 +699,15 @@ export function ModulosDomoticaPage({
                           <ProfileIcon className="w-4 h-4" />
                         </div>
                         <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display group-hover:underline">
-                          {profile.title}
+                          {pCopy?.title || profile.title}
                         </div>
                         <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                          {profile.desc}
+                          {pCopy?.desc || profile.desc}
                         </p>
                       </div>
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                        <span>Ver perfil</span>
-                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                        <span>{pCopy?.cta || profile.title}</span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
                       </span>
                     </a>
                   );
@@ -722,12 +733,12 @@ export function ModulosDomoticaPage({
         <CorporateContainer className="space-y-5">
           <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
             <FeaturesCtaBanner
-              eyebrow="Setmio Pro · Módulos conectados con alta guiada"
-              title="Convierte tus pistas en instalaciones autónomas y eficientes"
-              subtitle="Preparamos un esquema técnico adaptado al número de pistas, puertas y cuadros eléctricos de tu club o ayuntamiento con implantación asistida y sin comisiones por reserva."
-              primaryLabel={t('nav.register', 'Solicitar alta')}
+              eyebrow={domotica.ctaEyebrow}
+              title={domotica.ctaTitle}
+              subtitle={domotica.ctaSubtitle}
+              primaryLabel={common.nav.register}
               onPrimary={handleOpenRegisterClick}
-              secondaryLabel="Explorar demo por perfil"
+              secondaryLabel={copy.ctaSecondary}
               onSecondary={handleOpenDemoClick}
             />
           </FeaturesRevealBlock>

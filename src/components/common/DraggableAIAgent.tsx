@@ -12,6 +12,7 @@ import {
   GraduationCap,
   MapPin,
 } from 'lucide-react';
+import { getCorporateCommon } from '../../locales/corporate';
 
 export const DraggableAIAgent: React.FC = () => {
   const {
@@ -22,13 +23,18 @@ export const DraggableAIAgent: React.FC = () => {
     isAiThinking,
     currentView,
     isCorporateLanding,
+    language,
   } = useApp();
 
   const isPublicCorporate = isCorporateLanding && currentView === 'public';
+  const aiModalCopy = getCorporateCommon(language).aiModal;
 
   const [isOpen, setIsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [inputText, setInputText] = useState('');
+  const [corpMessages, setCorpMessages] = useState<
+    Array<{ id: string; sender: 'user' | 'assistant'; text: string }>
+  >(() => [{ id: 'corp-welcome', sender: 'assistant', text: aiModalCopy.welcome }]);
   const [position, setPosition] = useState<{ x: number; y: number }>({ x: 24, y: 88 });
   const [isDragging, setIsDragging] = useState(false);
   const dragRef = useRef<{ startX: number; startY: number; posX: number; posY: number }>({
@@ -39,6 +45,14 @@ export const DraggableAIAgent: React.FC = () => {
   });
 
   const chatEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setCorpMessages((prev) =>
+      prev.length === 0
+        ? [{ id: 'corp-welcome', sender: 'assistant', text: aiModalCopy.welcome }]
+        : prev.map((m) => (m.id === 'corp-welcome' ? { ...m, text: aiModalCopy.welcome } : m))
+    );
+  }, [language, aiModalCopy.welcome]);
 
   const widgetMode = currentTenant.settings.chatWidgetMode || 'both';
 
@@ -78,7 +92,7 @@ export const DraggableAIAgent: React.FC = () => {
         document.body.style.overflow = '';
       };
     }
-  }, [aiMessages, isOpen, isPublicCorporate]);
+  }, [aiMessages, corpMessages, isOpen, isPublicCorporate]);
 
   // Close corporate modal on Escape
   useEffect(() => {
@@ -144,10 +158,40 @@ export const DraggableAIAgent: React.FC = () => {
     sessionStorage.setItem('setmio_ai_agent_pos', JSON.stringify(position));
   };
 
+  const sendCorporateAiMessage = (
+    text: string,
+    hint?: 'pro' | 'player' | 'domotica' | 'pricing'
+  ) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const lower = trimmed.toLowerCase();
+    let reply = aiModalCopy.defaultResponse;
+    if (hint === 'pricing' || /precio|prezo|preu|preço|prezzo|price|preis|tarif|plan|esencial|pro 360|سعر|أسعار|باقة/.test(lower)) {
+      reply = aiModalCopy.pricingResponse;
+    } else if (hint === 'domotica' || /domot|domòt|led|pin|luz|luce|luzes|llums|licht|smart|iot|acceso|acces|ضوء|أقفال|أتمتة/.test(lower)) {
+      reply = aiModalCopy.domoticaResponse;
+    } else if (hint === 'player' || /player|jugador|xogador|jogador|joueur|spieler|giocatore|jokalari|لاعب/.test(lower)) {
+      reply = aiModalCopy.playerResponse;
+    } else if (hint === 'pro' || /pro|marca|white|club|escuela|escola|academia|نادي|أندية/.test(lower)) {
+      reply = aiModalCopy.proResponse;
+    }
+
+    const now = Date.now();
+    setCorpMessages((prev) => [
+      ...prev,
+      { id: `u-${now}`, sender: 'user', text: trimmed },
+      { id: `a-${now + 1}`, sender: 'assistant', text: reply },
+    ]);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim()) return;
-    sendAIMessage(inputText);
+    if (isPublicCorporate) {
+      sendCorporateAiMessage(inputText);
+    } else {
+      sendAIMessage(inputText);
+    }
     setInputText('');
   };
 
@@ -155,9 +199,9 @@ export const DraggableAIAgent: React.FC = () => {
   const getAgentHeader = () => {
     if (isPublicCorporate) {
       return {
-        title: 'Asistente Setmio',
+        title: aiModalCopy.title,
         badge: 'Setmio Pro & Player',
-        subtitle: 'Asistente informativo · Pro y Player',
+        subtitle: aiModalCopy.subtitle,
       };
     }
     if (currentView === 'player') {
@@ -227,7 +271,7 @@ export const DraggableAIAgent: React.FC = () => {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Asistente Setmio"
+          aria-label={aiModalCopy.title}
           onClick={() => {
             setIsOpen(false);
             setIsFullscreen(false);
@@ -263,8 +307,7 @@ export const DraggableAIAgent: React.FC = () => {
                   type="button"
                   onClick={() => setIsFullscreen(!isFullscreen)}
                   className="hidden sm:flex w-9 h-9 rounded-full text-slate-300 hover:text-white hover:bg-white/[0.08] items-center justify-center transition cursor-pointer"
-                  title={isFullscreen ? 'Reducir tamaño' : 'Pantalla completa'}
-                  aria-label={isFullscreen ? 'Reducir tamaño' : 'Pantalla completa'}
+                  aria-label={isFullscreen ? aiModalCopy.closeAria : aiModalCopy.title}
                 >
                   {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                 </button>
@@ -276,8 +319,8 @@ export const DraggableAIAgent: React.FC = () => {
                     setIsFullscreen(false);
                   }}
                   className="w-9 h-9 rounded-full text-slate-200 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center transition cursor-pointer"
-                  title="Cerrar"
-                  aria-label="Cerrar asistente"
+                  title={aiModalCopy.closeAria}
+                  aria-label={aiModalCopy.closeAria}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -286,84 +329,67 @@ export const DraggableAIAgent: React.FC = () => {
 
             {/* Messages Area */}
             <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3 text-[13px] tabular-nums bg-[#0B1A2D]">
-              {aiMessages.map((msg, index) => {
-                const displayMsgText =
-                  index === 0 && msg.sender === 'assistant'
-                    ? '¡Hola! Soy el asistente de Setmio. Puedo informarte sobre nuestras soluciones para clubes, escuelas, entrenadores, administraciones, federaciones, equipos y jugadores profesionales, además de planes y domótica. ¿Qué necesitas consultar?'
-                    : msg.text;
-                return (
+              {corpMessages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`flex gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
                   <div
-                    key={msg.id}
-                    className={`flex gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                    className={`max-w-[86%] rounded-2xl leading-relaxed ${
+                      msg.sender === 'user'
+                        ? 'bg-[#B7F229] text-[#0B1A2D] font-medium px-4 py-2.5 rounded-br-sm shadow-xs'
+                        : 'bg-[#0E2239] text-slate-100 border border-[#1A314D] px-4 py-3 rounded-bl-sm'
+                    }`}
                   >
-                    <div
-                      className={`max-w-[86%] rounded-2xl leading-relaxed ${
-                        msg.sender === 'user'
-                          ? 'bg-[#B7F229] text-[#0B1A2D] font-medium px-4 py-2.5 rounded-br-sm shadow-xs'
-                          : 'bg-[#0E2239] text-slate-100 border border-[#1A314D] px-4 py-3 rounded-bl-sm'
-                      }`}
-                    >
-                      <p className="whitespace-pre-wrap">{displayMsgText}</p>
-                    </div>
+                    <p className="whitespace-pre-wrap">{msg.text}</p>
                   </div>
-                );
-              })}
-
-              {isAiThinking && (
-                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#0E2239] border border-[#1A314D] text-slate-300 text-xs">
-                  <Sparkles className="w-3.5 h-3.5 text-[#B7F229] animate-pulse shrink-0" />
-                  <span>Consultando plataforma Setmio...</span>
                 </div>
-              )}
+              ))}
               <div ref={chatEndRef} />
             </div>
 
-            {/* Quick Suggestions (wrapped cleanly across 2 rows, zero horizontal scroll clipping) */}
+            {/* Quick Suggestions (wrapped cleanly across rows) */}
             <div className="px-4 pt-3 pb-2 bg-[#081424] border-t border-white/10 flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => sendAIMessage('Cuéntame los planes y precios de Setmio Pro')}
-                className="min-h-[34px] px-3 py-1.5 rounded-full bg-[#0E2239] border border-[#1A314D] hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <CalendarCheck className="w-3 h-3 text-[#B7F229] shrink-0" />
-                <span>Cuéntame los planes</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => sendAIMessage('¿Cómo funciona la domótica de pistas 24/7?')}
-                className="min-h-[34px] px-3 py-1.5 rounded-full bg-[#0E2239] border border-[#1A314D] hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <GraduationCap className="w-3 h-3 text-[#B7F229] shrink-0" />
-                <span>¿Cómo funciona la domótica?</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => sendAIMessage('¿Qué soluciones tenéis para equipos y jugador?')}
-                className="min-h-[34px] px-3 py-1.5 rounded-full bg-[#0E2239] border border-[#1A314D] hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <MapPin className="w-3 h-3 text-[#B7F229] shrink-0" />
-                <span>Equipos y jugador</span>
-              </button>
+              {aiModalCopy.prompts.slice(0, 4).map((promptText, idx) => {
+                const hints: Array<'pro' | 'player' | 'domotica' | 'pricing'> = [
+                  'pro',
+                  'player',
+                  'domotica',
+                  'pricing',
+                ];
+                const Icon = idx === 1 ? MapPin : idx === 2 ? GraduationCap : CalendarCheck;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => sendCorporateAiMessage(promptText, hints[idx])}
+                    className="min-h-[34px] px-3 py-1.5 rounded-full bg-[#0E2239] border border-[#1A314D] hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer text-start"
+                  >
+                    <Icon className="w-3 h-3 text-[#B7F229] shrink-0" />
+                    <span>{promptText}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Message Input Form pinned at bottom */}
             <form onSubmit={handleSubmit} className="px-4 pt-1 pb-4 bg-[#081424] shrink-0">
-              <div className="flex items-center gap-2 rounded-full bg-[#0B1A2D] border border-[#1A314D] focus-within:border-[#B7F229] pl-4 pr-1.5 py-1.5 transition-colors">
+              <div className="flex items-center gap-2 rounded-full bg-[#0B1A2D] border border-[#1A314D] focus-within:border-[#B7F229] ps-4 pe-1.5 py-1.5 transition-colors">
                 <input
                   type="text"
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
-                  placeholder="Pregunta sobre Setmio Pro o Player..."
+                  placeholder={aiModalCopy.placeholder}
                   className="flex-1 min-w-0 bg-transparent py-1 text-xs text-white placeholder-slate-400 focus:outline-none"
                 />
                 <button
                   type="submit"
-                  disabled={!inputText.trim() || isAiThinking}
+                  disabled={!inputText.trim()}
                   className="w-8 h-8 rounded-full bg-[#B7F229] hover:bg-[#a6de1f] disabled:opacity-35 disabled:hover:bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center transition active:scale-95 shrink-0 cursor-pointer disabled:cursor-not-allowed"
-                  title="Enviar mensaje"
-                  aria-label="Enviar mensaje"
+                  title={aiModalCopy.sendAria}
+                  aria-label={aiModalCopy.sendAria}
                 >
-                  <Send className="w-3.5 h-3.5" />
+                  <Send className="w-3.5 h-3.5 rtl:rotate-180" />
                 </button>
               </div>
             </form>

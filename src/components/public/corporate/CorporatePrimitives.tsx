@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, Mail } from 'lucide-react';
 import { PublicPage, useApp } from '../../../context/AppContext';
+import { getCorporateCommon, getHomeLocalized } from '../../../locales/corporate';
 
 export function navigateCorporateRoute(
   path: string,
@@ -136,54 +137,60 @@ export const CorporateBreadcrumb: React.FC<{
   onBack?: () => void;
   backLabel?: string;
   className?: string;
-}> = ({ items, onBack, backLabel = 'Volver', className = '' }) => (
-  <div
-    className={`flex flex-wrap items-center justify-between gap-4 pb-8 border-b border-slate-200/80 dark:border-[#1A314D] ${className}`}
-  >
-    <nav aria-label="Ruta de navegación" className="flex flex-wrap items-center gap-1.5 text-xs">
-      {items.map((item, idx) => {
-        const isLast = idx === items.length - 1;
-        return (
-          <React.Fragment key={`${item.label}-${idx}`}>
-            {item.onClick && !isLast ? (
-              <button
-                type="button"
-                onClick={item.onClick}
-                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
-              >
-                {item.label}
-              </button>
-            ) : (
-              <span
-                className={
-                  isLast
-                    ? 'font-semibold text-[#0B1A2D] dark:text-white'
-                    : 'font-medium text-slate-500 dark:text-slate-400'
-                }
-              >
-                {item.label}
-              </span>
-            )}
-            {!isLast && (
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
-            )}
-          </React.Fragment>
-        );
-      })}
-    </nav>
+}> = ({ items, onBack, backLabel, className = '' }) => {
+  const { language } = useApp();
+  const common = getCorporateCommon(language);
+  const resolvedBackLabel = backLabel || common.nav.backToHome;
 
-    {onBack && (
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-3.5 py-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer"
-      >
-        <ArrowLeft className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-        <span>{backLabel}</span>
-      </button>
-    )}
-  </div>
-);
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-4 pb-8 border-b border-slate-200/80 dark:border-[#1A314D] ${className}`}
+    >
+      <nav aria-label={common.breadcrumbs.ariaLabel} className="flex flex-wrap items-center gap-1.5 text-xs">
+        {items.map((item, idx) => {
+          const isLast = idx === items.length - 1;
+          return (
+            <React.Fragment key={`${item.label}-${idx}`}>
+              {item.onClick && !isLast ? (
+                <button
+                  type="button"
+                  onClick={item.onClick}
+                  className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
+                >
+                  {item.label}
+                </button>
+              ) : (
+                <span
+                  className={
+                    isLast
+                      ? 'font-semibold text-[#0B1A2D] dark:text-white'
+                      : 'font-medium text-slate-500 dark:text-slate-400'
+                  }
+                >
+                  {item.label}
+                </span>
+              )}
+              {!isLast && (
+                <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              )}
+            </React.Fragment>
+          );
+        })}
+      </nav>
+
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-3.5 py-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] rtl:rotate-180" />
+          <span>{resolvedBackLabel}</span>
+        </button>
+      )}
+    </div>
+  );
+};
 
 export const CorporatePrimaryButton: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: React.ReactNode }
@@ -194,7 +201,7 @@ export const CorporatePrimaryButton: React.FC<
     className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed whitespace-normal text-center leading-snug ${className}`}
   >
     <span>{children}</span>
-    {icon !== undefined ? icon : <ArrowRight className="w-4 h-4 shrink-0" />}
+    {icon !== undefined ? icon : <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />}
   </button>
 );
 
@@ -220,7 +227,7 @@ export const CorporateNavyButton: React.FC<
     className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1B385C] dark:text-white dark:border dark:border-[#2A4A70] font-bold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug ${className}`}
   >
     <span>{children}</span>
-    {icon !== undefined ? icon : <ArrowRight className="w-4 h-4 shrink-0" />}
+    {icon !== undefined ? icon : <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />}
   </button>
 );
 
@@ -305,7 +312,8 @@ export const CorporateCtaBanner: React.FC<{
 export const CorporateDirectAttentionBand: React.FC<{
   contactEmail?: string;
 }> = ({ contactEmail = 'contacto@setmio.com' }) => {
-  const { setPublicPage } = useApp();
+  const { language, setPublicPage } = useApp();
+  const extras = getHomeLocalized(language).extras;
 
   const handleGoContact = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -314,19 +322,19 @@ export const CorporateDirectAttentionBand: React.FC<{
 
   return (
     <div className="rounded-2xl bg-white dark:bg-[#142A45] border border-slate-200/80 dark:border-white/[0.12] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] px-5 py-5 sm:px-7 sm:py-6 flex flex-col min-[769px]:flex-row items-center justify-between gap-5 text-xs">
-      <div className="flex flex-col items-center text-center min-[769px]:items-start min-[769px]:text-left gap-2 w-full min-[769px]:w-auto">
+      <div className="flex flex-col items-center text-center min-[769px]:items-start min-[769px]:text-start gap-2 w-full min-[769px]:w-auto">
         <div className="flex flex-col min-[769px]:flex-row min-[769px]:flex-wrap items-center min-[769px]:items-baseline gap-x-2.5 gap-y-1">
           <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-            Atención directa del equipo Setmio
+            {extras.directTitle}
           </span>
           <span className="hidden min-[769px]:inline text-slate-300 dark:text-slate-400">·</span>
           <span className="text-xs text-slate-600 dark:text-slate-300">
-            Respuesta habitual en menos de 24 h laborables
+            {extras.directSla}
           </span>
         </div>
 
         <p className="text-xs text-[#64748B] dark:text-slate-300">
-          Formulario y preguntas frecuentes en la página de Contacto
+          {extras.directContactHint}
         </p>
 
         <a
@@ -344,15 +352,15 @@ export const CorporateDirectAttentionBand: React.FC<{
           onClick={handleGoContact}
           className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug"
         >
-          <span>Solicitar asesoramiento</span>
-          <ArrowRight className="w-4 h-4 shrink-0" />
+          <span>{extras.requestAdvice}</span>
+          <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
         </a>
         <a
           href="/contacto"
           onClick={handleGoContact}
           className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border border-slate-300 dark:border-white/30 bg-transparent hover:bg-slate-100 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug"
         >
-          <span>Ir a Contacto</span>
+          <span>{extras.goToContact}</span>
         </a>
       </div>
     </div>

@@ -29,6 +29,7 @@ import {
   SetmioProSegmentId,
 } from './corporate/corporateData';
 import { SolutionMockup } from './corporate/SolutionMockup';
+import { getCorporateCommon, getSolutionsCopy } from '../../locales/corporate';
 
 export interface SolucionesPageProps {
   onBack?: () => void;
@@ -153,10 +154,10 @@ const SolucionesCtaBanner: React.FC<{
       <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-3 shrink-0">
         <button type="button" onClick={onPrimary} className={SOLUCIONES_BTN_PRIMARY}>
           <span>{primaryLabel}</span>
-          <ArrowRight className="w-4 h-4 shrink-0" />
+          <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
         </button>
         <button type="button" onClick={onSecondary} className={SOLUCIONES_BTN_SECONDARY_ON_DARK}>
-          <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+          <Play className="w-3.5 h-3.5 fill-current shrink-0 rtl:rotate-180" />
           <span>{secondaryLabel}</span>
         </button>
       </div>
@@ -200,6 +201,8 @@ const OtherProfilesCarousel: React.FC<{
   onViewAll: () => void;
   reducedMotion: boolean;
 }> = ({ segments, onSelectRole, onViewAll, reducedMotion }) => {
+  const { language } = useApp();
+  const copy = getSolutionsCopy(language);
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [totalStops, setTotalStops] = useState(1);
@@ -270,14 +273,14 @@ const OtherProfilesCarousel: React.FC<{
     <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
-          Otros perfiles de Setmio Pro
+          {copy.otherProfilesTitle}
         </h2>
         <button
           type="button"
           onClick={onViewAll}
           className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
         >
-          Ver los 8 perfiles
+          {copy.viewAll8}
         </button>
       </div>
 
@@ -287,10 +290,10 @@ const OtherProfilesCarousel: React.FC<{
             type="button"
             onClick={() => scrollToIndex(activeIdx - 1)}
             disabled={!canPrev}
-            aria-label="Perfil anterior"
+            aria-label={copy.otherProfilesTitle}
             className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
           </button>
         )}
 
@@ -298,11 +301,12 @@ const OtherProfilesCarousel: React.FC<{
           ref={trackRef}
           onScroll={syncScrollState}
           role="region"
-          aria-label="Carrusel de otros perfiles de Setmio Pro"
+          aria-label={copy.otherProfilesTitle}
           className="flex-1 min-w-0 flex items-stretch gap-4 overflow-x-auto snap-x snap-mandatory hide-scrollbar py-1"
         >
           {segments.map((seg) => {
             const SegIcon = SEGMENT_ICONS[seg.id];
+            const segCopy = copy.segments[seg.id];
             return (
               <a
                 key={seg.id}
@@ -311,7 +315,7 @@ const OtherProfilesCarousel: React.FC<{
                   e.preventDefault();
                   onSelectRole(seg.id);
                 }}
-                className="w-[272px] sm:w-[310px] lg:w-[calc((100%-2.5rem)/3.15)] shrink-0 snap-start text-left p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
+                className="w-[272px] sm:w-[310px] lg:w-[calc((100%-2.5rem)/3.15)] shrink-0 snap-start text-start p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
               >
                 <div className="space-y-3 min-w-0">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono font-bold">
@@ -323,15 +327,15 @@ const OtherProfilesCarousel: React.FC<{
                     </span>
                   </div>
                   <div className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
-                    {seg.shortTitle}
+                    {segCopy?.shortTitle ?? seg.shortTitle}
                   </div>
                   <p className="text-xs text-[#64748B] dark:text-slate-300 line-clamp-2 leading-relaxed">
-                    {seg.headline}
+                    {segCopy?.headline ?? seg.headline}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                  <span>Ver solución</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none" />
+                  <span>{copy.viewSolution}</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none rtl:rotate-180" />
                 </span>
               </a>
             );
@@ -343,10 +347,10 @@ const OtherProfilesCarousel: React.FC<{
             type="button"
             onClick={() => scrollToIndex(activeIdx + 1)}
             disabled={!canNext}
-            aria-label="Siguiente perfil"
+            aria-label={copy.viewSolution}
             className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-4 h-4 rtl:rotate-180" />
           </button>
         )}
       </div>
@@ -388,7 +392,9 @@ export function SolucionesPage({
   roleId,
   onOpenRole,
 }: SolucionesPageProps) {
-  const { setPublicPage, t } = useApp();
+  const { setPublicPage, language } = useApp();
+  const common = getCorporateCommon(language);
+  const copy = getSolutionsCopy(language);
 
   void _onBack;
 
@@ -468,15 +474,31 @@ export function SolucionesPage({
     ? SETMIO_PRO_SEGMENTS.find((s) => s.id === selectedRoleKey) || null
     : null;
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (activeSegment) {
+      const segCopy = copy.segments[activeSegment.id];
+      document.title = `${segCopy?.shortTitle ?? activeSegment.shortTitle} | ${copy.detailPageTitleSuffix} — Setmio`;
+    } else {
+      document.title = copy.hubPageTitle;
+    }
+  }, [activeSegment, copy]);
+
   // LEVEL 2 & LEVEL 3: SEGMENT DETAIL VIEW
   if (activeSegment) {
     const ActiveIcon = SEGMENT_ICONS[activeSegment.id];
+    const segCopy = copy.segments[activeSegment.id];
     const l3Labels: { id: L3Tab; label: string }[] = [
-      { id: 'capabilities', label: 'Capacidades clave' },
-      { id: 'workflow', label: 'Flujo operativo' },
-      { id: 'deployment', label: 'Implantación y alcance' },
+      { id: 'capabilities', label: copy.l3Tabs.capabilities },
+      { id: 'workflow', label: copy.l3Tabs.workflow },
+      { id: 'deployment', label: copy.l3Tabs.deployment },
     ];
     const otherSegments = SETMIO_PRO_SEGMENTS.filter((s) => s.id !== activeSegment.id);
+    const localizedCaps = segCopy?.capabilities ?? activeSegment.capabilities;
+    const localizedWorkflow = segCopy?.workflow ?? activeSegment.workflow;
+    const localizedDeployment = segCopy?.deployment ?? activeSegment.deployment;
+    const localizedOutcomes = segCopy?.outcomes ?? activeSegment.outcomes;
+    const localizedHighlights = segCopy?.highlights ?? activeSegment.highlights;
 
     return (
       <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
@@ -484,7 +506,7 @@ export function SolucionesPage({
         <section className="border-b border-[#E5E7EB] dark:border-[#1A314D] py-7 sm:py-11">
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
-              aria-label="Ruta de navegación"
+              aria-label={common.breadcrumbs.ariaLabel}
               className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
             >
               <button
@@ -492,19 +514,19 @@ export function SolucionesPage({
                 onClick={() => navigate('/', 'home')}
                 className="font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer shrink-0"
               >
-                Inicio
+                {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToHub}
                 className="font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer shrink-0"
               >
-                Soluciones
+                {copy.breadcrumbSolutions}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
-                {activeSegment.shortTitle}
+                {segCopy?.shortTitle ?? activeSegment.shortTitle}
               </span>
             </nav>
 
@@ -515,16 +537,16 @@ export function SolucionesPage({
                     <ActiveIcon className="w-5 h-5" />
                   </span>
                   <CorporateEyebrow accent="lime">
-                    {activeSegment.order} · {activeSegment.badge}
+                    {activeSegment.order} · {segCopy?.badge ?? activeSegment.badge}
                   </CorporateEyebrow>
                 </div>
 
                 <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-                  {activeSegment.headline}
+                  {segCopy?.headline ?? activeSegment.headline}
                 </h1>
 
                 <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
-                  {activeSegment.heroDetail}
+                  {segCopy?.heroDetail ?? activeSegment.heroDetail}
                 </p>
 
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
@@ -533,29 +555,29 @@ export function SolucionesPage({
                     onClick={handleRegisterClick}
                     className={SOLUCIONES_BTN_PRIMARY}
                   >
-                    <span>{t('nav.register', 'Solicitar alta')}</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" />
+                    <span>{common.nav.register}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
                   </button>
                   <button
                     type="button"
                     onClick={onOpenDemo}
                     className={SOLUCIONES_BTN_SECONDARY_ADAPTIVE}
                   >
-                    <Play className="w-3.5 h-3.5 fill-current shrink-0" />
-                    <span>Explorar demo por perfil</span>
+                    <Play className="w-3.5 h-3.5 fill-current shrink-0 rtl:rotate-180" />
+                    <span>{copy.ctaSecondary}</span>
                   </button>
                 </div>
               </div>
 
               <aside className="lg:col-span-4 rounded-2xl bg-[#E5E7EB]/35 dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 sm:p-6 space-y-3.5 min-w-0">
                 <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300">
-                  Resumen del perfil
+                  {copy.profileSummaryLabel}
                 </div>
                 <div className="text-base font-bold text-[#0B1A2D] dark:text-white font-display">
-                  {activeSegment.title}
+                  {segCopy?.title ?? activeSegment.title}
                 </div>
                 <ul className="space-y-2 text-xs text-[#0B1A2D] dark:text-slate-200 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-                  {activeSegment.highlights.map((h) => (
+                  {localizedHighlights.map((h) => (
                     <li key={h} className="flex items-start gap-2 leading-relaxed">
                       <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                       <span>{h}</span>
@@ -581,7 +603,7 @@ export function SolucionesPage({
           <CorporateContainer className="space-y-8 sm:space-y-10">
             <div
               role="tablist"
-              aria-label="Secciones de la solución"
+              aria-label={copy.l3TabsAria}
               className="flex flex-wrap items-center gap-2"
             >
               {l3Labels.map((tab) => {
@@ -608,49 +630,52 @@ export function SolucionesPage({
             <div key={activeL3Tab} className="animate-float-in motion-reduce:animate-none">
               {activeL3Tab === 'capabilities' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch">
-                  {activeSegment.capabilities.map((cap, idx) => (
-                    <article
-                      key={cap.title}
-                      className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-5 min-w-0"
-                    >
-                      <div className="space-y-4 min-w-0">
-                        <CapabilityMediaBanner
-                          imageUrl={cap.imageUrl}
-                          imageAlt={cap.imageAlt}
-                          indexLabel={`0${idx + 1}`}
-                        />
-                        <div className="space-y-3 min-w-0">
-                          <span className="font-mono text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                            0{idx + 1}
-                          </span>
-                          <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                            {cap.title}
-                          </h2>
-                          <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
-                            {cap.desc}
-                          </p>
-                          <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-slate-200">
-                            {cap.bullets.map((b) => (
-                              <li key={b} className="flex items-start gap-2 leading-relaxed">
-                                <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
-                                <span>{b}</span>
-                              </li>
-                            ))}
-                          </ul>
+                  {localizedCaps.map((cap, idx) => {
+                    const baseCap = activeSegment.capabilities[idx];
+                    return (
+                      <article
+                        key={cap.title}
+                        className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-5 min-w-0"
+                      >
+                        <div className="space-y-4 min-w-0">
+                          <CapabilityMediaBanner
+                            imageUrl={baseCap?.imageUrl}
+                            imageAlt={cap.imageAlt}
+                            indexLabel={`0${idx + 1}`}
+                          />
+                          <div className="space-y-3 min-w-0">
+                            <span className="font-mono text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                              0{idx + 1}
+                            </span>
+                            <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
+                              {cap.title}
+                            </h2>
+                            <p className="text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+                              {cap.desc}
+                            </p>
+                            <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-slate-200">
+                              {cap.bullets.map((b) => (
+                                <li key={b} className="flex items-start gap-2 leading-relaxed">
+                                  <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
+                                  <span>{b}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-medium text-[#64748B] dark:text-slate-300">
-                        {cap.specLabel}
-                      </div>
-                    </article>
-                  ))}
+                        <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-medium text-[#64748B] dark:text-slate-300">
+                          {cap.specLabel}
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
 
               {activeL3Tab === 'workflow' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#E5E7EB] dark:border-[#1A314D] rounded-2xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] dark:divide-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
-                  {activeSegment.workflow.map((step) => (
+                  {localizedWorkflow.map((step) => (
                     <div key={step.number} className="p-6 sm:p-7 space-y-2.5">
                       <span className="font-mono text-lg font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                         {step.number}
@@ -669,7 +694,7 @@ export function SolucionesPage({
               {activeL3Tab === 'deployment' && (
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
-                    {activeSegment.deployment.map((item) => (
+                    {localizedDeployment.map((item) => (
                       <div
                         key={item.label}
                         className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-4 min-w-0"
@@ -702,14 +727,14 @@ export function SolucionesPage({
                   <div className="p-6 sm:p-7 rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display">
-                        {activeSegment.outcomeTitle}
+                        {segCopy?.outcomeTitle ?? activeSegment.outcomeTitle}
                       </h2>
                       <span className="text-xs font-medium text-[#64748B] dark:text-slate-300">
-                        Implantación inicial guiada sin comisiones por pista
+                        {copy.installNote}
                       </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {activeSegment.outcomes.map((outcome) => (
+                      {localizedOutcomes.map((outcome) => (
                         <div
                           key={outcome}
                           className="flex items-start gap-2.5 text-xs sm:text-sm text-[#0B1A2D] dark:text-slate-200 leading-relaxed"
@@ -740,57 +765,15 @@ export function SolucionesPage({
         <section id="cta-final" className="pt-16 sm:pt-20 pb-14 sm:pb-18 scroll-mt-24">
           <CorporateContainer>
             <SolutionReveal>
-              {(() => {
-                const ctaBySegment: Record<string, { title: string; subtitle: string }> = {
-                  clubes: {
-                    title: 'Centraliza pistas, socios y marca blanca en tu club',
-                    subtitle: 'Ponemos en marcha tu dominio propio, tu cuadrante de reservas y la domótica por PIN con migración asistida.',
-                  },
-                  escuelas: {
-                    title: 'Ordena grupos, niveles y cuotas de tu escuela',
-                    subtitle: 'Configura la matriz docente, evaluaciones y remesas periódicas sin hojas de cálculo paralelas.',
-                  },
-                  profesores: {
-                    title: 'Profesionaliza tus clases particulares y bonos',
-                    subtitle: 'Gestiona tu agenda semanal, seguimiento técnico de alumnos y cobros directos desde un único panel.',
-                  },
-                  administraciones: {
-                    title: 'Moderniza la reserva municipal de pistas públicas',
-                    subtitle: 'Despliegue preparado para tasas de empadronados, cesión a clubes locales y apertura autónoma sin recepción.',
-                  },
-                  federaciones: {
-                    title: 'Unifica licencias, circuitos oficiales y rankings',
-                    subtitle: 'Coordina clubes afiliados, inscripciones y actas de competición bajo una infraestructura propia.',
-                  },
-                  equipos: {
-                    title: 'Coordina convocatorias, alineaciones y bote del equipo',
-                    subtitle: 'Organiza jornadas de liga, confirmación de disponibilidad y reparto de gastos de forma transparente.',
-                  },
-                  profesionales: {
-                    title: 'Reúne tu gira, patrocinadores y clinics en un mismo lugar',
-                    subtitle: 'Proyecta tu marca personal con calendario oficial, dossier para partners y gestión directa de campus.',
-                  },
-                  'organizador-eventos': {
-                    title: 'Publica torneos, cuadros y resultados en directo',
-                    subtitle: 'Automatiza inscripciones por categoría, programación de pistas y rankings en cada edición.',
-                  },
-                };
-                const customCta = ctaBySegment[activeSegment.id] || {
-                  title: `Activa Setmio Pro · ${activeSegment.shortTitle}`,
-                  subtitle: 'Inicia el alta en Setmio Pro con puesta en marcha asistida o explora la plataforma.',
-                };
-                return (
-                  <SolucionesCtaBanner
-                    eyebrow={`Setmio Pro · ${activeSegment.shortTitle}`}
-                    title={customCta.title}
-                    subtitle={customCta.subtitle}
-                    primaryLabel={t('nav.register', 'Solicitar alta')}
-                    onPrimary={handleRegisterClick}
-                    secondaryLabel="Explorar demo por perfil"
-                    onSecondary={onOpenDemo}
-                  />
-                );
-              })()}
+              <SolucionesCtaBanner
+                eyebrow={`Setmio Pro · ${segCopy?.shortTitle ?? activeSegment.shortTitle}`}
+                title={segCopy?.closingTitle ?? `Setmio Pro · ${activeSegment.shortTitle}`}
+                subtitle={segCopy?.closingSubtitle ?? copy.ctaHubSub}
+                primaryLabel={common.nav.register}
+                onPrimary={handleRegisterClick}
+                secondaryLabel={copy.ctaSecondary}
+                onSecondary={onOpenDemo}
+              />
             </SolutionReveal>
           </CorporateContainer>
         </section>
@@ -804,27 +787,27 @@ export function SolucionesPage({
       {/* 1. COMPACT HERO */}
       <section className="border-b border-[#E5E7EB] dark:border-[#1A314D] py-7 sm:py-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
-          <nav aria-label="Ruta de navegación" className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+          <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap">
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
               className="font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer"
             >
-              Inicio
+              {common.breadcrumbs.home}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
-              Soluciones
+              {copy.breadcrumbSolutions}
             </span>
           </nav>
 
           <div className="max-w-3xl space-y-3.5 animate-float-in">
-            <CorporateEyebrow accent="lime">Setmio Pro · Setmio Player</CorporateEyebrow>
+            <CorporateEyebrow accent="lime">{copy.heroEyebrow}</CorporateEyebrow>
             <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-              Soluciones adaptadas a cada perfil del pádel.
+              {copy.heroTitle}
             </h1>
             <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
-              Selecciona tu perfil en Setmio Pro para consultar sus capacidades y su flujo operativo. Tu app de club o escuela es tu marca blanca; Setmio Player es la app independiente del jugador.
+              {copy.heroSubtitle}
             </p>
           </div>
         </CorporateContainer>
@@ -837,14 +820,14 @@ export function SolucionesPage({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#1A314D] pb-4">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300">
-                  Setmio Pro · Gestión Profesional y Marca Blanca
+                  {copy.ecosystemEyebrow}
                 </span>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white mt-1 font-display">
-                  Ocho perfiles profesionales en un ecosistema unificado
+                  {copy.ecosystemTitle}
                 </h2>
               </div>
               <span className="text-xs font-medium text-[#64748B] dark:text-slate-300">
-                Los perfiles de Setmio Pro pueden trabajar con Setmio Player, la app independiente del jugador.
+                {copy.ecosystemNote}
               </span>
             </div>
           </SolutionReveal>
@@ -852,13 +835,15 @@ export function SolucionesPage({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch">
             {SETMIO_PRO_SEGMENTS.map((seg, idx) => {
               const Icon = SEGMENT_ICONS[seg.id];
+              const segCopy = copy.segments[seg.id];
+              const highlights = (segCopy?.highlights ?? seg.highlights).slice(0, 3);
               return (
                 <SolutionReveal key={seg.id} delayMs={(idx % 2) * 60} className="flex">
                   <article className="w-full rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col min-w-0 group">
                     <button
                       type="button"
                       onClick={() => handleSelectRole(seg.id)}
-                      className="w-full h-full p-5 sm:p-6 text-left flex flex-col justify-between gap-5 cursor-pointer"
+                      className="w-full h-full p-5 sm:p-6 text-start flex flex-col justify-between gap-5 cursor-pointer"
                     >
                       <div className="space-y-3.5 min-w-0">
                         <div className="flex items-center justify-between gap-2">
@@ -872,15 +857,15 @@ export function SolucionesPage({
 
                         <div className="space-y-1.5">
                           <h3 className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white font-display leading-snug group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
-                            {seg.title}
+                            {segCopy?.title ?? seg.title}
                           </h3>
                           <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
-                            {seg.summary}
+                            {segCopy?.summary ?? seg.summary}
                           </p>
                         </div>
 
                         <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-slate-200">
-                          {seg.highlights.slice(0, 3).map((h) => (
+                          {highlights.map((h) => (
                             <li key={h} className="flex items-start gap-2 leading-relaxed">
                               <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                               <span>{h}</span>
@@ -891,8 +876,8 @@ export function SolucionesPage({
 
                       <div className="w-full pt-3.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-end gap-3 text-xs">
                         <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                          <span>Ver solución</span>
-                          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                          <span>{copy.viewSolution}</span>
+                          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-0.5 motion-reduce:transform-none rtl:rotate-180" />
                         </span>
                       </div>
                     </button>
@@ -909,18 +894,18 @@ export function SolucionesPage({
                 <div className="space-y-3 max-w-2xl min-w-0">
                   <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6]">
                     <Users className="w-4 h-4 shrink-0" />
-                    <span>Setmio Player · Producto independiente para el jugador</span>
+                    <span>{copy.playerCardEyebrow}</span>
                   </div>
                   <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                    Setmio Player es la app propia del jugador, independiente de tu club o escuela.
+                    {copy.playerCardTitle}
                   </h2>
                   <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
-                    Los perfiles de Setmio Pro pueden trabajar con Setmio Player, la app independiente del jugador con pautas de{' '}
+                    {copy.playerCardDescPre}
                     <span className="inline-flex items-center gap-1 font-semibold text-[#0B1A2D] dark:text-white">
                       <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                      Asistente IA
+                      {copy.playerCardDescPlayer}
                     </span>
-                    . La app de cada club o escuela es su app de marca blanca, no Setmio Player.
+                    {copy.playerCardDescPost}
                   </p>
                 </div>
 
@@ -930,8 +915,8 @@ export function SolucionesPage({
                     onClick={() => navigate('/para-jugadores', 'players_app')}
                     className={SOLUCIONES_BTN_SECONDARY_ADAPTIVE}
                   >
-                    <span>Explorar Setmio Player</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" />
+                    <span>{copy.playerCardCta}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
                   </button>
                 </div>
               </div>
@@ -945,12 +930,12 @@ export function SolucionesPage({
         <CorporateContainer>
           <SolutionReveal>
             <SolucionesCtaBanner
-              eyebrow="Setmio Pro · Soluciones con alta guiada"
-              title="Activa la solución adecuada para tu entidad"
-              subtitle="Configuramos tu plataforma con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
-              primaryLabel={t('nav.register', 'Solicitar alta')}
+              eyebrow={copy.ctaEyebrow}
+              title={copy.ctaHubTitle}
+              subtitle={copy.ctaHubSub}
+              primaryLabel={common.nav.register}
               onPrimary={handleRegisterClick}
-              secondaryLabel="Explorar demo por perfil"
+              secondaryLabel={copy.ctaSecondary}
               onSecondary={onOpenDemo}
             />
           </SolutionReveal>

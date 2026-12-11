@@ -1122,7 +1122,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     order: '01',
     title: 'Cuadrante Inteligente y Reservas',
     breadcrumbTitle: 'Cuadrante y Reservas',
-    shortDesc: 'Agenda visual multi-sede con tarifas dinámicas, bloqueos rápidos y reglas por perfil de usuario.',
+    shortDesc: 'Agenda visual multi-sede con tarifas dinámicas, bloqueos rápidos y reglas dinámicas de reserva.',
     fullDesc:
       'Motor de reservas diseñado para evitar solapamientos y reducir el trabajo manual en recepción. Permite definir tarifas por horario, duración, tipo de pista y categoría de socio o vecino.',
     bullets: [

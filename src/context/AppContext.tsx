@@ -1234,6 +1234,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [language, setLanguageState] = useState<SupportedLanguage>(() => {
     try {
+      if (typeof window !== 'undefined') {
+        const fromUrl = normalizeSupportedLanguage(new URLSearchParams(window.location.search).get('lang'));
+        if (fromUrl) {
+          localStorage.setItem('setmio_lang', fromUrl);
+          return fromUrl;
+        }
+      }
       const saved = normalizeSupportedLanguage(localStorage.getItem('setmio_lang'));
       if (saved) return saved;
     } catch {
@@ -1241,6 +1248,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     return 'es';
   });
+
+  const syncLangQueryParam = useCallback((lang: SupportedLanguage) => {
+    if (typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('lang') !== lang) {
+        url.searchParams.set('lang', lang);
+        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch {
+      // Ignore URL errors
+    }
+  }, []);
 
   const setLanguage = useCallback((lang: SupportedLanguage | string) => {
     const valid = normalizeSupportedLanguage(lang) || 'es';
@@ -1250,10 +1270,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {
       // Ignore
     }
+    syncLangQueryParam(valid);
     if (i18n && typeof i18n.changeLanguage === 'function' && i18n.language !== valid) {
       i18n.changeLanguage(valid);
     }
-  }, []);
+  }, [syncLangQueryParam]);
+
+  // Listen to URL ?lang= changes on popstate and preserve active non-default ?lang= across SPA navigation
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopStateLang = () => {
+      const urlLang = normalizeSupportedLanguage(new URLSearchParams(window.location.search).get('lang'));
+      if (urlLang) {
+        if (urlLang !== language) {
+          setLanguageState(urlLang);
+          try {
+            localStorage.setItem('setmio_lang', urlLang);
+          } catch {
+            // Ignore
+          }
+        }
+      } else if (language !== 'es') {
+        syncLangQueryParam(language);
+      }
+    };
+    window.addEventListener('popstate', handlePopStateLang);
+    return () => window.removeEventListener('popstate', handlePopStateLang);
+  }, [language, syncLangQueryParam]);
 
   // Listen to external i18n language changes (e.g. i18n.changeLanguage or useTranslation)
   useEffect(() => {

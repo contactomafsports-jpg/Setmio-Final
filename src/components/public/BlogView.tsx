@@ -28,6 +28,20 @@ import {
   FeaturesRevealBlock,
   usePrefersReducedMotion,
 } from './FeaturesView';
+import { getCorporateCommon, getPagesCopy } from '../../locales/corporate';
+
+function withPreservedLang(path: string): string {
+  if (typeof window === 'undefined') return path;
+  const currentLang = new URLSearchParams(window.location.search).get('lang');
+  if (!currentLang) return path;
+  const [pathname, existingQs] = path.split('?');
+  const params = new URLSearchParams(existingQs || '');
+  if (!params.has('lang')) {
+    params.set('lang', currentLang);
+  }
+  const qs = params.toString();
+  return qs ? `${pathname}?${qs}` : pathname;
+}
 
 interface BlogViewProps {
   onBack?: () => void;
@@ -40,7 +54,14 @@ const BlogCoverImage: React.FC<{
   alt: string;
   aspectClass?: string;
   imgClassName?: string;
-}> = ({ src, alt, aspectClass = 'aspect-[16/10]', imgClassName = '' }) => {
+  fallbackLabel?: string;
+}> = ({
+  src,
+  alt,
+  aspectClass = 'aspect-[16/10]',
+  imgClassName = '',
+  fallbackLabel = 'Publicaciones Setmio',
+}) => {
   const [hasError, setHasError] = useState(false);
 
   return (
@@ -48,7 +69,7 @@ const BlogCoverImage: React.FC<{
       {hasError ? (
         <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#071220] via-[#0B1A2D] to-[#132A45] p-6 text-center">
           <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-300">
-            Publicaciones Setmio
+            {fallbackLabel}
           </span>
         </div>
       ) : (
@@ -71,8 +92,35 @@ const RelatedBlogCarousel: React.FC<{
   onViewAll: () => void;
   getTitle: (article: (typeof CORPORATE_BLOG_POSTS)[number]) => string;
   getAuthor: (article: (typeof CORPORATE_BLOG_POSTS)[number]) => string;
+  getCategory: (article: (typeof CORPORATE_BLOG_POSTS)[number]) => string;
+  fallbackLabel: string;
+  relatedTitle: string;
+  viewAllLabel: string;
+  prevAria: string;
+  nextAria: string;
+  carouselAria: string;
+  carouselDotAriaTemplate: string;
+  readingTimeShort: string;
+  readMoreLabel: string;
   reducedMotion: boolean;
-}> = ({ articles, onSelectArticle, onViewAll, getTitle, getAuthor, reducedMotion }) => {
+}> = ({
+  articles,
+  onSelectArticle,
+  onViewAll,
+  getTitle,
+  getAuthor,
+  getCategory,
+  fallbackLabel,
+  relatedTitle,
+  viewAllLabel,
+  prevAria,
+  nextAria,
+  carouselAria,
+  carouselDotAriaTemplate,
+  readingTimeShort,
+  readMoreLabel,
+  reducedMotion,
+}) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [totalStops, setTotalStops] = useState(1);
@@ -143,14 +191,14 @@ const RelatedBlogCarousel: React.FC<{
     <div className="pt-4 border-t border-slate-200/80 dark:border-[#1A314D] space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
-          Artículos relacionados
+          {relatedTitle}
         </h2>
         <button
           type="button"
           onClick={onViewAll}
           className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
         >
-          Ver todos los artículos
+          {viewAllLabel}
         </button>
       </div>
 
@@ -160,10 +208,10 @@ const RelatedBlogCarousel: React.FC<{
             type="button"
             onClick={() => scrollToIndex(activeIdx - 1)}
             disabled={!canPrev}
-            aria-label="Artículo anterior"
+            aria-label={prevAria}
             className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
           </button>
         )}
 
@@ -171,12 +219,13 @@ const RelatedBlogCarousel: React.FC<{
           ref={trackRef}
           onScroll={syncScrollState}
           role="region"
-          aria-label="Carrusel de artículos relacionados"
+          aria-label={carouselAria}
           className="flex-1 min-w-0 flex items-stretch gap-4 overflow-x-auto snap-x snap-mandatory hide-scrollbar py-1"
         >
           {articles.map((article) => {
             const title = getTitle(article);
             const author = getAuthor(article);
+            const category = getCategory(article);
             const href = article.slug ? `/blog/${article.slug}` : `/blog?id=${article.id}`;
             return (
               <a
@@ -192,15 +241,16 @@ const RelatedBlogCarousel: React.FC<{
                   <BlogCoverImage
                     src={article.coverImage}
                     alt={title}
+                    fallbackLabel={fallbackLabel}
                     imgClassName="group-hover:scale-[1.02] transition-transform duration-300 motion-reduce:transform-none motion-reduce:transition-none"
                   />
                   <div className="p-5 space-y-2">
                     <div className="flex items-center gap-2 text-[11px] text-[#64748B] dark:text-slate-300">
                       <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                        {article.category}
+                        {category}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span>{article.readingTime} min</span>
+                      <span>{article.readingTime} {readingTimeShort}</span>
                     </div>
                     <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white leading-snug font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
                       {title}
@@ -210,8 +260,8 @@ const RelatedBlogCarousel: React.FC<{
                 <div className="w-full px-5 py-3.5 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between text-xs gap-2">
                   <span className="text-slate-500 dark:text-slate-400 truncate">{author}</span>
                   <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1 shrink-0">
-                    <span>Leer</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none" />
+                    <span>{readMoreLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none rtl:rotate-180" />
                   </span>
                 </div>
               </a>
@@ -224,10 +274,10 @@ const RelatedBlogCarousel: React.FC<{
             type="button"
             onClick={() => scrollToIndex(activeIdx + 1)}
             disabled={!canNext}
-            aria-label="Siguiente artículo"
+            aria-label={nextAria}
             className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-4 h-4 rtl:rotate-180" />
           </button>
         )}
       </div>
@@ -242,7 +292,9 @@ const RelatedBlogCarousel: React.FC<{
                   key={idx}
                   type="button"
                   onClick={() => scrollToIndex(idx)}
-                  aria-label={`Ir a posición ${idx + 1} de ${totalStops}`}
+                  aria-label={carouselDotAriaTemplate
+                    .replace('{idx}', String(idx + 1))
+                    .replace('{total}', String(totalStops))}
                   aria-current={active ? 'true' : undefined}
                   className={`h-2 rounded-full transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
                     active
@@ -280,6 +332,8 @@ export const BlogView: React.FC<BlogViewProps> = ({
   } = useApp();
 
   const reducedMotion = usePrefersReducedMotion();
+  const common = getCorporateCommon(language);
+  const blogCopy = getPagesCopy(language).blog;
 
   const formatCorporateBlogDate = (isoDate: string) => {
     const parsed = new Date(isoDate);
@@ -298,6 +352,26 @@ export const BlogView: React.FC<BlogViewProps> = ({
   const [notFoundSlug, setNotFoundSlug] = useState<string | null>(null);
 
   const activeBlogPosts = isCorporateLanding ? CORPORATE_BLOG_POSTS : blogPosts;
+
+  const getCorporatePostCopy = (post: (typeof activeBlogPosts)[number]) => {
+    const corpEntry =
+      isCorporateLanding && post.id in blogCopy.posts
+        ? blogCopy.posts[post.id as keyof typeof blogCopy.posts]
+        : null;
+    return {
+      category: corpEntry?.category ?? post.category,
+      title:
+        corpEntry?.title ??
+        t((post as { titleKey?: string }).titleKey || `blog.posts.${post.id}.title`, post.title),
+      summary:
+        corpEntry?.summary ??
+        t((post as { summaryKey?: string }).summaryKey || `blog.posts.${post.id}.summary`, post.summary),
+      author:
+        corpEntry?.author ??
+        t((post as { authorKey?: string }).authorKey || `blog.posts.${post.id}.author`, post.author),
+      content: corpEntry?.content ?? post.content,
+    };
+  };
 
   const renderFormattedInline = (text: string) => {
     const tokens = text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*)/g);
@@ -345,7 +419,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
       nodes.push(
         <ul
           key={`ul-${blockKey++}`}
-          className="space-y-2.5 my-3 pl-5 list-disc marker:text-[#0B1A2D] dark:marker:text-[#B7F229]"
+          className="space-y-2.5 my-3 ps-5 list-disc marker:text-[#0B1A2D] dark:marker:text-[#B7F229]"
         >
           {listBuffer.map((item, lIdx) => (
             <li key={lIdx} className="leading-relaxed">
@@ -451,11 +525,11 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
   const categories = isCorporateLanding
     ? [
-        { id: 'all', label: 'Todos', categoryMatch: 'all' },
-        { id: 'domotica', label: 'Tecnología y Luces', categoryMatch: 'Tecnología y Luces' },
-        { id: 'gestion', label: 'Gestión de Clubes', categoryMatch: 'Gestión de Clubes' },
-        { id: 'finanzas', label: 'Ocupación y Precios', categoryMatch: 'Ocupación y Precios' },
-        { id: 'escuelas', label: 'Escuelas y Competición', categoryMatch: 'Escuelas y Competición' },
+        { id: 'all', label: blogCopy.categories.all, categoryMatch: 'all' },
+        { id: 'domotica', label: blogCopy.categories.domotica, categoryMatch: 'Tecnología y Luces' },
+        { id: 'gestion', label: blogCopy.categories.gestion, categoryMatch: 'Gestión de Clubes' },
+        { id: 'finanzas', label: blogCopy.categories.finanzas, categoryMatch: 'Ocupación y Precios' },
+        { id: 'escuelas', label: blogCopy.categories.escuelas, categoryMatch: 'Escuelas y Competición' },
       ]
     : [
         { id: 'all', label: 'Todos', categoryMatch: 'all' },
@@ -493,19 +567,15 @@ export const BlogView: React.FC<BlogViewProps> = ({
       p.category === activeCat?.categoryMatch ||
       getCategoryFilterId(p.category) === selectedCategory;
 
-    const postTitle = t((p as { titleKey?: string }).titleKey || `blog.posts.${p.id}.title`, p.title);
-    const postSummary = t(
-      (p as { summaryKey?: string }).summaryKey || `blog.posts.${p.id}.summary`,
-      p.summary
-    );
-    const postAuthor = t((p as { authorKey?: string }).authorKey || `blog.posts.${p.id}.author`, p.author);
+    const localized = getCorporatePostCopy(p);
     const q = search.trim().toLowerCase();
 
     const matchSearch =
       !q ||
-      postTitle.toLowerCase().includes(q) ||
-      postSummary.toLowerCase().includes(q) ||
-      postAuthor.toLowerCase().includes(q) ||
+      localized.title.toLowerCase().includes(q) ||
+      localized.summary.toLowerCase().includes(q) ||
+      localized.author.toLowerCase().includes(q) ||
+      localized.category.toLowerCase().includes(q) ||
       p.category.toLowerCase().includes(q) ||
       p.title.toLowerCase().includes(q) ||
       p.summary.toLowerCase().includes(q);
@@ -522,7 +592,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
     setSelectedArticleId(null);
     setPublicPage('blog');
     if (typeof window !== 'undefined' && (window.location.pathname !== '/blog' || window.location.search)) {
-      window.history.pushState({}, '', '/blog');
+      window.history.pushState({}, '', withPreservedLang('/blog'));
       window.dispatchEvent(new PopStateEvent('popstate'));
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -548,7 +618,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
     setSelectedArticleId(id);
     if (typeof window !== 'undefined') {
       const url = post?.slug ? `/blog/${post.slug}` : `/blog?id=${id}`;
-      window.history.pushState({ articleId: id }, '', url);
+      window.history.pushState({ articleId: id }, '', withPreservedLang(url));
       window.dispatchEvent(new PopStateEvent('popstate'));
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -557,6 +627,12 @@ export const BlogView: React.FC<BlogViewProps> = ({
   const handleShare = (title: string) => {
     if (navigator.share) {
       navigator.share({ title, url: window.location.href }).catch(() => {});
+    } else if (isCorporateLanding) {
+      triggerDemoToast(
+        blogCopy.shareCopiedTitle,
+        blogCopy.shareCopiedDescTemplate.replace('{title}', title),
+        'info'
+      );
     } else {
       triggerDemoToast(
         t('blog.shareCopied', 'Enlace copiado'),
@@ -568,7 +644,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
   const handleRegisterCta = () => {
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/registro');
+      window.history.pushState({}, '', withPreservedLang('/registro'));
       window.dispatchEvent(new PopStateEvent('popstate'));
     }
     onOpenRegister?.();
@@ -582,25 +658,29 @@ export const BlogView: React.FC<BlogViewProps> = ({
     }
   };
 
-  const selectedArticleTitle = selectedArticle
-    ? t(
-        (selectedArticle as { titleKey?: string }).titleKey || `blog.posts.${selectedArticle.id}.title`,
-        selectedArticle.title
-      )
-    : '';
+  const selectedArticleCopy = selectedArticle ? getCorporatePostCopy(selectedArticle) : null;
+  const selectedArticleTitle = selectedArticleCopy ? selectedArticleCopy.title : '';
 
   useEffect(() => {
     if (!isCorporateLanding || typeof document === 'undefined') return;
     if (notFoundSlug) {
-      document.title = 'Artículo no encontrado — Blog Setmio';
+      document.title = blogCopy.pageTitleNotFound;
       return;
     }
     if (selectedArticle) {
-      document.title = `${selectedArticleTitle} — Blog Setmio`;
+      document.title = `${selectedArticleTitle}${blogCopy.pageTitleSuffix}`;
       return;
     }
-    document.title = 'Blog y Guías Operativas — Setmio';
-  }, [isCorporateLanding, notFoundSlug, selectedArticle, selectedArticleTitle]);
+    document.title = blogCopy.pageTitleList;
+  }, [
+    isCorporateLanding,
+    notFoundSlug,
+    selectedArticle,
+    selectedArticleTitle,
+    blogCopy.pageTitleList,
+    blogCopy.pageTitleNotFound,
+    blogCopy.pageTitleSuffix,
+  ]);
 
   // CLIENT WHITE-LABEL / DEMO BLOG VIEW (Preserved strictly intact)
   if (!isCorporateLanding) {
@@ -847,7 +927,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
         <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-10 sm:py-16">
           <CorporateContainer className="space-y-8">
             <nav
-              aria-label="Ruta de navegación"
+              aria-label={common.breadcrumbs.ariaLabel}
               className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
             >
               <button
@@ -855,42 +935,44 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 onClick={() => navigate('/', 'home')}
                 className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
-                Inicio
+                {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToList}
                 className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
-                Blog
+                {blogCopy.breadcrumbCurrent}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
-                Artículo no encontrado
+                {blogCopy.notFound.breadcrumb}
               </span>
             </nav>
 
             <div className="max-w-2xl rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-8 sm:p-10 space-y-5">
-              <CorporateEyebrow accent="navy">Error 404 · Publicación no disponible</CorporateEyebrow>
+              <CorporateEyebrow accent="navy">{blogCopy.notFound.eyebrow}</CorporateEyebrow>
               <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] font-display text-balance">
-                No hemos encontrado el artículo solicitado.
+                {blogCopy.notFound.title}
               </h1>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                La dirección <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-white dark:bg-[#0B1A2D] border border-slate-200 dark:border-[#1A314D]">/blog/{notFoundSlug}</span> no corresponde a ninguna guía publicada actualmente.
+                {blogCopy.notFound.descBefore}
+                <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-white dark:bg-[#0B1A2D] border border-slate-200 dark:border-[#1A314D]">/blog/{notFoundSlug}</span>
+                {blogCopy.notFound.descAfter}
               </p>
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2">
                 <CorporatePrimaryButton
                   onClick={handleBackToList}
                   className="rounded-full"
                 >
-                  Ver todas las publicaciones
+                  {blogCopy.notFound.viewAllBtn}
                 </CorporatePrimaryButton>
                 <CorporateSecondaryButton
                   onClick={() => navigate('/', 'home')}
                   className="rounded-full"
                 >
-                  Volver al Inicio
+                  {blogCopy.notFound.homeBtn}
                 </CorporateSecondaryButton>
               </div>
             </div>
@@ -907,13 +989,13 @@ export const BlogView: React.FC<BlogViewProps> = ({
   }
 
   // PUBLIC CORPORATE SETMIO BLOG VIEW (Aligned with Inicio, Funcionalidades, Domótica & Precios)
-  if (selectedArticle) {
+  if (selectedArticle && selectedArticleCopy) {
     return (
       <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
         <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
-              aria-label="Ruta de navegación"
+              aria-label={common.breadcrumbs.ariaLabel}
               className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
             >
               <button
@@ -921,17 +1003,17 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 onClick={() => navigate('/', 'home')}
                 className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
-                Inicio
+                {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToList}
                 className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
-                Blog
+                {blogCopy.breadcrumbCurrent}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white">
                 {selectedArticleTitle}
               </span>
@@ -940,12 +1022,14 @@ export const BlogView: React.FC<BlogViewProps> = ({
             <header className="max-w-3xl mx-auto space-y-4 animate-float-in motion-reduce:animate-none">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B] dark:text-slate-300">
                 <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                  {selectedArticle.category}
+                  {selectedArticleCopy.category}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{formatCorporateBlogDate(selectedArticle.publishedAt)}</span>
                 <span aria-hidden="true">·</span>
-                <span>{selectedArticle.readingTime} min de lectura</span>
+                <span>
+                  {selectedArticle.readingTime} {blogCopy.readingTimeFull}
+                </span>
               </div>
 
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
@@ -955,12 +1039,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-200/80 dark:border-[#1A314D] text-xs text-slate-600 dark:text-slate-300">
                 <div className="flex items-center gap-2 font-semibold">
                   <User className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <span>
-                    {t(
-                      (selectedArticle as { authorKey?: string }).authorKey || `blog.posts.${selectedArticle.id}.author`,
-                      selectedArticle.author
-                    )}
-                  </span>
+                  <span>{selectedArticleCopy.author}</span>
                 </div>
                 <button
                   type="button"
@@ -968,7 +1047,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                   className="inline-flex min-h-[36px] items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5" />
-                  <span>Compartir</span>
+                  <span>{blogCopy.shareBtn}</span>
                 </button>
               </div>
             </header>
@@ -984,16 +1063,17 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     src={selectedArticle.coverImage}
                     alt={selectedArticleTitle}
                     aspectClass="aspect-[16/9]"
+                    fallbackLabel={blogCopy.listEyebrow}
                   />
                 </div>
 
                 <article className="font-serif text-[18px] leading-[1.7] text-[#0B1A2D] dark:text-slate-200 space-y-6">
                   <p className="text-[19px] sm:text-[20px] font-medium text-[#0B1A2D] dark:text-white leading-[1.65] pb-6 border-b border-[#E5E7EB] dark:border-[#1A314D]">
-                    {selectedArticle.summary}
+                    {selectedArticleCopy.summary}
                   </p>
 
                   <div className="space-y-5">
-                    {renderMarkdownContent(selectedArticle.content)}
+                    {renderMarkdownContent(selectedArticleCopy.content)}
                   </div>
                 </article>
 
@@ -1003,15 +1083,15 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     onClick={handleBackToList}
                     className="inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
                   >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Volver a todas las publicaciones</span>
+                    <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
+                    <span>{blogCopy.backToList}</span>
                   </button>
 
                   <CorporatePrimaryButton
                     onClick={handleRegisterCta}
                     className="rounded-full text-xs px-5 py-2.5 min-h-[40px]"
                   >
-                    {t('nav.register', 'Solicitar alta')}
+                    {common.nav.register}
                   </CorporatePrimaryButton>
                 </div>
               </div>
@@ -1023,18 +1103,18 @@ export const BlogView: React.FC<BlogViewProps> = ({
                   articles={relatedArticles}
                   onSelectArticle={handleSelectArticle}
                   onViewAll={handleBackToList}
-                  getTitle={(article) =>
-                    t(
-                      (article as { titleKey?: string }).titleKey || `blog.posts.${article.id}.title`,
-                      article.title
-                    )
-                  }
-                  getAuthor={(article) =>
-                    t(
-                      (article as { authorKey?: string }).authorKey || `blog.posts.${article.id}.author`,
-                      article.author
-                    )
-                  }
+                  getTitle={(article) => getCorporatePostCopy(article).title}
+                  getAuthor={(article) => getCorporatePostCopy(article).author}
+                  getCategory={(article) => getCorporatePostCopy(article).category}
+                  fallbackLabel={blogCopy.listEyebrow}
+                  relatedTitle={blogCopy.relatedTitle}
+                  viewAllLabel={blogCopy.viewAll}
+                  prevAria={blogCopy.prevArticleAria}
+                  nextAria={blogCopy.nextArticleAria}
+                  carouselAria={blogCopy.carouselAria}
+                  carouselDotAriaTemplate={blogCopy.carouselDotAriaTemplate}
+                  readingTimeShort={blogCopy.readingTimeShort}
+                  readMoreLabel={blogCopy.readMore}
                   reducedMotion={reducedMotion}
                 />
               </FeaturesRevealBlock>
@@ -1046,12 +1126,12 @@ export const BlogView: React.FC<BlogViewProps> = ({
           <CorporateContainer className="space-y-6">
             <FeaturesRevealBlock delayMs={40} reducedMotion={reducedMotion}>
               <FeaturesCtaBanner
-                eyebrow="Setmio Pro · Suscripción modular con alta guiada"
-                title="Lleva estas prácticas operativas a tu organización"
-                subtitle="Configuramos tu plataforma bajo dominio propio con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
-                primaryLabel={t('nav.register', 'Solicitar alta')}
+                eyebrow={blogCopy.ctaBanner.eyebrow}
+                title={blogCopy.ctaBanner.title}
+                subtitle={blogCopy.ctaBanner.subtitle}
+                primaryLabel={common.nav.register}
                 onPrimary={handleRegisterCta}
-                secondaryLabel="Explorar demo por perfil"
+                secondaryLabel={blogCopy.ctaBanner.secondaryLabel}
                 onSecondary={handleOpenDemoClick}
               />
             </FeaturesRevealBlock>
@@ -1072,28 +1152,28 @@ export const BlogView: React.FC<BlogViewProps> = ({
       {/* 1. COMPACT HERO, SEARCH & WRAPPED CATEGORY FILTERS */}
       <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
-          <nav aria-label="Ruta de navegación" className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+          <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap">
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
               className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
             >
-              Inicio
+              {common.breadcrumbs.home}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
-              Blog
+              {blogCopy.breadcrumbCurrent}
             </span>
           </nav>
 
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 animate-float-in motion-reduce:animate-none">
             <div className="max-w-2xl space-y-3">
-              <CorporateEyebrow accent="lime">Publicaciones Setmio</CorporateEyebrow>
+              <CorporateEyebrow accent="lime">{blogCopy.listEyebrow}</CorporateEyebrow>
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-                Guías operativas y criterios de gestión para el pádel.
+                {blogCopy.listTitle}
               </h1>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                Análisis prácticos sobre automatización de pistas, estrategia de marca blanca, escuelas, equipos y rentabilidad.
+                {blogCopy.listSubtitle}
               </p>
             </div>
 
@@ -1103,7 +1183,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
               className="w-full lg:w-[376px] shrink-0"
             >
               <label htmlFor="corporate-blog-search" className="sr-only">
-                Buscar publicaciones
+                {blogCopy.searchLabel}
               </label>
               <div className="flex items-center gap-2">
                 <div className="relative flex-1 min-w-0 flex items-center">
@@ -1112,15 +1192,15 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     type="search"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Buscar artículo o tema..."
-                    className="w-full min-h-[44px] pl-4 pr-9 py-2.5 bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] rounded-full text-sm text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                    placeholder={blogCopy.searchPlaceholder}
+                    className="w-full min-h-[44px] ps-4 pe-9 py-2.5 bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] rounded-full text-sm text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
                   />
                   {search && (
                     <button
                       type="button"
                       onClick={() => setSearch('')}
-                      aria-label="Limpiar búsqueda"
-                      className="absolute right-2.5 p-1 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                      aria-label={blogCopy.clearSearchAria}
+                      className="absolute end-2.5 p-1 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1129,11 +1209,11 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
                 <button
                   type="submit"
-                  aria-label="Buscar publicaciones"
+                  aria-label={blogCopy.searchLabel}
                   className="min-h-[44px] px-4 sm:px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors duration-150 motion-reduce:transition-none shrink-0 cursor-pointer whitespace-nowrap"
                 >
                   <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Buscar</span>
+                  <span>{blogCopy.searchBtn}</span>
                 </button>
               </div>
             </form>
@@ -1142,7 +1222,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
           {/* Category Filters — Wrapped Pills Across Mobile and Desktop */}
           <div
             role="tablist"
-            aria-label="Filtrar artículos por categoría"
+            aria-label={blogCopy.filterAria}
             className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1"
           >
             {categories.map((cat) => {
@@ -1185,10 +1265,10 @@ export const BlogView: React.FC<BlogViewProps> = ({
           {filteredPosts.length === 0 ? (
             <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-8 sm:p-12 text-center space-y-4 animate-float-in motion-reduce:animate-none">
               <div className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display">
-                No hay publicaciones que coincidan con tu búsqueda.
+                {blogCopy.noResultsTitle}
               </div>
               <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
-                Prueba con otro término o restablece el filtro de categoría para consultar todas las guías disponibles.
+                {blogCopy.noResultsDesc}
               </p>
               <div>
                 <CorporateSecondaryButton
@@ -1198,7 +1278,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                   }}
                   className="text-xs px-4 py-2.5 min-h-[40px]"
                 >
-                  Restablecer filtros
+                  {blogCopy.noResultsReset}
                 </CorporateSecondaryButton>
               </div>
             </div>
@@ -1208,18 +1288,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
               className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch"
             >
               {filteredPosts.map((post, idx) => {
-                const postTitle = t(
-                  (post as { titleKey?: string }).titleKey || `blog.posts.${post.id}.title`,
-                  post.title
-                );
-                const postSummary = t(
-                  (post as { summaryKey?: string }).summaryKey || `blog.posts.${post.id}.summary`,
-                  post.summary
-                );
-                const postAuthor = t(
-                  (post as { authorKey?: string }).authorKey || `blog.posts.${post.id}.author`,
-                  post.author
-                );
+                const postCopy = getCorporatePostCopy(post);
 
                 return (
                   <FeaturesRevealBlock
@@ -1232,43 +1301,46 @@ export const BlogView: React.FC<BlogViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleSelectArticle(post.id)}
-                        className="w-full h-full text-left flex flex-col justify-between cursor-pointer"
+                        className="w-full h-full text-start flex flex-col justify-between cursor-pointer"
                       >
                         <div className="w-full min-w-0">
                           <BlogCoverImage
                             src={post.coverImage}
-                            alt={postTitle}
+                            alt={postCopy.title}
+                            fallbackLabel={blogCopy.listEyebrow}
                             imgClassName="group-hover:scale-[1.02] transition-transform duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none"
                           />
 
                           <div className="p-6 sm:p-7 space-y-3 min-w-0">
                             <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B] dark:text-slate-300">
                               <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                                {post.category}
+                                {postCopy.category}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>{formatCorporateBlogDate(post.publishedAt)}</span>
                               <span aria-hidden="true">·</span>
-                              <span>{post.readingTime} min</span>
+                              <span>
+                                {post.readingTime} {blogCopy.readingTimeShort}
+                              </span>
                             </div>
 
                             <h2 className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white leading-snug font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
-                              {postTitle}
+                              {postCopy.title}
                             </h2>
 
                             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                              {postSummary}
+                              {postCopy.summary}
                             </p>
                           </div>
                         </div>
 
                         <div className="w-full px-6 sm:px-7 py-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3 text-xs">
                           <span className="text-slate-500 dark:text-slate-400 font-medium truncate min-w-0">
-                            {postAuthor}
+                            {postCopy.author}
                           </span>
                           <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                            <span>Leer</span>
-                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                            <span>{blogCopy.readMore}</span>
+                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none rtl:rotate-180" />
                           </span>
                         </div>
                       </button>
@@ -1286,12 +1358,12 @@ export const BlogView: React.FC<BlogViewProps> = ({
         <CorporateContainer className="space-y-6">
           <FeaturesRevealBlock delayMs={40} reducedMotion={reducedMotion}>
             <FeaturesCtaBanner
-              eyebrow="Setmio Pro · Suscripción modular con alta guiada"
-              title="Lleva estas prácticas operativas a tu organización"
-              subtitle="Configuramos tu plataforma bajo dominio propio con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
-              primaryLabel={t('nav.register', 'Solicitar alta')}
+              eyebrow={blogCopy.ctaBanner.eyebrow}
+              title={blogCopy.ctaBanner.title}
+              subtitle={blogCopy.ctaBanner.subtitle}
+              primaryLabel={common.nav.register}
               onPrimary={handleRegisterCta}
-              secondaryLabel="Explorar demo por perfil"
+              secondaryLabel={blogCopy.ctaBanner.secondaryLabel}
               onSecondary={handleOpenDemoClick}
             />
           </FeaturesRevealBlock>

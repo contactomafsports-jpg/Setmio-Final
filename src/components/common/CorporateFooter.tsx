@@ -3,13 +3,16 @@ import { useApp, PublicPage } from '../../context/AppContext';
 import { Mail, Phone } from 'lucide-react';
 import { SetmioLogo } from './SetmioLogo';
 import { CORPORATE_CONTACT } from '../../config/corporateContact';
+import { getCorporateCommon, getSolutionsCopy } from '../../locales/corporate';
 
 interface CorporateFooterProps {
   minimized?: boolean;
 }
 
 export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = false }) => {
-  const { t, setPublicPage } = useApp();
+  const { language, setPublicPage } = useApp();
+  const common = getCorporateCommon(language);
+  const solutionsCopy = getSolutionsCopy(language);
 
   const navigateTo = (path: string, page: PublicPage) => {
     if (typeof window !== 'undefined') {
@@ -44,18 +47,18 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
   if (minimized) {
     return (
       <footer className="border-t border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#0B1A2D] text-slate-500 dark:text-slate-300 py-8 text-xs transition-colors">
-        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-start">
           <div className="flex items-center gap-3">
             <SetmioLogo variant="horizontal" size="sm" showSubtitle={true} theme="auto" />
             <span className="hidden md:inline text-slate-300 dark:text-[#1A314D]">|</span>
             <span className="hidden md:inline text-[11px] text-slate-500 dark:text-slate-300">
-              {t('footer.tagline', 'Plataforma de gestión y marca blanca para el ecosistema del pádel.')}
+              {common.footer.tagline}
             </span>
           </div>
 
           <div className="flex items-center gap-4 text-[11px]">
             <span>
-              {`© ${new Date().getFullYear()} Setmio. ${t('footer.allRightsReserved', 'Todos los derechos reservados.')}`}
+              {`© ${new Date().getFullYear()} Setmio. ${common.footer.rightsReserved}`}
             </span>
             <span className="text-slate-300 dark:text-[#1A314D]">·</span>
             <button
@@ -63,7 +66,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               onClick={() => navigateTo('/legal', 'legal')}
               className="hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition cursor-pointer"
             >
-              {t('footer.legalAndPrivacy', 'Aviso Legal y Privacidad')}
+              {`${common.footer.legalNotice} · ${common.footer.privacy}`}
             </button>
           </div>
         </div>
@@ -87,10 +90,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
             </button>
 
             <p className="text-slate-300 leading-relaxed text-xs max-w-xs">
-              {t(
-                'footer.description',
-                'Software de Marca Blanca integral para profesionales del pádel. Incluye Web Pública, App de Gestión Interna, App para Personal y Clientes, y Asistente IA para web y redes.'
-              )}
+              {common.footer.tagline}
             </p>
 
             {/* Redes sociales en una sola fila (Instagram, Facebook, X, LinkedIn, WhatsApp) */}
@@ -180,22 +180,22 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               </h4>
               <ul className="space-y-2 text-xs">
                 {[
-                  { id: 'clubes', label: 'Clubes', path: '/soluciones/clubes', pageKey: 'solution_clubs' as PublicPage },
-                  { id: 'escuelas', label: 'Escuelas', path: '/soluciones/escuelas', pageKey: 'solution_schools' as PublicPage },
-                  { id: 'profesores', label: 'Profesores', path: '/soluciones/profesores', pageKey: 'solution_coaches' as PublicPage },
-                  { id: 'administraciones', label: 'Administraciones Públicas', path: '/soluciones/administraciones', pageKey: 'solution_councils' as PublicPage },
-                  { id: 'federaciones', label: 'Federaciones', path: '/soluciones/federaciones', pageKey: 'solution_federations' as PublicPage },
-                  { id: 'equipos', label: 'Equipos', path: '/soluciones/equipos', pageKey: 'solution_teams' as PublicPage },
-                  { id: 'profesionales', label: 'Jugador Profesional', path: '/soluciones/jugadores-profesionales', pageKey: 'solution_pro_players' as PublicPage },
-                  { id: 'organizador-eventos', label: 'Organizador de eventos', path: '/soluciones/organizador-eventos', pageKey: 'solution_event_organizers' as PublicPage },
+                  { id: 'clubes' as const, path: '/soluciones/clubes', pageKey: 'solution_clubs' as PublicPage },
+                  { id: 'escuelas' as const, path: '/soluciones/escuelas', pageKey: 'solution_schools' as PublicPage },
+                  { id: 'profesores' as const, path: '/soluciones/profesores', pageKey: 'solution_coaches' as PublicPage },
+                  { id: 'administraciones' as const, path: '/soluciones/administraciones', pageKey: 'solution_councils' as PublicPage },
+                  { id: 'federaciones' as const, path: '/soluciones/federaciones', pageKey: 'solution_federations' as PublicPage },
+                  { id: 'equipos' as const, path: '/soluciones/equipos', pageKey: 'solution_teams' as PublicPage },
+                  { id: 'profesionales' as const, path: '/soluciones/jugadores-profesionales', pageKey: 'solution_pro_players' as PublicPage },
+                  { id: 'organizador-eventos' as const, path: '/soluciones/organizador-eventos', pageKey: 'solution_event_organizers' as PublicPage },
                 ].map((role) => (
                   <li key={role.id}>
                     <button
                       type="button"
                       onClick={() => navigateTo(role.path, role.pageKey)}
-                      className="text-slate-300 hover:text-[#B7F229] transition-colors text-left cursor-pointer"
+                      className="text-slate-300 hover:text-[#B7F229] transition-colors text-start cursor-pointer"
                     >
-                      {role.label}
+                      {solutionsCopy.segments[role.id]?.shortTitle || solutionsCopy.segments[role.id]?.title}
                     </button>
                   </li>
                 ))}
@@ -211,9 +211,9 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                   <button
                     type="button"
                     onClick={() => navigateTo('/para-jugadores', 'players_app')}
-                    className="text-slate-300 hover:text-[#B7F229] transition-colors text-left cursor-pointer"
+                    className="text-slate-300 hover:text-[#B7F229] transition-colors text-start cursor-pointer"
                   >
-                    Experiencia para jugadores
+                    {common.footer.playerExpLink}
                   </button>
                 </li>
               </ul>
@@ -223,70 +223,70 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
           {/* Column 3: Plataforma */}
           <div className="md:col-span-2">
             <h4 className="font-bold text-white mb-3.5 text-[11px] tracking-[0.14em] uppercase">
-              {t('footer.platformTitle', 'Plataforma')}
+              {common.footer.groupPlatform}
             </h4>
             <ul className="space-y-2.5 text-xs">
               <li>
                 <button
                   type="button"
                   onClick={() => navigateTo('/funcionalidades', 'features')}
-                  className="text-slate-300 hover:text-white transition-colors text-left cursor-pointer"
+                  className="text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
                 >
-                  {t('footer.modulesLink', 'Módulos')}
+                  {common.nav.features}
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => navigateTo('/domotica', 'modules')}
-                  className="text-slate-300 hover:text-white transition-colors text-left cursor-pointer"
+                  className="text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
                 >
-                  {t('footer.domoticaLink', 'Domótica IoT')}
+                  {common.nav.domotica}
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => navigateTo('/precios', 'pricing')}
-                  className="text-slate-300 hover:text-white transition-colors text-left cursor-pointer"
+                  className="text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
                 >
-                  {t('footer.platformPricing', 'Precios')}
+                  {common.nav.pricing}
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => navigateTo('/blog', 'blog')}
-                  className="text-slate-300 hover:text-white transition-colors text-left cursor-pointer"
+                  className="text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
                 >
-                  {t('footer.platformBlog', 'Blog')}
+                  {common.nav.blog}
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={handleOpenDemo}
-                  className="text-slate-300 hover:text-white transition-colors text-left cursor-pointer"
+                  className="text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
                 >
-                  {t('footer.platformDemo', 'Explorar demo')}
+                  {common.nav.demo}
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={handleOpenAuth}
-                  className="text-slate-300 hover:text-white transition-colors text-left cursor-pointer"
+                  className="text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
                 >
-                  {t('footer.platformLogin', 'Acceso usuarios')}
+                  {common.nav.access}
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={handleOpenRegister}
-                  className="text-[#B7F229] hover:text-[#c5f64e] font-semibold transition-colors text-left cursor-pointer"
+                  className="text-[#B7F229] hover:text-[#c5f64e] font-semibold transition-colors text-start cursor-pointer"
                 >
-                  {t('footer.platformRegister', 'Solicitar alta')}
+                  {common.nav.register}
                 </button>
               </li>
             </ul>
@@ -295,10 +295,10 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
           {/* Column 4: Contacto */}
           <div className="md:col-span-3">
             <h4 className="font-bold text-white mb-3.5 text-[11px] tracking-[0.14em] uppercase">
-              {t('footer.contactTitle', 'Contacto Directo')}
+              {common.footer.contactLink}
             </h4>
             <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-              {t('footer.contactDirect', 'Atención directa del equipo Setmio')}
+              {common.directBand.eyebrow} · {common.directBand.title}
             </p>
             <div className="space-y-3 text-xs">
               <a
@@ -321,25 +321,25 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 <button
                   type="button"
                   onClick={() => navigateTo('/contacto', 'contact')}
-                  className="block text-xs font-semibold text-[#B7F229] hover:underline cursor-pointer"
+                  className="block text-xs font-semibold text-[#B7F229] hover:underline text-start cursor-pointer"
                 >
-                  Solicitar asesoramiento →
+                  {common.footer.adviseLink} →
                 </button>
                 <button
                   type="button"
                   onClick={() => navigateTo('/contacto', 'contact')}
-                  className="block text-xs text-slate-300 hover:text-white transition-colors text-left cursor-pointer"
+                  className="block text-xs text-slate-300 hover:text-white transition-colors text-start cursor-pointer"
                 >
-                  Contacto
+                  {common.footer.contactLink}
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-14 pt-7 border-t border-[#1A314D] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left text-[11px] text-slate-300">
+        <div className="mt-14 pt-7 border-t border-[#1A314D] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-start text-[11px] text-slate-300">
           <div>
-            {`© ${new Date().getFullYear()} Setmio. ${t('footer.allRightsReserved', 'Todos los derechos reservados.')}`}
+            {`© ${new Date().getFullYear()} Setmio. ${common.footer.rightsReserved}`}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <button
@@ -347,15 +347,15 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               onClick={() => navigateTo('/legal', 'legal')}
               className="hover:text-white transition-colors cursor-pointer"
             >
-              {t('footer.legal', 'Aviso Legal')}
+              {common.footer.legalNotice}
             </button>
             <span className="text-[#244163]">·</span>
             <button
               type="button"
-              onClick={() => navigateTo('/legal?tab=cookies', 'legal')}
+              onClick={() => navigateTo('/legal?tab=privacy', 'legal')}
               className="hover:text-white transition-colors cursor-pointer"
             >
-              {t('footer.privacy', 'Privacidad y RGPD')}
+              {common.footer.privacy}
             </button>
             <span className="text-[#244163]">·</span>
             <button
@@ -367,7 +367,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               }}
               className="hover:text-white transition-colors cursor-pointer"
             >
-              Configurar cookies
+              {common.footer.configureCookies}
             </button>
             <span className="text-[#244163]">·</span>
             <button
@@ -375,7 +375,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               onClick={() => navigateTo('/contacto', 'contact')}
               className="hover:text-white transition-colors cursor-pointer"
             >
-              {t('footer.support', 'Soporte')}
+              {common.footer.contactLink}
             </button>
           </div>
         </div>

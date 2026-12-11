@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Building2,
@@ -18,6 +18,7 @@ import {
   CorporateEyebrow,
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
+import { getCorporateCommon, getPagesCopy } from '../../locales/corporate';
 
 interface DemosPageProps {
   onOpenRegister?: () => void;
@@ -26,8 +27,16 @@ interface DemosPageProps {
 type DemoFilter = 'all' | 'business' | 'player_hq';
 
 export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
-  const { switchDemoAccount, setPublicPage, t } = useApp();
+  const { switchDemoAccount, setPublicPage, language } = useApp();
   const [activeFilter, setActiveFilter] = useState<DemoFilter>('all');
+  const common = getCorporateCommon(language);
+  const copy = getPagesCopy(language).demos;
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.title = copy.pageTitle;
+    }
+  }, [copy.pageTitle]);
 
   const navigate = (path: string, page: PublicPage) => {
     navigateCorporateRoute(path, page, setPublicPage);
@@ -49,9 +58,9 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
   };
 
   const filters: { id: DemoFilter; label: string; count: string }[] = [
-    { id: 'all', label: 'Todas las demos', count: '06' },
-    { id: 'business', label: 'Clubes, Eventos y Profesionales', count: '05' },
-    { id: 'player_hq', label: 'Setmio Player', count: '01' },
+    { id: 'all', label: copy.filters.all, count: '06' },
+    { id: 'business', label: copy.filters.business, count: '05' },
+    { id: 'player_hq', label: copy.filters.player, count: '01' },
   ];
 
   return (
@@ -60,7 +69,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
       <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
           <nav
-            aria-label="Ruta de navegación"
+            aria-label={common.breadcrumbs.ariaLabel}
             className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
           >
             <button
@@ -68,32 +77,32 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
               onClick={() => navigate('/', 'home')}
               className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
-              Inicio
+              {common.breadcrumbs.home}
             </button>
             <ChevronRight
-              className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0"
+              className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180"
               aria-hidden="true"
             />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
-              Demos
+              {copy.breadcrumbCurrent}
             </span>
           </nav>
 
           <div className="max-w-3xl space-y-3 animate-float-in">
             <CorporateEyebrow accent="lime">
-              Setmio Pro · Entornos Interactivos
+              {copy.eyebrow}
             </CorporateEyebrow>
             <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-              Explora cada perfil de Setmio en vivo.
+              {copy.title}
             </h1>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-              Elige una cuenta de demostración para probar el cuadrante, la marca blanca y los permisos reales de cada rol antes de iniciar tu alta.
+              {copy.subtitle}
             </p>
           </div>
 
           <div
             role="tablist"
-            aria-label="Filtrar entornos de demostración"
+            aria-label={copy.filterAria}
             className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1"
           >
             {filters.map((tab) => {
@@ -143,39 +152,39 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                       <Building2 className="w-5 h-5" />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-right truncate">
-                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mr-1.5">
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-end truncate">
+                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1.5">
                         01
                       </span>
-                      · Centro Pádel San Mateo
+                      {copy.cards.club.tag}
                     </span>
                   </div>
 
                   <div className="space-y-1.5">
                     <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                      Administrador Club
+                      {copy.cards.club.title}
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Cuadrante multi-sede, reservas, TPV, domótica y marca blanca del club.
+                      {copy.cards.club.desc}
                     </p>
                   </div>
 
                   <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] space-y-2">
                     <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
-                      Accesos directos por rol
+                      {copy.directRolesLabel}
                     </span>
                     <div className="grid grid-cols-2 gap-1.5">
                       {[
-                        { role: 'admin', title: 'Admin Club', sub: 'Setmio Pro' },
-                        { role: 'player', title: 'Jugador', sub: 'Marca Blanca' },
-                        { role: 'coach', title: 'Profesor', sub: 'Marca Blanca' },
-                        { role: 'reception', title: 'Recepción', sub: 'Marca Blanca' },
+                        { role: 'admin', title: copy.cards.club.roles.admin, sub: 'Setmio Pro' },
+                        { role: 'player', title: copy.cards.club.roles.player, sub: 'Marca Blanca' },
+                        { role: 'coach', title: copy.cards.club.roles.coach, sub: 'Marca Blanca' },
+                        { role: 'reception', title: copy.cards.club.roles.reception, sub: 'Marca Blanca' },
                       ].map((item) => (
                         <button
                           key={item.role}
                           type="button"
                           onClick={() => handleLaunch('club', item.role)}
-                          className="px-2.5 py-2 rounded-lg text-left bg-[#F7F9FC] dark:bg-[#0B1A2D] hover:bg-white dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
+                          className="px-2.5 py-2 rounded-lg text-start bg-[#F7F9FC] dark:bg-[#0B1A2D] hover:bg-white dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
                         >
                           <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">
                             {item.title}
@@ -194,8 +203,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   onClick={() => handleLaunch('club', 'admin')}
                   className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <span>Entrar a Demo Club</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                  <span>{copy.cards.club.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
                 </button>
               </article>
             )}
@@ -208,35 +217,35 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                       <Users className="w-5 h-5" />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-right truncate">
-                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mr-1.5">
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-end truncate">
+                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1.5">
                         02
                       </span>
-                      · Academia Pádel Élite
+                      {copy.cards.academy.tag}
                     </span>
                   </div>
 
                   <div className="space-y-1.5">
                     <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                      Academia / Escuela
+                      {copy.cards.academy.title}
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Grupos por nivel, equipo docente, matrículas y evaluaciones de alumnos.
+                      {copy.cards.academy.desc}
                     </p>
                   </div>
 
                   <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] space-y-2">
                     <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
-                      Accesos directos por rol
+                      {copy.directRolesLabel}
                     </span>
                     <div className="grid grid-cols-2 gap-1.5">
                       <button
                         type="button"
                         onClick={() => handleLaunch('academy', 'admin')}
-                        className="px-2.5 py-2 rounded-lg text-left bg-[#F7F9FC] dark:bg-[#0B1A2D] hover:bg-white dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
+                        className="px-2.5 py-2 rounded-lg text-start bg-[#F7F9FC] dark:bg-[#0B1A2D] hover:bg-white dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
                       >
                         <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                          Admin Escuela
+                          {copy.cards.academy.adminRole}
                         </div>
                         <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
                           Setmio Pro
@@ -245,10 +254,10 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                       <button
                         type="button"
                         onClick={() => handleLaunch('academy', 'student')}
-                        className="px-2.5 py-2 rounded-lg text-left bg-[#F7F9FC] dark:bg-[#0B1A2D] hover:bg-white dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
+                        className="px-2.5 py-2 rounded-lg text-start bg-[#F7F9FC] dark:bg-[#0B1A2D] hover:bg-white dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
                       >
                         <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">
-                          Vista Alumno
+                          {copy.cards.academy.studentRole}
                         </div>
                         <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
                           Marca Blanca
@@ -263,8 +272,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   onClick={() => handleLaunch('academy', 'admin')}
                   className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <span>Entrar a Demo Academia</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                  <span>{copy.cards.academy.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
                 </button>
               </article>
             )}
@@ -277,38 +286,38 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                       <GraduationCap className="w-5 h-5" />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-right truncate">
-                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mr-1.5">
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-end truncate">
+                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1.5">
                         03
                       </span>
-                      · Carlos Varela Pro
+                      {copy.cards.coach.tag}
                     </span>
                   </div>
 
                   <div className="space-y-1.5">
                     <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                      Profesor Independiente
+                      {copy.cards.coach.title}
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Agenda particular, bonos de clases, seguimiento técnico y cobros propios.
+                      {copy.cards.coach.desc}
                     </p>
                   </div>
 
                   <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] space-y-2">
                     <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
-                      Accesos directos por rol
+                      {copy.directRolesLabel}
                     </span>
                     <div className="grid grid-cols-3 gap-1.5">
                       {[
-                        { role: 'coach', title: 'Panel Pro', sub: 'Setmio Pro' },
-                        { role: 'player', title: 'Jugador', sub: 'Propio' },
-                        { role: 'student', title: 'Alumno', sub: 'Marca Blanca' },
+                        { role: 'coach', title: copy.cards.coach.panelRole, sub: 'Setmio Pro' },
+                        { role: 'player', title: copy.cards.coach.playerRole, sub: copy.cards.coach.ownSub },
+                        { role: 'student', title: copy.cards.coach.studentRole, sub: 'Marca Blanca' },
                       ].map((item) => (
                         <button
                           key={item.role}
                           type="button"
                           onClick={() => handleLaunch('coach', item.role)}
-                          className="px-2 py-2 rounded-lg text-left bg-[#F7F9FC] dark:bg-[#0B1A2D] hover:bg-white dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
+                          className="px-2 py-2 rounded-lg text-start bg-[#F7F9FC] dark:bg-[#0B1A2D] hover:bg-white dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
                         >
                           <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">
                             {item.title}
@@ -327,8 +336,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   onClick={() => handleLaunch('coach', 'coach')}
                   className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <span>Entrar a Demo Profesor</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                  <span>{copy.cards.coach.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
                 </button>
               </article>
             )}
@@ -341,32 +350,32 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                       <Trophy className="w-5 h-5" />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-right truncate">
-                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mr-1.5">
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-end truncate">
+                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1.5">
                         04
                       </span>
-                      · Lucas Navarro (Circuito Pro)
+                      {copy.cards.proAthlete.tag}
                     </span>
                   </div>
 
                   <div className="space-y-1.5">
                     <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                      Atleta Profesional
+                      {copy.cards.proAthlete.title}
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Calendario de circuito, acuerdos con patrocinadores, exhibiciones y marca personal.
+                      {copy.cards.proAthlete.desc}
                     </p>
                   </div>
 
                   <div className="p-3 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-400">Entorno</span>
+                      <span className="text-slate-500 dark:text-slate-400">{copy.envLabel}</span>
                       <span className="font-semibold text-[#0B1A2D] dark:text-white">
                         Setmio Pro Athlete
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-400">Circuito</span>
+                      <span className="text-slate-500 dark:text-slate-400">{copy.circuitLabel}</span>
                       <span className="font-semibold text-[#0B1A2D] dark:text-white">
                         Premier Padel / FIP
                       </span>
@@ -379,8 +388,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   onClick={() => handleLaunch('pro_athlete')}
                   className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <span>Entrar a Demo Atleta Pro</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                  <span>{copy.cards.proAthlete.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
                 </button>
               </article>
             )}
@@ -393,34 +402,34 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                       <Layers className="w-5 h-5" />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-right truncate">
-                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mr-1.5">
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-end truncate">
+                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1.5">
                         05
                       </span>
-                      · Circuito Galego Pádel
+                      {copy.cards.organizer.tag}
                     </span>
                   </div>
 
                   <div className="space-y-1.5">
                     <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                      Organizador de Eventos
+                      {copy.cards.organizer.title}
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Torneos, ligas multi-sede, cuadros automáticos, rankings y patrocinadores.
+                      {copy.cards.organizer.desc}
                     </p>
                   </div>
 
                   <div className="p-3 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-400">Entorno</span>
+                      <span className="text-slate-500 dark:text-slate-400">{copy.envLabel}</span>
                       <span className="font-semibold text-[#0B1A2D] dark:text-white">
                         Event Organizer
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-400">Alcance</span>
+                      <span className="text-slate-500 dark:text-slate-400">{copy.scopeLabel}</span>
                       <span className="font-semibold text-[#0B1A2D] dark:text-white">
-                        Torneos, Ligas y Sedes
+                        {copy.cards.organizer.scopeVal}
                       </span>
                     </div>
                   </div>
@@ -431,8 +440,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   onClick={() => handleLaunch('organizer')}
                   className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <span>Entrar a Demo Organizador</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                  <span>{copy.cards.organizer.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
                 </button>
               </article>
             )}
@@ -445,35 +454,35 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                     <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                       <User className="w-5 h-5" />
                     </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-right truncate">
-                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mr-1">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-end truncate">
+                      <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1">
                         06
                       </span>
                       <Sparkles className="w-3 h-3 text-[#8B5CF6] dark:text-[#A78BFA] shrink-0" />
-                      <span>App Neutra B2C</span>
+                      <span>{copy.cards.player.tag}</span>
                     </span>
                   </div>
 
                   <div className="space-y-1.5">
                     <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                      Setmio Player
+                      {copy.cards.player.title}
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Estadísticas de partidos, análisis de parejas, asistente IA y acceso a tus clubes.
+                      {copy.cards.player.desc}
                     </p>
                   </div>
 
                   <div className="p-3 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-400">Entorno</span>
+                      <span className="text-slate-500 dark:text-slate-400">{copy.envLabel}</span>
                       <span className="font-semibold text-[#0B1A2D] dark:text-white">
-                        Setmio Player Global
+                        {copy.cards.player.envVal}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 dark:text-slate-400">Enlace</span>
+                      <span className="text-slate-500 dark:text-slate-400">{copy.linkLabel}</span>
                       <span className="font-semibold text-[#0B1A2D] dark:text-white">
-                        Sin ruido de terceros
+                        {copy.cards.player.linkVal}
                       </span>
                     </div>
                   </div>
@@ -484,8 +493,8 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                   onClick={() => handleLaunch('setmio_player')}
                   className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <span>Entrar a Setmio Player</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                  <span>{copy.cards.player.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
                 </button>
               </article>
             )}
@@ -494,7 +503,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
           <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-4 sm:p-5 flex items-start sm:items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
             <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5 sm:mt-0" />
             <span>
-              Cada entorno de demostración aplica las reglas de marca blanca correspondientes y te permite cambiar entre vistas sin perder tu sesión.
+              {copy.footerNote}
             </span>
           </div>
         </CorporateContainer>
@@ -504,12 +513,12 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
       <section className="py-14 sm:py-18">
         <CorporateContainer>
           <CorporateCtaBanner
-            eyebrow="Setmio Pro · Planes con alta guiada"
-            title="¿Listo para activar Setmio bajo tu propia marca?"
-            subtitle="Inicia el registro de tu organización con instalación inicial asistida, migración de datos y planes adaptados a tu centro sin comisiones por reserva."
-            primaryLabel={t('nav.register', 'Solicitar alta')}
+            eyebrow={copy.ctaBanner.eyebrow}
+            title={copy.ctaBanner.title}
+            subtitle={copy.ctaBanner.subtitle}
+            primaryLabel={common.nav.register}
             onPrimary={handleRegisterClick}
-            secondaryLabel="Consultar precios y planes"
+            secondaryLabel={copy.ctaBanner.secondaryLabel}
             onSecondary={() => navigate('/precios', 'pricing')}
           />
         </CorporateContainer>

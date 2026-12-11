@@ -24,6 +24,20 @@ import { useApp } from '../../context/AppContext';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import type { EcosystemTrack, OnboardingRole, ProProfileId } from './AuthModal';
+import { getPagesCopy } from '../../locales/corporate';
+
+function withPreservedLang(path: string): string {
+  if (typeof window === 'undefined') return path;
+  const currentLang = new URLSearchParams(window.location.search).get('lang');
+  if (!currentLang) return path;
+  const [pathname, existingQs] = path.split('?');
+  const params = new URLSearchParams(existingQs || '');
+  if (!params.has('lang')) {
+    params.set('lang', currentLang);
+  }
+  const qs = params.toString();
+  return qs ? `${pathname}?${qs}` : pathname;
+}
 
 const REGISTER_DRAFT_KEY = 'setmio_register_draft_v1';
 
@@ -186,7 +200,10 @@ export const GoogleGLogo: React.FC = () => (
   </svg>
 );
 
-export const GoogleContinueButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+export const GoogleContinueButton: React.FC<{ onClick: () => void; label?: string }> = ({
+  onClick,
+  label = 'Continuar con Google · Próximamente',
+}) => (
   <button
     type="button"
     aria-disabled="true"
@@ -194,7 +211,7 @@ export const GoogleContinueButton: React.FC<{ onClick: () => void }> = ({ onClic
     className="w-full min-h-[46px] px-5 py-2.5 rounded-full bg-white text-[#0B1A2D] border border-[#E5E7EB] opacity-75 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2.5 cursor-not-allowed transition-opacity"
   >
     <GoogleGLogo />
-    <span>Continuar con Google · Próximamente</span>
+    <span>{label}</span>
   </button>
 );
 
@@ -208,8 +225,18 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
     triggerDemoToast,
     setCurrentView,
     setPublicPage,
-    t,
+    language,
   } = useApp();
+  const copy = getPagesCopy(language).register;
+
+  const localizedProProfiles = PRO_PROFILES.map((base) => {
+    const localized = copy.proProfiles.find((item) => item.id === base.id);
+    return {
+      ...base,
+      title: localized?.title ?? base.title,
+      desc: localized?.desc ?? base.desc,
+    };
+  });
 
   const [draft, setDraft] = useState<RegisterDraft>(loadRegisterDraft);
   const [showPassword, setShowPassword] = useState(false);
@@ -232,9 +259,9 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      document.title = `Registro · Paso ${step} de 4 — Setmio`;
+      document.title = copy.pageTitleTemplate.replace('{step}', String(step));
     }
-  }, [step]);
+  }, [step, copy.pageTitleTemplate]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -273,7 +300,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
       4: 'register_step_4',
     } as const;
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', `/registro/paso-${nextStep}`);
+      window.history.pushState({}, '', withPreservedLang(`/registro/paso-${nextStep}`));
       window.dispatchEvent(new PopStateEvent('popstate'));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -282,7 +309,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
 
   const navigateRoute = (path: string, page: Parameters<typeof setPublicPage>[0]) => {
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', path);
+      window.history.pushState({}, '', withPreservedLang(path));
       window.dispatchEvent(new PopStateEvent('popstate'));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -290,14 +317,14 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
   };
 
   const handleGoogleComingSoon = () => {
-    triggerDemoToast('Google', 'El inicio con Google llegará próximamente', 'info');
+    triggerDemoToast(copy.googleToastTitle, copy.googleToastDesc, 'info');
   };
 
   const handleSelectTrack = (track: EcosystemTrack) => {
     if (track === 'player') {
       updateDraft({ ecosystemTrack: 'player', selectedRole: 'player' });
     } else {
-      const profile = PRO_PROFILES.find((p) => p.id === draft.selectedProProfile);
+      const profile = localizedProProfiles.find((p) => p.id === draft.selectedProProfile);
       updateDraft({
         ecosystemTrack: 'pro',
         selectedRole: profile ? profile.mappedRole : 'club_admin',
@@ -306,14 +333,14 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
   };
 
   const activeProOption =
-    PRO_PROFILES.find((p) => p.id === draft.selectedProProfile) || null;
+    localizedProProfiles.find((p) => p.id === draft.selectedProProfile) || null;
 
   const activeRoleSummaryLabel =
     draft.ecosystemTrack === 'player'
-      ? 'Setmio Player · Jugador y Socio'
+      ? copy.playerSummaryLabel
       : activeProOption
       ? `Setmio Pro · ${activeProOption.title}`
-      : 'Setmio Pro · Perfil por seleccionar';
+      : copy.proUnselectedSummaryLabel;
 
   const isFacilityProfile =
     draft.selectedProProfile === 'club' ||
@@ -347,40 +374,40 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (step > 1 && !isStep1Valid) {
-      window.history.replaceState({}, '', '/registro/paso-1');
+      window.history.replaceState({}, '', withPreservedLang('/registro/paso-1'));
       setPublicPage('register_step_1');
       return;
     }
     if (step > 2 && !isStep2Valid) {
-      window.history.replaceState({}, '', '/registro/paso-2');
+      window.history.replaceState({}, '', withPreservedLang('/registro/paso-2'));
       setPublicPage('register_step_2');
       return;
     }
     if (step > 3 && !isStep3Valid) {
-      window.history.replaceState({}, '', '/registro/paso-3');
+      window.history.replaceState({}, '', withPreservedLang('/registro/paso-3'));
       setPublicPage('register_step_3');
     }
   }, [step, isStep1Valid, isStep2Valid, isStep3Valid, setPublicPage]);
 
   const getPasswordStrength = (pw: string) => {
-    if (!pw) return { score: 0, label: 'Mínimo 6 caracteres' };
-    if (pw.length < 6) return { score: 1, label: 'Muy corta (mínimo 6 caracteres)' };
+    if (!pw) return { score: 0, label: copy.passStrength.empty };
+    if (pw.length < 6) return { score: 1, label: copy.passStrength.short };
     let variety = 0;
     if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) variety += 1;
     if (/\d/.test(pw)) variety += 1;
     if (/[^a-zA-Z0-9]/.test(pw) || pw.length >= 10) variety += 1;
-    if (variety >= 2) return { score: 3, label: 'Seguridad fuerte' };
-    return { score: 2, label: 'Seguridad media' };
+    if (variety >= 2) return { score: 3, label: copy.passStrength.strong };
+    return { score: 2, label: copy.passStrength.medium };
   };
 
   const passwordStrength = getPasswordStrength(draft.password);
 
   const getLevelLabel = (level: number) => {
-    if (level < 2.5) return t('register.level.beginner', 'Iniciación (1.0 - 2.0)');
-    if (level < 3.5) return t('register.level.intermediateLow', 'Intermedio Bajo (2.5 - 3.0)');
-    if (level < 4.5) return t('register.level.intermediateHigh', 'Intermedio Avanzado (3.5 - 4.0)');
-    if (level < 5.5) return t('register.level.competition', 'Competición (4.5 - 5.0)');
-    return t('register.level.pro', 'Alta Competición / Pro (5.5+)');
+    if (level < 2.5) return copy.step3.levelLabels.beginner;
+    if (level < 3.5) return copy.step3.levelLabels.intermediateLow;
+    if (level < 4.5) return copy.step3.levelLabels.intermediateHigh;
+    if (level < 5.5) return copy.step3.levelLabels.competition;
+    return copy.step3.levelLabels.pro;
   };
 
   const handleStepContinue = (e: React.FormEvent) => {
@@ -390,8 +417,8 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
     if (step === 1) {
       if (!isStep1Valid) {
         triggerDemoToast(
-          'Selecciona tu perfil',
-          'Elige el perfil de Setmio Pro en el desplegable para continuar.',
+          copy.warnings.selectProfileTitle,
+          copy.warnings.selectProfileDesc,
           'warning'
         );
         return;
@@ -403,11 +430,8 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
     if (step === 2) {
       if (!isStep2Valid) {
         triggerDemoToast(
-          t('register.fillFields', 'Campos obligatorios incompletos'),
-          t(
-            'register.fillFieldsDesc',
-            'Introduce nombre, un correo válido, un teléfono válido y una contraseña de al menos 6 caracteres.'
-          ),
+          copy.warnings.fillFieldsTitle,
+          copy.warnings.fillFieldsDesc,
           'warning'
         );
         return;
@@ -419,8 +443,8 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
     if (step === 3) {
       if (!isStep3Valid) {
         triggerDemoToast(
-          'Faltan datos del perfil',
-          'Indica el nombre y la ciudad o ámbito de tu entidad para continuar.',
+          copy.warnings.entityFieldsTitle,
+          copy.warnings.entityFieldsDesc,
           'warning'
         );
         return;
@@ -432,8 +456,8 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
     // Step 4: Final submission
     if (!draft.acceptTerms) {
       triggerDemoToast(
-        'Condiciones pendientes',
-        'Acepta los términos de servicio y la Política de Privacidad para continuar.',
+        copy.warnings.termsTitle,
+        copy.warnings.termsDesc,
         'warning'
       );
       return;
@@ -478,17 +502,13 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
         if (typeof window !== 'undefined') {
           window.sessionStorage.removeItem(REGISTER_DRAFT_KEY);
         }
-        triggerDemoToast(
-          'Registro completado',
-          'Cuenta creada con éxito. Perfil vinculado.',
-          'success'
-        );
+        triggerDemoToast(copy.success.supabaseTitle, copy.success.supabaseDesc, 'success');
         if (onClose) onClose();
         else navigateRoute('/', 'home');
       } catch (err: unknown) {
-        const message = (err as Error)?.message || 'Fallo en el registro.';
+        const message = (err as Error)?.message || copy.warnings.authErrorFallback;
         setAuthError(message);
-        triggerDemoToast('Error de Autenticación', message, 'warning');
+        triggerDemoToast(copy.warnings.authErrorTitle, message, 'warning');
       } finally {
         setLoading(false);
       }
@@ -502,32 +522,28 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
           switchUserRole('PLAYER');
           setCurrentView('player');
           triggerDemoToast(
-            t('register.toast.playerTitle', 'Perfil Setmio Player Creado'),
-            t(
-              'register.toast.playerDesc',
-              `Bienvenido ${draft.fullName}. Ficha deportiva activada.`
-            ),
+            copy.success.playerTitle,
+            copy.success.playerDescTemplate.replace('{name}', draft.fullName),
             'success'
           );
         } else if (draft.selectedRole === 'coach') {
           switchUserRole('COACH');
           setCurrentView('coach');
           triggerDemoToast(
-            t('register.toast.coachTitle', 'Perfil Setmio Pro Activado'),
-            t(
-              'register.toast.coachDesc',
-              `Bienvenido ${draft.fullName}. Entorno ${activeProOption?.title || 'Setmio Pro'} preparado.`
-            ),
+            copy.success.coachTitle,
+            copy.success.coachDescTemplate
+              .replace('{name}', draft.fullName)
+              .replace('{target}', activeProOption?.title || 'Setmio Pro'),
             'success'
           );
         } else {
           switchUserRole('TENANT_ADMIN');
           setCurrentView('admin');
           triggerDemoToast(
-            t('register.toast.adminTitle', 'Entorno Setmio Pro Activado'),
-            t(
-              'register.toast.adminDesc',
-              `Bienvenido a Setmio Pro. Has activado ${draft.clubName || activeProOption?.title || 'tu cuenta'}.`
+            copy.success.adminTitle,
+            copy.success.adminDescTemplate.replace(
+              '{target}',
+              draft.clubName || activeProOption?.title || 'Setmio Pro'
             ),
             'success'
           );
@@ -536,30 +552,13 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
     }
   };
 
-  const stepHeading = {
-    1: {
-      title: 'Elige tu perfil en Setmio',
-      subtitle: 'Selecciona si gestionas una entidad deportiva o si buscas tu espacio como jugador.',
-    },
-    2: {
-      title: 'Crea tu cuenta de acceso',
-      subtitle: 'Introduce los datos del responsable o titular para activar tu entorno.',
-    },
-    3: {
-      title: 'Configura tu perfil operativo',
-      subtitle: 'Ajusta los detalles iniciales según tu actividad en pista.',
-    },
-    4: {
-      title: 'Confirma y activa tu entorno',
-      subtitle: 'Revisa los datos de tu solicitud antes de completar el alta.',
-    },
-  }[step];
+  const stepHeading = copy.headings[step];
 
   const inputClass =
     'w-full min-h-[46px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
 
   const inputIconClass =
-    'w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
+    'w-full min-h-[46px] ps-10 pe-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
 
   const progressWidth = `${step * 25}%`;
 
@@ -589,11 +588,11 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
             onClick={() => navigateRoute('/', 'home')}
             className="inline-flex items-center gap-1.5 text-slate-300 hover:text-[#B7F229] font-semibold transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Volver a Inicio</span>
+            <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" aria-hidden="true" />
+            <span>{copy.backHome}</span>
           </button>
           <span className="font-semibold text-[#B7F229] tabular-nums">
-            Paso {step} de 4
+            {copy.stepCounterTemplate.replace('{step}', String(step))}
           </span>
         </div>
         <div
@@ -630,7 +629,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
               </p>
             </div>
 
-            <GoogleContinueButton onClick={handleGoogleComingSoon} />
+            <GoogleContinueButton onClick={handleGoogleComingSoon} label={copy.googleBtn} />
           </div>
 
           {authError && (
@@ -649,17 +648,17 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                 <div className="p-3 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#8B5CF6]/40 text-xs text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                   <span>
-                    Referencia consultada:{' '}
+                    {copy.urlPlanRefLabel}{' '}
                     <strong>
                       {draft.urlPlan === 'esencial' ||
                       draft.urlPlan === 'club_base' ||
                       draft.urlPlan === 'coach'
-                        ? 'Esencial'
+                        ? copy.planNames.essential
                         : draft.urlPlan === 'pro' ||
                           draft.urlPlan === 'pro_360' ||
                           draft.urlPlan === 'enterprise'
-                        ? 'Pro 360'
-                        : 'Club & Academia'}
+                        ? copy.planNames.pro
+                        : copy.planNames.club}
                     </strong>
                   </span>
                 </div>
@@ -667,21 +666,21 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
 
               <div className="space-y-2">
                 <span className="block text-xs font-semibold text-[#64748B] dark:text-slate-300">
-                  Elige tu ecosistema
+                  {copy.ecosystemLabel}
                 </span>
-                <div role="tablist" aria-label="Seleccionar ecosistema" className="grid grid-cols-2 gap-2.5">
+                <div role="tablist" aria-label={copy.ecosystemAria} className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     role="tab"
                     aria-selected={draft.ecosystemTrack === 'pro'}
                     onClick={() => handleSelectTrack('pro')}
-                    className={`p-3.5 rounded-2xl border text-left transition-colors duration-150 cursor-pointer ${
+                    className={`p-3.5 rounded-2xl border text-start transition-colors duration-150 cursor-pointer ${
                       draft.ecosystemTrack === 'pro'
                         ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                         : 'bg-[#F7F9FC] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
                     }`}
                   >
-                    <div className="text-sm font-extrabold font-display">Setmio Pro</div>
+                    <div className="text-sm font-extrabold font-display">{copy.proTitle}</div>
                     <div
                       className={`text-[11px] mt-0.5 ${
                         draft.ecosystemTrack === 'pro'
@@ -689,7 +688,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                           : 'text-[#64748B] dark:text-slate-300'
                       }`}
                     >
-                      Organizaciones y profesionales
+                      {copy.proDesc}
                     </div>
                   </button>
 
@@ -698,13 +697,13 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     role="tab"
                     aria-selected={draft.ecosystemTrack === 'player'}
                     onClick={() => handleSelectTrack('player')}
-                    className={`p-3.5 rounded-2xl border text-left transition-colors duration-150 cursor-pointer ${
+                    className={`p-3.5 rounded-2xl border text-start transition-colors duration-150 cursor-pointer ${
                       draft.ecosystemTrack === 'player'
                         ? 'bg-[#0B1A2D] text-white border-[#8B5CF6] dark:bg-[#8B5CF6] dark:text-white dark:border-[#8B5CF6]'
                         : 'bg-[#F7F9FC] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
                     }`}
                   >
-                    <div className="text-sm font-extrabold font-display">Setmio Player</div>
+                    <div className="text-sm font-extrabold font-display">{copy.playerTitle}</div>
                     <div
                       className={`text-[11px] mt-0.5 ${
                         draft.ecosystemTrack === 'player'
@@ -712,7 +711,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                           : 'text-[#64748B] dark:text-slate-300'
                       }`}
                     >
-                      Jugadores y socios
+                      {copy.playerDesc}
                     </div>
                   </button>
                 </div>
@@ -725,7 +724,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                       htmlFor="reg-pro-profile"
                       className="block text-xs font-bold text-[#0B1A2D] dark:text-white mb-1.5"
                     >
-                      Tipo de entidad o perfil profesional *
+                      {copy.profileSelectLabel}
                     </label>
                     <div className="relative">
                       <select
@@ -734,24 +733,24 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         value={draft.selectedProProfile}
                         onChange={(e) => {
                           const selectedId = e.target.value as ProProfileId | '';
-                          const found = PRO_PROFILES.find((p) => p.id === selectedId);
+                          const found = localizedProProfiles.find((p) => p.id === selectedId);
                           updateDraft({
                             ecosystemTrack: 'pro',
                             selectedProProfile: selectedId,
                             selectedRole: found ? found.mappedRole : 'club_admin',
                           });
                         }}
-                        className={`${inputClass} appearance-none pr-10 cursor-pointer`}
+                        className={`${inputClass} appearance-none pe-10 cursor-pointer`}
                       >
-                        <option value="">Selecciona tu perfil...</option>
-                        {PRO_PROFILES.map((profile) => (
+                        <option value="">{copy.profileSelectPlaceholder}</option>
+                        {localizedProProfiles.map((profile) => (
                           <option key={profile.id} value={profile.id}>
                             {profile.title}
                           </option>
                         ))}
                       </select>
                       <ChevronDown
-                        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]"
+                        className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]"
                         aria-hidden="true"
                       />
                     </div>
@@ -773,7 +772,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     </div>
                   ) : (
                     <p className="text-[11px] text-[#64748B] dark:text-slate-300 px-1">
-                      Selecciona el perfil que mejor represente tu club, escuela o actividad para adaptar el formulario.
+                      {copy.profileHelperText}
                     </p>
                   )}
                 </div>
@@ -784,10 +783,10 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                   </div>
                   <div className="text-xs space-y-1">
                     <div className="font-bold text-[#0B1A2D] dark:text-white">
-                      Cuenta Personal Setmio Player
+                      {copy.playerCardTitle}
                     </div>
                     <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
-                      Reserva pistas, consulta tus estadísticas, analiza tus parejas y accede directamente a tus clubes desde un único espacio personal.
+                      {copy.playerCardDesc}
                     </p>
                   </div>
                 </div>
@@ -800,14 +799,14 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] px-4 py-2.5 text-xs border border-[#E5E7EB] dark:border-[#1A314D]">
                 <span>
-                  Perfil: <strong>{activeRoleSummaryLabel}</strong>
+                  {copy.profileBarPrefix} <strong>{activeRoleSummaryLabel}</strong>
                 </span>
                 <button
                   type="button"
                   onClick={() => goToStep(1)}
                   className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
                 >
-                  Cambiar
+                  {copy.changeBtn}
                 </button>
               </div>
 
@@ -816,17 +815,17 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                   htmlFor="reg-fullname"
                   className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                 >
-                  Nombre y apellidos *
+                  {copy.nameLabel}
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <User className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
                   <input
                     id="reg-fullname"
                     type="text"
                     required
                     value={draft.fullName}
                     onChange={(e) => updateDraft({ fullName: e.target.value })}
-                    placeholder="Ej. Nombre y apellidos"
+                    placeholder={copy.namePlaceholder}
                     className={inputIconClass}
                   />
                 </div>
@@ -837,17 +836,17 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                   htmlFor="reg-email"
                   className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                 >
-                  Correo electrónico *
+                  {copy.emailLabel}
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <Mail className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
                   <input
                     id="reg-email"
                     type="email"
                     required
                     value={draft.email}
                     onChange={(e) => updateDraft({ email: e.target.value })}
-                    placeholder="tu-correo@ejemplo.com"
+                    placeholder={copy.emailPlaceholder}
                     className={inputIconClass}
                   />
                 </div>
@@ -858,17 +857,17 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                   htmlFor="reg-phone"
                   className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                 >
-                  Teléfono de contacto *
+                  {copy.phoneLabel}
                 </label>
                 <div className="relative">
-                  <Phone className="absolute left-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <Phone className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
                   <input
                     id="reg-phone"
                     type="tel"
                     required
                     value={draft.phone}
                     onChange={(e) => updateDraft({ phone: e.target.value })}
-                    placeholder="+34 600 123 456"
+                    placeholder={copy.phonePlaceholder}
                     className={inputIconClass}
                   />
                 </div>
@@ -879,10 +878,10 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                   htmlFor="reg-password"
                   className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                 >
-                  Contraseña *
+                  {copy.passwordLabel}
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <Lock className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
                   <input
                     id="reg-password"
                     type={showPassword ? 'text' : 'password'}
@@ -890,14 +889,14 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     minLength={6}
                     value={draft.password}
                     onChange={(e) => updateDraft({ password: e.target.value })}
-                    placeholder="Mínimo 6 caracteres"
-                    className="w-full min-h-[46px] pl-10 pr-11 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150"
+                    placeholder={copy.passwordPlaceholder}
+                    className="w-full min-h-[46px] ps-10 pe-11 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white cursor-pointer"
+                    aria-label={showPassword ? copy.hidePasswordAria : copy.showPasswordAria}
+                    className="absolute end-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -939,10 +938,10 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                       className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                     >
                       {draft.selectedProProfile === 'academy'
-                        ? 'Nombre de la Academia o Escuela *'
+                        ? copy.step3.academyNameLabel
                         : draft.selectedProProfile === 'council'
-                        ? 'Ayuntamiento o Patronato Deportivo *'
-                        : 'Nombre del Club o Centro Deportivo *'}
+                        ? copy.step3.councilNameLabel
+                        : copy.step3.clubNameLabel}
                     </label>
                     <input
                       id="reg-club-name"
@@ -950,7 +949,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                       required
                       value={draft.clubName}
                       onChange={(e) => updateDraft({ clubName: e.target.value })}
-                      placeholder="Ej. Centro Deportivo Norte"
+                      placeholder={copy.step3.clubNamePlaceholder}
                       className={inputClass}
                     />
                   </div>
@@ -961,7 +960,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         htmlFor="reg-courts"
                         className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                       >
-                        Número de pistas
+                        {copy.step3.courtsLabel}
                       </label>
                       <select
                         id="reg-courts"
@@ -971,11 +970,12 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         }
                         className={inputClass}
                       >
-                        <option value={2}>2 pistas</option>
-                        <option value={4}>4 pistas</option>
-                        <option value={6}>6 pistas</option>
-                        <option value={8}>8 pistas</option>
-                        <option value={12}>12+ pistas</option>
+                        {[2, 4, 6, 8].map((n) => (
+                          <option key={n} value={n}>
+                            {copy.step3.courtOptionSingleTemplate.replace('{n}', String(n))}
+                          </option>
+                        ))}
+                        <option value={12}>{copy.step3.courtOptionPlus}</option>
                       </select>
                     </div>
 
@@ -984,7 +984,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         htmlFor="reg-city"
                         className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                       >
-                        Ciudad *
+                        {copy.step3.cityLabel}
                       </label>
                       <input
                         id="reg-city"
@@ -992,7 +992,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         required
                         value={draft.clubCity}
                         onChange={(e) => updateDraft({ clubCity: e.target.value })}
-                        placeholder="Ej. Madrid"
+                        placeholder={copy.step3.cityPlaceholder}
                         className={inputClass}
                       />
                     </div>
@@ -1007,9 +1007,9 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     />
                     <span className="text-[#64748B] dark:text-slate-300 leading-relaxed">
                       <strong className="text-[#0B1A2D] dark:text-white block">
-                        Automatización de luces y accesos
+                        {copy.step3.domoticaTitle}
                       </strong>
-                      Conectar encendido de focos LED y cerraduras con código PIN temporal.
+                      {copy.step3.domoticaDesc}
                     </span>
                   </label>
                 </>
@@ -1026,10 +1026,10 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                       >
                         {draft.selectedProProfile === 'team'
-                          ? 'Nombre del Equipo *'
+                          ? copy.step3.teamNameLabel
                           : draft.selectedProProfile === 'federation'
-                          ? 'Nombre de la Federación *'
-                          : 'Nombre del Circuito o Torneo *'}
+                          ? copy.step3.federationNameLabel
+                          : copy.step3.organizerNameLabel}
                       </label>
                       <input
                         id="reg-entity-name"
@@ -1037,7 +1037,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         required
                         value={draft.clubName}
                         onChange={(e) => updateDraft({ clubName: e.target.value })}
-                        placeholder="Ej. Circuito Autonómico"
+                        placeholder={copy.step3.entityPlaceholder}
                         className={inputClass}
                       />
                     </div>
@@ -1048,7 +1048,9 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                           htmlFor="reg-scope"
                           className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                         >
-                          {draft.selectedProProfile === 'team' ? 'Categoría' : 'Alcance'}
+                          {draft.selectedProProfile === 'team'
+                            ? copy.step3.categoryLabel
+                            : copy.step3.scopeLabel}
                         </label>
                         <input
                           id="reg-scope"
@@ -1072,7 +1074,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                           htmlFor="reg-org-city"
                           className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                         >
-                          Ciudad / Ámbito *
+                          {copy.step3.cityScopeLabel}
                         </label>
                         <input
                           id="reg-org-city"
@@ -1080,7 +1082,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                           required
                           value={draft.clubCity}
                           onChange={(e) => updateDraft({ clubCity: e.target.value })}
-                          placeholder="Ej. Valencia"
+                          placeholder={copy.step3.cityScopePlaceholder}
                           className={inputClass}
                         />
                       </div>
@@ -1095,7 +1097,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                       htmlFor="reg-coach-type"
                       className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                     >
-                      Modalidad de trabajo
+                      {copy.step3.coachModeLabel}
                     </label>
                     <select
                       id="reg-coach-type"
@@ -1103,9 +1105,15 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                       onChange={(e) => updateDraft({ coachType: e.target.value })}
                       className={inputClass}
                     >
-                      <option>Independiente / Autónomo</option>
-                      <option>En Plantilla de Club Deportivo</option>
-                      <option>Director de Escuela de Pádel</option>
+                      {[
+                        'Independiente / Autónomo',
+                        'En Plantilla de Club Deportivo',
+                        'Director de Escuela de Pádel',
+                      ].map((val, idx) => (
+                        <option key={val} value={val}>
+                          {copy.step3.coachModes[idx] ?? val}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
@@ -1115,7 +1123,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         htmlFor="reg-coach-cert"
                         className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                       >
-                        Titulación oficial
+                        {copy.step3.coachCertLabel}
                       </label>
                       <select
                         id="reg-coach-cert"
@@ -1123,9 +1131,15 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         onChange={(e) => updateDraft({ coachCertification: e.target.value })}
                         className={inputClass}
                       >
-                        <option>Monitor Nacional FEP</option>
-                        <option>Entrenador Regional</option>
-                        <option>Graduado en CAFYD / TAFAD</option>
+                        {[
+                          'Monitor Nacional FEP',
+                          'Entrenador Regional',
+                          'Graduado en CAFYD / TAFAD',
+                        ].map((val, idx) => (
+                          <option key={val} value={val}>
+                            {copy.step3.coachCerts[idx] ?? val}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
@@ -1133,7 +1147,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         htmlFor="reg-coach-exp"
                         className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                       >
-                        Experiencia
+                        {copy.step3.coachExpLabel}
                       </label>
                       <select
                         id="reg-coach-exp"
@@ -1141,9 +1155,11 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         onChange={(e) => updateDraft({ coachExperience: e.target.value })}
                         className={inputClass}
                       >
-                        <option>1 - 3 años</option>
-                        <option>3 - 6 años</option>
-                        <option>Más de 6 años</option>
+                        {['1 - 3 años', '3 - 6 años', 'Más de 6 años'].map((val, idx) => (
+                          <option key={val} value={val}>
+                            {copy.step3.coachExps[idx] ?? val}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -1157,7 +1173,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                       htmlFor="reg-circuit"
                       className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                     >
-                      Circuito principal
+                      {copy.step3.proCircuitLabel}
                     </label>
                     <select
                       id="reg-circuit"
@@ -1165,9 +1181,15 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                       onChange={(e) => updateDraft({ proCircuit: e.target.value })}
                       className={inputClass}
                     >
-                      <option>Premier Padel / FIP</option>
-                      <option>FIP Tour / A1 Padel</option>
-                      <option>Circuito Nacional Absoluto</option>
+                      {[
+                        'Premier Padel / FIP',
+                        'FIP Tour / A1 Padel',
+                        'Circuito Nacional Absoluto',
+                      ].map((val, idx) => (
+                        <option key={val} value={val}>
+                          {copy.step3.proCircuits[idx] ?? val}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
@@ -1175,7 +1197,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                       htmlFor="reg-ranking"
                       className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
                     >
-                      Categoría / Ranking
+                      {copy.step3.proRankingLabel}
                     </label>
                     <input
                       id="reg-ranking"
@@ -1196,7 +1218,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         htmlFor="reg-level"
                         className="font-semibold text-[#0B1A2D] dark:text-slate-200"
                       >
-                        Nivel de juego estimado
+                        {copy.step3.playerLevelLabel}
                       </label>
                       <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                         {draft.playLevel.toFixed(2)}
@@ -1220,7 +1242,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <span className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
-                        Mano dominante
+                        {copy.step3.handLabel}
                       </span>
                       <div className="grid grid-cols-2 gap-2">
                         <button
@@ -1232,7 +1254,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                               : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                           }`}
                         >
-                          Diestro
+                          {copy.step3.handRight}
                         </button>
                         <button
                           type="button"
@@ -1243,14 +1265,14 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                               : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                           }`}
                         >
-                          Zurdo
+                          {copy.step3.handLeft}
                         </button>
                       </div>
                     </div>
 
                     <div>
                       <span className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
-                        Posición
+                        {copy.step3.positionLabel}
                       </span>
                       <div className="grid grid-cols-3 gap-1.5">
                         {(['drive', 'reves', 'both'] as const).map((pos) => (
@@ -1264,7 +1286,11 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                                 : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                             }`}
                           >
-                            {pos === 'drive' ? 'Drive' : pos === 'reves' ? 'Revés' : 'Ambas'}
+                            {pos === 'drive'
+                              ? copy.step3.posDrive
+                              : pos === 'reves'
+                              ? copy.step3.posReves
+                              : copy.step3.posBoth}
                           </button>
                         ))}
                       </div>
@@ -1281,30 +1307,30 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
               <div className="p-4 sm:p-5 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5 text-xs">
                 <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2 text-sm">
                   <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Resumen de registro</span>
+                  <span>{copy.step4.summaryTitle}</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#64748B] dark:text-slate-300 pt-1">
                   <div>
-                    Perfil: <strong className="text-[#0B1A2D] dark:text-white">{activeRoleSummaryLabel}</strong>
+                    {copy.step4.profileLabel} <strong className="text-[#0B1A2D] dark:text-white">{activeRoleSummaryLabel}</strong>
                   </div>
                   <div>
-                    Nombre: <strong className="text-[#0B1A2D] dark:text-white">{draft.fullName || 'Pendiente'}</strong>
+                    {copy.step4.nameLabel} <strong className="text-[#0B1A2D] dark:text-white">{draft.fullName || copy.step4.pendingValue}</strong>
                   </div>
                   <div>
-                    Email: <strong className="text-[#0B1A2D] dark:text-white">{draft.email || 'Pendiente'}</strong>
+                    {copy.step4.emailLabel} <strong className="text-[#0B1A2D] dark:text-white">{draft.email || copy.step4.pendingValue}</strong>
                   </div>
                   <div>
-                    Teléfono: <strong className="text-[#0B1A2D] dark:text-white">{draft.phone || 'Pendiente'}</strong>
+                    {copy.step4.phoneLabel} <strong className="text-[#0B1A2D] dark:text-white">{draft.phone || copy.step4.pendingValue}</strong>
                   </div>
                   {draft.ecosystemTrack === 'pro' && draft.clubName && (
                     <div>
-                      Entidad: <strong className="text-[#0B1A2D] dark:text-white">{draft.clubName}</strong>
+                      {copy.step4.entityLabel} <strong className="text-[#0B1A2D] dark:text-white">{draft.clubName}</strong>
                     </div>
                   )}
                   {draft.ecosystemTrack === 'pro' && draft.clubCity && (
                     <div>
-                      Ciudad: <strong className="text-[#0B1A2D] dark:text-white">{draft.clubCity}</strong>
+                      {copy.step4.cityLabel} <strong className="text-[#0B1A2D] dark:text-white">{draft.clubCity}</strong>
                     </div>
                   )}
                 </div>
@@ -1318,7 +1344,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     onChange={(e) => updateDraft({ notifyWhatsapp: e.target.checked })}
                     className="mt-0.5 rounded accent-[#0B1A2D]"
                   />
-                  <span>Recibir confirmaciones de reservas y avisos operativos por WhatsApp.</span>
+                  <span>{copy.step4.whatsappOptIn}</span>
                 </label>
 
                 <label className="flex items-start gap-2.5 cursor-pointer">
@@ -1330,7 +1356,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     className="mt-0.5 rounded accent-[#0B1A2D]"
                   />
                   <span>
-                    Acepto las{' '}
+                    {copy.step4.acceptPre}
                     <a
                       href="/legal?tab=terms"
                       onClick={(e) => {
@@ -1339,9 +1365,9 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                       }}
                       className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] underline underline-offset-2"
                     >
-                      Condiciones de Servicio
-                    </a>{' '}
-                    y la{' '}
+                      {copy.step4.termsLink}
+                    </a>
+                    {copy.step4.acceptMid}
                     <a
                       href="/legal?tab=privacy"
                       onClick={(e) => {
@@ -1350,9 +1376,9 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                       }}
                       className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] underline underline-offset-2"
                     >
-                      Política de Privacidad
-                    </a>{' '}
-                    de Setmio.
+                      {copy.step4.privacyLink}
+                    </a>
+                    {copy.step4.acceptPost}
                   </span>
                 </label>
               </div>
@@ -1367,8 +1393,8 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                 onClick={() => goToStep((step - 1) as 1 | 2 | 3)}
                 className="w-1/3 min-h-[46px] px-4 py-2.5 rounded-full border-2 border-[#E5E7EB] dark:border-[#244163] font-semibold text-xs sm:text-sm text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4 shrink-0" />
-                <span>Atrás</span>
+                <ArrowLeft className="w-4 h-4 shrink-0 rtl:rotate-180" />
+                <span>{copy.backBtn}</span>
               </button>
             )}
 
@@ -1382,26 +1408,26 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
               <span>
                 {step === 4
                   ? loading
-                    ? 'Activando cuenta...'
-                    : 'Confirmar y activar cuenta'
-                  : 'Continuar'}
+                    ? copy.submittingBtn
+                    : copy.submitBtn
+                  : copy.continueBtn}
               </span>
               {step === 4 ? (
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
               ) : (
-                <ArrowRight className="w-4 h-4 shrink-0" />
+                <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
               )}
             </button>
           </div>
 
           <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] text-center text-xs text-[#64748B] dark:text-slate-300">
-            ¿Ya tienes una cuenta?{' '}
+            {copy.alreadyAccount}{' '}
             <button
               type="button"
               onClick={() => navigateRoute('/login', 'login')}
               className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
             >
-              Acceder
+              {copy.accessBtn}
             </button>
           </div>
         </form>

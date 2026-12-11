@@ -16,6 +16,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
+import { getCorporateCommon, getFeaturesCopy } from '../../locales/corporate';
 import { RoleSelectorModal } from '../common/RoleSelectorModal';
 import {
   CorporateContainer,
@@ -115,7 +116,7 @@ export const FeaturesPrimaryButton: React.FC<
     className={`${FEATURES_BTN_PRIMARY_BASE} ${className}`}
   >
     <span>{children}</span>
-    {icon !== undefined ? icon : <ArrowRight className="w-4 h-4 shrink-0" />}
+    {icon !== undefined ? icon : <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />}
   </button>
 );
 
@@ -223,6 +224,8 @@ export const RelatedModulesCarousel: React.FC<{
   onBackToCatalog: () => void;
   reducedMotion: boolean;
 }> = ({ modules, onSelectModule, onBackToCatalog, reducedMotion }) => {
+  const { language } = useApp();
+  const copy = getFeaturesCopy(language);
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [totalStops, setTotalStops] = useState(1);
@@ -294,10 +297,10 @@ export const RelatedModulesCarousel: React.FC<{
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
-            Otros módulos relacionados
+            {copy.relatedHeading}
           </h2>
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {modules.length} otros módulos disponibles
+            {copy.relatedCountTemplate.replace('{count}', String(modules.length))}
           </span>
         </div>
         <button
@@ -305,7 +308,7 @@ export const RelatedModulesCarousel: React.FC<{
           onClick={onBackToCatalog}
           className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
         >
-          Ver todos los módulos
+          {copy.viewAllModules}
         </button>
       </div>
 
@@ -315,10 +318,10 @@ export const RelatedModulesCarousel: React.FC<{
             type="button"
             onClick={() => scrollToIndex(activeIdx - 1)}
             disabled={!canPrev}
-            aria-label="Módulo relacionado anterior"
+            aria-label={copy.prevRelatedAria}
             className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
           </button>
         )}
 
@@ -326,12 +329,13 @@ export const RelatedModulesCarousel: React.FC<{
           ref={trackRef}
           onScroll={syncScrollState}
           role="region"
-          aria-label="Carrusel de módulos relacionados"
+          aria-label={copy.relatedHeading}
           className="flex-1 min-w-0 flex items-stretch gap-5 overflow-x-auto snap-x snap-mandatory hide-scrollbar py-1"
         >
           {modules.map((mod) => {
             const ModIcon = MODULE_ICONS[mod.id] || Calendar;
             const modHref = mod.id === 'domotica-accesos' ? '/domotica' : `/modulos/${mod.id}`;
+            const modCopy = copy.modules[mod.id];
             return (
               <a
                 key={mod.id}
@@ -340,7 +344,7 @@ export const RelatedModulesCarousel: React.FC<{
                   e.preventDefault();
                   onSelectModule(mod.id);
                 }}
-                className="w-[288px] sm:w-[330px] lg:w-[calc((100%-2.5rem)/3)] shrink-0 snap-start text-left p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
+                className="w-[288px] sm:w-[330px] lg:w-[calc((100%-2.5rem)/3)] shrink-0 snap-start text-start p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
               >
                 <div className="space-y-3 min-w-0">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono font-bold">
@@ -351,19 +355,19 @@ export const RelatedModulesCarousel: React.FC<{
                       <span className="tabular-nums">{mod.order}</span>
                     </span>
                     <span className="font-sans font-medium text-slate-500 dark:text-slate-400 truncate">
-                      {mod.categoryLabel}
+                      {modCopy?.categoryLabel || mod.categoryLabel}
                     </span>
                   </div>
                   <div className="text-base font-bold text-[#0B1A2D] dark:text-white font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
-                    {mod.title}
+                    {modCopy?.title || mod.title}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {mod.shortDesc}
+                    {modCopy?.shortDesc || mod.shortDesc}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                  <span>Ver módulo</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none" />
+                  <span>{copy.viewDetail}</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none rtl:rotate-180" />
                 </span>
               </a>
             );
@@ -375,10 +379,10 @@ export const RelatedModulesCarousel: React.FC<{
             type="button"
             onClick={() => scrollToIndex(activeIdx + 1)}
             disabled={!canNext}
-            aria-label="Siguiente módulo relacionado"
+            aria-label={copy.nextRelatedAria}
             className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-[#244163] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-4 h-4 rtl:rotate-180" />
           </button>
         )}
       </div>
@@ -418,7 +422,9 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
   onOpenOnboarding,
   onOpenDemo,
 }) => {
-  const { setPublicPage, t } = useApp();
+  const { setPublicPage, language } = useApp();
+  const common = getCorporateCommon(language);
+  const copy = getFeaturesCopy(language);
   const reducedMotion = usePrefersReducedMotion();
   const [filter, setFilter] = useState<ModuleFilter>('all');
   const [gridReady, setGridReady] = useState(true);
@@ -442,13 +448,14 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
     const syncFromPath = () => {
       if (typeof window === 'undefined') return;
       const path = window.location.pathname.replace(/\/+$/, '') || '/';
+      const search = window.location.search || '';
       if (path.startsWith('/modulos/') || path.startsWith('/funcionalidades/')) {
         const slug = path
           .replace(/^\/(modulos|funcionalidades)\//, '')
           .trim();
         const canonicalId = LEGACY_MODULE_SLUG_REDIRECTS[slug] || slug;
         if (canonicalId === 'domotica-accesos') {
-          window.history.replaceState({}, '', '/domotica');
+          window.history.replaceState({}, '', `/domotica${search}`);
           setNotFoundSlug(null);
           setSelectedModuleId(null);
           setPublicPage('modules');
@@ -458,7 +465,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
         if (found) {
           const canonicalPath = `/modulos/${found.id}`;
           if (path !== canonicalPath) {
-            window.history.replaceState({}, '', canonicalPath);
+            window.history.replaceState({}, '', `${canonicalPath}${search}`);
           }
           setNotFoundSlug(null);
           setSelectedModuleId(found.id);
@@ -489,6 +496,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
     setSelectedModuleId(id);
     if (typeof window !== 'undefined') {
       window.history.pushState({}, '', `/modulos/${id}`);
+      window.dispatchEvent(new PopStateEvent('popstate'));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -498,6 +506,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
     setSelectedModuleId(null);
     if (typeof window !== 'undefined') {
       window.history.pushState({}, '', '/funcionalidades');
+      window.dispatchEvent(new PopStateEvent('popstate'));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -522,17 +531,18 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
   const selectedModule = selectedModuleId
     ? CORPORATE_MODULES.find((m) => m.id === selectedModuleId) || null
     : null;
+  const selectedModuleCopy = selectedModule ? copy.modules[selectedModule.id] : undefined;
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
     if (notFoundSlug) {
-      document.title = 'Módulo no encontrado — Setmio';
+      document.title = copy.notFoundPageTitle;
       return;
     }
     document.title = selectedModule
-      ? `${selectedModule.title} — Setmio`
-      : 'Funcionalidades — Setmio';
-  }, [selectedModule, notFoundSlug]);
+      ? `${selectedModuleCopy?.title || selectedModule.title} | ${copy.modulePageSuffix} — Setmio`
+      : copy.pageTitle;
+  }, [selectedModule, selectedModuleCopy, notFoundSlug, copy]);
 
   // LEVEL 3 MODULE DETAIL VIEW
   if (selectedModule) {
@@ -540,6 +550,12 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
     const siblingModules = CORPORATE_MODULES.filter((m) => m.id !== selectedModule.id).sort(
       (a, b) => Number(a.order) - Number(b.order)
     );
+    const modCat = selectedModuleCopy?.categoryLabel || selectedModule.categoryLabel;
+    const modTitle = selectedModuleCopy?.title || selectedModule.title;
+    const modBreadcrumb = selectedModuleCopy?.breadcrumbTitle || selectedModule.breadcrumbTitle || modTitle;
+    const modFullDesc = selectedModuleCopy?.fullDesc || selectedModule.fullDesc;
+    const modWorkflow = selectedModuleCopy?.workflowNotes || selectedModule.workflowNotes;
+    const modBullets = selectedModuleCopy?.bullets || selectedModule.bullets;
 
     return (
       <div
@@ -550,7 +566,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
         <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
-              aria-label="Ruta de navegación"
+              aria-label={common.breadcrumbs.ariaLabel}
               className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
             >
               <button
@@ -558,19 +574,19 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                 onClick={() => navigate('/', 'home')}
                 className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
-                Inicio
+                {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToCatalog}
                 className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
-                Funcionalidades
+                {copy.breadcrumbFeatures}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white">
-                {selectedModule.breadcrumbTitle || selectedModule.title}
+                {modBreadcrumb}
               </span>
             </nav>
 
@@ -582,41 +598,41 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                       <Icon className="w-5 h-5" />
                     </span>
                     <CorporateEyebrow accent={selectedModule.id === 'asistente-ia' ? 'violet' : 'lime'}>
-                      {selectedModule.order} · {selectedModule.categoryLabel}
+                      {selectedModule.order} · {modCat}
                     </CorporateEyebrow>
                   </div>
 
                   <FeaturesRevealBlock reducedMotion={reducedMotion}>
                     <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-                      {selectedModule.title}
+                      {modTitle}
                     </h1>
                   </FeaturesRevealBlock>
 
                   <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
                     <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                      {selectedModule.fullDesc}
+                      {modFullDesc}
                     </p>
                   </FeaturesRevealBlock>
 
                   <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                     <FeaturesPrimaryButton onClick={handleOpenOnboardingClick}>
-                      {t('nav.register', 'Solicitar alta')}
+                      {common.nav.register}
                     </FeaturesPrimaryButton>
                     <FeaturesSecondaryButton
                       onClick={handleOpenDemoClick}
                       icon={<Play className="w-3.5 h-3.5 fill-current shrink-0" />}
                     >
-                      Explorar demo
+                      {copy.ctaSecondary}
                     </FeaturesSecondaryButton>
                   </div>
                 </div>
 
-                <aside className="lg:col-span-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-7 space-y-3 min-w-0">
+                <aside className="lg:col-span-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-7 space-y-3 min-w-0 text-start">
                   <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
-                    Ventaja operativa
+                    {copy.advantageLabel}
                   </div>
                   <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
-                    {selectedModule.workflowNotes.map((note) => (
+                    {modWorkflow.map((note) => (
                       <li key={note} className="flex items-start gap-2 leading-relaxed">
                         <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                         <span>{note}</span>
@@ -637,17 +653,17 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
             </FeaturesRevealBlock>
 
             <FeaturesRevealBlock delayMs={80} reducedMotion={reducedMotion}>
-              <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-8 space-y-5">
+              <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-8 space-y-5 text-start">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
-                    Capacidades incluidas en este módulo
+                    {copy.capabilitiesHeading}
                   </h2>
                   <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Conectado con tu base de socios, pistas y caja
+                    {copy.capabilitiesSub}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {selectedModule.bullets.map((bullet) => (
+                  {modBullets.map((bullet) => (
                     <div
                       key={bullet}
                       className="p-4 sm:p-5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] flex items-start gap-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed"
@@ -676,12 +692,12 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
           <CorporateContainer className="space-y-5">
             <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
               <FeaturesCtaBanner
-                eyebrow="Setmio Pro · Módulos conectados con alta guiada"
-                title="Activa la plataforma completa bajo tu propia marca"
-                subtitle="Todos los módulos comparten una única base de socios, pistas y facturación con instalación inicial asistida y sin comisiones por pista."
-                primaryLabel={t('nav.register', 'Solicitar alta')}
+                eyebrow={copy.ctaEyebrow}
+                title={copy.ctaTitle}
+                subtitle={copy.ctaModuleSub}
+                primaryLabel={common.nav.register}
                 onPrimary={handleOpenOnboardingClick}
-                secondaryLabel="Explorar demo por perfil"
+                secondaryLabel={copy.ctaSecondary}
                 onSecondary={handleOpenDemoClick}
               />
             </FeaturesRevealBlock>
@@ -706,7 +722,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
         <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-10 sm:py-16">
           <CorporateContainer className="space-y-8">
             <nav
-              aria-label="Ruta de navegación"
+              aria-label={common.breadcrumbs.ariaLabel}
               className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
             >
               <button
@@ -714,46 +730,46 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                 onClick={() => navigate('/', 'home')}
                 className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
               >
-                Inicio
+                {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToCatalog}
                 className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
               >
-                Funcionalidades
+                {copy.breadcrumbFeatures}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
-                Módulo no encontrado
+                {copy.notFoundTitle}
               </span>
             </nav>
 
-            <div className="max-w-2xl rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-8 sm:p-10 space-y-5">
-              <CorporateEyebrow accent="navy">Error 404 · Módulo no disponible</CorporateEyebrow>
+            <div className="max-w-2xl rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-8 sm:p-10 space-y-5 text-start">
+              <CorporateEyebrow accent="navy">{copy.notFoundEyebrow}</CorporateEyebrow>
               <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] font-display text-balance">
-                No hemos encontrado el módulo solicitado.
+                {copy.notFoundTitle}
               </h1>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                La dirección{' '}
+                {copy.notFoundDescPre}
                 <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-white dark:bg-[#0B1A2D] border border-slate-200 dark:border-[#1A314D]">
                   /modulos/{notFoundSlug}
-                </span>{' '}
-                no corresponde a ningún módulo activo dentro de Setmio Pro.
+                </span>
+                {copy.notFoundDescPost}
               </p>
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2">
                 <CorporatePrimaryButton
                   onClick={handleBackToCatalog}
                   className="rounded-full"
                 >
-                  Ver todos los módulos
+                  {copy.viewAllModules}
                 </CorporatePrimaryButton>
                 <CorporateSecondaryButton
                   onClick={() => navigate('/', 'home')}
                   className="rounded-full"
                 >
-                  Volver al Inicio
+                  {copy.notFoundBackHome}
                 </CorporateSecondaryButton>
               </div>
             </div>
@@ -771,30 +787,30 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
 
   // LEVEL 1 & LEVEL 2 CATALOG VIEW
   const categories: { id: ModuleFilter; label: string; count: number }[] = [
-    { id: 'all', label: 'Todos', count: CORPORATE_MODULES.length },
+    { id: 'all', label: copy.categories.all, count: CORPORATE_MODULES.length },
     {
       id: 'operacion',
-      label: 'Operación y Pistas',
+      label: copy.categories.operacion,
       count: CORPORATE_MODULES.filter((m) => m.category === 'operacion').length,
     },
     {
       id: 'competicion',
-      label: 'Competición y Torneos',
+      label: copy.categories.competicion,
       count: CORPORATE_MODULES.filter((m) => m.category === 'competicion').length,
     },
     {
       id: 'escuela',
-      label: 'Escuela y Equipos',
+      label: copy.categories.escuela,
       count: CORPORATE_MODULES.filter((m) => m.category === 'escuela').length,
     },
     {
       id: 'ingresos',
-      label: 'Ingresos y TPV',
+      label: copy.categories.ingresos,
       count: CORPORATE_MODULES.filter((m) => m.category === 'ingresos').length,
     },
     {
       id: 'ia',
-      label: 'IA y Marca Blanca',
+      label: copy.categories.ia,
       count: CORPORATE_MODULES.filter((m) => m.category === 'ia').length,
     },
   ];
@@ -809,28 +825,28 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
       {/* 1. COMPACT HERO & WRAPPED FILTER BAR */}
       <section className="border-b border-slate-200/80 dark:border-[#1A314D] py-7 sm:py-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
-          <nav aria-label="Ruta de navegación" className="flex items-center gap-1.5 text-xs">
+          <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs">
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
               className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
             >
-              Inicio
+              {common.breadcrumbs.home}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
-              Funcionalidades
+              {copy.breadcrumbFeatures}
             </span>
           </nav>
 
           <FeaturesRevealBlock reducedMotion={reducedMotion}>
-            <div className="max-w-3xl space-y-3">
-              <CorporateEyebrow accent="lime">Setmio Pro · 09 módulos conectados</CorporateEyebrow>
+            <div className="max-w-3xl space-y-3 text-start">
+              <CorporateEyebrow accent="lime">{copy.heroEyebrow}</CorporateEyebrow>
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-                Módulos conectados para operar cada área de tu organización.
+                {copy.heroTitle}
               </h1>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                Activa reservas, domótica y accesos, escuelas, torneos, gestión de equipos, TPV, pagos divididos, asistente IA y marca blanca sobre una base unificada.
+                {copy.heroSubtitle}
               </p>
             </div>
           </FeaturesRevealBlock>
@@ -839,7 +855,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
             <div className="w-full aspect-[16/9] sm:aspect-[21/9] max-h-[220px] sm:max-h-[300px] lg:max-h-[340px] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/[0.14] bg-[#0B1A2D]">
               <img
                 src="/media/instalacion.jpg"
-                alt="Interior arquitectónico de club con recepción, zona lounge y pista indoor acristalada"
+                alt={copy.heroTitle}
                 loading="eager"
                 className="w-full h-full object-cover object-[50%_58%]"
               />
@@ -849,7 +865,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
           {/* Compact Multi-line Wrapped Category Filters — Fully Visible Without Horizontal Clipping */}
           <div
             role="tablist"
-            aria-label="Filtrar módulos por área"
+            aria-label={copy.filterAria}
             className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1"
           >
             {categories.map((cat) => {
@@ -895,6 +911,11 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
           >
             {visibleModules.map((mod, idx) => {
               const Icon = MODULE_ICONS[mod.id] || Calendar;
+              const modCopy = copy.modules[mod.id];
+              const modCat = modCopy?.categoryLabel || mod.categoryLabel;
+              const modTitle = modCopy?.title || mod.title;
+              const modShortDesc = modCopy?.shortDesc || mod.shortDesc;
+              const modBullets = modCopy?.bullets || mod.bullets;
 
               return (
                 <FeaturesRevealBlock
@@ -903,31 +924,31 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   reducedMotion={reducedMotion}
                   className="flex"
                 >
-                  <article className="w-full p-6 sm:p-7 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-6 min-w-0">
+                  <article className="w-full p-6 sm:p-7 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-6 min-w-0 text-start">
                     <div className="space-y-4 min-w-0">
                       <div className="flex items-center justify-between gap-3">
                         <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
                           <Icon className="w-5 h-5" />
                         </div>
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-right">
-                          <span className="font-mono font-bold tabular-nums mr-1.5 text-[#0B1A2D] dark:text-[#B7F229]">
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-end">
+                          <span className="font-mono font-bold tabular-nums me-1.5 text-[#0B1A2D] dark:text-[#B7F229]">
                             {mod.order}
                           </span>
-                          · {mod.categoryLabel}
+                          · {modCat}
                         </span>
                       </div>
 
                       <div className="space-y-2">
                         <h2 className="text-xl font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                          {mod.title}
+                          {modTitle}
                         </h2>
                         <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                          {mod.shortDesc}
+                          {modShortDesc}
                         </p>
                       </div>
 
-                      <ul className="space-y-2.5 pt-3.5 border-t border-slate-100 dark:border-[#1A314D] text-xs text-slate-700 dark:text-slate-300">
-                        {mod.bullets.slice(0, 3).map((b) => (
+                      <ul className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-[#1A314D] text-xs text-slate-700 dark:text-slate-300">
+                        {modBullets.slice(0, 3).map((b) => (
                           <li key={b} className="flex items-start gap-2.5">
                             <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                             <span className="leading-relaxed">{b}</span>
@@ -945,8 +966,8 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                         }}
                         className="group inline-flex items-center gap-1.5 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4 transition-colors cursor-pointer shrink-0 bg-transparent border-0 p-0"
                       >
-                        <span>Ver detalle técnico</span>
-                        <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none" />
+                        <span>{copy.viewDetail}</span>
+                        <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none rtl:rotate-180" />
                       </a>
                     </div>
                   </article>
@@ -962,12 +983,12 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
         <CorporateContainer className="space-y-5">
           <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
             <FeaturesCtaBanner
-              eyebrow="Setmio Pro · Módulos conectados con alta guiada"
-              title="Activa la plataforma completa bajo tu propia marca"
-              subtitle="Configuramos tu entidad bajo dominio propio con migración asistida de datos, puesta en marcha guiada y sin comisiones por pista."
-              primaryLabel={t('nav.register', 'Solicitar alta')}
+              eyebrow={copy.ctaEyebrow}
+              title={copy.ctaTitle}
+              subtitle={copy.ctaCatalogSub}
+              primaryLabel={common.nav.register}
               onPrimary={handleOpenOnboardingClick}
-              secondaryLabel="Explorar demo por perfil"
+              secondaryLabel={copy.ctaSecondary}
               onSecondary={handleOpenDemoClick}
             />
           </FeaturesRevealBlock>

@@ -17,98 +17,57 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
+import { useApp } from '../../../context/AppContext';
+import { getSolutionsCopy } from '../../../locales/corporate';
 import { SetmioProSegmentId } from './corporateData';
 
 interface SolutionMockupProps {
   segmentId: SetmioProSegmentId;
 }
 
-const FRAME_META: Record<
-  SetmioProSegmentId,
-  { domain: string; label: string; contextTag: string }
-> = {
-  clubes: {
-    domain: 'panel.clubpadelsanmateo.es',
-    label: 'Panel del Club · Cuadrante y Marca Blanca',
-    contextTag: 'Marca blanca del club',
-  },
-  escuelas: {
-    domain: 'escuela.clubpadelsanmateo.es',
-    label: 'Matriz Docente · Grupos y Evaluaciones',
-    contextTag: 'Grupos, niveles y asistencia',
-  },
-  profesores: {
-    domain: 'agenda.carlosmendezpadel.es',
-    label: 'Agenda Propia · Bonos y Seguimiento Técnico',
-    contextTag: 'Clases, bonos y seguimiento',
-  },
-  administraciones: {
-    domain: 'deportes.ayuntamientoejemplo.es',
-    label: 'Portal Municipal · Tasas, Empadronados y PIN',
-    contextTag: 'Empadronados, PIN y focos',
-  },
-  federaciones: {
-    domain: 'competicion.federacionterritorial.es',
-    label: 'Gestión Federativa · Censo y Rankings',
-    contextTag: 'Censo, actas y ranking',
-  },
-  equipos: {
-    domain: 'equipo.alamedapadel.es',
-    label: 'Zona de Equipo · Convocatorias y Parejas',
-    contextTag: 'Plantilla, parejas y bote',
-  },
-  profesionales: {
-    domain: 'martincano-padel.es',
-    label: 'Oficina de Atleta · Gira, Patrocinios y Clinics',
-    contextTag: 'Gira, partners y clinics',
-  },
-  'organizador-eventos': {
-    domain: 'circuito.openprimavera.es',
-    label: 'Dirección de Torneo · Cuadros y Cruces',
-    contextTag: 'Inscripciones, cuadros y ranking',
-  },
-};
-
 export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => {
-  const meta = FRAME_META[segmentId];
+  const { language } = useApp();
+  const copy = getSolutionsCopy(language);
+  const meta = copy.mockupMeta[segmentId];
+  const L = copy.mockupLabels;
 
   const renderContent = () => {
     switch (segmentId) {
       case 'clubes':
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
             {/* Panel principal multi-pista */}
             <div className="lg:col-span-8 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
                 <div>
                   <div className="text-[11px] font-semibold text-[#64748B]">
-                    Club Pádel San Mateo · Cuadrante hoy
+                    {L.clubsSub}
                   </div>
                   <div className="text-base sm:text-lg font-extrabold tracking-tight text-[#0B1A2D] font-display">
-                    Hola, Mateo
+                    {L.clubsGreeting}
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B7F229] px-3 py-1 text-[11px] font-bold text-[#0B1A2D]">
                   <Building2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>6 pistas sincronizadas</span>
+                  <span>{L.clubsBadge}</span>
                 </span>
               </div>
 
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 <div className="p-2.5 sm:p-3 rounded-xl bg-[#E5E7EB]/35 border border-[#E5E7EB]">
-                  <div className="text-[10px] sm:text-[11px] text-[#64748B]">Ocupación hoy</div>
+                  <div className="text-[10px] sm:text-[11px] text-[#64748B]">{L.clubsOcc}</div>
                   <div className="mt-0.5 text-base sm:text-lg font-extrabold font-mono tabular-nums text-[#0B1A2D]">
                     86%
                   </div>
                 </div>
                 <div className="p-2.5 sm:p-3 rounded-xl bg-[#E5E7EB]/35 border border-[#E5E7EB]">
-                  <div className="text-[10px] sm:text-[11px] text-[#64748B]">Pago dividido</div>
+                  <div className="text-[10px] sm:text-[11px] text-[#64748B]">{L.clubsSplit}</div>
                   <div className="mt-0.5 text-base sm:text-lg font-extrabold font-mono tabular-nums text-[#0B1A2D]">
                     4/4 IBAN
                   </div>
                 </div>
                 <div className="p-2.5 sm:p-3 rounded-xl bg-[#E5E7EB]/35 border border-[#E5E7EB]">
-                  <div className="text-[10px] sm:text-[11px] text-[#64748B]">Focos LED</div>
+                  <div className="text-[10px] sm:text-[11px] text-[#64748B]">{L.clubsLed}</div>
                   <div className="mt-0.5 text-base sm:text-lg font-extrabold font-mono text-[#0B1A2D]">
                     Auto
                   </div>
@@ -120,19 +79,19 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                   {
                     court: 'Pista 1 · Panorámica',
                     time: '18:30',
-                    status: 'Pagada 4/4',
+                    status: '4/4',
                     badgeClass: 'bg-[#0B1A2D] text-white',
                   },
                   {
                     court: 'Pista 2 · Indoor',
                     time: '20:00',
-                    status: 'Disponible',
+                    status: L.available,
                     badgeClass: 'bg-[#B7F229] text-[#0B1A2D] font-bold',
                   },
                   {
                     court: 'Pista 3 · Cristal',
                     time: '21:30',
-                    status: 'PIN #4829 · Luz ON',
+                    status: 'PIN #4829 · LED ON',
                     badgeClass: 'bg-[#E5E7EB]/60 text-[#0B1A2D]',
                   },
                 ].map((slot) => (
@@ -156,18 +115,18 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
             <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2 text-xs pb-2.5 border-b border-white/[0.12]">
-                  <span className="font-bold text-white">App blanca del club · Marca propia</span>
+                  <span className="font-bold text-white">{L.clubsWlApp}</span>
                   <span className="font-mono text-[11px] text-[#B7F229]">PIN #4829</span>
                 </div>
                 <div className="rounded-xl bg-white text-[#0B1A2D] p-3.5 space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold">Cuenta rápida Pista 1</span>
+                    <span className="font-bold">{L.clubsPos}</span>
                     <span className="rounded-full bg-[#B7F229] px-2 py-0.5 text-[10px] font-bold text-[#0B1A2D]">
                       TPV
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-[#64748B]">
-                    <span>1x Bote bolas + 4x Agua</span>
+                    <span>1x Balls + 4x Water</span>
                     <span className="font-mono font-bold text-[#0B1A2D] tabular-nums">12,50 €</span>
                   </div>
                 </div>
@@ -176,9 +135,9 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
               <div className="pt-3 border-t border-white/[0.12] flex items-center justify-between text-[11px] text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                  <span>Asistente IA WhatsApp</span>
+                  <span>{L.clubsAi}</span>
                 </span>
-                <span className="font-mono font-semibold text-[#B7F229]">Activo</span>
+                <span className="font-mono font-semibold text-[#B7F229]">{L.active}</span>
               </div>
             </div>
           </div>
@@ -186,20 +145,20 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
 
       case 'escuelas':
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
             <div className="lg:col-span-8 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
                 <div>
                   <div className="text-[11px] font-semibold text-[#64748B]">
-                    Planificación académica · Trimestre actual
+                    {L.escuelasSub}
                   </div>
                   <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
-                    Matriz de grupos y pistas docentes
+                    {L.escuelasTitle}
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B7F229] px-3 py-1 text-[11px] font-bold text-[#0B1A2D]">
                   <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-                  <span>24 grupos activos</span>
+                  <span>{L.escuelasBadge}</span>
                 </span>
               </div>
 
@@ -251,13 +210,13 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
             <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
-                  <span className="font-bold">Pase de lista desde pista</span>
+                  <span className="font-bold">{L.escuelasRoll}</span>
                   <UserCheck className="w-4 h-4 text-[#B7F229]" />
                 </div>
                 {[
-                  { name: 'Laura Martínez', status: 'Asiste · Cuota al día' },
-                  { name: 'Carlos Ruiz', status: 'Asiste · Evaluación enviada' },
-                  { name: 'Sofía Gómez', status: 'Falta avisada · Recupera vie 19:00' },
+                  { name: 'Laura Martínez', status: 'Asistencia · OK' },
+                  { name: 'Carlos Ruiz', status: 'Asistencia · OK' },
+                  { name: 'Sofía Gómez', status: 'Vie 19:00' },
                 ].map((pupil) => (
                   <div
                     key={pupil.name}
@@ -272,8 +231,8 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                 ))}
               </div>
               <div className="pt-3 border-t border-white/[0.12] flex items-center justify-between text-[11px] text-slate-300">
-                <span>Cobro mensual automático</span>
-                <span className="font-mono font-bold text-[#B7F229]">Recibos al día</span>
+                <span>{L.escuelasAuto}</span>
+                <span className="font-mono font-bold text-[#B7F229]">SEPA · OK</span>
               </div>
             </div>
           </div>
@@ -281,20 +240,20 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
 
       case 'profesores':
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
             <div className="lg:col-span-7 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
                 <div>
                   <div className="text-[11px] font-semibold text-[#64748B]">
-                    Carlos Méndez · Entrenador Nacional
+                    {L.profesSub}
                   </div>
                   <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
-                    Agenda de clases particulares
+                    {L.profesTitle}
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B7F229] px-3 py-1 text-[11px] font-bold text-[#0B1A2D]">
                   <Calendar className="w-3.5 h-3.5 shrink-0" />
-                  <span>Enlace de reserva activo</span>
+                  <span>{L.profesBadge}</span>
                 </span>
               </div>
 
@@ -302,23 +261,23 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                 {[
                   {
                     time: '17:00',
-                    student: 'Elena Castro · Clase individual',
+                    student: 'Elena Castro · 1:1',
                     club: 'Club Norte · Pista 3',
-                    bono: 'Bono 6/10 sesiones',
+                    bono: '6 / 10',
                     highlight: false,
                   },
                   {
                     time: '18:30',
-                    student: 'Pablo y Diego · Dúo Nivel 3.5',
+                    student: 'Pablo & Diego · 3.5',
                     club: 'Club Alameda · Pista 2',
-                    bono: 'Bono 3/5 sesiones',
+                    bono: '3 / 5',
                     highlight: false,
                   },
                   {
                     time: '20:00',
-                    student: 'Franja disponible para reserva',
-                    club: 'Confirmación online directa',
-                    bono: 'Libre',
+                    student: L.available,
+                    club: L.profesBadge,
+                    bono: L.available,
                     highlight: true,
                   },
                 ].map((item) => (
@@ -350,34 +309,31 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
             <div className="lg:col-span-5 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
-                  <span className="font-bold">Cuaderno técnico del alumno</span>
-                  <span className="text-[11px] font-mono text-[#B7F229]">Última sesión</span>
+                  <span className="font-bold">{L.profesNotebook}</span>
+                  <span className="text-[11px] font-mono text-[#B7F229]">{L.profesLastSession}</span>
                 </div>
                 <div className="rounded-xl bg-white text-[#0B1A2D] p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold">Elena Castro</span>
                     <span className="rounded-full bg-[#8B5CF6]/15 text-[#0B1A2D] px-2 py-0.5 text-[10px] font-bold">
-                      Nivel 3.5
+                      3.5
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#64748B] leading-relaxed">
-                    Objetivo: ajuste de apoyo en bandeja paralela y subida coordinada tras globo profundo.
-                  </p>
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <div className="p-2 rounded-lg bg-[#E5E7EB]/40">
-                      <div className="text-[10px] text-[#64748B]">Volea</div>
+                      <div className="text-[10px] text-[#64748B]">Volley</div>
                       <div className="font-bold font-mono text-[#0B1A2D]">8.2 / 10</div>
                     </div>
                     <div className="p-2 rounded-lg bg-[#E5E7EB]/40">
-                      <div className="text-[10px] text-[#64748B]">Globo</div>
+                      <div className="text-[10px] text-[#64748B]">Lob</div>
                       <div className="font-bold font-mono text-[#0B1A2D]">7.8 / 10</div>
                     </div>
                   </div>
                 </div>
               </div>
               <div className="pt-3 border-t border-white/[0.12] flex items-center justify-between text-[11px] text-slate-300">
-                <span>Bonos activos este mes</span>
-                <span className="font-mono font-bold text-[#B7F229] tabular-nums">18 alumnos</span>
+                <span>{L.profesActiveStudents}</span>
+                <span className="font-mono font-bold text-[#B7F229] tabular-nums">18</span>
               </div>
             </div>
           </div>
@@ -385,20 +341,20 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
 
       case 'administraciones':
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
             <div className="lg:col-span-8 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
                 <div>
                   <div className="text-[11px] font-semibold text-[#64748B]">
-                    Patronato Municipal de Deportes · Ordenanza vigente
+                    {L.adminSub}
                   </div>
                   <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
-                    Portal ciudadano de pistas públicas
+                    {L.adminTitle}
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B1A2D] px-3 py-1 text-[11px] font-bold text-[#B7F229]">
                   <Landmark className="w-3.5 h-3.5 shrink-0" />
-                  <span>Empadronado verificado</span>
+                  <span>{L.adminBadge}</span>
                 </span>
               </div>
 
@@ -454,25 +410,25 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
             <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
-                  <span className="font-bold">Apertura autónoma y auditoría</span>
+                  <span className="font-bold">{L.adminGateTitle}</span>
                   <KeyRound className="w-4 h-4 text-[#B7F229]" />
                 </div>
                 <div className="rounded-xl bg-white text-[#0B1A2D] p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold">Código temporal de acceso</span>
+                    <span className="font-bold">{L.adminTempCode}</span>
                     <span className="font-mono font-extrabold text-sm text-[#0B1A2D] bg-[#B7F229] px-2 py-0.5 rounded-md">
                       7314#
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-[11px] text-[#64748B]">
                     <Lightbulb className="w-3.5 h-3.5 text-[#0B1A2D] shrink-0" />
-                    <span>Encendido LED solo en franja reservada</span>
+                    <span>{L.adminLedRule}</span>
                   </div>
                 </div>
               </div>
               <div className="pt-3 border-t border-white/[0.12] flex items-center justify-between text-[11px] text-slate-300">
-                <span>Alojamiento y RGPD</span>
-                <span className="font-mono font-bold text-[#B7F229]">UE · Trazable</span>
+                <span>{L.adminRgpd}</span>
+                <span className="font-mono font-bold text-[#B7F229]">UE · GDPR</span>
               </div>
             </div>
           </div>
@@ -480,36 +436,36 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
 
       case 'federaciones':
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
             <div className="lg:col-span-7 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
                 <div>
                   <div className="text-[11px] font-semibold text-[#64748B]">
-                    Circuito Autonómico · Prueba puntuable #04
+                    {L.fedSub}
                   </div>
                   <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
-                    Mesa arbitral y orden de juego
+                    {L.fedTitle}
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B7F229] px-3 py-1 text-[11px] font-bold text-[#0B1A2D]">
                   <Medal className="w-3.5 h-3.5 shrink-0" />
-                  <span>4 sedes conectadas</span>
+                  <span>{L.fedBadge}</span>
                 </span>
               </div>
 
               <div className="space-y-2.5 text-xs">
                 {[
                   {
-                    round: 'Cuartos 1ª Absoluta · Sede Club Central',
+                    round: 'QF · Club Central',
                     match: 'N. Domínguez / M. Vera vs A. Soler / D. Pardo',
                     score: '6-4  6-3',
-                    status: 'Acta validada · Ranking actualizado',
+                    status: '2.480 pts',
                   },
                   {
-                    round: 'Semifinal Sub-18 · Sede Club Atlántico',
+                    round: 'SF Sub-18 · Club Atlántico',
                     match: 'L. Gómez / P. Silva vs H. Díaz / R. Blanco',
                     score: '7-6  4-2',
-                    status: 'En juego · Juez árbitro en pista',
+                    status: 'Live',
                   },
                 ].map((m) => (
                   <div
@@ -532,8 +488,8 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
             <div className="lg:col-span-5 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
-                  <span className="font-bold">Censo de licencias y ranking</span>
-                  <span className="font-mono text-[11px] text-[#B7F229]">Tempo 2026</span>
+                  <span className="font-bold">{L.fedCensus}</span>
+                  <span className="font-mono text-[11px] text-[#B7F229]">2026</span>
                 </div>
                 <div className="space-y-2">
                   {[
@@ -557,8 +513,8 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                 </div>
               </div>
               <div className="pt-3 border-t border-white/[0.12] flex items-center justify-between text-[11px] text-slate-300">
-                <span>Verificación al inscribirse</span>
-                <span className="font-mono font-bold text-[#B7F229]">Licencia vigente</span>
+                <span>{L.fedCheck}</span>
+                <span className="font-mono font-bold text-[#B7F229]">{L.fedValid}</span>
               </div>
             </div>
           </div>
@@ -566,39 +522,39 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
 
       case 'equipos':
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
             <div className="lg:col-span-8 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
                 <div>
                   <div className="text-[11px] font-semibold text-[#64748B]">
-                    Liga Interclubes · Domingo 10:30 · Visitante
+                    {L.equiposSub}
                   </div>
                   <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
-                    Equipo Alameda A · Convocatoria Jornada 6
+                    {L.equiposTitle}
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B7F229] px-3 py-1 text-[11px] font-bold text-[#0B1A2D]">
                   <Shield className="w-3.5 h-3.5 shrink-0" />
-                  <span>9 disponibles · Alineación cerrada</span>
+                  <span>{L.equiposBadge}</span>
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 {[
                   {
-                    pair: 'Pareja 1 · Ranking 1',
-                    players: 'M. Prieto (Drive) + A. Soler (Revés)',
-                    record: '4 victorias · 1 derrota',
+                    pair: '#1 · Ranking 1',
+                    players: 'M. Prieto + A. Soler',
+                    record: '4W · 1L',
                   },
                   {
-                    pair: 'Pareja 2 · Ranking 2',
-                    players: 'J. Mena (Drive) + D. Pardo (Revés)',
-                    record: '5 victorias · 0 derrotas',
+                    pair: '#2 · Ranking 2',
+                    players: 'J. Mena + D. Pardo',
+                    record: '5W · 0L',
                   },
                   {
-                    pair: 'Pareja 3 · Ranking 3',
-                    players: 'R. Cano (Drive) + L. Vera (Revés)',
-                    record: '3 victorias · 2 derrotas',
+                    pair: '#3 · Ranking 3',
+                    players: 'R. Cano + L. Vera',
+                    record: '3W · 2L',
                   },
                 ].map((p) => (
                   <div
@@ -622,27 +578,27 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
             <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
-                  <span className="font-bold">Bote común y equipación</span>
+                  <span className="font-bold">{L.equiposFund}</span>
                   <CreditCard className="w-4 h-4 text-[#B7F229]" />
                 </div>
                 <div className="rounded-xl bg-white text-[#0B1A2D] p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold">Cuota inscripción liga</span>
+                    <span className="font-bold">{L.equiposLeagueFee}</span>
                     <span className="rounded-full bg-[#B7F229] px-2 py-0.5 text-[10px] font-bold text-[#0B1A2D]">
-                      11/12 pagados
+                      {L.equiposPaidRatio}
                     </span>
                   </div>
                   <div className="text-[11px] text-[#64748B]">
-                    Cada jugador confirma disponibilidad y cuota desde su vista de Setmio Player.
+                    {L.equiposSyncNote}
                   </div>
                 </div>
               </div>
               <div className="pt-3 border-t border-white/[0.12] flex items-center justify-between text-[11px] text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                  <span>Setmio Player conectado</span>
+                  <span>{L.equiposPlayerLink}</span>
                 </span>
-                <span className="font-mono font-bold text-[#B7F229]">Sincronizado</span>
+                <span className="font-mono font-bold text-[#B7F229]">{L.equiposSynced}</span>
               </div>
             </div>
           </div>
@@ -650,41 +606,35 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
 
       case 'profesionales':
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
             <div className="lg:col-span-7 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
                 <div>
                   <div className="text-[11px] font-semibold text-[#64748B]">
-                    Web oficial de atleta · Dominio propio
+                    {L.proSub}
                   </div>
                   <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
-                    Martín Cano · Calendario de gira y clinics
+                    {L.proTitle}
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B1A2D] px-3 py-1 text-[11px] font-bold text-[#B7F229]">
                   <Award className="w-3.5 h-3.5 shrink-0" />
-                  <span>Cuadro principal · Drive</span>
+                  <span>{L.proBadge}</span>
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="p-3.5 rounded-xl bg-[#E5E7EB]/30 border border-[#E5E7EB] space-y-2">
                   <div className="text-[11px] font-mono font-bold text-[#64748B]">
-                    PRÓXIMA CITA DEL CIRCUITO
+                    {L.proNextStop}
                   </div>
-                  <div className="font-bold text-[#0B1A2D]">Open Internacional · Cuadro Final</div>
-                  <p className="text-[11px] text-[#64748B]">
-                    Seguimiento de rondas, horarios de pista y galería oficial actualizada.
-                  </p>
+                  <div className="font-bold text-[#0B1A2D]">Open Internacional</div>
                 </div>
                 <div className="p-3.5 rounded-xl bg-[#E5E7EB]/30 border border-[#E5E7EB] space-y-2">
                   <div className="text-[11px] font-mono font-bold text-[#64748B]">
-                    CLINIC EXCLUSIVO EN CLUB
+                    {L.proClinic}
                   </div>
-                  <div className="font-bold text-[#0B1A2D]">Jornada Pro-Am · 16 plazas</div>
-                  <p className="text-[11px] text-[#64748B]">
-                    Inscripción directa de socios del club anfitrión sin intermediarios.
-                  </p>
+                  <div className="font-bold text-[#0B1A2D]">Pro-Am · 16</div>
                 </div>
               </div>
             </div>
@@ -692,23 +642,20 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
             <div className="lg:col-span-5 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
-                  <span className="font-bold">Dossier de patrocinadores y marcas</span>
+                  <span className="font-bold">{L.proDossier}</span>
                   <Globe className="w-4 h-4 text-[#B7F229]" />
                 </div>
                 <div className="rounded-xl bg-white text-[#0B1A2D] p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold">Solicitudes corporativas</span>
+                    <span className="font-bold">{L.proRequests}</span>
                     <span className="rounded-full bg-[#B7F229] px-2 py-0.5 text-[10px] font-bold text-[#0B1A2D]">
-                      3 activas
+                      {L.proActiveCount}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#64748B]">
-                    Espacio dedicado para partners técnicos, equipamiento oficial y contratación de exhibiciones.
-                  </p>
                 </div>
               </div>
               <div className="pt-3 border-t border-white/[0.12] flex items-center justify-between text-[11px] text-slate-300">
-                <span>Idiomas del portal</span>
+                <span>{L.proPortalLangs}</span>
                 <span className="font-mono font-bold text-[#B7F229]">ES · EN · PT · FR</span>
               </div>
             </div>
@@ -718,38 +665,36 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
       case 'organizador-eventos':
       default:
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
             <div className="lg:col-span-8 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
                 <div>
                   <div className="text-[11px] font-semibold text-[#64748B]">
-                    Open Primavera · 2ª Categoría · 3 sedes anfitrionas
+                    {L.orgSub}
                   </div>
                   <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
-                    Cuadro automático y marcadores en vivo
+                    {L.orgTitle}
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B7F229] px-3 py-1 text-[11px] font-bold text-[#0B1A2D]">
                   <Trophy className="w-3.5 h-3.5 shrink-0" />
-                  <span>128 parejas inscritas · 0% comisión</span>
+                  <span>{L.orgBadge}</span>
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 {[
                   {
-                    court: 'Cuartos · Pista Central · 19:00',
+                    court: 'QF · Pista Central · 19:00',
                     pairA: 'Navarro / Vidal',
                     pairB: 'Torres / Blanco',
                     score: '6-4  6-3',
-                    note: 'Pasan a semifinal · Aviso enviado al móvil',
                   },
                   {
-                    court: 'Cuartos · Pista 2 · 20:15',
+                    court: 'QF · Pista 2 · 20:15',
                     pairA: 'Ramos / Gil',
                     pairB: 'Castro / León',
                     score: '7-5  6-4',
-                    note: 'Horario generado sin solape de categorías',
                   },
                 ].map((m) => (
                   <div
@@ -765,7 +710,6 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                     <div className="font-bold text-[#0B1A2D]">
                       {`${m.pairA} vs ${m.pairB}`}
                     </div>
-                    <div className="text-[11px] text-[#64748B]">{m.note}</div>
                   </div>
                 ))}
               </div>
@@ -774,8 +718,8 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
             <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
-                  <span className="font-bold">Ranking acumulado del circuito</span>
-                  <span className="font-mono text-[11px] text-[#B7F229]">4 pruebas</span>
+                  <span className="font-bold">{L.orgRanking}</span>
+                  <span className="font-mono text-[11px] text-[#B7F229]">{L.orgEventsCount}</span>
                 </div>
                 <div className="space-y-2">
                   {[
@@ -801,8 +745,8 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                 </div>
               </div>
               <div className="pt-3 border-t border-white/[0.12] flex items-center justify-between text-[11px] text-slate-300">
-                <span>Web y app del torneo</span>
-                <span className="font-mono font-bold text-[#B7F229]">Marca propia</span>
+                <span>{L.orgSiteFooter}</span>
+                <span className="font-mono font-bold text-[#B7F229]">{L.orgOwnBrand}</span>
               </div>
             </div>
           </div>

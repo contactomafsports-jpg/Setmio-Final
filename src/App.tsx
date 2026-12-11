@@ -40,6 +40,7 @@ import { DemosPage } from './components/public/DemosPage';
 import { RegisterPage } from './components/public/RegisterPage';
 import { LoginPage } from './components/public/LoginPage';
 import { NotFoundPage } from './components/public/NotFoundPage';
+import { getCorporateCommon, getFeaturesCopy, getPagesCopy } from './locales/corporate';
 
 // Admin views
 import { AdminLayout } from './components/admin/AdminLayout';
@@ -94,6 +95,7 @@ export function App() {
     authenticatedAdminEmail,
     navigateToCorporate,
     isWhiteLabelPlayerPreview,
+    language,
   } = useApp();
 
   const [cartOpen, setCartOpen] = useState(false);
@@ -144,10 +146,12 @@ export function App() {
         }
         return;
       }
+      const common = getCorporateCommon(language);
       const currentPath =
         (typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : routePath) || '/';
 
       if (publicPage === 'features') {
+        const featuresCopy = getFeaturesCopy(language);
         if (
           currentPath.startsWith('/modulos/') ||
           currentPath.startsWith('/funcionalidades/')
@@ -155,57 +159,63 @@ export function App() {
           const slug = currentPath.replace(/^\/(modulos|funcionalidades)\//, '').trim();
           const canonicalId = LEGACY_MODULE_SLUG_REDIRECTS[slug] || slug;
           const matchedModule = CORPORATE_MODULES.find((m) => m.id === canonicalId);
+          const localizedModule = matchedModule ? featuresCopy.modules[matchedModule.id] : undefined;
           document.title = matchedModule
-            ? `${matchedModule.title} — Setmio`
-            : 'Módulo no encontrado — Setmio';
+            ? `${localizedModule?.title || matchedModule.title} — Setmio`
+            : featuresCopy.notFoundPageTitle;
           return;
         }
-        document.title = 'Funcionalidades — Setmio';
+        document.title = common.pageTitles.features;
         return;
       }
 
       if (publicPage === 'blog') {
+        const blogCopy = getPagesCopy(language).blog;
         if (currentPath.startsWith('/blog/')) {
           const slug = currentPath.replace(/^\/blog\//, '').trim();
           const matchedPost = CORPORATE_BLOG_POSTS.find((p) => p.slug === slug || p.id === slug);
+          const localizedPost = matchedPost
+            ? (blogCopy.posts as Record<string, { title?: string } | undefined>)[matchedPost.id]
+            : undefined;
           document.title = matchedPost
-            ? `${matchedPost.title} — Blog Setmio`
-            : 'Artículo no encontrado — Blog Setmio';
+            ? `${localizedPost?.title || matchedPost.title}${blogCopy.pageTitleSuffix}`
+            : blogCopy.pageTitleNotFound;
           return;
         }
-        document.title = 'Blog y Guías Operativas — Setmio';
+        document.title = blogCopy.pageTitleList;
         return;
       }
 
+      const regCopy = getPagesCopy(language).register;
       const corporateTitles: Partial<Record<PublicPage, string>> = {
-        home: 'Setmio Pádel — Software de marca blanca para la gestión integral del pádel',
-        modules: 'Domótica y Accesos — Setmio',
-        pricing: 'Precios — Setmio',
-        contact: 'Contacto y Soporte — Setmio',
-        legal: 'Aviso Legal y Privacidad — Setmio',
-        solutions: 'Soluciones por perfil — Setmio',
-        solution_clubs: 'Soluciones para Clubes — Setmio',
-        solution_schools: 'Soluciones para Escuelas — Setmio',
-        solution_coaches: 'Soluciones para Profesores — Setmio',
-        solution_councils: 'Soluciones para Administraciones Públicas — Setmio',
-        solution_federations: 'Soluciones para Federaciones — Setmio',
-        solution_teams: 'Soluciones para Equipos — Setmio',
-        solution_pro_players: 'Soluciones para Jugador Profesional — Setmio',
-        solution_event_organizers: 'Soluciones para Organizador de eventos — Setmio',
-        players_app: 'Setmio Player — App independiente para jugadores de pádel',
-        demo: 'Explorar demo por perfil — Setmio',
-        register_step_1: 'Registro · Paso 1 de 4 — Setmio',
-        register_step_2: 'Registro · Paso 2 de 4 — Setmio',
-        register_step_3: 'Registro · Paso 3 de 4 — Setmio',
-        register_step_4: 'Registro · Paso 4 de 4 — Setmio',
-        login: 'Acceso usuarios — Setmio',
-        forgot_password: 'Recuperar contraseña — Setmio',
-        not_found: 'Página no encontrada — Setmio',
+        home: common.pageTitles.home,
+        modules: common.pageTitles.modules,
+        pricing: common.pageTitles.pricing,
+        contact: common.pageTitles.contact,
+        legal: common.pageTitles.legal,
+        solutions: common.pageTitles.solutions,
+        solution_clubs: common.pageTitles.solution_clubs,
+        solution_schools: common.pageTitles.solution_schools,
+        solution_coaches: common.pageTitles.solution_coaches,
+        solution_councils: common.pageTitles.solution_councils,
+        solution_federations: common.pageTitles.solution_federations,
+        solution_teams: common.pageTitles.solution_teams,
+        solution_pro_players: common.pageTitles.solution_pro_players,
+        solution_event_organizers: common.pageTitles.solution_event_organizers,
+        players_app: common.pageTitles.players_app,
+        demo: common.pageTitles.demos,
+        register_step_1: regCopy.pageTitleTemplate.replace('{step}', '1'),
+        register_step_2: regCopy.pageTitleTemplate.replace('{step}', '2'),
+        register_step_3: regCopy.pageTitleTemplate.replace('{step}', '3'),
+        register_step_4: regCopy.pageTitleTemplate.replace('{step}', '4'),
+        login: common.pageTitles.login,
+        forgot_password: common.pageTitles.forgot_password,
+        not_found: common.pageTitles.fallback,
       };
 
       document.title =
         corporateTitles[publicPage] ||
-        'Setmio Pádel — Software de marca blanca para la gestión integral del pádel';
+        common.pageTitles.home;
       return;
     }
     if (currentView === 'player') {
@@ -238,6 +248,7 @@ export function App() {
     publicPage,
     adminTab,
     routePath,
+    language,
   ]);
 
   useEffect(() => {
@@ -789,6 +800,7 @@ export function App() {
     if (isCorporateLanding) {
       if (typeof window !== 'undefined' && window.location.pathname !== '/demo') {
         window.history.pushState({}, '', '/demo');
+        window.dispatchEvent(new PopStateEvent('popstate'));
       }
       setPublicPage('demo');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1032,7 +1044,7 @@ export function App() {
               onOpenAuth={openCorporateLogin}
               onExploreClub={navigateToClub}
               onOpenDemoRoleModal={openCorporateDemos}
-              onOpenFeatures={() => { window.history.pushState({}, '', '/funcionalidades'); setPublicPage('features'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              onOpenFeatures={() => { window.history.pushState({}, '', '/funcionalidades'); window.dispatchEvent(new PopStateEvent('popstate')); setPublicPage('features'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
               onOpenOnboarding={openCorporateRegister}
             />
           ) : renderPublicPage()}

@@ -12,6 +12,7 @@ import {
   Users,
   Layers,
 } from 'lucide-react';
+import { getCorporateCommon, getPagesCopy } from '../../locales/corporate';
 
 interface RoleSelectorModalProps {
   isOpen: boolean;
@@ -22,10 +23,13 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { switchDemoAccount } = useApp();
+  const { language, switchDemoAccount } = useApp();
   const [activeFilter, setActiveFilter] = useState<'all' | 'business' | 'player_hq'>('all');
 
   if (!isOpen) return null;
+
+  const modal = getCorporateCommon(language).roleModal;
+  const coachOwnSub = getPagesCopy(language).demos.cards.coach.ownSub;
 
   const handleLaunch = (
     demoId: 'club' | 'academy' | 'coach' | 'pro_athlete' | 'organizer' | 'setmio_player',
@@ -46,40 +50,40 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[40px] min-w-[40px] flex items-center justify-center absolute top-4 right-4 sm:top-5 sm:right-5 p-2 rounded-xl text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition-colors cursor-pointer"
-          aria-label="Cerrar selector de demos"
-          title="Cerrar"
+          className="min-h-[40px] min-w-[40px] flex items-center justify-center absolute top-4 end-4 sm:top-5 sm:end-5 p-2 rounded-xl text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition-colors cursor-pointer"
+          aria-label={modal.closeAria}
+          title={modal.closeAria}
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header */}
-        <div className="space-y-2 pr-10">
+        <div className="space-y-2 pe-10">
           <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-600 dark:text-slate-300">
             <span className="h-[2px] w-4 bg-[#B7F229]" aria-hidden="true" />
-            <span>Entornos de Demostración Setmio</span>
+            <span>{modal.eyebrow}</span>
           </div>
           <h2
             id="role-modal-title"
             className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-display"
           >
-            Explora cada perfil de Setmio
+            {modal.title}
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-            Selecciona una cuenta demo para probar el panel profesional, la marca blanca y el cambio entre roles sin perder tu sesión.
+            {modal.subtitle}
           </p>
         </div>
 
         {/* Wrapped Category Filters */}
         <div
           role="tablist"
-          aria-label="Filtrar entornos de demostración"
+          aria-label={modal.filterAria}
           className="flex flex-wrap items-center gap-1.5 sm:gap-2 border-b border-slate-200/80 dark:border-[#1A314D] pb-3.5"
         >
           {[
-            { id: 'all', label: 'Todas las demos' },
-            { id: 'business', label: 'Clubes, Eventos y Profesionales' },
-            { id: 'player_hq', label: 'Setmio Player' },
+            { id: 'all', label: modal.filterAll },
+            { id: 'business', label: modal.filterBusiness },
+            { id: 'player_hq', label: modal.filterPlayer },
           ].map((tab) => {
             const active = activeFilter === tab.id;
             return (
@@ -111,32 +115,32 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                     <Building2 className="w-5 h-5" />
                   </div>
                   <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
-                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] mr-1">01</span>
-                    · Centro Pádel San Mateo
+                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] me-1">01</span>
+                    · {modal.cards.club.tag}
                   </span>
                 </div>
 
                 <div>
                   <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white font-display">
-                    Administrador Club
+                    {modal.cards.club.title}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                    Cuadrante multi-sede, reservas, TPV, domótica y marca blanca del club.
+                    {modal.cards.club.desc}
                   </p>
                 </div>
 
                 <div className="pt-2.5 border-t border-slate-200/80 dark:border-[#1A314D] grid grid-cols-2 gap-1.5">
                   {[
-                    { role: 'admin', label: 'Admin Club', sub: 'Setmio Pro' },
-                    { role: 'player', label: 'Jugador', sub: 'Marca Blanca' },
-                    { role: 'coach', label: 'Profesor', sub: 'Marca Blanca' },
-                    { role: 'reception', label: 'Recepción', sub: 'Marca Blanca' },
+                    { role: 'admin', label: modal.cards.club.roles.admin, sub: 'Setmio Pro' },
+                    { role: 'player', label: modal.cards.club.roles.player, sub: 'Marca Blanca' },
+                    { role: 'coach', label: modal.cards.club.roles.coach, sub: 'Marca Blanca' },
+                    { role: 'reception', label: modal.cards.club.roles.reception, sub: 'Marca Blanca' },
                   ].map((r) => (
                     <button
                       key={r.role}
                       type="button"
                       onClick={() => handleLaunch('club', r.role)}
-                      className="px-2.5 py-1.5 rounded-lg text-left bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
+                      className="px-2.5 py-1.5 rounded-lg text-start bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
                     >
                       <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">{r.label}</div>
                       <div className="text-[9px] font-mono text-slate-500 dark:text-slate-400 truncate">{r.sub}</div>
@@ -150,8 +154,8 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                 onClick={() => handleLaunch('club', 'admin')}
                 className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <span>Entrar a Demo Club</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>{modal.cards.club.cta}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
               </button>
             </div>
           )}
@@ -164,17 +168,17 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                     <Users className="w-5 h-5" />
                   </div>
                   <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
-                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] mr-1">02</span>
-                    · Academia Pádel Élite
+                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] me-1">02</span>
+                    · {modal.cards.academy.tag}
                   </span>
                 </div>
 
                 <div>
                   <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white font-display">
-                    Academia / Escuela
+                    {modal.cards.academy.title}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                    Grupos por nivel, equipo docente, matrículas y evaluaciones de alumnos.
+                    {modal.cards.academy.desc}
                   </p>
                 </div>
 
@@ -182,17 +186,17 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleLaunch('academy', 'admin')}
-                    className="px-2.5 py-1.5 rounded-lg text-left bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
+                    className="px-2.5 py-1.5 rounded-lg text-start bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
                   >
-                    <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">Admin Escuela</div>
+                    <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">{modal.cards.academy.adminRole}</div>
                     <div className="text-[9px] font-mono text-slate-500 dark:text-slate-400 truncate">Setmio Pro</div>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleLaunch('academy', 'student')}
-                    className="px-2.5 py-1.5 rounded-lg text-left bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
+                    className="px-2.5 py-1.5 rounded-lg text-start bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
                   >
-                    <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">Vista Alumno</div>
+                    <div className="text-[11px] font-bold text-[#0B1A2D] dark:text-white truncate">{modal.cards.academy.studentRole}</div>
                     <div className="text-[9px] font-mono text-slate-500 dark:text-slate-400 truncate">Marca Blanca</div>
                   </button>
                 </div>
@@ -203,8 +207,8 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                 onClick={() => handleLaunch('academy', 'admin')}
                 className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <span>Entrar a Demo Academia</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>{modal.cards.academy.cta}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
               </button>
             </div>
           )}
@@ -217,31 +221,31 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                     <GraduationCap className="w-5 h-5" />
                   </div>
                   <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
-                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] mr-1">03</span>
-                    · Carlos Varela Pro
+                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] me-1">03</span>
+                    · {modal.cards.coach.tag}
                   </span>
                 </div>
 
                 <div>
                   <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white font-display">
-                    Profesor Independiente
+                    {modal.cards.coach.title}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                    Agenda particular, bonos de clases, seguimiento técnico y cobros propios.
+                    {modal.cards.coach.desc}
                   </p>
                 </div>
 
                 <div className="pt-2.5 border-t border-slate-200/80 dark:border-[#1A314D] grid grid-cols-3 gap-1">
                   {[
-                    { role: 'coach', label: 'Panel Pro', sub: 'Setmio Pro' },
-                    { role: 'player', label: 'Jugador', sub: 'Propio' },
-                    { role: 'student', label: 'Alumno', sub: 'Marca Blanca' },
+                    { role: 'coach', label: modal.cards.coach.panelRole, sub: 'Setmio Pro' },
+                    { role: 'player', label: modal.cards.coach.playerRole, sub: coachOwnSub },
+                    { role: 'student', label: modal.cards.coach.studentRole, sub: 'Marca Blanca' },
                   ].map((r) => (
                     <button
                       key={r.role}
                       type="button"
                       onClick={() => handleLaunch('coach', r.role)}
-                      className="px-2 py-1.5 rounded-lg text-left bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
+                      className="px-2 py-1.5 rounded-lg text-start bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer min-w-0"
                     >
                       <div className="text-[10px] font-bold text-[#0B1A2D] dark:text-white truncate">{r.label}</div>
                       <div className="text-[8px] font-mono text-slate-500 dark:text-slate-400 truncate">{r.sub}</div>
@@ -255,8 +259,8 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                 onClick={() => handleLaunch('coach', 'coach')}
                 className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <span>Entrar a Demo Profesor</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>{modal.cards.coach.cta}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
               </button>
             </div>
           )}
@@ -269,27 +273,27 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                     <Trophy className="w-5 h-5" />
                   </div>
                   <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
-                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] mr-1">04</span>
-                    · Lucas Navarro (Circuito Pro)
+                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] me-1">04</span>
+                    · {modal.cards.proAthlete.tag}
                   </span>
                 </div>
 
                 <div>
                   <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white font-display">
-                    Atleta Profesional
+                    {modal.cards.proAthlete.title}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                    Calendario de circuito, acuerdos con patrocinadores, exhibiciones y marca personal.
+                    {modal.cards.proAthlete.desc}
                   </p>
                 </div>
 
                 <div className="p-3 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-1">
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span>Entorno</span>
+                    <span>{modal.environment}</span>
                     <span className="font-semibold text-[#0B1A2D] dark:text-white">Setmio Pro Athlete</span>
                   </div>
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span>Circuito</span>
+                    <span>{modal.circuit}</span>
                     <span className="font-semibold text-[#0B1A2D] dark:text-white">Premier Padel / FIP</span>
                   </div>
                 </div>
@@ -300,8 +304,8 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                 onClick={() => handleLaunch('pro_athlete')}
                 className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <span>Entrar a Demo Atleta Pro</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>{modal.cards.proAthlete.cta}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
               </button>
             </div>
           )}
@@ -314,28 +318,28 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                     <Layers className="w-5 h-5" />
                   </div>
                   <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
-                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] mr-1">05</span>
-                    · Circuito Galego Pádel
+                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] me-1">05</span>
+                    · {modal.cards.organizer.tag}
                   </span>
                 </div>
 
                 <div>
                   <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white font-display">
-                    Organizador de Eventos
+                    {modal.cards.organizer.title}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                    Torneos, ligas multi-sede, cuadros automáticos, rankings y patrocinadores.
+                    {modal.cards.organizer.desc}
                   </p>
                 </div>
 
                 <div className="p-3 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-1">
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span>Entorno</span>
+                    <span>{modal.environment}</span>
                     <span className="font-semibold text-[#0B1A2D] dark:text-white">Event Organizer</span>
                   </div>
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span>Alcance</span>
-                    <span className="font-semibold text-[#0B1A2D] dark:text-white">Torneos, Ligas y Sedes</span>
+                    <span>{modal.scope}</span>
+                    <span className="font-semibold text-[#0B1A2D] dark:text-white">{modal.cards.organizer.scopeVal}</span>
                   </div>
                 </div>
               </div>
@@ -345,8 +349,8 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                 onClick={() => handleLaunch('organizer')}
                 className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <span>Entrar a Demo Organizador</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>{modal.cards.organizer.cta}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
               </button>
             </div>
           )}
@@ -359,29 +363,29 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                     <User className="w-5 h-5" />
                   </div>
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
-                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] mr-0.5">06</span>
+                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] me-0.5">06</span>
                     <Sparkles className="w-3 h-3 text-[#8B5CF6] dark:text-[#A78BFA] shrink-0" />
-                    <span>App Neutra B2C</span>
+                    <span>{modal.cards.player.tag}</span>
                   </span>
                 </div>
 
                 <div>
                   <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white font-display">
-                    Setmio Player
+                    {modal.cards.player.title}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                    Estadísticas de partidos, análisis de parejas, asistente IA y acceso a tus clubes.
+                    {modal.cards.player.desc}
                   </p>
                 </div>
 
                 <div className="p-3 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-1">
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span>Entorno</span>
-                    <span className="font-semibold text-[#0B1A2D] dark:text-white">Setmio Player Global</span>
+                    <span>{modal.environment}</span>
+                    <span className="font-semibold text-[#0B1A2D] dark:text-white">{modal.cards.player.envVal}</span>
                   </div>
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                    <span>Enlace</span>
-                    <span className="font-semibold text-[#0B1A2D] dark:text-white">Sin ruido de terceros</span>
+                    <span>{modal.linkLabel}</span>
+                    <span className="font-semibold text-[#0B1A2D] dark:text-white">{modal.cards.player.linkVal}</span>
                   </div>
                 </div>
               </div>
@@ -391,8 +395,8 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                 onClick={() => handleLaunch('setmio_player')}
                 className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <span>Entrar a Setmio Player</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>{modal.cards.player.cta}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
               </button>
             </div>
           )}
@@ -402,7 +406,7 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
         <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-xs text-slate-600 dark:text-slate-300 flex items-start sm:items-center gap-2.5">
           <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5 sm:mt-0" />
           <span>
-            Cada demo aplica dinámicamente las reglas de marca blanca correspondientes y preserva la sesión activa sin necesidad de recargar la aplicación.
+            {modal.footerNote}
           </span>
         </div>
       </div>
