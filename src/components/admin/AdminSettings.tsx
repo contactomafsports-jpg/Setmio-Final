@@ -332,6 +332,33 @@ export const AdminSettings: React.FC = () => {
       // ignore storage errors
     }
 
+    const openDays = weeklySchedule.filter((d) => d.isOpen);
+    const weekdayItems = weeklySchedule.slice(0, 5);
+    const allWeekdaysOpenSame =
+      weekdayItems.every(
+        (d) => d.isOpen && d.openTime === weekdayItems[0]?.openTime && d.closeTime === weekdayItems[0]?.closeTime
+      );
+    const satItem = weeklySchedule[5];
+    const sunItem = weeklySchedule[6];
+
+    const computedOpeningHours =
+      allWeekdaysOpenSame && weekdayItems[0]
+        ? [
+            { days: 'Lunes a Viernes', hours: `${weekdayItems[0].openTime} - ${weekdayItems[0].closeTime}` },
+            ...(satItem
+              ? [{ days: 'Sábados', hours: satItem.isOpen ? `${satItem.openTime} - ${satItem.closeTime}` : 'Cerrado' }]
+              : []),
+            ...(sunItem
+              ? [
+                  {
+                    days: 'Domingos y Festivos',
+                    hours: sunItem.isOpen ? `${sunItem.openTime} - ${sunItem.closeTime}` : 'Cerrado',
+                  },
+                ]
+              : []),
+          ]
+        : openDays.map((d) => ({ days: d.day, hours: `${d.openTime} - ${d.closeTime}` }));
+
     updateCurrentTenant({
       name: clubName.trim() || currentTenant.name,
       address: address.trim(),
@@ -343,6 +370,7 @@ export const AdminSettings: React.FC = () => {
         bookingAdvanceDays,
         cancellationWindowHours: cancellationHours,
         splitPaymentAllowed: splitPayment,
+        openingHours: computedOpeningHours,
       },
     });
 

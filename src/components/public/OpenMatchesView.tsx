@@ -47,8 +47,13 @@ export const OpenMatchesView: React.FC = () => {
   const [payShareMethod, setPayShareMethod] = useState<'wallet' | 'card'>('wallet');
 
   // New match form state
-  const [selectedCourtId, setSelectedCourtId] = useState(courts[0]?.id || 'court-1');
-  const [matchDate, setMatchDate] = useState('2026-10-10');
+  const tenantSanMateoCourts = courts.filter(
+    (c) =>
+      (!c.tenantId || c.tenantId === currentTenant.id) &&
+      (currentTenant.settings.isMultiVenue || !c.venueId || c.venueId === 'venue-san-mateo')
+  );
+  const [selectedCourtId, setSelectedCourtId] = useState(tenantSanMateoCourts[0]?.id || courts[0]?.id || 'court-1');
+  const [matchDate, setMatchDate] = useState(() => new Date(Date.now() + 86400000).toISOString().split('T')[0]);
   const [matchTime, setMatchTime] = useState('19:30');
   const [minLevel, setMinLevel] = useState(3.5);
   const [maxLevel, setMaxLevel] = useState(4.25);
@@ -63,6 +68,7 @@ export const OpenMatchesView: React.FC = () => {
   const [matchMode] = useState<'friendly' | 'competitive'>('competitive');
 
   const filteredMatches = openMatches.filter((m) => {
+    if (!currentTenant.settings.isMultiVenue && m.venueId && m.venueId !== 'venue-san-mateo') return false;
     if (levelFilter === 'iniciacion' && m.maxLevel > 3.25) return false;
     if (levelFilter === 'intermedio' && (m.minLevel < 3.0 || m.maxLevel > 4.5)) return false;
     if (levelFilter === 'avanzado' && m.minLevel < 4.0) return false;

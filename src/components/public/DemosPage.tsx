@@ -345,7 +345,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                       <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mr-1.5">
                         04
                       </span>
-                      · Martín Diestro (FIP Pro)
+                      · Lucas Navarro (Circuito Pro)
                     </span>
                   </div>
 
@@ -504,9 +504,9 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
       <section className="py-14 sm:py-18">
         <CorporateContainer>
           <CorporateCtaBanner
-            eyebrow="Setmio Pro · Suscripción modular con alta guiada"
+            eyebrow="Setmio Pro · Planes con alta guiada"
             title="¿Listo para activar Setmio bajo tu propia marca?"
-            subtitle="Inicia el registro de tu organización con instalación inicial asistida, migración de datos y tarifas modulares sin comisiones por reserva."
+            subtitle="Inicia el registro de tu organización con instalación inicial asistida, migración de datos y planes adaptados a tu centro sin comisiones por reserva."
             primaryLabel={t('nav.register', 'Solicitar alta')}
             onPrimary={handleRegisterClick}
             secondaryLabel="Consultar precios y planes"

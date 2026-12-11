@@ -441,10 +441,16 @@ const readRoute = () => {
     };
   }
 
-  // 1. Detect Subdomain (e.g. sanmateo.setmiofinal2.vercel.app or sanmateo.localhost)
+  // 1. Detect Subdomain (e.g. sanmateo.setmio.com, sanmateo.setmiofinal2.vercel.app or sanmateo.localhost)
   let detectedSubdomain: string | null = null;
-  if (hostname.endsWith('.setmiofinal2.vercel.app')) {
+  if (hostname.endsWith('.setmio.com')) {
+    const sub = hostname.replace('.setmio.com', '');
+    if (sub && sub !== 'www' && sub !== 'app') detectedSubdomain = sub;
+  } else if (hostname.endsWith('.setmiofinal2.vercel.app')) {
     const sub = hostname.replace('.setmiofinal2.vercel.app', '');
+    if (sub && sub !== 'www' && sub !== 'app') detectedSubdomain = sub;
+  } else if (hostname.endsWith('.setmio-final.vercel.app')) {
+    const sub = hostname.replace('.setmio-final.vercel.app', '');
     if (sub && sub !== 'www' && sub !== 'app') detectedSubdomain = sub;
   } else if (hostname.endsWith('.localhost')) {
     const sub = hostname.replace('.localhost', '');
@@ -714,6 +720,8 @@ export interface BookingDraft {
   venueId?: string;
   customerId?: string;
   customerName?: string;
+  duration?: 60 | 90;
+  playersCount?: number;
 }
 
 export type PlayerTab =
@@ -1328,11 +1336,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setAdminTab = useCallback((tab: AdminTab) => setAdminTabState(tab), []);
   const setPlayerTab = useCallback((tab: PlayerTab) => setPlayerTabState(tab), []);
 
-  // Multi-tenant & Plans
-  const [tenants, setTenants] = useState<Tenant[]>(() =>
-    readDemoState('setmio_demo_tenants_v1', [INITIAL_TENANT, ...ADDITIONAL_DEMO_TENANTS])
-  );
-  useEffect(() => saveDemoState('setmio_demo_tenants_v1', tenants), [tenants]);
+  // Multi-tenant & Plans (with sanitization against stale Unsplash URLs on primary demo club)
+  const [tenants, setTenants] = useState<Tenant[]>(() => {
+    const baseTenants = [INITIAL_TENANT, ...ADDITIONAL_DEMO_TENANTS];
+    const loaded = readDemoState<Tenant[]>('setmio_demo_tenants_v2', baseTenants);
+    return loaded.map((item) => {
+      if (item.id !== INITIAL_TENANT.id) return item;
+      const mergedBranding = {
+        ...INITIAL_TENANT.branding,
+        ...item.branding,
+        heroImageUrl:
+          item.branding?.heroImageUrl && !item.branding.heroImageUrl.includes('images.unsplash.com')
+            ? item.branding.heroImageUrl
+            : INITIAL_TENANT.branding.heroImageUrl,
+      };
+      return {
+        ...INITIAL_TENANT,
+        ...item,
+        branding: mergedBranding,
+        settings: {
+          ...INITIAL_TENANT.settings,
+          ...item.settings,
+        },
+      };
+    });
+  });
+  useEffect(() => saveDemoState('setmio_demo_tenants_v2', tenants), [tenants]);
 
   const [currentTenantId, setCurrentTenantId] = useState<string>(() => {
     if (initialRoute.clubSlug) {
@@ -1480,9 +1509,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       root.style.removeProperty('--club-accent');
       return;
     }
-    root.style.setProperty('--club-primary', branding.primaryColor);
-    root.style.setProperty('--club-secondary', branding.secondaryColor);
-    root.style.setProperty('--club-accent', branding.accentColor);
+    root.style.setProperty('--club-primary', branding.primaryColor || '#0B1A2D');
+    root.style.setProperty('--club-secondary', branding.secondaryColor || '#0B1A2D');
+    root.style.setProperty('--club-accent', branding.accentColor || '#B7F229');
     return () => {
       root.style.removeProperty('--club-primary');
       root.style.removeProperty('--club-secondary');
@@ -1495,11 +1524,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const target = tenants.find((t) => t.slug === slug || t.id === slug);
     if (target) {
       setCurrentTenantId(target.id);
+      if (!target.supportedLanguages.includes(language)) {
+        setLanguage(target.supportedLanguages[0] || 'es');
+      }
     }
     setCurrentViewState('public');
     setPublicPageState('home');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', `/p/${slug}`);
+      const targetPath = target?.type === 'PADEL_CLUB' ? `/club/${slug}` : `/p/${slug}`;
+      window.history.pushState({}, '', targetPath);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -1647,11 +1680,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, [currentView, publicPage, adminTab, playerTab, isCorporateLanding, currentTenant.slug, currentTenant.id]);
 
-  // Restauración garantizada ante reanudación de la app en segundo plano (visibilitychange y pageshow)
+  // Restauración garantizada ante reanudación solo si el path actual pertenece al panel admin/privado
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleVisibility = () => {
       if (!document.hidden) {
+        const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+        const isExplicitAdminPath =
+          pathname === '/admin' ||
+          pathname.startsWith('/admin/') ||
+          pathname === '/gestion' ||
+          pathname.startsWith('/gestion/') ||
+          /^\/(club|p)\/[^/]+\/(admin|gestion)(\/|$)/.test(pathname);
+        if (!isExplicitAdminPath) {
+          return;
+        }
         const savedAdmin = getSavedAdminSession();
         if (savedAdmin) {
           if (currentView !== 'admin') {
@@ -2181,24 +2224,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Domain Business State
-  const [courts, setCourts] = useState<Court[]>(() => readDemoState('setmio_demo_courts_v2', INITIAL_COURTS));
+  const [courts, setCourts] = useState<Court[]>(() => readDemoState('setmio_demo_courts_v3', INITIAL_COURTS));
   const [bookings, setBookings] = useState<Booking[]>(() => {
     const loaded = readDemoState<Booking[]>('setmio_demo_bookings_v2', INITIAL_BOOKINGS);
     return Array.isArray(loaded) && loaded.length > 0 ? loaded : INITIAL_BOOKINGS;
   });
   const [openMatches, setOpenMatches] = useState<OpenMatch[]>(() => {
-    const loaded = readDemoState<OpenMatch[]>('setmio_demo_matches_v2', INITIAL_OPEN_MATCHES);
+    const loaded = readDemoState<OpenMatch[]>('setmio_demo_matches_v3', INITIAL_OPEN_MATCHES);
     return Array.isArray(loaded) && loaded.length > 0 ? loaded : INITIAL_OPEN_MATCHES;
   });
   const [coaches] = useState<Coach[]>(INITIAL_COACHES);
   const [academyGroups] = useState<AcademyGroup[]>(INITIAL_ACADEMY_GROUPS);
-  const [tournaments, setTournaments] = useState<Tournament[]>(() => readDemoState('setmio_demo_tournaments_v1', INITIAL_TOURNAMENTS));
+  const [tournaments, setTournaments] = useState<Tournament[]>(() => readDemoState('setmio_demo_tournaments_v2', INITIAL_TOURNAMENTS));
   const [rankings, setRankings] = useState<ClubRanking[]>(() => readDemoState('setmio_demo_rankings_v1', INITIAL_RANKINGS));
   const [playerGroups, setPlayerGroups] = useState<PlayerGroup[]>(() => readDemoState('setmio_demo_player_groups_v2', INITIAL_PLAYER_GROUPS));
   const [groupConvocatorias, setGroupConvocatorias] = useState<PlayerGroupConvocatoria[]>(() => readDemoState('setmio_demo_group_convocatorias_v2', INITIAL_GROUP_CONVOCATORIAS));
   const [products] = useState<Product[]>(INITIAL_PRODUCTS);
   const [blogPosts] = useState<BlogPost[]>(INITIAL_BLOG_POSTS);
-  const [pageBlocks, setPageBlocks] = useState<PageBlock[]>(() => readDemoState('setmio_demo_page_blocks_v1', INITIAL_PAGE_BLOCKS));
+  const [pageBlocks, setPageBlocks] = useState<PageBlock[]>(() => readDemoState('setmio_demo_page_blocks_v2', INITIAL_PAGE_BLOCKS));
   const [smartDevices, setSmartDevices] = useState<SmartCourtDevice[]>(INITIAL_SMART_DEVICES);
   const [cafeProducts, setCafeProducts] = useState<CafeProduct[]>(INITIAL_CAFE_PRODUCTS);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(INITIAL_AUDIT_LOGS);
@@ -2270,12 +2313,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Favorites
   const [favorites, setFavorites] = useState<string[]>(() => readDemoState('setmio_demo_favorites_v1', ['prod-1', 'court-1', 'coach-1', 't-2026-01']));
   useEffect(() => {
-    saveDemoState('setmio_demo_courts_v2', courts);
+    saveDemoState('setmio_demo_courts_v3', courts);
     saveDemoState('setmio_demo_bookings_v2', bookings);
-    saveDemoState('setmio_demo_matches_v2', openMatches);
-    saveDemoState('setmio_demo_tournaments_v1', tournaments);
+    saveDemoState('setmio_demo_matches_v3', openMatches);
+    saveDemoState('setmio_demo_tournaments_v2', tournaments);
     saveDemoState('setmio_demo_rankings_v1', rankings);
-    saveDemoState('setmio_demo_page_blocks_v1', pageBlocks);
+    saveDemoState('setmio_demo_page_blocks_v2', pageBlocks);
     saveDemoState('setmio_demo_cart_v1', cart);
     saveDemoState('setmio_demo_favorites_v1', favorites);
   }, [courts, bookings, openMatches, tournaments, rankings, pageBlocks, cart, favorites]);
@@ -2475,7 +2518,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setCourts((prev) => {
       const updated = [...prev, newCourt];
-      saveDemoState('setmio_demo_courts_v2', updated);
+      saveDemoState('setmio_demo_courts_v3', updated);
       return updated;
     });
     return newCourt;
@@ -2484,7 +2527,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateCourt = (courtId: string, updates: Partial<Court>) => {
     setCourts((prev) => {
       const updated = prev.map((c) => (c.id === courtId ? { ...c, ...updates } : c));
-      saveDemoState('setmio_demo_courts_v2', updated);
+      saveDemoState('setmio_demo_courts_v3', updated);
       return updated;
     });
   };
@@ -2492,7 +2535,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteCourt = (courtId: string) => {
     setCourts((prev) => {
       const updated = prev.filter((c) => c.id !== courtId);
-      saveDemoState('setmio_demo_courts_v2', updated);
+      saveDemoState('setmio_demo_courts_v3', updated);
       return updated;
     });
   };
@@ -2590,9 +2633,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateCourtRate = (courtId: string, rate: number) => {
-    setCourts((prev) =>
-      prev.map((c) => (c.id === courtId ? { ...c, hourlyRate: rate } : c))
-    );
+    setCourts((prev) => {
+      const updated = prev.map((c) => (c.id === courtId ? { ...c, hourlyRate: rate } : c));
+      saveDemoState('setmio_demo_courts_v3', updated);
+      return updated;
+    });
     triggerDemoToast(
       'Tarifa de Pista Actualizada',
       `Nueva tarifa horaria establecida en ${formatEuro(rate)}/hora.`,
@@ -3345,7 +3390,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } else if (currentTenant.type === 'ONLINE_STORE') {
         reply = `¡Bienvenido a ${currentTenant.name}! Contamos con stock oficial de palas Bullpadel Vertex 04, Nox AT10 Agustín Tapia y calzado Asics con envíos 24h a toda la península. ¿Buscas una pala de control o potencia?`;
       } else if (lower.includes('pista') || lower.includes('reserv') || lower.includes('horario') || lower.includes('precio')) {
-        reply = `En ${currentTenant.name} disponemos de 8 pistas cubiertas con césped Mondo Supercourt WPT. Las tarifas oscilan entre 18€/h y 30€/h. El club abre de 08:30 a 23:30. ¿Quieres que te muestre los huecos libres para hoy?`;
+        const hoursLabel = currentTenant.settings?.openingHours?.[0]?.hours || '08:00 - 23:30';
+        reply = `En ${currentTenant.name} disponemos de 8 pistas (7 cubiertas y 1 exterior) con césped Mondo Supercourt WPT. Las tarifas oscilan entre 18,00 € y 30,00 €/h. Horario entre semana: ${hoursLabel}. ¿Quieres consultar los huecos libres para hoy?`;
       } else if (lower.includes('escuela') || lower.includes('clase') || lower.includes('entrenador')) {
         reply = `Nuestra escuela oficial está dirigida por Mateo Varela (Nivel 2 FEP) y Laura Senra. Ofrecemos grupos de iniciación, perfeccionamiento y competición infantil desde 55€/mes.`;
       } else if (lower.includes('torneo') || lower.includes('competic')) {

@@ -49,7 +49,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
     },
     {
       q: '¿Cómo se realiza la migración de datos desde nuestro sistema actual?',
-      a: 'Durante la implantación asistida, nuestro equipo técnico importa tu base de socios, saldos de monedero, grupos de escuela y reservas futuras en 24 horas sin detener la operativa diaria del centro.',
+      a: 'Durante la implantación asistida, nuestro equipo técnico importa tu base de socios, saldos de monedero, grupos de escuela y reservas futuras durante la puesta en marcha sin detener la operativa diaria del centro.',
     },
     {
       q: '¿Qué requiere instalar el control automático de luces y cerraduras por PIN?',
@@ -57,11 +57,11 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
     },
     {
       q: '¿Existen comisiones sobre reservas o pagos divididos?',
-      a: 'No. Setmio funciona mediante suscripción modular fija mensual o anual tras la instalación inicial. El 100 % de los cobros de tus jugadores llega directamente a la cuenta bancaria de tu organización.',
+      a: 'No. Setmio funciona mediante cuota fija mensual o anual tras la instalación inicial. El 100 % de los cobros de tus jugadores llega directamente a la cuenta bancaria de tu organización.',
     },
     {
       q: '¿Pueden contratar la plataforma ayuntamientos, federaciones, entrenadores o jugadores profesionales?',
-      a: 'Sí. Disponemos de planes modulares para entrenadores, equipos y jugadores profesionales, además de configuraciones completas para clubes, academias y propuestas a medida para administraciones públicas y federaciones.',
+      a: 'Sí. Disponemos de planes adaptados para entrenadores, equipos y jugadores profesionales, además de configuraciones completas para clubes, academias y propuestas a medida para administraciones públicas y federaciones.',
     },
     {
       q: '¿Cómo protege Setmio la relación de nuestra entidad con sus socios?',
@@ -133,7 +133,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
           <div className="max-w-3xl space-y-3.5">
             <CorporateEyebrow accent="lime">Contacto Directo Setmio</CorporateEyebrow>
             <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-              Hablemos sobre la digitalización de tu organización.
+              Contacta con el equipo técnico y comercial de Setmio.
             </h1>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
               Asesoramiento técnico y comercial para clubes, academias, entrenadores, administraciones públicas, federaciones, equipos, jugadores profesionales y organizadores de eventos.
@@ -340,7 +340,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       id="contact-phone"
                       type="tel"
                       required
-                      placeholder="+34 600 000 000"
+                      placeholder="+34 600 123 456"
                       value={formPhone}
                       onChange={(e) => setFormPhone(e.target.value)}
                       className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
@@ -467,7 +467,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                 <ul className="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
                   <li className="flex items-start gap-2.5">
                     <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
-                    <span>Instalación guiada y migración inicial de datos en 24 horas.</span>
+                    <span>Instalación guiada y migración asistida en el arranque sin detener tu centro.</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -479,7 +479,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
-                    <span>Soporte directo en español y 10 idiomas adicionales.</span>
+                    <span>Soporte técnico y atención directa en español.</span>
                   </li>
                 </ul>
               </div>
@@ -491,7 +491,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     <span>Atención telefónica directa</span>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    Si prefieres resolver dudas sobre implantación, suscripción modular o automatización por teléfono, habla directamente con nuestro equipo técnico.
+                    Si prefieres resolver dudas sobre implantación, planes y tarifas o automatización por teléfono, habla directamente con nuestro equipo técnico.
                   </p>
                   <a
                     href={`tel:${CORPORATE_CONTACT.phones.main.replace(/\s+/g, '')}`}

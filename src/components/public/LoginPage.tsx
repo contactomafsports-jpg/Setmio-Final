@@ -75,7 +75,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
     'w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
 
   return (
-    <div className="relative isolate min-h-[calc(100dvh-4rem)] bg-[#0B1A2D] text-white flex flex-col justify-between overflow-x-clip">
+    <div className="relative isolate min-h-[100dvh] bg-[#0B1A2D] text-white flex flex-col justify-between overflow-x-clip">
       <div className="absolute inset-0 -z-10 pointer-events-none">
         <img
           src="/media/hero.jpg"

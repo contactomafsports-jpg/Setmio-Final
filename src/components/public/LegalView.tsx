@@ -215,6 +215,22 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                 Puedes permitir, bloquear o eliminar las cookies instaladas en tu equipo mediante la configuración de privacidad de tu navegador habitual (Chrome, Safari, Firefox o Edge). Para cualquier consulta sobre esta política puedes escribir a{' '}
                 <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
               </p>
+              {isCorporateLanding && (
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof window !== 'undefined') {
+                        window.dispatchEvent(new CustomEvent('setmio:open-cookie-settings'));
+                      }
+                    }}
+                    className="inline-flex min-h-[38px] items-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white/30 bg-white dark:bg-[#0B1A2D] px-4 py-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    <Cookie className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                    <span>Configurar preferencias de cookies</span>
+                  </button>
+                </div>
+              )}
             </section>
           )}
 

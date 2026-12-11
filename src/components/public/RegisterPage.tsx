@@ -5,6 +5,7 @@ import {
   Award,
   Building2,
   CheckCircle2,
+  ChevronDown,
   Eye,
   EyeOff,
   GraduationCap,
@@ -28,7 +29,7 @@ const REGISTER_DRAFT_KEY = 'setmio_register_draft_v1';
 
 interface RegisterDraft {
   ecosystemTrack: EcosystemTrack;
-  selectedProProfile: ProProfileId;
+  selectedProProfile: ProProfileId | '';
   selectedRole: OnboardingRole;
   urlPlan: string | null;
   fullName: string;
@@ -58,7 +59,7 @@ interface RegisterDraft {
 
 const DEFAULT_DRAFT: RegisterDraft = {
   ecosystemTrack: 'pro',
-  selectedProProfile: 'club',
+  selectedProProfile: '',
   selectedRole: 'club_admin',
   urlPlan: null,
   fullName: '',
@@ -82,7 +83,7 @@ const DEFAULT_DRAFT: RegisterDraft = {
   dominantHand: 'right',
   preferredPosition: 'reves',
   isTeamCaptain: false,
-  notifyWhatsapp: true,
+  notifyWhatsapp: false,
   acceptTerms: false,
 };
 
@@ -257,8 +258,6 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
         updateDraft({
           urlPlan: planParam,
           ecosystemTrack: 'pro',
-          selectedProProfile: 'club',
-          selectedRole: 'club_admin',
           selectedPlan: mappedPlan,
         });
       }
@@ -298,32 +297,83 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
     if (track === 'player') {
       updateDraft({ ecosystemTrack: 'player', selectedRole: 'player' });
     } else {
-      const profile =
-        PRO_PROFILES.find((p) => p.id === draft.selectedProProfile) || PRO_PROFILES[0];
-      updateDraft({ ecosystemTrack: 'pro', selectedRole: profile.mappedRole });
+      const profile = PRO_PROFILES.find((p) => p.id === draft.selectedProProfile);
+      updateDraft({
+        ecosystemTrack: 'pro',
+        selectedRole: profile ? profile.mappedRole : 'club_admin',
+      });
     }
   };
 
-  const handleSelectProProfile = (profile: ProProfileOption) => {
-    updateDraft({
-      ecosystemTrack: 'pro',
-      selectedProProfile: profile.id,
-      selectedRole: profile.mappedRole,
-    });
-  };
-
   const activeProOption =
-    PRO_PROFILES.find((p) => p.id === draft.selectedProProfile) || PRO_PROFILES[0];
+    PRO_PROFILES.find((p) => p.id === draft.selectedProProfile) || null;
 
   const activeRoleSummaryLabel =
     draft.ecosystemTrack === 'player'
       ? 'Setmio Player · Jugador y Socio'
-      : `Setmio Pro · ${activeProOption.title}`;
+      : activeProOption
+      ? `Setmio Pro · ${activeProOption.title}`
+      : 'Setmio Pro · Perfil por seleccionar';
 
   const isFacilityProfile =
     draft.selectedProProfile === 'club' ||
     draft.selectedProProfile === 'academy' ||
     draft.selectedProProfile === 'council';
+
+  const isStep1Valid =
+    draft.ecosystemTrack === 'player' ||
+    (draft.ecosystemTrack === 'pro' && draft.selectedProProfile !== '');
+
+  const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim());
+  const isPhoneValid = draft.phone.replace(/\D/g, '').length >= 7;
+
+  const isStep2Valid =
+    draft.fullName.trim().length > 0 &&
+    isEmailValid &&
+    isPhoneValid &&
+    draft.password.trim().length >= 6;
+
+  const requiresEntityFields =
+    draft.ecosystemTrack === 'pro' &&
+    (isFacilityProfile ||
+      draft.selectedProProfile === 'team' ||
+      draft.selectedProProfile === 'organizer' ||
+      draft.selectedProProfile === 'federation');
+
+  const isStep3Valid =
+    !requiresEntityFields ||
+    (draft.clubName.trim().length > 0 && draft.clubCity.trim().length > 0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (step > 1 && !isStep1Valid) {
+      window.history.replaceState({}, '', '/registro/paso-1');
+      setPublicPage('register_step_1');
+      return;
+    }
+    if (step > 2 && !isStep2Valid) {
+      window.history.replaceState({}, '', '/registro/paso-2');
+      setPublicPage('register_step_2');
+      return;
+    }
+    if (step > 3 && !isStep3Valid) {
+      window.history.replaceState({}, '', '/registro/paso-3');
+      setPublicPage('register_step_3');
+    }
+  }, [step, isStep1Valid, isStep2Valid, isStep3Valid, setPublicPage]);
+
+  const getPasswordStrength = (pw: string) => {
+    if (!pw) return { score: 0, label: 'Mínimo 6 caracteres' };
+    if (pw.length < 6) return { score: 1, label: 'Muy corta (mínimo 6 caracteres)' };
+    let variety = 0;
+    if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) variety += 1;
+    if (/\d/.test(pw)) variety += 1;
+    if (/[^a-zA-Z0-9]/.test(pw) || pw.length >= 10) variety += 1;
+    if (variety >= 2) return { score: 3, label: 'Seguridad fuerte' };
+    return { score: 2, label: 'Seguridad media' };
+  };
+
+  const passwordStrength = getPasswordStrength(draft.password);
 
   const getLevelLabel = (level: number) => {
     if (level < 2.5) return t('register.level.beginner', 'Iniciación (1.0 - 2.0)');
@@ -338,22 +388,25 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
     setAuthError(null);
 
     if (step === 1) {
+      if (!isStep1Valid) {
+        triggerDemoToast(
+          'Selecciona tu perfil',
+          'Elige el perfil de Setmio Pro en el desplegable para continuar.',
+          'warning'
+        );
+        return;
+      }
       goToStep(2);
       return;
     }
 
     if (step === 2) {
-      if (
-        !draft.fullName.trim() ||
-        !draft.email.trim() ||
-        !draft.phone.trim() ||
-        draft.password.trim().length < 6
-      ) {
+      if (!isStep2Valid) {
         triggerDemoToast(
           t('register.fillFields', 'Campos obligatorios incompletos'),
           t(
             'register.fillFieldsDesc',
-            'Introduce nombre, correo electrónico, teléfono y una contraseña de al menos 6 caracteres.'
+            'Introduce nombre, un correo válido, un teléfono válido y una contraseña de al menos 6 caracteres.'
           ),
           'warning'
         );
@@ -364,14 +417,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
     }
 
     if (step === 3) {
-      if (
-        draft.ecosystemTrack === 'pro' &&
-        (isFacilityProfile ||
-          draft.selectedProProfile === 'team' ||
-          draft.selectedProProfile === 'organizer' ||
-          draft.selectedProProfile === 'federation') &&
-        (!draft.clubName.trim() || !draft.clubCity.trim())
-      ) {
+      if (!isStep3Valid) {
         triggerDemoToast(
           'Faltan datos del perfil',
           'Indica el nombre y la ciudad o ámbito de tu entidad para continuar.',
@@ -470,7 +516,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
             t('register.toast.coachTitle', 'Perfil Setmio Pro Activado'),
             t(
               'register.toast.coachDesc',
-              `Bienvenido ${draft.fullName}. Entorno ${activeProOption.title} preparado.`
+              `Bienvenido ${draft.fullName}. Entorno ${activeProOption?.title || 'Setmio Pro'} preparado.`
             ),
             'success'
           );
@@ -481,7 +527,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
             t('register.toast.adminTitle', 'Entorno Setmio Pro Activado'),
             t(
               'register.toast.adminDesc',
-              `Bienvenido a Setmio Pro. Has activado ${draft.clubName || activeProOption.title}.`
+              `Bienvenido a Setmio Pro. Has activado ${draft.clubName || activeProOption?.title || 'tu cuenta'}.`
             ),
             'success'
           );
@@ -518,7 +564,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
   const progressWidth = `${step * 25}%`;
 
   return (
-    <div className="relative isolate min-h-[calc(100dvh-4rem)] bg-[#0B1A2D] text-white flex flex-col justify-between overflow-x-clip">
+    <div className="relative isolate min-h-[100dvh] bg-[#0B1A2D] text-white flex flex-col justify-between overflow-x-clip">
       {/* Real Padel Background + Dark Veil */}
       <div className="absolute inset-0 -z-10 pointer-events-none">
         <img
@@ -603,7 +649,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                 <div className="p-3 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#8B5CF6]/40 text-xs text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                   <span>
-                    Plan preseleccionado:{' '}
+                    Referencia consultada:{' '}
                     <strong>
                       {draft.urlPlan === 'esencial' ||
                       draft.urlPlan === 'club_base' ||
@@ -673,49 +719,63 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
               </div>
 
               {draft.ecosystemTrack === 'pro' ? (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#0B1A2D] dark:text-white">
-                      Selecciona tu perfil en Setmio Pro
-                    </span>
-                    <span className="text-[#64748B] dark:text-slate-300">8 perfiles</span>
+                <div className="space-y-3">
+                  <div>
+                    <label
+                      htmlFor="reg-pro-profile"
+                      className="block text-xs font-bold text-[#0B1A2D] dark:text-white mb-1.5"
+                    >
+                      Tipo de entidad o perfil profesional *
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="reg-pro-profile"
+                        required
+                        value={draft.selectedProProfile}
+                        onChange={(e) => {
+                          const selectedId = e.target.value as ProProfileId | '';
+                          const found = PRO_PROFILES.find((p) => p.id === selectedId);
+                          updateDraft({
+                            ecosystemTrack: 'pro',
+                            selectedProProfile: selectedId,
+                            selectedRole: found ? found.mappedRole : 'club_admin',
+                          });
+                        }}
+                        className={`${inputClass} appearance-none pr-10 cursor-pointer`}
+                      >
+                        <option value="">Selecciona tu perfil...</option>
+                        {PRO_PROFILES.map((profile) => (
+                          <option key={profile.id} value={profile.id}>
+                            {profile.title}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown
+                        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]"
+                        aria-hidden="true"
+                      />
+                    </div>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {PRO_PROFILES.map((profile) => {
-                      const Icon = profile.icon;
-                      const isSelected = draft.selectedProProfile === profile.id;
-                      return (
-                        <button
-                          key={profile.id}
-                          type="button"
-                          onClick={() => handleSelectProProfile(profile)}
-                          className={`p-3 rounded-2xl border text-left transition-colors duration-150 flex items-start gap-2.5 cursor-pointer ${
-                            isSelected
-                              ? 'bg-[#F7F9FC] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229]'
-                              : 'bg-white dark:bg-[#0B1A2D] border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50'
-                          }`}
-                        >
-                          <div
-                            className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center ${
-                              isSelected
-                                ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D]'
-                                : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
-                            }`}
-                          >
-                            <Icon className="w-4 h-4" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                              {profile.title}
-                            </div>
-                            <p className="text-[11px] text-[#64748B] dark:text-slate-300 mt-0.5 leading-snug">
-                              {profile.desc}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+
+                  {activeProOption ? (
+                    <div className="p-3.5 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#0B1A2D]/20 dark:border-[#B7F229]/40 flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] flex items-center justify-center shrink-0">
+                        <activeProOption.icon className="w-4 h-4" />
+                      </div>
+                      <div className="text-xs space-y-0.5 min-w-0">
+                        <div className="font-bold text-[#0B1A2D] dark:text-white">
+                          {activeProOption.title}
+                        </div>
+                        <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
+                          {activeProOption.desc}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-[#64748B] dark:text-slate-300 px-1">
+                      Selecciona el perfil que mejor represente tu club, escuela o actividad para adaptar el formulario.
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#8B5CF6]/40 flex items-start gap-3">
@@ -808,7 +868,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     required
                     value={draft.phone}
                     onChange={(e) => updateDraft({ phone: e.target.value })}
-                    placeholder="+34 600 000 000"
+                    placeholder="+34 600 123 456"
                     className={inputIconClass}
                   />
                 </div>
@@ -841,6 +901,28 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
+                </div>
+
+                <div className="mt-2 space-y-1.5 px-1">
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[1, 2, 3].map((bar) => (
+                      <span
+                        key={bar}
+                        className={`h-1.5 rounded-full transition-colors duration-200 ${
+                          passwordStrength.score >= bar
+                            ? passwordStrength.score === 3
+                              ? 'bg-[#B7F229]'
+                              : passwordStrength.score === 2
+                              ? 'bg-[#8B5CF6]'
+                              : 'bg-[#64748B]'
+                            : 'bg-[#E5E7EB] dark:bg-[#1A314D]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-300">
+                    {passwordStrength.label}
+                  </div>
                 </div>
               </div>
             </div>
@@ -914,29 +996,6 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         className={inputClass}
                       />
                     </div>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="reg-plan"
-                      className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
-                    >
-                      Plan de suscripción
-                    </label>
-                    <select
-                      id="reg-plan"
-                      value={draft.selectedPlan}
-                      onChange={(e) =>
-                        updateDraft({
-                          selectedPlan: e.target.value as RegisterDraft['selectedPlan'],
-                        })
-                      }
-                      className={inputClass}
-                    >
-                      <option value="club_base">Plan Esencial (desde 79 €/mes)</option>
-                      <option value="profesional">Plan Club & Academia (desde 149 €/mes)</option>
-                      <option value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes)</option>
-                    </select>
                   </div>
 
                   <label className="flex items-start gap-2.5 cursor-pointer text-xs p-3.5 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D]">
@@ -1025,29 +1084,6 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                           className={inputClass}
                         />
                       </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="reg-org-plan"
-                        className="block text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5"
-                      >
-                        Plan de suscripción
-                      </label>
-                      <select
-                        id="reg-org-plan"
-                        value={draft.selectedPlan}
-                        onChange={(e) =>
-                          updateDraft({
-                            selectedPlan: e.target.value as RegisterDraft['selectedPlan'],
-                          })
-                        }
-                        className={inputClass}
-                      >
-                        <option value="club_base">Plan Esencial (desde 79 €/mes)</option>
-                        <option value="profesional">Plan Club & Academia (desde 149 €/mes)</option>
-                        <option value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes)</option>
-                      </select>
                     </div>
                   </>
                 )}
@@ -1324,7 +1360,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
           )}
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-3 pt-2">
+          <div className="sticky bottom-0 z-10 -mx-6 sm:mx-0 px-6 sm:px-0 py-3.5 sm:py-0 sm:pt-2 bg-white/95 dark:bg-[#0E2239]/95 sm:bg-transparent sm:dark:bg-transparent backdrop-blur-sm sm:backdrop-blur-none border-t border-[#E5E7EB] dark:border-[#1A314D] sm:border-t-0 rounded-b-3xl sm:rounded-none flex items-center gap-3">
             {step > 1 && (
               <button
                 type="button"

@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
-  Info,
   Landmark,
   Medal,
   Play,
@@ -322,9 +321,6 @@ const OtherProfilesCarousel: React.FC<{
                       </span>
                       <span className="tabular-nums">{seg.order}</span>
                     </span>
-                    <span className="font-sans font-medium text-[#64748B] dark:text-slate-300 truncate">
-                      {seg.recommendedPlan}
-                    </span>
                   </div>
                   <div className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
                     {seg.shortTitle}
@@ -566,12 +562,6 @@ export function SolucionesPage({
                     </li>
                   ))}
                 </ul>
-                <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2 text-xs">
-                  <span className="text-[#64748B] dark:text-slate-300">Plan recomendado</span>
-                  <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] text-right">
-                    {activeSegment.recommendedPlan}
-                  </span>
-                </div>
               </aside>
             </div>
           </CorporateContainer>
@@ -579,28 +569,10 @@ export function SolucionesPage({
 
         {/* 1.5 ROLE-SPECIFIC PRODUCT MOCKUP */}
         <section className="py-8 sm:py-12 bg-white dark:bg-[#0B1A2D] border-b border-[#E5E7EB] dark:border-[#1A314D]">
-          <CorporateContainer className="space-y-5">
+          <CorporateContainer>
             <SolutionReveal>
               <SolutionMockup segmentId={activeSegment.id} />
             </SolutionReveal>
-
-            {activeSegment.id === 'clubes' && (
-              <SolutionReveal>
-                <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239] p-5 sm:p-6 flex items-start gap-3.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] inline-flex items-center justify-center shrink-0 mt-0.5">
-                    <Info className="w-4 h-4" />
-                  </div>
-                  <div className="space-y-1 text-xs sm:text-sm min-w-0">
-                    <p className="font-bold text-[#0B1A2D] dark:text-white">
-                      Esta es tu app de marca blanca. Setmio Player es otra app, independiente, para el jugador.
-                    </p>
-                    <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
-                      ¿Quieres ofrecer Setmio Player a tus jugadores? Modelo de comercialización pendiente de definir.
-                    </p>
-                  </div>
-                </div>
-              </SolutionReveal>
-            )}
           </CorporateContainer>
         </section>
 
@@ -733,7 +705,7 @@ export function SolucionesPage({
                         {activeSegment.outcomeTitle}
                       </h2>
                       <span className="text-xs font-medium text-[#64748B] dark:text-slate-300">
-                        Suscripción modular con instalación inicial guiada
+                        Implantación inicial guiada sin comisiones por pista
                       </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -805,7 +777,7 @@ export function SolucionesPage({
                 };
                 const customCta = ctaBySegment[activeSegment.id] || {
                   title: `Activa Setmio Pro · ${activeSegment.shortTitle}`,
-                  subtitle: 'Inicia el alta de tu suscripción modular con puesta en marcha asistida o explora la plataforma.',
+                  subtitle: 'Inicia el alta en Setmio Pro con puesta en marcha asistida o explora la plataforma.',
                 };
                 return (
                   <SolucionesCtaBanner
@@ -917,10 +889,7 @@ export function SolucionesPage({
                         </ul>
                       </div>
 
-                      <div className="w-full pt-3.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 text-xs">
-                        <span className="text-[#64748B] dark:text-slate-300 font-medium truncate min-w-0">
-                          {seg.recommendedPlan}
-                        </span>
+                      <div className="w-full pt-3.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-end gap-3 text-xs">
                         <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                           <span>Ver solución</span>
                           <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-0.5 motion-reduce:transform-none" />
@@ -976,7 +945,7 @@ export function SolucionesPage({
         <CorporateContainer>
           <SolutionReveal>
             <SolucionesCtaBanner
-              eyebrow="Setmio Pro · Suscripción modular con alta guiada"
+              eyebrow="Setmio Pro · Soluciones con alta guiada"
               title="Activa la solución adecuada para tu entidad"
               subtitle="Configuramos tu plataforma con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
               primaryLabel={t('nav.register', 'Solicitar alta')}

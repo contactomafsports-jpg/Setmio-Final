@@ -170,9 +170,9 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     enabled: true,
   },
   hero: {
-    title: 'Todo el pádel, en un solo lugar.',
+    title: 'Gestiona tu club y conecta cada pista con el jugador.',
     subtitle:
-      'La plataforma integral para gestionar tu club, tu escuela o tu juego. Reservas, escuela, cobros y comunicación, todo en un solo lugar.',
+      'Reservas sin comisiones, escuela, TPV, domótica, marca blanca propia y asistente IA para clubes, academias y profesionales.',
     primaryCta: 'Solicitar alta',
     secondaryCta: 'Explorar demo por perfil',
     imageUrl: '/media/hero.jpg',
@@ -238,7 +238,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         'Hola, te ayudo a consultar disponibilidad, reservar pista, ver tarifas de escuela o inscribirte en torneos.',
       title: 'Tu Asistente IA, en tu web y en tus canales.',
       subtitle:
-        'Responde 24/7, reserva pistas, informa de precios, clases y torneos, y deriva al equipo cuando hace falta.',
+        'Responde en todo momento, reserva pistas, informa de precios, clases y torneos, y deriva al equipo cuando hace falta.',
       ctaLabel: 'Ver cómo funciona el asistente',
       disclaimer:
         'Solo información en Inicio. El chat no es funcional todavía en esta página, es una muestra de cómo funciona.',
@@ -246,8 +246,8 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         'El mismo asistente, el mismo conocimiento y el mismo tono en los 4 canales, conectado a reservas, precios y calendario. Con marca blanca: en los canales del club responde con la marca del club, no con Setmio.',
       capabilities: [
         {
-          id: 'cap-247',
-          title: 'Responde dudas de clientes 24/7',
+          id: 'cap-continuo',
+          title: 'Atención continua a jugadores y socios',
           description: 'Horarios, precios, disponibilidad, clases y torneos al instante en tus canales.',
         },
         {
@@ -487,7 +487,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     },
   },
   ctaSection: {
-    eyebrow: 'Setmio Pro · Suscripción modular con alta guiada',
+    eyebrow: 'Setmio Pro · Planes con alta guiada',
     title: '¿Quieres incorporar Setmio en tu club, academia o equipo?',
     subtitle:
       'Configuramos tu entorno de marca blanca bajo tu dominio con migración asistida de datos y sin comisiones por pista.',
@@ -570,7 +570,9 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
             ? base.platformSection.aiAgentCard.title
             : partial.platformSection?.aiAgentCard?.title || base.platformSection.aiAgentCard.title,
         description:
-          partial.platformSection?.aiAgentCard?.description?.startsWith('Atiende 24/7 en tu web')
+          typeof partial.platformSection?.aiAgentCard?.description === 'string' &&
+          /en tu web/i.test(partial.platformSection.aiAgentCard.description) &&
+          /\b24\s*\/\s*7\b/.test(partial.platformSection.aiAgentCard.description)
             ? base.platformSection.aiAgentCard.description
             : partial.platformSection?.aiAgentCard?.description || base.platformSection.aiAgentCard.description,
       },
@@ -594,6 +596,11 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
           partial.platformSection?.aiAgent?.title === 'Tu Agente IA, en tu web y en tus canales.'
             ? base.platformSection.aiAgent.title
             : partial.platformSection?.aiAgent?.title || base.platformSection.aiAgent.title,
+        subtitle:
+          typeof partial.platformSection?.aiAgent?.subtitle === 'string' &&
+          /\b24\s*\/\s*7\b/.test(partial.platformSection.aiAgent.subtitle)
+            ? base.platformSection.aiAgent.subtitle
+            : partial.platformSection?.aiAgent?.subtitle || base.platformSection.aiAgent.subtitle,
         ctaLabel:
           partial.platformSection?.aiAgent?.ctaLabel === 'Ver cómo funciona el agente'
             ? base.platformSection.aiAgent.ctaLabel
@@ -604,7 +611,8 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
             : partial.platformSection?.aiAgent?.whiteLabelNote || base.platformSection.aiAgent.whiteLabelNote,
         capabilities:
           Array.isArray(partial.platformSection?.aiAgent?.capabilities) &&
-          partial.platformSection.aiAgent.capabilities.length > 0
+          partial.platformSection.aiAgent.capabilities.length > 0 &&
+          !partial.platformSection.aiAgent.capabilities.some((c) => /\b24\s*\/\s*7\b/.test(c.title))
             ? partial.platformSection.aiAgent.capabilities
             : base.platformSection.aiAgent.capabilities,
         channels:
@@ -663,7 +671,15 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
           : base.playerSection.points,
       mockup: { ...base.playerSection.mockup, ...(partial.playerSection?.mockup || {}) },
     },
-    ctaSection: { ...base.ctaSection, ...(partial.ctaSection || {}) },
+    ctaSection: {
+      ...base.ctaSection,
+      ...(partial.ctaSection || {}),
+      eyebrow:
+        typeof partial.ctaSection?.eyebrow === 'string' &&
+        /suscripción modular/i.test(partial.ctaSection.eyebrow)
+          ? base.ctaSection.eyebrow
+          : partial.ctaSection?.eyebrow || base.ctaSection.eyebrow,
+    },
   };
 }
 

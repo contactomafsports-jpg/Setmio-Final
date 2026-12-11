@@ -85,7 +85,7 @@ const DOMOTICA_ITEMS: DomoticaItem[] = [
       'Compatible con puertas peatonales, portones y tornos de entrada',
       'Registro auditable de accesos para clubes y ayuntamientos',
     ],
-    benefit: 'Operación 24/7 sin entrega de llaves',
+    benefit: 'Operación autónoma sin entrega de llaves',
     icon: LockKeyhole,
   },
   {
@@ -338,7 +338,7 @@ export function ModulosDomoticaPage({
                     <Cpu className="w-5 h-5" />
                   </span>
                   <CorporateEyebrow accent="lime">
-                    {domoticaModule?.order || '09'} · {domoticaModule?.categoryLabel || 'Operación y Pistas'}
+                    {domoticaModule?.order || '09'} · {domoticaModule?.title || 'Domótica y Accesos'}
                   </CorporateEyebrow>
                 </div>
 
@@ -722,7 +722,7 @@ export function ModulosDomoticaPage({
         <CorporateContainer className="space-y-5">
           <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
             <FeaturesCtaBanner
-              eyebrow="Setmio Pro · Suscripción modular con alta guiada"
+              eyebrow="Setmio Pro · Módulos conectados con alta guiada"
               title="Convierte tus pistas en instalaciones autónomas y eficientes"
               subtitle="Preparamos un esquema técnico adaptado al número de pistas, puertas y cuadros eléctricos de tu club o ayuntamiento con implantación asistida y sin comisiones por reserva."
               primaryLabel={t('nav.register', 'Solicitar alta')}

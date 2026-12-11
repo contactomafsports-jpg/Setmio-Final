@@ -20,19 +20,28 @@ export const BookingFlow: React.FC = () => {
     currentUser,
     setPublicPage,
     selectedCourtsForBooking,
+    newBookingDraft,
   } = useApp();
 
   const tenantCourts = courts.filter((c) => !c.tenantId || c.tenantId === currentTenant.id);
-  const activeCourts = tenantCourts.length > 0 ? tenantCourts : courts;
+  const sanMateoOnly = tenantCourts.filter((c) => !c.venueId || c.venueId === 'venue-san-mateo');
+  const activeCourts = sanMateoOnly.length > 0 ? sanMateoOnly : tenantCourts.length > 0 ? tenantCourts : courts;
 
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [selectedCourtId, setSelectedCourtId] = useState<string>(
-    selectedCourtsForBooking && selectedCourtsForBooking.length > 0
-      ? selectedCourtsForBooking[0]
-      : activeCourts[0]?.id || 'court-1'
+  const [selectedDate, setSelectedDate] = useState(
+    () => newBookingDraft?.date || new Date().toISOString().slice(0, 10)
   );
-  const [selectedSlot, setSelectedSlot] = useState<string>('18:30');
-  const [duration, setDuration] = useState<60 | 90>(90);
+  const [selectedCourtId, setSelectedCourtId] = useState<string>(
+    newBookingDraft?.courtId ||
+      (selectedCourtsForBooking && selectedCourtsForBooking.length > 0
+        ? selectedCourtsForBooking[0]
+        : activeCourts[0]?.id || 'court-1')
+  );
+  const [selectedSlot, setSelectedSlot] = useState<string>(
+    () => newBookingDraft?.time || '18:30'
+  );
+  const [duration, setDuration] = useState<60 | 90>(
+    () => newBookingDraft?.duration || 90
+  );
   const [isSplitPayment, setIsSplitPayment] = useState<boolean>(true);
   const [player2, setPlayer2] = useState('');
   const [player3, setPlayer3] = useState('');

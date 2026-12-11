@@ -36,6 +36,9 @@ export const NotFoundPage: React.FC<{ onGoHome?: () => void }> = ({ onGoHome }) 
           </div>
 
           <div className="space-y-3">
+            <div className="text-6xl sm:text-7xl font-extrabold font-mono tracking-tight text-[#0B1A2D] dark:text-[#B7F229] leading-none">
+              404
+            </div>
             <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
               Página no encontrada
             </h1>

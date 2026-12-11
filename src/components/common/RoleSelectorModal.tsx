@@ -270,7 +270,7 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                   </div>
                   <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
                     <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] mr-1">04</span>
-                    · Martín Diestro (FIP Pro)
+                    · Lucas Navarro (Circuito Pro)
                   </span>
                 </div>
 

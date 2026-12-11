@@ -136,7 +136,12 @@ export function App() {
     }
     if (currentView === 'public') {
       if (!isCorporateLanding) {
-        document.title = `${clubName} — Reservas online, escuela y tienda`;
+        const title = currentTenant?.branding?.seoTitle || `${clubName} — Reservas online, escuela y tienda`;
+        document.title = title;
+        const metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc && currentTenant?.branding?.seoDescription) {
+          metaDesc.setAttribute('content', currentTenant.branding.seoDescription);
+        }
         return;
       }
       const currentPath =
@@ -264,6 +269,7 @@ export function App() {
       '/demo': 'demo',
       '/blog': 'blog',
       '/contacto': 'contact',
+      '/soporte': 'contact',
       '/legal': 'legal',
       '/precios': 'pricing',
     };
@@ -315,14 +321,8 @@ export function App() {
         setIsCorporateLanding(false);
 
         // Si la ruta restante está vacía o es la raíz del club:
-        // Si hay una sesión activa de administrador guardada, restaurar al administrador
+        // La web pública del club (/club/:slug o /p/:slug) SIEMPRE abre la web pública sin secuestrar al usuario hacia admin
         if (!remaining || remaining === '/') {
-          const savedAdmin = getSavedAdminSession();
-          if (savedAdmin) {
-            setCurrentView('admin');
-            setAdminTab(savedAdmin.adminTab);
-            return;
-          }
           setCurrentView('public');
           setPublicPage('home');
           return;
@@ -645,6 +645,30 @@ export function App() {
         setIsCorporateLanding(true);
         setCurrentView('public');
         setPublicPage('solutions');
+        return;
+      }
+
+      if (normalizedPath === '/acceso') {
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', '/login');
+        }
+        setAuthOpen(false);
+        setRegistrationOpen(false);
+        setIsCorporateLanding(true);
+        setCurrentView('public');
+        setPublicPage('login');
+        return;
+      }
+
+      if (normalizedPath === '/player') {
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', '/para-jugadores');
+        }
+        setAuthOpen(false);
+        setRegistrationOpen(false);
+        setIsCorporateLanding(true);
+        setCurrentView('public');
+        setPublicPage('players_app');
         return;
       }
 

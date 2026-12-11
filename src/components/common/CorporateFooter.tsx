@@ -229,7 +229,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               <li>
                 <button
                   type="button"
-                  onClick={() => navigateTo('/modulos', 'features')}
+                  onClick={() => navigateTo('/funcionalidades', 'features')}
                   className="text-slate-300 hover:text-white transition-colors text-left cursor-pointer"
                 >
                   {t('footer.modulesLink', 'Módulos')}
@@ -356,6 +356,18 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               className="hover:text-white transition-colors cursor-pointer"
             >
               {t('footer.privacy', 'Privacidad y RGPD')}
+            </button>
+            <span className="text-[#244163]">·</span>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('setmio:open-cookie-settings'));
+                }
+              }}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              Configurar cookies
             </button>
             <span className="text-[#244163]">·</span>
             <button

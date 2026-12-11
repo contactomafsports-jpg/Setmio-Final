@@ -36,7 +36,6 @@ interface PricingTier {
   param: string;
   badge: string;
   name: string;
-  profiles: string;
   modulesSummary: string;
   priceMonthly: number;
   priceYearly: number;
@@ -53,13 +52,12 @@ const PRICING_TIERS: PricingTier[] = [
     id: 'esencial',
     order: '01',
     param: 'esencial',
-    badge: 'Inicio Modular',
+    badge: 'Inicio Operativo',
     name: 'Esencial',
-    profiles: 'Entrenadores, Equipos independientes y Jugador Profesional',
     modulesSummary: '3 módulos base',
     priceMonthly: 79,
     priceYearly: 63,
-    desc: 'Para profesionales técnicos, equipos de liga y atletas que gestionan su agenda, convocatorias o presencia digital propia.',
+    desc: 'Para profesionales técnicos, equipos de liga y proyectos individuales que gestionan su agenda, convocatorias o presencia digital propia.',
     includedModules: [
       { label: 'Agenda de clases, convocatorias o calendario oficial' },
       { label: 'Gestión de bonos, cuotas de plantilla y cobros online' },
@@ -76,7 +74,6 @@ const PRICING_TIERS: PricingTier[] = [
     param: 'club',
     badge: 'Más habitual',
     name: 'Club & Academia',
-    profiles: 'Clubes de Pádel y Academias o Escuelas deportivas',
     modulesSummary: '6 módulos conectados',
     priceMonthly: 149,
     priceYearly: 119,
@@ -97,16 +94,15 @@ const PRICING_TIERS: PricingTier[] = [
     param: 'pro',
     badge: 'Marca Blanca + Control de Pistas',
     name: 'Pro 360',
-    profiles: 'Clubes grandes, Cadenas multi-sede y Academias Pro',
     modulesSummary: 'Ecosistema completo (9 módulos)',
     priceMonthly: 249,
     priceYearly: 199,
-    desc: 'Para instalaciones que operan bajo dominio propio, automatización 24/7 sin recepción, TPV completo y atención inteligente.',
+    desc: 'Para instalaciones que operan bajo dominio propio, automatización continua sin recepción, TPV completo y atención inteligente.',
     includedModules: [
       { label: 'Todos los módulos de Club & Academia sin límite de pistas' },
       { label: 'Marca Blanca completa, Dominio Propio seguro y App móvil instalable' },
       { label: 'TPV Bar, Tienda Pro-Shop, Test de Palas y Facturación AEAT (solo España)' },
-      { label: 'Asistente IA 24/7 conectado a web, cuadrante y WhatsApp', isAi: true },
+      { label: 'Asistente IA continuo conectado a web, cuadrante y WhatsApp', isAi: true },
       {
         label: 'Módulo 09 · Domótica y Accesos (focos LED y acceso PIN por pista)',
         domoticaHref: '/domotica',
@@ -138,13 +134,6 @@ const COMPARISON_ROWS: {
     club: '6 módulos conectados',
     pro: '9 módulos (ecosistema completo)',
     custom: 'Configuración a medida',
-  },
-  {
-    feature: 'Perfiles recomendados',
-    esencial: 'Entrenadores, Equipos y Jugador Pro',
-    club: 'Clubes y Academias / Escuelas',
-    pro: 'Clubes grandes, Cadenas y Academias Pro',
-    custom: 'Ayuntamientos y Federaciones',
   },
   {
     feature: 'Agenda de clases, convocatorias y alineaciones',
@@ -203,7 +192,7 @@ const COMPARISON_ROWS: {
     custom: 'Según proyecto',
   },
   {
-    feature: 'Asistente IA 24/7 conectado a web, cuadrante y WhatsApp',
+    feature: 'Asistente IA continuo conectado a web, cuadrante y WhatsApp',
     esencial: false,
     club: false,
     pro: true,
@@ -240,7 +229,7 @@ const PRICING_FAQS: { q: string; a: string; hasDomoticaLink?: boolean }[] = [
   },
   {
     q: '¿Cómo se realiza la migración de socios, reservas y bonos?',
-    a: 'Durante la implantación asistida, nuestro equipo técnico importa tu base de socios, saldos de monedero, grupos de escuela y reservas futuras en 24 horas sin detener la operativa diaria del centro.',
+    a: 'Durante la implantación asistida, nuestro equipo técnico importa tu base de socios, saldos de monedero, grupos de escuela y reservas futuras durante la puesta en marcha sin detener la operativa diaria del centro.',
   },
   {
     q: '¿Qué requiere activar la domótica de luces y cerraduras por PIN?',
@@ -249,11 +238,30 @@ const PRICING_FAQS: { q: string; a: string; hasDomoticaLink?: boolean }[] = [
   },
   {
     q: '¿Existen comisiones por reserva o por jugador?',
-    a: 'No. Setmio Pro funciona mediante suscripción modular fija mensual o anual tras la instalación inicial. El 100 % de las reservas y cuotas llega directamente a la cuenta bancaria de tu organización, sin comisiones por pista ni retenciones por jugador.',
+    a: 'No. Setmio Pro funciona mediante cuota fija mensual o anual tras la instalación inicial. El 100 % de las reservas y cuotas llega directamente a la cuenta bancaria de tu organización, sin comisiones por pista ni retenciones por jugador.',
   },
   {
     q: '¿Cómo funciona la marca blanca en web pública y app?',
     a: 'Toda tu web pública y tu app instalable operan bajo tu marca blanca y dominio propio. Setmio no incluye directorios de clubes competidores ni desvía tráfico a terceros. Tu app de marca blanca es distinta de Setmio Player, la app independiente del jugador.',
+  },
+];
+
+const PLAYER_PRICING_FAQS: { q: string; a: string; hasDomoticaLink?: boolean }[] = [
+  {
+    q: '¿Cuándo estarán disponibles las tarifas definitivas de Setmio Player?',
+    a: 'Estamos cerrando las condiciones de lanzamiento de los niveles Gratis, Plus y Premium. Puedes dejar tu aviso desde esta página o consultar todas sus funciones en la sección Para jugadores.',
+  },
+  {
+    q: '¿La app del club me obliga a contratar Setmio Player?',
+    a: 'No. Para reservar pista, pagar tu parte o ver los grupos de tu centro puedes usar directamente la web o app de marca blanca del club sin coste adicional. Setmio Player es una aplicación independiente para tu seguimiento personal como jugador.',
+  },
+  {
+    q: '¿Qué diferencia los niveles Gratis, Plus y Premium?',
+    a: 'Gratis cubre tu calendario personal, historial y conexión con clubes; Plus añade métricas detalladas de juego y rendimiento por pareja; Premium suma recomendaciones avanzadas del asistente con IA para tu evolución y competición.',
+  },
+  {
+    q: '¿Puedo usar Setmio Player aunque juegue en varios clubes distintos?',
+    a: 'Sí. Tu historial deportivo, estadísticas y evolución por pareja te acompañan en todos los encuentros que registres o disputes dentro del ecosistema compatible.',
   },
 ];
 
@@ -275,10 +283,13 @@ export const PricingView: React.FC<PricingViewProps> = ({
 }) => {
   const [productTrack, setProductTrack] = useState<'pro' | 'player'>('pro');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>(getInitialBillingCycle);
+  const [selectedCompareTier, setSelectedCompareTier] = useState<'esencial' | 'club' | 'pro' | 'custom'>('club');
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
   const [activeFAQ, setActiveFAQ] = useState<number | null>(0);
   const reducedMotion = usePrefersReducedMotion();
   const { setPublicPage, triggerDemoToast, t } = useApp();
+
+  const activeFaqs = productTrack === 'player' ? PLAYER_PRICING_FAQS : PRICING_FAQS;
 
   void _onBack;
 
@@ -375,12 +386,12 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 <CorporateEyebrow accent={productTrack === 'player' ? 'violet' : 'lime'}>
                   {productTrack === 'player'
                     ? 'Setmio Player · Para jugadores'
-                    : 'Setmio Pro · Suscripción Modular'}
+                    : 'Setmio Pro · Planes por escala'}
                 </CorporateEyebrow>
                 <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
                   {productTrack === 'player'
                     ? 'Niveles de Setmio Player para tu actividad en pista.'
-                    : 'Planes escalonados según los módulos de tu organización.'}
+                    : 'Planes flexibles según la escala operativa de tu centro.'}
                 </h1>
                 <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed">
                   {productTrack === 'player'
@@ -439,14 +450,17 @@ export const PricingView: React.FC<PricingViewProps> = ({
               <div
                 role="tablist"
                 aria-label="Seleccionar producto"
-                className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239]"
+                className="flex flex-col sm:inline-flex sm:flex-row items-stretch sm:items-center gap-1.5 p-1.5 sm:p-1 rounded-2xl sm:rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239] w-full sm:w-auto"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={productTrack === 'pro'}
-                  onClick={() => setProductTrack('pro')}
-                  className={`min-h-[40px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap ${
+                  onClick={() => {
+                    setProductTrack('pro');
+                    setActiveFAQ(0);
+                  }}
+                  className={`min-h-[40px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap text-center ${
                     productTrack === 'pro'
                       ? 'bg-[#B7F229] text-[#0B1A2D]'
                       : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -458,8 +472,11 @@ export const PricingView: React.FC<PricingViewProps> = ({
                   type="button"
                   role="tab"
                   aria-selected={productTrack === 'player'}
-                  onClick={() => setProductTrack('player')}
-                  className={`min-h-[40px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap ${
+                  onClick={() => {
+                    setProductTrack('player');
+                    setActiveFAQ(0);
+                  }}
+                  className={`min-h-[40px] px-4 sm:px-5 py-2 rounded-full text-xs font-bold transition-colors duration-150 motion-reduce:transition-none cursor-pointer whitespace-nowrap text-center ${
                     productTrack === 'player'
                       ? 'bg-[#8B5CF6] text-white'
                       : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -663,33 +680,14 @@ export const PricingView: React.FC<PricingViewProps> = ({
                         </div>
                       </div>
 
-                      {/* Fit Profiles & Module Summary */}
-                      <div className="space-y-3">
-                        <div className="space-y-1">
-                          <div
-                            className={`text-[10px] font-bold uppercase tracking-[0.14em] ${
-                              tier.featured ? 'text-[#B7F229]' : 'text-[#64748B] dark:text-slate-300'
-                            }`}
-                          >
-                            Perfiles recomendados
-                          </div>
-                          <p
-                            className={`text-xs font-semibold leading-snug ${
-                              tier.featured ? 'text-white' : 'text-[#0B1A2D] dark:text-slate-200'
-                            }`}
-                          >
-                            {tier.profiles}
-                          </p>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 text-xs font-bold">
-                          <Layers
-                            className={`w-3.5 h-3.5 shrink-0 ${
-                              tier.featured ? 'text-[#B7F229]' : 'text-[#0B1A2D] dark:text-[#B7F229]'
-                            }`}
-                          />
-                          <span>{tier.modulesSummary}</span>
-                        </div>
+                      {/* Module Summary */}
+                      <div className="flex items-center gap-1.5 text-xs font-bold">
+                        <Layers
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            tier.featured ? 'text-[#B7F229]' : 'text-[#0B1A2D] dark:text-[#B7F229]'
+                          }`}
+                        />
+                        <span>{tier.modulesSummary}</span>
                       </div>
 
                       {/* Included Modules List */}
@@ -767,7 +765,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 <div className="lg:col-span-8 space-y-4 min-w-0">
                   <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#64748B] dark:text-slate-300">
                     <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                    <span>04 · A medida · Administraciones Públicas y Federaciones</span>
+                    <span>04 · A medida · Despliegues especiales y multi-sede</span>
                   </div>
 
                   <div className="space-y-2">
@@ -775,10 +773,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
                       A medida
                     </h2>
                     <p className="text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 leading-snug">
-                      Ayuntamientos, Federaciones y Configuraciones Especiales
+                      Redes de instalaciones, organismos y configuraciones personalizadas
                     </p>
                     <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
-                      Presupuesto modular adaptado al número de instalaciones municipales, red de clubes afiliados o requerimientos específicos de integración e infraestructura.
+                      Presupuesto adaptado al número de sedes, centros o requerimientos específicos de integración e infraestructura.
                     </p>
                   </div>
 
@@ -828,7 +826,55 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 </h2>
               </div>
 
-              <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
+              <div className="md:hidden space-y-3">
+                <div
+                  role="tablist"
+                  aria-label="Seleccionar plan para comparar"
+                  className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239]"
+                >
+                  {(
+                    [
+                      { id: 'esencial', label: `Esencial · ${billingCycle === 'yearly' ? '63€' : '79€'}` },
+                      { id: 'club', label: `Club · ${billingCycle === 'yearly' ? '119€' : '149€'}` },
+                      { id: 'pro', label: `Pro 360 · ${billingCycle === 'yearly' ? '199€' : '249€'}` },
+                      { id: 'custom', label: 'A medida' },
+                    ] as const
+                  ).map((item) => {
+                    const active = selectedCompareTier === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setSelectedCompareTier(item.id)}
+                        className={`min-h-[38px] px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#B7F229] text-[#0B1A2D]'
+                            : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                  {COMPARISON_ROWS.map((row) => (
+                    <div key={row.feature} className="p-4 flex items-center justify-between gap-3 text-xs">
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white leading-snug">
+                        {row.feature}
+                      </span>
+                      <span className="shrink-0 text-right">
+                        {renderComparisonCell(row[selectedCompareTier])}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="hidden md:block rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[720px] text-left border-collapse">
                     <thead>
@@ -956,16 +1002,22 @@ export const PricingView: React.FC<PricingViewProps> = ({
         <CorporateContainer className="space-y-6 sm:space-y-8">
           <FeaturesRevealBlock delayMs={50} reducedMotion={reducedMotion}>
             <div className="max-w-2xl space-y-2.5">
-              <CorporateEyebrow accent="lime">Preguntas frecuentes de precios</CorporateEyebrow>
+              <CorporateEyebrow accent={productTrack === 'player' ? 'violet' : 'lime'}>
+                {productTrack === 'player'
+                  ? 'Preguntas frecuentes · Setmio Player'
+                  : 'Preguntas frecuentes de precios'}
+              </CorporateEyebrow>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-display tracking-tight">
-                Dudas habituales sobre suscripción, instalación y cobros
+                {productTrack === 'player'
+                  ? 'Dudas habituales sobre niveles, acceso a clubes y uso personal'
+                  : 'Dudas habituales sobre planes, instalación y cobros'}
               </h2>
             </div>
           </FeaturesRevealBlock>
 
           <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
             <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
-              {PRICING_FAQS.map((faq, idx) => {
+              {activeFaqs.map((faq, idx) => {
                 const isOpen = activeFAQ === idx;
                 const panelId = `pricing-faq-panel-${idx}`;
                 const triggerId = `pricing-faq-trigger-${idx}`;
@@ -1031,17 +1083,31 @@ export const PricingView: React.FC<PricingViewProps> = ({
       <section id="cta-final" className="pt-16 sm:pt-20 pb-14 sm:pb-18 scroll-mt-24">
         <CorporateContainer>
           <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
-            <FeaturesCtaBanner
-              eyebrow="Setmio Pro · Suscripción modular con instalación guiada"
-              title="Activa Setmio Pro en tu organización"
-              subtitle="Configuramos tu plataforma con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
-              primaryLabel={t('nav.register', 'Solicitar alta')}
-              onPrimary={handleRegisterCta}
-              secondaryLabel="Explorar demo por perfil"
-              onSecondary={handleOpenDemoClick}
-              tertiaryLabel="Hablar con nuestro equipo →"
-              onTertiary={() => navigate('/contacto', 'contact')}
-            />
+            {productTrack === 'player' ? (
+              <FeaturesCtaBanner
+                eyebrow="Setmio Player · Para jugadores"
+                title="Sigue cada partido y tu evolución con Setmio Player"
+                subtitle="Consulta todas las funciones pensadas para jugadores o solicita tu cuenta desde ahora."
+                primaryLabel={t('nav.register', 'Solicitar alta')}
+                onPrimary={handleRegisterCta}
+                secondaryLabel="Ver para jugadores"
+                onSecondary={() => navigate('/para-jugadores', 'players_app')}
+                tertiaryLabel="Explorar demo"
+                onTertiary={handleOpenDemoClick}
+              />
+            ) : (
+              <FeaturesCtaBanner
+                eyebrow="Setmio Pro · Planes con instalación guiada"
+                title="Activa Setmio Pro en tu organización"
+                subtitle="Configuramos tu plataforma con puesta en marcha asistida, migración inicial de datos y sin comisiones por pista."
+                primaryLabel={t('nav.register', 'Solicitar alta')}
+                onPrimary={handleRegisterCta}
+                secondaryLabel="Explorar demo por perfil"
+                onSecondary={handleOpenDemoClick}
+                tertiaryLabel="Hablar con nuestro equipo →"
+                onTertiary={() => navigate('/contacto', 'contact')}
+              />
+            )}
           </FeaturesRevealBlock>
         </CorporateContainer>
       </section>

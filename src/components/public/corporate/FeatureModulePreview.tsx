@@ -96,7 +96,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B7F229] px-3 py-1 text-[11px] font-bold text-[#0B1A2D] shrink-0">
                   <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>WhatsApp oficial · 24/7</span>
+                  <span>WhatsApp oficial · Atención continua</span>
                 </span>
               </div>
 

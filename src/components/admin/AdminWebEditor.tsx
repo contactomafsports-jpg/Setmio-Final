@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
+import { SAN_MATEO_MEDIA } from '../../data/initialData';
+import { getContrastTextColor, getClubFontStack } from '../../lib/clubTheme';
+import { formatEuro } from '../../lib/format';
+import { TenantBranding } from '../../types/database';
 import {
   Palette,
   Eye,
@@ -17,7 +21,14 @@ import {
   Upload,
   Image as ImageIcon,
   Trash2,
+  Type,
+  Sun,
+  Moon,
   Sparkles,
+  Tag,
+  Search,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 
@@ -37,128 +48,141 @@ const DEFAULT_PUBLIC_PAGES: PublicPageConfigItem[] = [
   {
     id: 'home',
     name: 'Inicio',
-    title: 'Tu Club de Pádel de Referencia',
-    subtitle: '8 pistas oficiales Mondo Supercourt WPT, escuela de formación federada y dinamización de partidos abiertos.',
-    badge: 'PÁDEL DE ALTA COMPETICIÓN',
-    heroImage: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80',
+    title: 'Tu club de pádel indoor en Narón.',
+    subtitle:
+      '8 pistas oficiales (7 cubiertas y 1 exterior) con acceso inteligente por PIN, luz LED automática, partidos Play! y escuela federada.',
+    badge: 'NARÓN · A CORUÑA',
+    heroImage: SAN_MATEO_MEDIA.hero,
     ctaText: 'Reservar Pista Ahora',
-    secondaryText: 'Reserva online en 3 clics sin llamadas ni esperas.',
+    secondaryText: 'Partidos Abiertos Play!',
     isVisible: true,
   },
   {
     id: 'courts',
     name: 'Pistas e Instalaciones',
     title: 'Instalaciones y Pistas Homologadas',
-    subtitle: 'Césped texturizado Mondo Supercourt XN, iluminación LED de competición TV y cerramientos de cristal templado 12mm.',
-    badge: 'HOMOLOGADO POR LA FIP',
-    heroImage: 'https://images.unsplash.com/photo-1526676037777-05a232554f77?auto=format&fit=crop&w=1200&q=80',
+    subtitle:
+      'Césped texturizado Mondo Supercourt XN, iluminación LED de competición TV y cerramientos de cristal templado 12mm.',
+    badge: '7 INDOOR + 1 EXTERIOR',
+    heroImage: SAN_MATEO_MEDIA.indoor,
     ctaText: 'Ver Pistas y Reservar',
-    secondaryText: 'Pistas cubiertas climatizadas y panorámicas exteriores.',
+    secondaryText: 'Pistas cubiertas climatizadas y exterior panorámica.',
     isVisible: true,
   },
   {
     id: 'matches',
     name: 'Partidos Abiertos',
-    title: 'Partidos Abiertos & Dinamización',
-    subtitle: 'Súmate a partidas niveladas automáticamente según tu nivel ELO o crea un nuevo reto invitando a jugadores.',
-    badge: 'NIVELES ELO & MATCHMAKING',
-    heroImage: 'https://images.unsplash.com/photo-1599586120429-48281b6f0ece?auto=format&fit=crop&w=1200&q=80',
+    title: 'Partidos Abiertos Play! & Matchmaking',
+    subtitle:
+      'Súmate a partidas niveladas según tu nivel real o crea tu propio reto con pago dividido entre cuatro jugadores.',
+    badge: 'PAGO DIVIDIDO Y NIVEL',
+    heroImage: SAN_MATEO_MEDIA.hero,
     ctaText: 'Buscar Partidos Abiertos',
-    secondaryText: 'Calculador de nivel automático tras cada resultado subido.',
+    secondaryText: 'Reserva tu plaza al instante sin llamadas.',
     isVisible: true,
   },
   {
     id: 'academy',
     name: 'Escuela y Clases',
-    title: 'Academia Oficial & Escuela de Pádel',
-    subtitle: 'Metodología integral para menores y adultos, desde iniciación técnica hasta alta competición y tecnificación física.',
+    title: 'Escuela Oficial & Entrenamientos',
+    subtitle:
+      'Grupos para menores y adultos dirigidos por entrenadores titulados FEP con bonos flexibles.',
     badge: 'ENTRENADORES TITULADOS FEP',
-    heroImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80',
+    heroImage: SAN_MATEO_MEDIA.academy,
     ctaText: 'Solicitar Plaza en Escuela',
-    secondaryText: 'Grupos reducidos de máximo 4 alumnos con test de nivel previo.',
+    secondaryText: 'Grupos reducidos de máximo 4-6 alumnos con prueba de nivel.',
     isVisible: true,
   },
   {
     id: 'tournaments',
-    name: 'Torneos y Competiciones',
-    title: 'Torneos, Ligas y Circuitos Oficiales',
-    subtitle: 'Compite en nuestros torneos federados de fin de semana con cuadros eliminatorios en directo y premios en metálico.',
-    badge: 'CIRCUITO OFICIAL',
-    heroImage: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80',
+    name: 'Torneos y Ligas',
+    title: 'Torneos y Circuitos Oficiales',
+    subtitle:
+      'Compite en torneos de fin de semana con cuadros actualizados, categorías por nivel y premios oficiales.',
+    badge: 'COMPETICIÓN DEL CLUB',
+    heroImage: SAN_MATEO_MEDIA.tournament,
     ctaText: 'Inscribir Pareja a Torneo',
-    secondaryText: 'Welcome pack con camiseta técnica oficial y agua para todos los inscritos.',
+    secondaryText: 'Inscripción online directa por pareja.',
     isVisible: true,
   },
   {
     id: 'teams',
-    name: 'Equipos Federados',
+    name: 'Equipos del Club',
     title: 'Equipos Oficiales del Club',
-    subtitle: 'Nuestros equipos masculino, femenino y veteranos compitiendo en la Liga Gallega de Pádel FGP.',
+    subtitle:
+      'Equipos masculino, femenino, veteranos y menores compitiendo en ligas autonómicas FGP.',
     badge: 'COMPETICIÓN FEDERADA FGP',
-    heroImage: 'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=1200&q=80',
-    ctaText: 'Ver Plantillas y Fichajes',
-    secondaryText: 'Seguimiento de actas, capitanes y desplazamientos oficiales con GPS.',
+    heroImage: SAN_MATEO_MEDIA.tournament,
+    ctaText: 'Ver Plantillas y Equipos',
+    secondaryText: 'Capitanes, entrenamientos y próximas jornadas.',
     isVisible: true,
   },
   {
     id: 'shop',
     name: 'Tienda Oficial',
-    title: 'Tienda Especializada & Pro Shop',
-    subtitle: 'Las marcas número 1 de palas, calzado técnico, textil y paleteros con asesoramiento y descuentos para socios.',
-    badge: 'STOCK 24H & RECOGIDA EN CLUB',
-    heroImage: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80',
-    ctaText: 'Ver Catálogo y Ofertas',
-    secondaryText: 'Prueba palas de test oficiales antes de decidir tu compra.',
-    isVisible: true,
-  },
-  {
-    id: 'rankings',
-    name: 'Rankings del Club',
-    title: 'Clasificaciones y Retos del Club',
-    subtitle: 'Comprueba tu posición en la tabla general de socios y suma puntos en cada victoria para liderar el ranking.',
-    badge: 'ACTUALIZACIÓN TRAS CADA PARTIDO',
-    heroImage: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=1200&q=80',
-    ctaText: 'Consultar Tabla de Puntos',
-    secondaryText: 'Clasificaciones desglosadas por 1ª, 2ª categoría, femenino y mixto.',
+    title: 'Tienda Oficial & Test Center',
+    subtitle:
+      'Palas Bullpadel y Nox con test en pista, calzado Asics y material técnico con recogida en recepción.',
+    badge: 'RECOGIDA EN CLUB',
+    heroImage: SAN_MATEO_MEDIA.indoor,
+    ctaText: 'Ver Catálogo',
+    secondaryText: '10% de descuento exclusivo para socios.',
     isVisible: true,
   },
   {
     id: 'contact',
     name: 'Contacto y Ubicación',
-    title: 'Contacto, Instalaciones y Horarios',
-    subtitle: 'Encuentra cómo llegar a nuestras instalaciones, horarios de atención, cafetería panorámica y teléfono de reservas.',
-    badge: 'ATENCIÓN Y RECEPCIÓN 7 DÍAS',
-    heroImage: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=1200&q=80',
+    title: 'Sede en Narón, Horarios y Contacto',
+    subtitle:
+      'Polígono Industrial Río do Pozo, Avda. dos Padelistas 14, Narón. Aparcamiento gratuito y vestuarios climatizados.',
+    badge: 'RECEPCIÓN Y WHATSAPP',
+    heroImage: SAN_MATEO_MEDIA.outdoor,
     ctaText: 'Abrir WhatsApp del Club',
-    secondaryText: 'Aparcamiento gratuito, vestuarios adaptados y zona lounge.',
+    secondaryText: 'Atención directa todos los días.',
     isVisible: true,
   },
 ];
 
 const PRESET_SPORTS_IMAGES = [
-  { name: 'Pista Panorámica WPT', url: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80' },
-  { name: 'Partido en Acción', url: 'https://images.unsplash.com/photo-1526676037777-05a232554f77?auto=format&fit=crop&w=1200&q=80' },
-  { name: 'Entrenador & Jugadora', url: 'https://images.unsplash.com/photo-1599586120429-48281b6f0ece?auto=format&fit=crop&w=1200&q=80' },
-  { name: 'Trofeos & Competición', url: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80' },
-  { name: 'Instalaciones Premium', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80' },
-  { name: 'Plantilla de Jugadores', url: 'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=1200&q=80' },
+  { name: 'Pista Central Narón', url: SAN_MATEO_MEDIA.hero },
+  { name: 'Panorámica Indoor', url: SAN_MATEO_MEDIA.indoor },
+  { name: 'Pista Exterior LED', url: SAN_MATEO_MEDIA.outdoor },
+  { name: 'Acceso Domótica PIN', url: SAN_MATEO_MEDIA.iot },
+  { name: 'Escuela & Coaching', url: SAN_MATEO_MEDIA.academy },
+  { name: 'Torneo & Competición', url: SAN_MATEO_MEDIA.tournament },
 ];
 
 const PREDEFINED_PALETTES = [
   { name: 'Azul Profundo & Lima', primary: '#0B1A2D', accent: '#B7F229' },
-  { name: 'Azul Noche & Lima', primary: '#0E2239', accent: '#B7F229' },
-  { name: 'Grafito & Lima Suave', primary: '#111827', accent: '#D9F99D' },
-  { name: 'Azul Profundo Monocromo', primary: '#0B1A2D', accent: '#E2E8F0' },
+  { name: 'Verde & Coral', primary: '#065F46', accent: '#F97316' },
+  { name: 'Burdeos & Dorado', primary: '#6B1D2F', accent: '#D4AF37' },
+  { name: 'Azul Marino & Plata', primary: '#0F172A', accent: '#94A3B8' },
+];
+
+const FONT_OPTIONS: { id: NonNullable<TenantBranding['fontFamily']>; label: string; sample: string }[] = [
+  { id: 'plus-jakarta', label: 'Plus Jakarta Sans', sample: 'Geométrica deportiva (Por defecto)' },
+  { id: 'manrope', label: 'Manrope', sample: 'Precisa y arquitectónica' },
+  { id: 'outfit', label: 'Outfit', sample: 'Moderna y estilizada' },
+  { id: 'oswald', label: 'Oswald + Sans', sample: 'Titulares deportivos de alto impacto' },
 ];
 
 const normalizeHex = (value: string, fallback: string) => {
   const trimmed = value.trim();
-  if (/^#[0-9A-Fa-f]{6}$/.test(trimmed)) return trimmed;
+  if (/^#[0-9A-Fa-f]{6}$/.test(trimmed)) return trimmed.toUpperCase();
   return fallback;
 };
 
 export const AdminWebEditor: React.FC = () => {
-  const { currentTenant, updateCurrentTenant, pageBlocks, updatePageBlocks, triggerDemoToast } = useApp();
+  const {
+    currentTenant,
+    updateCurrentTenant,
+    pageBlocks,
+    updatePageBlocks,
+    courts,
+    updateCourtRate,
+    setClubTheme,
+    triggerDemoToast,
+  } = useApp();
 
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [publishStatus, setPublishStatus] = useState<'published' | 'draft_pending'>('published');
@@ -167,10 +191,9 @@ export const AdminWebEditor: React.FC = () => {
   const logoInputRef = useRef<HTMLInputElement>(null);
   const faviconInputRef = useRef<HTMLInputElement>(null);
 
-  // Multi-page editable state with persistence
   const [pagesList, setPagesList] = useState<PublicPageConfigItem[]>(() => {
     try {
-      const saved = localStorage.getItem('setmio_demo_web_pages_v3');
+      const saved = localStorage.getItem('setmio_demo_web_pages_v4');
       if (saved) return JSON.parse(saved);
     } catch {
       // fallback
@@ -183,6 +206,8 @@ export const AdminWebEditor: React.FC = () => {
           subtitle: currentTenant.branding.heroSubtitle || p.subtitle,
           badge: currentTenant.branding.badgeText || p.badge,
           heroImage: currentTenant.branding.heroImageUrl || p.heroImage,
+          ctaText: currentTenant.branding.heroPrimaryCta || p.ctaText,
+          secondaryText: currentTenant.branding.heroSecondaryCta || p.secondaryText,
         };
       }
       return p;
@@ -191,25 +216,118 @@ export const AdminWebEditor: React.FC = () => {
 
   const [editingPageId, setEditingPageId] = useState<string | null>(null);
   const [previewPageId, setPreviewPageId] = useState<string>('home');
+  const [expandedBlockId, setExpandedBlockId] = useState<string | null>(null);
 
-  // Identidad & Marca Blanca (Logo, Favicon y Colores)
+  // Identidad, Tipografía, Tema y Textos
   const [logoUrl, setLogoUrl] = useState<string>(currentTenant.branding.logoUrl || '');
   const [faviconUrl, setFaviconUrl] = useState<string>(currentTenant.branding.iconUrl || '');
   const [primaryColor, setPrimaryColor] = useState<string>(currentTenant.branding.primaryColor || '#0B1A2D');
   const [accentColor, setAccentColor] = useState<string>(currentTenant.branding.accentColor || '#B7F229');
+  const [fontFamily, setFontFamily] = useState<NonNullable<TenantBranding['fontFamily']>>(
+    currentTenant.branding.fontFamily || 'plus-jakarta'
+  );
+  const [publicThemeMode, setPublicThemeMode] = useState<NonNullable<TenantBranding['publicThemeMode']>>(
+    currentTenant.branding.publicThemeMode || 'light'
+  );
+
+  // Hero & CTAs editables
+  const [heroTitle, setHeroTitle] = useState<string>(currentTenant.branding.heroTitle || '');
+  const [heroSubtitle, setHeroSubtitle] = useState<string>(currentTenant.branding.heroSubtitle || '');
+  const [badgeText, setBadgeText] = useState<string>(currentTenant.branding.badgeText || 'NARÓN · A CORUÑA');
+  const [heroPrimaryCta, setHeroPrimaryCta] = useState<string>(
+    currentTenant.branding.heroPrimaryCta || 'Reservar Pista Ahora'
+  );
+  const [heroSecondaryCta, setHeroSecondaryCta] = useState<string>(
+    currentTenant.branding.heroSecondaryCta || 'Partidos Abiertos Play!'
+  );
+  const [heroImageUrl, setHeroImageUrl] = useState<string>(
+    currentTenant.branding.heroImageUrl || SAN_MATEO_MEDIA.hero
+  );
+
+  // Footer, Socio y SEO
+  const [footerDescription, setFooterDescription] = useState<string>(
+    currentTenant.branding.footerDescription ||
+      'Club deportivo de pádel en Narón con 8 pistas oficiales, escuela federada, partidos abiertos y tienda técnica.'
+  );
+  const [memberFeeNote, setMemberFeeNote] = useState<string>(
+    currentTenant.branding.memberFeeNote ||
+      'Consulta en recepción las modalidades vigentes de alta y renovación de abono.'
+  );
+  const [memberRulesNote, setMemberRulesNote] = useState<string>(
+    currentTenant.branding.memberRulesNote ||
+      'Acceso mediante código PIN personal en puerta y encendido LED automatizado 5 minutos antes del inicio.'
+  );
+  const [seoTitle, setSeoTitle] = useState<string>(
+    currentTenant.branding.seoTitle || `${currentTenant.name} — Pádel Indoor & Escuela en ${currentTenant.city}`
+  );
+  const [seoDescription, setSeoDescription] = useState<string>(
+    currentTenant.branding.seoDescription ||
+      'Reserva tu pista online en Narón. 7 pistas cubiertas y 1 exterior, partidos abiertos Play!, escuela oficial y torneos.'
+  );
+  const [ogImageUrl, setOgImageUrl] = useState<string>(
+    currentTenant.branding.ogImageUrl || SAN_MATEO_MEDIA.hero
+  );
+
+  // Precios de Pistas (Narón) editables desde Marca Blanca
+  const sanMateoCourts = courts.filter(
+    (c) => (!c.tenantId || c.tenantId === currentTenant.id) && (!c.venueId || c.venueId === 'venue-san-mateo')
+  );
+  const [draftRates, setDraftRates] = useState<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    sanMateoCourts.forEach((c) => {
+      map[c.id] = c.hourlyRate.toFixed(2);
+    });
+    return map;
+  });
 
   useEffect(() => {
     setLogoUrl(currentTenant.branding.logoUrl || '');
     setFaviconUrl(currentTenant.branding.iconUrl || '');
     setPrimaryColor(currentTenant.branding.primaryColor || '#0B1A2D');
     setAccentColor(currentTenant.branding.accentColor || '#B7F229');
+    setFontFamily(currentTenant.branding.fontFamily || 'plus-jakarta');
+    setPublicThemeMode(currentTenant.branding.publicThemeMode || 'light');
+    setHeroTitle(currentTenant.branding.heroTitle || '');
+    setHeroSubtitle(currentTenant.branding.heroSubtitle || '');
+    setBadgeText(currentTenant.branding.badgeText || 'NARÓN · A CORUÑA');
+    setHeroPrimaryCta(currentTenant.branding.heroPrimaryCta || 'Reservar Pista Ahora');
+    setHeroSecondaryCta(currentTenant.branding.heroSecondaryCta || 'Partidos Abiertos Play!');
+    setHeroImageUrl(currentTenant.branding.heroImageUrl || SAN_MATEO_MEDIA.hero);
+    setFooterDescription(
+      currentTenant.branding.footerDescription ||
+        'Club deportivo de pádel en Narón con 8 pistas oficiales, escuela federada, partidos abiertos y tienda técnica.'
+    );
+    setMemberFeeNote(
+      currentTenant.branding.memberFeeNote ||
+        'Consulta en recepción las modalidades vigentes de alta y renovación de abono.'
+    );
+    setMemberRulesNote(
+      currentTenant.branding.memberRulesNote ||
+        'Acceso mediante código PIN personal en puerta y encendido LED automatizado 5 minutos antes del inicio.'
+    );
+    setSeoTitle(
+      currentTenant.branding.seoTitle || `${currentTenant.name} — Pádel Indoor & Escuela en ${currentTenant.city}`
+    );
+    setSeoDescription(
+      currentTenant.branding.seoDescription ||
+        'Reserva tu pista online en Narón. 7 pistas cubiertas y 1 exterior, partidos abiertos Play!, escuela oficial y torneos.'
+    );
+    setOgImageUrl(currentTenant.branding.ogImageUrl || SAN_MATEO_MEDIA.hero);
   }, [currentTenant.id]);
 
   useEffect(() => {
+    const map: Record<string, string> = {};
+    sanMateoCourts.forEach((c) => {
+      map[c.id] = c.hourlyRate.toFixed(2);
+    });
+    setDraftRates(map);
+  }, [courts.length]);
+
+  useEffect(() => {
     try {
-      localStorage.setItem('setmio_demo_web_pages_v3', JSON.stringify(pagesList));
+      localStorage.setItem('setmio_demo_web_pages_v4', JSON.stringify(pagesList));
     } catch {
-      // Ignore local storage error
+      // Ignore storage quota errors
     }
   }, [pagesList]);
 
@@ -274,20 +392,42 @@ export const AdminWebEditor: React.FC = () => {
     setPagesList(updated);
     setPublishStatus('draft_pending');
 
-    if (pageId === 'home') {
-      const target = updated.find((p) => p.id === 'home');
-      if (target) {
-        updateCurrentTenant({
-          branding: {
-            ...currentTenant.branding,
-            heroTitle: target.title,
-            heroSubtitle: target.subtitle,
-            badgeText: target.badge,
-            heroImageUrl: target.heroImage,
-          },
-        });
-      }
+    if (pageId === 'home' && typeof value === 'string') {
+      if (field === 'title') setHeroTitle(value);
+      if (field === 'subtitle') setHeroSubtitle(value);
+      if (field === 'badge') setBadgeText(value);
+      if (field === 'heroImage') setHeroImageUrl(value);
+      if (field === 'ctaText') setHeroPrimaryCta(value);
+      if (field === 'secondaryText') setHeroSecondaryCta(value);
     }
+  };
+
+  const handleHeroFieldChange = (
+    field: 'heroTitle' | 'heroSubtitle' | 'badgeText' | 'heroPrimaryCta' | 'heroSecondaryCta' | 'heroImageUrl',
+    value: string
+  ) => {
+    if (field === 'heroTitle') setHeroTitle(value);
+    if (field === 'heroSubtitle') setHeroSubtitle(value);
+    if (field === 'badgeText') setBadgeText(value);
+    if (field === 'heroPrimaryCta') setHeroPrimaryCta(value);
+    if (field === 'heroSecondaryCta') setHeroSecondaryCta(value);
+    if (field === 'heroImageUrl') setHeroImageUrl(value);
+
+    setPagesList((prev) =>
+      prev.map((p) => {
+        if (p.id !== 'home') return p;
+        return {
+          ...p,
+          title: field === 'heroTitle' ? value : p.title,
+          subtitle: field === 'heroSubtitle' ? value : p.subtitle,
+          badge: field === 'badgeText' ? value : p.badge,
+          ctaText: field === 'heroPrimaryCta' ? value : p.ctaText,
+          secondaryText: field === 'heroSecondaryCta' ? value : p.secondaryText,
+          heroImage: field === 'heroImageUrl' ? value : p.heroImage,
+        };
+      })
+    );
+    setPublishStatus('draft_pending');
   };
 
   const moveBlock = (index: number, direction: 'up' | 'down') => {
@@ -299,7 +439,8 @@ export const AdminWebEditor: React.FC = () => {
     newBlocks[index] = newBlocks[targetIndex];
     newBlocks[targetIndex] = temp;
 
-    updatePageBlocks(newBlocks);
+    const reordered = newBlocks.map((b, i) => ({ ...b, order: i + 1 }));
+    updatePageBlocks(reordered);
     setPublishStatus('draft_pending');
   };
 
@@ -309,36 +450,71 @@ export const AdminWebEditor: React.FC = () => {
     setPublishStatus('draft_pending');
   };
 
+  const updateBlockCopy = (blockId: string, field: 'title' | 'subtitle' | 'ctaText', value: string) => {
+    const newBlocks = pageBlocks.map((b) => (b.id === blockId ? { ...b, [field]: value } : b));
+    updatePageBlocks(newBlocks);
+    setPublishStatus('draft_pending');
+  };
+
+  const applyRateChanges = () => {
+    sanMateoCourts.forEach((court) => {
+      const parsed = parseFloat((draftRates[court.id] || '').replace(',', '.'));
+      if (!isNaN(parsed) && parsed > 0 && Math.abs(parsed - court.hourlyRate) > 0.001) {
+        updateCourtRate(court.id, Number(parsed.toFixed(2)));
+      }
+    });
+  };
+
   const syncBrandingPayload = () => {
-    const homePage = pagesList.find((p) => p.id === 'home');
     return {
       branding: {
         ...currentTenant.branding,
         logoUrl: logoUrl.trim() || undefined,
         iconUrl: faviconUrl.trim() || undefined,
-        heroTitle: homePage?.title ?? currentTenant.branding.heroTitle,
-        heroSubtitle: homePage?.subtitle ?? currentTenant.branding.heroSubtitle,
-        badgeText: homePage?.badge ?? currentTenant.branding.badgeText,
-        heroImageUrl: homePage?.heroImage ?? currentTenant.branding.heroImageUrl,
         primaryColor: normalizeHex(primaryColor, '#0B1A2D'),
         accentColor: normalizeHex(accentColor, '#B7F229'),
+        fontFamily,
+        publicThemeMode,
+        heroTitle: heroTitle.trim() || currentTenant.branding.heroTitle,
+        heroSubtitle: heroSubtitle.trim() || currentTenant.branding.heroSubtitle,
+        badgeText: badgeText.trim() || currentTenant.branding.badgeText,
+        heroPrimaryCta: heroPrimaryCta.trim() || 'Reservar Pista Ahora',
+        heroSecondaryCta: heroSecondaryCta.trim() || 'Partidos Abiertos Play!',
+        heroImageUrl: heroImageUrl.trim() || SAN_MATEO_MEDIA.hero,
+        footerDescription: footerDescription.trim() || undefined,
+        memberFeeNote: memberFeeNote.trim() || undefined,
+        memberRulesNote: memberRulesNote.trim() || undefined,
+        seoTitle: seoTitle.trim() || undefined,
+        seoDescription: seoDescription.trim() || undefined,
+        ogImageUrl: ogImageUrl.trim() || undefined,
       },
       publicPages: pagesList.filter((p) => p.isVisible).map((p) => p.id),
     };
   };
 
+  const applyThemePreference = (mode: NonNullable<TenantBranding['publicThemeMode']>) => {
+    if (mode === 'light' || mode === 'dark') {
+      setClubTheme(mode);
+    } else if (typeof window !== 'undefined' && window.matchMedia) {
+      setClubTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    }
+  };
+
   const handleSaveDraft = () => {
     updateCurrentTenant(syncBrandingPayload());
+    applyRateChanges();
     setPublishStatus('draft_pending');
-    triggerDemoToast('Borrador guardado', 'Los ajustes de identidad, colores y páginas se han guardado.', 'info');
+    triggerDemoToast('Borrador guardado', 'Los ajustes de identidad, textos, precios y páginas se han guardado.', 'info');
   };
 
   const handlePublishLive = () => {
     updateCurrentTenant(syncBrandingPayload());
+    applyRateChanges();
+    applyThemePreference(publicThemeMode);
     setPublishStatus('published');
     triggerDemoToast(
       'Marca Blanca publicada',
-      `Cambios aplicados en vivo en ${currentTenant.domains[0]?.hostname || `${currentTenant.slug || 'padelsanmateo'}.es`}.`,
+      `Cambios aplicados en vivo en ${currentTenant.domains[0]?.hostname || `/club/${currentTenant.slug}`}.`,
       'success'
     );
   };
@@ -347,12 +523,13 @@ export const AdminWebEditor: React.FC = () => {
   const previewPage = pagesList.find((p) => p.id === previewPageId) || pagesList[0];
   const safePrimaryHex = normalizeHex(primaryColor, '#0B1A2D');
   const safeAccentHex = normalizeHex(accentColor, '#B7F229');
+  const accentInk = getContrastTextColor(safeAccentHex);
+  const primaryInk = getContrastTextColor(safePrimaryHex);
+  const previewFonts = getClubFontStack(fontFamily);
+  const isPreviewDark = publicThemeMode === 'dark';
 
   return (
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
-      {/* =====================================================================
-          1. CABECERA ESTÁNDAR + SELECTOR DE SEDE UNIFICADO
-          ===================================================================== */}
       <AdminSectionHeader
         title="Marca Blanca"
         titleBadge={
@@ -373,7 +550,6 @@ export const AdminWebEditor: React.FC = () => {
         }
         rightSlot={
           <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-            {/* Selector Dispositivo */}
             <div className="hidden sm:flex items-center bg-slate-100 dark:bg-[#071220] p-1 rounded-xl border border-slate-200/80 dark:border-[#1A314D]">
               <button
                 type="button"
@@ -425,13 +601,9 @@ export const AdminWebEditor: React.FC = () => {
         }
       />
 
-      {/* =====================================================================
-          2. ÁREA DE CONFIGURACIÓN + VISTA PREVIA DINÁMICA
-          ===================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start mb-8">
         {/* Columna Izquierda: Configuración */}
         <div className="lg:col-span-6 space-y-5">
-          {/* Selector de Pestañas */}
           <div className="p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl grid grid-cols-3 gap-1 w-full text-xs select-none shadow-2xs">
             <button
               type="button"
@@ -468,27 +640,23 @@ export const AdminWebEditor: React.FC = () => {
             </button>
           </div>
 
-          {/* =================================================================
-              TAB 1: TARJETAS DE CONFIGURACIÓN (LOGO, FAVICON Y COLORES)
-              ================================================================= */}
           {activeTab === 'branding' && (
             <div className="space-y-4">
-              {/* Tarjeta 1: Logotipo Oficial */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
+              {/* Tarjeta 1: Logotipo + Favicon */}
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                      Logotipo del Club
+                      Logotipo e Isotipo
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Visible en la cabecera web y portales de socios.
+                      Sin logotipo subido se muestra el emblema tipográfico PÁD.
                     </p>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400 shrink-0">
-                    SVG · PNG
-                  </span>
+                  <span className="text-[10px] font-mono text-slate-400 shrink-0">SVG · PNG</span>
                 </div>
 
+                {/* Logo row */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
                   <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center overflow-hidden shrink-0">
                     {logoUrl ? (
@@ -499,7 +667,12 @@ export const AdminWebEditor: React.FC = () => {
                         className="w-full h-full object-contain p-1.5"
                       />
                     ) : (
-                      <ImageIcon className="w-6 h-6 text-slate-400" />
+                      <span
+                        className="w-11 h-11 rounded-xl flex items-center justify-center font-extrabold text-xs tracking-tight"
+                        style={{ backgroundColor: safePrimaryHex, color: safeAccentHex }}
+                      >
+                        PÁD
+                      </span>
                     )}
                   </div>
 
@@ -549,72 +722,54 @@ export const AdminWebEditor: React.FC = () => {
                     />
                   </div>
                 </div>
-              </div>
 
-              {/* Tarjeta 2: Favicon / Isotipo */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                      Favicon e Isotipo App
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Icono cuadrado para pestañas del navegador y acceso móvil.
-                    </p>
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-400 shrink-0">
-                    64 × 64 px
-                  </span>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
-                  <div className="w-14 h-14 rounded-2xl bg-[#0B1A2D] text-[#B7F229] border border-[#1A314D] flex items-center justify-center overflow-hidden shrink-0">
+                {/* Favicon row */}
+                <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+                  <div
+                    className="w-12 h-12 rounded-xl border border-[#1A314D] flex items-center justify-center overflow-hidden shrink-0"
+                    style={{ backgroundColor: safePrimaryHex, color: safeAccentHex }}
+                  >
                     {faviconUrl ? (
                       <img
                         src={faviconUrl}
                         alt="Favicon"
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-contain p-1.5"
+                        className="w-full h-full object-contain p-1"
                       />
                     ) : (
-                      <Sparkles className="w-5 h-5" />
+                      <Sparkles className="w-4 h-4" />
                     )}
                   </div>
 
-                  <div className="flex-1 min-w-0 space-y-2">
-                    <div className="flex items-center gap-2">
-                      <input
-                        ref={faviconInputRef}
-                        type="file"
-                        accept="image/png,image/svg+xml,image/x-icon,image/webp"
-                        onChange={(e) => handleImageFileSelect(e, 'favicon')}
-                        className="hidden"
-                      />
+                  <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2">
+                    <input
+                      ref={faviconInputRef}
+                      type="file"
+                      accept="image/png,image/svg+xml,image/x-icon,image/webp"
+                      onChange={(e) => handleImageFileSelect(e, 'favicon')}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => faviconInputRef.current?.click()}
+                      className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Favicon 64×64</span>
+                    </button>
+                    {faviconUrl && (
                       <button
                         type="button"
-                        onClick={() => faviconInputRef.current?.click()}
-                        className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                        onClick={() => {
+                          setFaviconUrl('');
+                          setPublishStatus('draft_pending');
+                        }}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 transition cursor-pointer"
+                        aria-label="Restablecer favicon"
                       >
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>Subir favicon</span>
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
-
-                      {faviconUrl && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFaviconUrl('');
-                            setPublishStatus('draft_pending');
-                          }}
-                          className="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer"
-                          title="Restablecer favicon"
-                          aria-label="Restablecer favicon"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-
+                    )}
                     <input
                       type="url"
                       value={faviconUrl}
@@ -622,43 +777,39 @@ export const AdminWebEditor: React.FC = () => {
                         setFaviconUrl(e.target.value);
                         setPublishStatus('draft_pending');
                       }}
-                      placeholder="https://tuclub.com/favicon.png"
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-mono text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition"
+                      placeholder="URL del favicon"
+                      className="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-mono text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Tarjeta 3: Personalización de Colores (HEX) */}
+              {/* Tarjeta 2: Colores, Paletas, Tipografía & Tema */}
               <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Palette className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                     <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                      Colores de Marca
+                      Colores, Tipografía & Modo Visual
                     </h2>
                   </div>
                   <span className="text-[11px] font-mono text-slate-400">CSS / HEX</span>
                 </div>
 
-                {/* Lista limpia de tokens de color */}
                 <div className="divide-y divide-slate-100 dark:divide-[#1A314D] border-y border-slate-100 dark:border-[#1A314D]">
-                  {/* Color Principal */}
                   <div className="py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
                         Color Principal
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Cabeceras, tipografía destacada y fondos clave
+                        Cabeceras, contraste oscuro y pie de página
                       </div>
                     </div>
-
                     <div className="flex items-center gap-2 shrink-0">
                       <label
                         className="w-8 h-8 rounded-xl border border-slate-200 dark:border-[#1A314D] cursor-pointer overflow-hidden shrink-0 shadow-2xs"
                         style={{ backgroundColor: safePrimaryHex }}
-                        title="Seleccionar color principal"
                       >
                         <input
                           type="color"
@@ -678,27 +829,24 @@ export const AdminWebEditor: React.FC = () => {
                           setPublishStatus('draft_pending');
                         }}
                         placeholder="#0B1A2D"
-                        className="w-24 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-mono text-xs uppercase font-bold focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                        className="w-24 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-mono text-xs uppercase font-bold"
                       />
                     </div>
                   </div>
 
-                  {/* Color de Acento */}
                   <div className="py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
                         Color de Acento
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Botones de acción, detalles e indicadores
+                        Botón principal, indicadores y destacados
                       </div>
                     </div>
-
                     <div className="flex items-center gap-2 shrink-0">
                       <label
                         className="w-8 h-8 rounded-xl border border-slate-200 dark:border-[#1A314D] cursor-pointer overflow-hidden shrink-0 shadow-2xs"
                         style={{ backgroundColor: safeAccentHex }}
-                        title="Seleccionar color de acento"
                       >
                         <input
                           type="color"
@@ -718,16 +866,16 @@ export const AdminWebEditor: React.FC = () => {
                           setPublishStatus('draft_pending');
                         }}
                         placeholder="#B7F229"
-                        className="w-24 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-mono text-xs uppercase font-bold focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                        className="w-24 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-mono text-xs uppercase font-bold"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Combinaciones Recomendadas (Sobrias / Paleta Oficial) */}
+                {/* Paletas predefinidas */}
                 <div className="space-y-2">
                   <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
-                    Combinaciones recomendadas
+                    Paletas de club predefinidas
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {PREDEFINED_PALETTES.map((pal) => {
@@ -772,13 +920,309 @@ export const AdminWebEditor: React.FC = () => {
                     })}
                   </div>
                 </div>
+
+                {/* Selector Tipografía + Modo Claro/Oscuro por defecto */}
+                <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1.5">
+                      <Type className="w-3.5 h-3.5" />
+                      <span>Tipografía de Marca</span>
+                    </label>
+                    <select
+                      value={fontFamily}
+                      onChange={(e) => {
+                        setFontFamily(e.target.value as NonNullable<TenantBranding['fontFamily']>);
+                        setPublishStatus('draft_pending');
+                      }}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white"
+                    >
+                      {FONT_OPTIONS.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.label} — {f.sample}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1.5">
+                      {isPreviewDark ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+                      <span>Modo por Defecto Web Pública</span>
+                    </label>
+                    <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D]">
+                      {[
+                        { id: 'light', label: 'Claro' },
+                        { id: 'dark', label: 'Oscuro' },
+                        { id: 'system', label: 'Auto' },
+                      ].map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            const next = m.id as NonNullable<TenantBranding['publicThemeMode']>;
+                            setPublicThemeMode(next);
+                            applyThemePreference(next);
+                            setPublishStatus('draft_pending');
+                          }}
+                          className={`py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                            publicThemeMode === m.id
+                              ? 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229] shadow-2xs'
+                              : 'text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Tarjeta 3: Textos Principales del Hero & Botones CTA */}
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <ImageIcon className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                    <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                      Cabecera Hero & Botones de Acción
+                    </h2>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Titular Principal (H1)
+                    </label>
+                    <input
+                      type="text"
+                      value={heroTitle}
+                      onChange={(e) => handleHeroFieldChange('heroTitle', e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Subtítulo
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={heroSubtitle}
+                      onChange={(e) => handleHeroFieldChange('heroSubtitle', e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Etiqueta de Ubicación
+                    </label>
+                    <input
+                      type="text"
+                      value={badgeText}
+                      onChange={(e) => handleHeroFieldChange('badgeText', e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono uppercase text-[#0B1A2D] dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Foto de Fondo Hero
+                    </label>
+                    <select
+                      value={heroImageUrl}
+                      onChange={(e) => handleHeroFieldChange('heroImageUrl', e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                    >
+                      {PRESET_SPORTS_IMAGES.map((img) => (
+                        <option key={img.url} value={img.url}>
+                          {img.name}
+                        </option>
+                      ))}
+                      {!PRESET_SPORTS_IMAGES.some((p) => p.url === heroImageUrl) && heroImageUrl && (
+                        <option value={heroImageUrl}>Imagen personalizada</option>
+                      )}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Botón Principal (CTA 1)
+                    </label>
+                    <input
+                      type="text"
+                      value={heroPrimaryCta}
+                      onChange={(e) => handleHeroFieldChange('heroPrimaryCta', e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Botón Secundario (CTA 2)
+                    </label>
+                    <input
+                      type="text"
+                      value={heroSecondaryCta}
+                      onChange={(e) => handleHeroFieldChange('heroSecondaryCta', e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-semibold text-[#0B1A2D] dark:text-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Tarjeta 4: Tarifas Rápidas de Pistas */}
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Tag className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                    <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                      Tarifas Públicas de Pistas (€/hora)
+                    </h2>
+                  </div>
+                  <span className="text-[11px] font-mono text-slate-400">
+                    {sanMateoCourts.length} pistas
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {sanMateoCourts.map((court) => (
+                    <div
+                      key={court.id}
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                          {court.name}
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          {court.courtType === 'indoor' ? 'Cubierta' : 'Exterior'} · {formatEuro(court.hourlyRate)}/h
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="1"
+                          value={draftRates[court.id] ?? court.hourlyRate.toFixed(2)}
+                          onChange={(e) => {
+                            setDraftRates((prev) => ({ ...prev, [court.id]: e.target.value }));
+                            setPublishStatus('draft_pending');
+                          }}
+                          className="w-16 px-2 py-1 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-right font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white"
+                        />
+                        <span className="text-[10px] text-slate-400">€</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tarjeta 5: Pie de Página, Socio/Normas & SEO */}
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3.5 text-xs">
+                <div className="flex items-center gap-2">
+                  <Search className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                  <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                    Pie de Página, Normas de Socio & SEO
+                  </h2>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    Descripción en Pie de Página (Footer)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={footerDescription}
+                    onChange={(e) => {
+                      setFooterDescription(e.target.value);
+                      setPublishStatus('draft_pending');
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Nota de Cuotas / Abono Socio
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={memberFeeNote}
+                      onChange={(e) => {
+                        setMemberFeeNote(e.target.value);
+                        setPublishStatus('draft_pending');
+                      }}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Nota de Normas y Acceso
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={memberRulesNote}
+                      onChange={(e) => {
+                        setMemberRulesNote(e.target.value);
+                        setPublishStatus('draft_pending');
+                      }}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 dark:border-[#1A314D] space-y-2.5">
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Meta Título SEO
+                    </label>
+                    <input
+                      type="text"
+                      value={seoTitle}
+                      onChange={(e) => {
+                        setSeoTitle(e.target.value);
+                        setPublishStatus('draft_pending');
+                      }}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Meta Descripción SEO
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={seoDescription}
+                      onChange={(e) => {
+                        setSeoDescription(e.target.value);
+                        setPublishStatus('draft_pending');
+                      }}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Imagen Social OpenGraph (OG URL)
+                    </label>
+                    <input
+                      type="url"
+                      value={ogImageUrl}
+                      onChange={(e) => {
+                        setOgImageUrl(e.target.value);
+                        setPublishStatus('draft_pending');
+                      }}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono text-[11px] text-[#0B1A2D] dark:text-white"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           )}
 
-          {/* =================================================================
-              TAB 2: TODAS LAS PÁGINAS DE LA WEB PÚBLICA
-              ================================================================= */}
+          {/* TAB 2: PÁGINAS */}
           {activeTab === 'pages' && (
             <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
@@ -811,7 +1255,6 @@ export const AdminWebEditor: React.FC = () => {
                         <span className="w-6 h-6 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-mono text-xs flex items-center justify-center font-bold shrink-0 mt-0.5">
                           {idx + 1}
                         </span>
-
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
@@ -844,7 +1287,6 @@ export const AdminWebEditor: React.FC = () => {
                         >
                           <ArrowDown className="w-4 h-4" />
                         </button>
-
                         <button
                           type="button"
                           onClick={() => togglePageVisibility(page.id)}
@@ -904,74 +1346,127 @@ export const AdminWebEditor: React.FC = () => {
             </div>
           )}
 
-          {/* =================================================================
-              TAB 3: BLOQUES MODULARES DE LA PÁGINA DE INICIO
-              ================================================================= */}
+          {/* TAB 3: BLOQUES DE INICIO */}
           {activeTab === 'blocks' && (
             <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs">
               <div>
                 <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                   <Layers className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>Orden y Visibilidad de Bloques</span>
+                  <span>Bloques Modulares de Portada ({pageBlocks.length})</span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Organiza los módulos visibles de la portada según prioridad.
+                  Reordena, oculta o personaliza el título, subtítulo y botón de cada bloque en /club/{currentTenant.slug}.
                 </p>
               </div>
 
               <div className="space-y-2.5">
-                {pageBlocks.map((block, idx) => (
-                  <div
-                    key={block.id}
-                    className={`p-3.5 rounded-2xl border flex items-center justify-between gap-2 transition ${
-                      block.isVisible
-                        ? 'bg-slate-50/80 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white'
-                        : 'bg-slate-100/50 dark:bg-[#071220]/40 border-slate-200/50 dark:border-[#1A314D]/40 text-slate-400'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-6 h-6 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 font-mono text-xs flex items-center justify-center font-bold shrink-0">
-                        {idx + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold truncate">{block.title}</div>
-                        <div className="text-[10px] text-slate-400 font-mono truncate">tipo: {block.type}</div>
-                      </div>
-                    </div>
+                {pageBlocks.map((block, idx) => {
+                  const isExpanded = expandedBlockId === block.id;
+                  return (
+                    <div
+                      key={block.id}
+                      className={`p-3.5 rounded-2xl border transition space-y-2.5 ${
+                        block.isVisible
+                          ? 'bg-slate-50/80 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white'
+                          : 'bg-slate-100/50 dark:bg-[#071220]/40 border-slate-200/50 dark:border-[#1A314D]/40 text-slate-400'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-6 h-6 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 font-mono text-xs flex items-center justify-center font-bold shrink-0">
+                            {idx + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold truncate">{block.title}</div>
+                            <div className="text-[10px] text-slate-400 font-mono truncate">
+                              {block.type}
+                            </div>
+                          </div>
+                        </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => moveBlock(idx, 'up')}
-                        disabled={idx === 0}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white disabled:opacity-30 cursor-pointer"
-                        title="Subir bloque"
-                      >
-                        <ArrowUp className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveBlock(idx, 'down')}
-                        disabled={idx === pageBlocks.length - 1}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white disabled:opacity-30 cursor-pointer"
-                        title="Bajar bloque"
-                      >
-                        <ArrowDown className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleBlockVisibility(block.id)}
-                        className={`ml-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase transition cursor-pointer ${
-                          block.isVisible
-                            ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50'
-                            : 'bg-slate-200 dark:bg-[#1A314D] text-slate-600 dark:text-slate-400'
-                        }`}
-                      >
-                        {block.isVisible ? 'Visible' : 'Oculto'}
-                      </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedBlockId(isExpanded ? null : block.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                            title="Editar textos del bloque"
+                          >
+                            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveBlock(idx, 'up')}
+                            disabled={idx === 0}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white disabled:opacity-30 cursor-pointer"
+                            title="Subir bloque"
+                          >
+                            <ArrowUp className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveBlock(idx, 'down')}
+                            disabled={idx === pageBlocks.length - 1}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white disabled:opacity-30 cursor-pointer"
+                            title="Bajar bloque"
+                          >
+                            <ArrowDown className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleBlockVisibility(block.id)}
+                            className={`ml-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase transition cursor-pointer ${
+                              block.isVisible
+                                ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50'
+                                : 'bg-slate-200 dark:bg-[#1A314D] text-slate-600 dark:text-slate-400'
+                            }`}
+                          >
+                            {block.isVisible ? 'Visible' : 'Oculto'}
+                          </button>
+                        </div>
+                      </div>
+
+                      {isExpanded && (
+                        <div className="pt-2.5 border-t border-slate-200/70 dark:border-[#1A314D] space-y-2 text-xs">
+                          <div>
+                            <label className="block text-[10px] font-bold text-slate-500 mb-1">
+                              Título de sección
+                            </label>
+                            <input
+                              type="text"
+                              value={block.title}
+                              onChange={(e) => updateBlockCopy(block.id, 'title', e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] font-semibold"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold text-slate-500 mb-1">
+                              Subtítulo
+                            </label>
+                            <input
+                              type="text"
+                              value={block.subtitle || ''}
+                              onChange={(e) => updateBlockCopy(block.id, 'subtitle', e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D]"
+                            />
+                          </div>
+                          {block.ctaText !== undefined && (
+                            <div>
+                              <label className="block text-[10px] font-bold text-slate-500 mb-1">
+                                Texto botón / enlace
+                              </label>
+                              <input
+                                type="text"
+                                value={block.ctaText || ''}
+                                onChange={(e) => updateBlockCopy(block.id, 'ctaText', e.target.value)}
+                                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D]"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -991,7 +1486,6 @@ export const AdminWebEditor: React.FC = () => {
             </span>
           </div>
 
-          {/* Selector rápido de página en vista previa */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-xs">
             {pagesList.map((p) => (
               <button
@@ -1011,16 +1505,19 @@ export const AdminWebEditor: React.FC = () => {
 
           {/* Simulador de Navegador */}
           <div
-            className={`mx-auto bg-[#071220] rounded-3xl border border-slate-200 dark:border-[#1A314D] overflow-hidden shadow-xl transition-all duration-300 ${
-              previewDevice === 'mobile' ? 'max-w-[340px] h-[580px]' : 'w-full h-[540px]'
-            } flex flex-col`}
+            style={{ fontFamily: previewFonts.body }}
+            className={`mx-auto rounded-3xl border overflow-hidden shadow-xl transition-all duration-300 ${
+              isPreviewDark
+                ? 'bg-[#071220] border-[#1A314D] text-white'
+                : 'bg-[#F5F7F8] border-slate-200 text-[#0B1A2D]'
+            } ${previewDevice === 'mobile' ? 'max-w-[340px] h-[590px]' : 'w-full h-[560px]'} flex flex-col`}
           >
-            {/* Barra superior del navegador simulado con favicon */}
+            {/* Barra navegador */}
             <div className="p-3 bg-[#0B1A2D] border-b border-[#1A314D] flex items-center gap-2.5 shrink-0">
               <div className="flex gap-1.5 shrink-0">
                 <span className="w-2.5 h-2.5 rounded-full bg-white/20" />
                 <span className="w-2.5 h-2.5 rounded-full bg-white/20" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#B7F229]/80" />
+                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: safeAccentHex }} />
               </div>
               <div className="flex-1 flex items-center justify-center gap-2 font-mono text-[10px] text-slate-300 bg-[#071220] py-1 rounded-lg px-2.5 truncate border border-[#1A314D]">
                 {faviconUrl && (
@@ -1032,15 +1529,16 @@ export const AdminWebEditor: React.FC = () => {
                   />
                 )}
                 <span className="truncate">
-                  https://{currentTenant.domains[0]?.hostname || `${currentTenant.slug || 'padelsanmateo'}.es`}/{previewPage.id === 'home' ? '' : previewPage.id}
+                  {currentTenant.domains[0]?.hostname || `${currentTenant.slug}.setmio.com`}/
+                  {previewPage.id === 'home' ? '' : previewPage.id}
                 </span>
               </div>
             </div>
 
-            {/* Cabecera pública simulada con logotipo */}
+            {/* Cabecera pública simulada con marca blanca PÁD */}
             <div
               className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0"
-              style={{ backgroundColor: safePrimaryHex }}
+              style={{ backgroundColor: safePrimaryHex, color: primaryInk }}
             >
               <div className="flex items-center gap-2 min-w-0">
                 {logoUrl ? (
@@ -1051,14 +1549,22 @@ export const AdminWebEditor: React.FC = () => {
                     className="h-6 w-auto max-w-[110px] object-contain shrink-0"
                   />
                 ) : (
-                  <span className="text-xs font-extrabold text-white tracking-tight truncate">
-                    {currentTenant.name}
-                  </span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="px-2 py-0.5 rounded-md font-extrabold text-[10px] tracking-tight shrink-0"
+                      style={{ backgroundColor: safeAccentHex, color: accentInk }}
+                    >
+                      PÁD
+                    </span>
+                    <span className="text-xs font-extrabold tracking-tight truncate">
+                      {currentTenant.name}
+                    </span>
+                  </div>
                 )}
               </div>
               <span
-                className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold text-[#0B1A2D] shrink-0"
-                style={{ backgroundColor: safeAccentHex }}
+                className="px-3 py-1 rounded-full text-[10px] font-extrabold shrink-0"
+                style={{ backgroundColor: safeAccentHex, color: accentInk }}
               >
                 Reservar
               </span>
@@ -1066,10 +1572,10 @@ export const AdminWebEditor: React.FC = () => {
 
             {/* Contenido del canvas */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-              <div className="relative rounded-2xl overflow-hidden border border-[#1A314D] shadow-lg min-h-[190px] flex flex-col justify-end p-5">
-                {previewPage.heroImage && (
+              <div className="relative rounded-2xl overflow-hidden border border-[#1A314D]/40 shadow-lg min-h-[210px] flex flex-col justify-end p-5">
+                {(previewPage.id === 'home' ? heroImageUrl : previewPage.heroImage) && (
                   <img
-                    src={previewPage.heroImage}
+                    src={previewPage.id === 'home' ? heroImageUrl : previewPage.heroImage}
                     alt=""
                     referrerPolicy="no-referrer"
                     className="absolute inset-0 w-full h-full object-cover"
@@ -1078,121 +1584,92 @@ export const AdminWebEditor: React.FC = () => {
                 <div
                   className="absolute inset-0"
                   style={{
-                    background: `linear-gradient(180deg, rgba(11,26,45,0.45) 0%, rgba(7,18,32,0.92) 100%)`,
+                    background: `linear-gradient(180deg, rgba(11,26,45,0.4) 0%, rgba(11,26,45,0.92) 100%)`,
                   }}
                 />
 
                 <div className="relative z-10 space-y-2">
                   <div
-                    className="text-[10px] font-extrabold uppercase tracking-wider inline-block px-2.5 py-0.5 rounded-full border"
+                    className="text-[10px] font-extrabold uppercase tracking-wider inline-block px-2.5 py-0.5 rounded-full"
                     style={{
                       color: safeAccentHex,
-                      backgroundColor: `${safePrimaryHex}CC`,
-                      borderColor: `${safeAccentHex}55`,
+                      backgroundColor: 'rgba(11,26,45,0.75)',
                     }}
                   >
-                    {previewPage.badge || 'CLUB OFICIAL'}
+                    {previewPage.id === 'home' ? badgeText : previewPage.badge}
                   </div>
 
-                  <h3 className="text-lg font-extrabold text-white leading-tight">
-                    {previewPage.title}
+                  <h3
+                    style={{ fontFamily: previewFonts.heading }}
+                    className="text-lg font-extrabold text-white leading-tight"
+                  >
+                    {previewPage.id === 'home' ? heroTitle : previewPage.title}
                   </h3>
 
-                  <p className="text-[11px] text-slate-300 line-clamp-2">
-                    {previewPage.subtitle}
+                  <p className="text-[11px] text-slate-200 line-clamp-2">
+                    {previewPage.id === 'home' ? heroSubtitle : previewPage.subtitle}
                   </p>
 
-                  <div className="flex items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      className="px-3.5 py-1.5 rounded-lg text-[#0B1A2D] font-bold text-[11px] shadow"
-                      style={{ backgroundColor: safeAccentHex }}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span
+                      className="px-3.5 py-1.5 rounded-full font-bold text-[11px] shadow"
+                      style={{ backgroundColor: safeAccentHex, color: accentInk }}
                     >
-                      {previewPage.ctaText || 'Acceder'}
-                    </button>
-                    {previewPage.secondaryText && (
-                      <span className="text-[10px] text-slate-300 line-clamp-1">
-                        {previewPage.secondaryText}
-                      </span>
-                    )}
+                      {previewPage.id === 'home' ? heroPrimaryCta : previewPage.ctaText}
+                    </span>
+                    <span className="px-3 py-1.5 rounded-full border border-white/40 text-white font-semibold text-[10px]">
+                      {previewPage.id === 'home' ? heroSecondaryCta : previewPage.secondaryText}
+                    </span>
                   </div>
                 </div>
               </div>
 
               {previewPage.id === 'home' && (
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {pageBlocks
                     .filter((b) => b.isVisible && b.type !== 'hero')
                     .map((b) => (
-                      <div key={b.id} className="p-3 rounded-xl bg-[#0E2239] border border-[#1A314D] space-y-1">
-                        <div className="font-bold text-white text-[11px] flex items-center justify-between">
-                          <span>{b.title}</span>
-                          <span className="text-[9px] font-mono" style={{ color: safeAccentHex }}>
+                      <div
+                        key={b.id}
+                        className={`p-3 rounded-xl border space-y-0.5 ${
+                          isPreviewDark
+                            ? 'bg-[#0E2239] border-[#1A314D] text-white'
+                            : 'bg-white border-slate-200 text-[#0B1A2D]'
+                        }`}
+                      >
+                        <div className="font-bold text-[11px] flex items-center justify-between gap-2">
+                          <span className="truncate">{b.title}</span>
+                          <span
+                            className="text-[9px] font-mono shrink-0"
+                            style={{ color: isPreviewDark ? safeAccentHex : safePrimaryHex }}
+                          >
                             activo
                           </span>
                         </div>
-                        <div className="text-[10px] text-slate-400">Módulo cargado en portada</div>
+                        {b.subtitle && (
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                            {b.subtitle}
+                          </div>
+                        )}
                       </div>
                     ))}
                 </div>
               )}
 
-              {previewPage.id === 'courts' && (
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="p-3 rounded-xl bg-[#0E2239] border border-[#1A314D] space-y-1">
-                    <div className="font-bold text-white text-[11px]">Pistas 1 - 4 Centrales</div>
-                    <div className="text-[10px] text-slate-400">Césped Mondo Supercourt WPT</div>
-                  </div>
-                  <div className="p-3 rounded-xl bg-[#0E2239] border border-[#1A314D] space-y-1">
-                    <div className="font-bold text-white text-[11px]">Pistas 5 - 8 Panorámicas</div>
-                    <div className="text-[10px] text-slate-400">Cristal templado 12mm</div>
-                  </div>
-                </div>
-              )}
-
-              {previewPage.id === 'tournaments' && (
-                <div className="p-3 rounded-xl bg-[#0E2239] border border-[#1A314D] space-y-1">
-                  <div className="font-bold text-white text-[11px] flex items-center justify-between">
-                    <span>Torneo Primavera Open 2026</span>
-                    <span
-                      className="text-[9px] px-2 py-0.5 rounded font-bold text-[#0B1A2D]"
-                      style={{ backgroundColor: safeAccentHex }}
-                    >
-                      Inscripción Abierta
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-slate-400">Premios: 1.500 € + Material Deportivo</div>
-                </div>
-              )}
-
-              {previewPage.id === 'academy' && (
-                <div className="p-3 rounded-xl bg-[#0E2239] border border-[#1A314D] space-y-1">
-                  <div className="font-bold text-white text-[11px]">Grupos de Adultos y Menores</div>
-                  <div className="text-[10px] text-slate-400">Turnos de tarde con entrenadores federados</div>
-                </div>
-              )}
-
-              {previewPage.id === 'teams' && (
-                <div className="p-3 rounded-xl bg-[#0E2239] border border-[#1A314D] space-y-1">
-                  <div className="font-bold text-white text-[11px]">Pádel San Mateo 1ª Categoría</div>
-                  <div className="text-[10px] text-slate-400">Capitán: Carlos Méndez · Entrenador: Mateo Varela</div>
-                </div>
-              )}
-
-              {previewPage.id === 'shop' && (
-                <div className="p-3 rounded-xl bg-[#0E2239] border border-[#1A314D] space-y-1">
-                  <div className="font-bold text-white text-[11px]">Colección Oficial Bullpadel & Nox</div>
-                  <div className="text-[10px] text-slate-400">Descuento del 15% para socios del club</div>
-                </div>
-              )}
+              {/* Footer snippet inside preview */}
+              <div
+                className="p-3.5 rounded-xl text-[10px] space-y-1"
+                style={{ backgroundColor: safePrimaryHex, color: primaryInk }}
+              >
+                <div className="font-bold">{currentTenant.name}</div>
+                <div className="opacity-80 line-clamp-2">{footerDescription}</div>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* =====================================================================
-          MODAL DE EDICIÓN DE PÁGINA (TEXTOS E IMÁGENES)
-          ===================================================================== */}
+      {/* Modal edición página */}
       {editingPage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="relative w-full max-w-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 sm:p-7 shadow-2xl text-[#0B1A2D] dark:text-slate-100 space-y-5 max-h-[90vh] overflow-y-auto">
@@ -1225,7 +1702,7 @@ export const AdminWebEditor: React.FC = () => {
                   required
                   value={editingPage.title}
                   onChange={(e) => handleUpdatePageField(editingPage.id, 'title', e.target.value)}
-                  className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-bold"
+                  className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white font-bold"
                 />
               </div>
 
@@ -1237,7 +1714,7 @@ export const AdminWebEditor: React.FC = () => {
                   rows={2}
                   value={editingPage.subtitle}
                   onChange={(e) => handleUpdatePageField(editingPage.id, 'subtitle', e.target.value)}
-                  className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] text-xs"
+                  className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white text-xs"
                 />
               </div>
 
@@ -1250,11 +1727,9 @@ export const AdminWebEditor: React.FC = () => {
                     type="text"
                     value={editingPage.badge}
                     onChange={(e) => handleUpdatePageField(editingPage.id, 'badge', e.target.value)}
-                    placeholder="PÁDEL SAN MATEO"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono text-xs uppercase"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white font-mono text-xs uppercase"
                   />
                 </div>
-
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Texto del Botón (CTA)
@@ -1263,51 +1738,35 @@ export const AdminWebEditor: React.FC = () => {
                     type="text"
                     value={editingPage.ctaText}
                     onChange={(e) => handleUpdatePageField(editingPage.id, 'ctaText', e.target.value)}
-                    placeholder="Reservar / Inscribirse"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] text-xs font-bold"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white text-xs font-bold"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Texto Secundario
-                </label>
-                <input
-                  type="text"
-                  value={editingPage.secondaryText || ''}
-                  onChange={(e) => handleUpdatePageField(editingPage.id, 'secondaryText', e.target.value)}
-                  placeholder="Ej: Césped texturizado Mondo WPT y cristales 12mm"
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] text-xs"
-                />
               </div>
 
               <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#1A314D]">
                 <label className="block font-bold text-slate-700 dark:text-slate-300">
                   Imagen de Cabecera
                 </label>
-
                 <div className="flex items-center gap-3">
                   {editingPage.heroImage && (
                     <img
                       src={editingPage.heroImage}
                       alt="Vista previa"
                       referrerPolicy="no-referrer"
-                      className="w-24 h-16 rounded-xl object-cover border border-slate-200 dark:border-[#1A314D] shrink-0 shadow-2xs"
+                      className="w-24 h-16 rounded-xl object-cover border border-slate-200 dark:border-[#1A314D] shrink-0"
                     />
                   )}
                   <input
                     type="url"
                     value={editingPage.heroImage}
                     onChange={(e) => handleUpdatePageField(editingPage.id, 'heroImage', e.target.value)}
-                    placeholder="https://images.unsplash.com/..."
-                    className="flex-1 px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono text-[11px]"
+                    className="flex-1 px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white font-mono text-[11px]"
                   />
                 </div>
 
                 <div className="space-y-1.5 pt-2">
                   <span className="text-[11px] font-bold text-slate-400 block">
-                    Imágenes recomendadas:
+                    Fotografías del Club:
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {PRESET_SPORTS_IMAGES.map((img) => (
@@ -1317,8 +1776,8 @@ export const AdminWebEditor: React.FC = () => {
                         onClick={() => handleUpdatePageField(editingPage.id, 'heroImage', img.url)}
                         className={`p-1.5 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
                           editingPage.heroImage === img.url
-                            ? 'bg-[#0B1A2D]/5 dark:bg-[#B7F229]/10 border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]'
-                            : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] hover:border-slate-300'
+                            ? 'bg-[#0B1A2D]/5 dark:bg-[#B7F229]/10 border-[#0B1A2D] dark:border-[#B7F229]'
+                            : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D]'
                         }`}
                       >
                         <img
@@ -1342,7 +1801,7 @@ export const AdminWebEditor: React.FC = () => {
                   setPreviewPageId(editingPage.id);
                   setEditingPageId(null);
                 }}
-                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer hover:bg-slate-200 dark:hover:bg-[#132A45] transition"
+                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <Eye className="w-3.5 h-3.5" />
                 <span>Previsualizar</span>
@@ -1354,7 +1813,7 @@ export const AdminWebEditor: React.FC = () => {
                   setEditingPageId(null);
                   triggerDemoToast('Sección actualizada', `Cambios aplicados a "${editingPage.name}".`, 'success');
                 }}
-                className="px-5 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-2xs transition cursor-pointer active:scale-95"
+                className="px-5 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold text-xs shadow-2xs transition cursor-pointer"
               >
                 Listo
               </button>

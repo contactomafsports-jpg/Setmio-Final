@@ -63,7 +63,7 @@ export const SETMIO_PRO_SEGMENTS: SetmioProSegment[] = [
     title: 'Clubes',
     headline: 'Operación integral de pistas, cobros y socios bajo tu propia marca.',
     summary:
-      'Centraliza el cuadrante multi-sede, elimina la morosidad mediante pagos divididos directos al IBAN y automatiza iluminación y accesos 24/7.',
+      'Centraliza el cuadrante multi-sede, elimina la morosidad mediante pagos divididos directos al IBAN y automatiza iluminación y accesos en horario ampliado.',
     heroDetail:
       'Diseñado para clubes privados, centros indoor y cadenas multi-sede de 2 a 30+ pistas. Tus jugadores reservan en tu web y app de marca blanca sin intermediarios ni comisiones por pista.',
     highlights: [
@@ -1256,7 +1256,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     order: '07',
     title: 'Asistente IA de Atención y Reservas',
     breadcrumbTitle: 'Asistente IA',
-    shortDesc: 'Atención automática 24/7 en web y WhatsApp para consultar disponibilidad y responder dudas.',
+    shortDesc: 'Atención automática en web y WhatsApp para consultar disponibilidad y responder dudas en cualquier franja.',
     fullDesc:
       'Reduce el volumen de llamadas y mensajes manuales resolviendo consultas sobre horarios, precios, normativa del centro y disponibilidad de pistas en segundos.',
     bullets: [
@@ -1268,7 +1268,7 @@ export const CORPORATE_MODULES: FeatureModuleDetail[] = [
     applicableProfiles: ['Clubes de Pádel', 'Academias', 'Administraciones Públicas'],
     workflowNotes: [
       'Configurado con la información específica de cada sede',
-      'Activo 24 horas sin ampliar plantilla de atención telefónica',
+      'Atención continua sin ampliar plantilla telefónica',
     ],
   },
   {

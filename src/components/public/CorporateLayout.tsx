@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CorporateHeader, CorporateFooter } from './CorporateHeader';
+import { CookieBanner } from './CookieBanner';
 
 interface CorporateLayoutProps {
   children: React.ReactNode;
@@ -36,8 +37,11 @@ export function CorporateLayout({
 
   return (
     <div className="min-h-screen bg-white text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white flex flex-col justify-between transition-colors duration-200">
-      <CorporateHeader onOpenDemo={onOpenDemo} onOpenAuth={onOpenAuth} onOpenRegister={onOpenRegister} />
-      <main className="flex-1 pt-16">{children}</main>
+      {!isAuthRoute && (
+        <CorporateHeader onOpenDemo={onOpenDemo} onOpenAuth={onOpenAuth} onOpenRegister={onOpenRegister} />
+      )}
+      <main className={isAuthRoute ? 'flex-1' : 'flex-1 pt-16'}>{children}</main>
+      {!isAuthRoute && <CookieBanner />}
       <CorporateFooter minimized={shouldMinimize} />
     </div>
   );

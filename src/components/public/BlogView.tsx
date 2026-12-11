@@ -1139,11 +1139,11 @@ export const BlogView: React.FC<BlogViewProps> = ({
             </form>
           </div>
 
-          {/* Category Filters — Horizontal Scroll on Mobile, Wrapped Pills on Desktop */}
+          {/* Category Filters — Wrapped Pills Across Mobile and Desktop */}
           <div
             role="tablist"
             aria-label="Filtrar artículos por categoría"
-            className="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1 sm:flex-wrap pt-1"
+            className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1"
           >
             {categories.map((cat) => {
               const active = selectedCategory === cat.id;

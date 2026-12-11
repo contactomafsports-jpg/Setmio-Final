@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ArrowRight,
   Bot,
   Check,
   ChevronRight,
@@ -12,7 +13,6 @@ import {
 import { useApp, PublicPage } from '../../context/AppContext';
 import {
   CorporateContainer,
-  CorporateCtaBanner,
   CorporateEyebrow,
   CorporateMediaFrame,
   CorporatePrimaryButton,
@@ -29,11 +29,12 @@ interface ParaJugadoresPageProps {
 export function ParaJugadoresPage({
   onBack: _onBack,
   onOpenDemo,
-  onOpenRegister,
+  onOpenRegister: _onOpenRegister,
 }: ParaJugadoresPageProps) {
-  const { setCurrentView, setPublicPage, t } = useApp();
+  const { setCurrentView, setPublicPage } = useApp();
 
   void _onBack;
+  void _onOpenRegister;
 
   const navigate = (path: string, page: PublicPage) => {
     navigateCorporateRoute(path, page, setPublicPage);
@@ -42,14 +43,6 @@ export function ParaJugadoresPage({
   const handleOpenPlayerPortal = () => {
     setCurrentView('player');
     window.scrollTo({ top: 0, behavior: 'instant' });
-  };
-
-  const handleRegisterClick = () => {
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/registro');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    }
-    onOpenRegister?.();
   };
 
   const pillars = [
@@ -214,18 +207,27 @@ export function ParaJugadoresPage({
         </CorporateContainer>
       </section>
 
-      {/* 3. CLOSING DARK CTA BANNER */}
-      <section className="py-14 sm:py-18">
+      {/* 3. DISCREET CLUB CALLOUT */}
+      <section className="py-10 sm:py-14">
         <CorporateContainer>
-          <CorporateCtaBanner
-            eyebrow="Vínculo Directo Club — Jugador"
-            title="Conecta tu organización con la experiencia de Setmio Player"
-            subtitle="Activa Setmio Pro bajo tu dominio propio con puesta en marcha asistida o explora la plataforma aplicada por perfil."
-            primaryLabel="Solicitar alta de Setmio Pro"
-            onPrimary={handleRegisterClick}
-            secondaryLabel="Explorar demo por perfil"
-            onSecondary={onOpenDemo}
-          />
+          <div className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1 min-w-0">
+              <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
+                ¿Gestionas un club, escuela o instalación?
+              </div>
+              <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+                Descubre Setmio Pro para reservas sin comisiones, domótica y marca blanca propia conectada con tus jugadores.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/soluciones/clubes', 'solution_clubs')}
+              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-xs sm:text-sm px-5 py-2.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <span>Conoce Setmio Pro</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          </div>
         </CorporateContainer>
       </section>
     </div>

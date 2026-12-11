@@ -51,15 +51,25 @@ export interface Plan {
 export interface TenantBranding {
   logoUrl?: string;
   iconUrl?: string;
-  primaryColor: string; // e.g. '#10b981'
-  secondaryColor: string; // e.g. '#0f172a'
-  accentColor: string; // e.g. '#06b6d4'
+  primaryColor: string; // e.g. '#0B1A2D'
+  secondaryColor: string; // e.g. '#0B1A2D'
+  accentColor: string; // e.g. '#B7F229'
+  fontFamily?: 'plus-jakarta' | 'manrope' | 'outfit' | 'oswald';
+  publicThemeMode?: 'light' | 'dark' | 'system';
   heroTitle: string;
   heroSubtitle: string;
+  heroPrimaryCta?: string;
+  heroSecondaryCta?: string;
   heroImageUrl: string;
   heroMediaType?: 'image' | 'video' | 'minimal';
   heroVideoUrl?: string;
   badgeText: string;
+  footerDescription?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  ogImageUrl?: string;
+  memberFeeNote?: string;
+  memberRulesNote?: string;
 }
 
 export interface TenantDomain {
@@ -567,9 +577,29 @@ export interface BlogPost {
 
 export interface PageBlock {
   id: string;
-  type: 'hero' | 'quick_booking' | 'courts_grid' | 'tournaments_banner' | 'academy_teaser' | 'featured_products' | 'latest_blog' | 'contact_card' | 'ranking_kpis' | 'sponsors_grid' | 'coaching_services';
+  type:
+    | 'hero'
+    | 'quick_booking'
+    | 'courts_grid'
+    | 'advantages_grid'
+    | 'tournaments_banner'
+    | 'academy_teaser'
+    | 'teams_showcase'
+    | 'open_matches_preview'
+    | 'featured_products'
+    | 'rates_table'
+    | 'venues_map'
+    | 'latest_blog'
+    | 'contact_card'
+    | 'membership_rules'
+    | 'faq_section'
+    | 'ranking_kpis'
+    | 'sponsors_grid'
+    | 'coaching_services';
   title?: string;
   subtitle?: string;
+  ctaText?: string;
+  badgeText?: string;
   isVisible: boolean;
   order: number;
   customData?: Record<string, unknown>;

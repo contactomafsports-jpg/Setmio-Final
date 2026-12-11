@@ -143,7 +143,7 @@ export const FeaturesCtaBanner: React.FC<{
   tertiaryLabel?: string;
   onTertiary?: () => void;
 }> = ({
-  eyebrow = 'Setmio Pro · Suscripción modular con alta guiada',
+  eyebrow = 'Setmio Pro · Módulos conectados con alta guiada',
   title,
   subtitle,
   primaryLabel,
@@ -297,7 +297,7 @@ export const RelatedModulesCarousel: React.FC<{
             Otros módulos relacionados
           </h2>
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            De {CORPORATE_MODULES.length} módulos
+            {modules.length} otros módulos disponibles
           </span>
         </div>
         <button
@@ -643,7 +643,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                     Capacidades incluidas en este módulo
                   </h2>
                   <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Integrado en tu suscripción modular
+                    Conectado con tu base de socios, pistas y caja
                   </span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -676,7 +676,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
           <CorporateContainer className="space-y-5">
             <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
               <FeaturesCtaBanner
-                eyebrow="Setmio Pro · Suscripción modular con alta guiada"
+                eyebrow="Setmio Pro · Módulos conectados con alta guiada"
                 title="Activa la plataforma completa bajo tu propia marca"
                 subtitle="Todos los módulos comparten una única base de socios, pistas y facturación con instalación inicial asistida y sin comisiones por pista."
                 primaryLabel={t('nav.register', 'Solicitar alta')}
@@ -962,7 +962,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
         <CorporateContainer className="space-y-5">
           <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
             <FeaturesCtaBanner
-              eyebrow="Setmio Pro · Suscripción modular con alta guiada"
+              eyebrow="Setmio Pro · Módulos conectados con alta guiada"
               title="Activa la plataforma completa bajo tu propia marca"
               subtitle="Configuramos tu entidad bajo dominio propio con migración asistida de datos, puesta en marcha guiada y sin comisiones por pista."
               primaryLabel={t('nav.register', 'Solicitar alta')}

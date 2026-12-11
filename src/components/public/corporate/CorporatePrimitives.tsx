@@ -261,7 +261,7 @@ export const CorporateCtaBanner: React.FC<{
   secondaryLabel?: string;
   onSecondary?: () => void;
 }> = ({
-  eyebrow = 'Setmio Pro · Suscripción modular con alta guiada',
+  eyebrow = 'Setmio Pro · Módulos conectados con alta guiada',
   title,
   subtitle,
   primaryLabel,

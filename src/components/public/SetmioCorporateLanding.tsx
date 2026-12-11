@@ -1643,7 +1643,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   <input
                     type="tel"
                     required
-                    placeholder="+34 600 00 00 00"
+                    placeholder="+34 600 123 456"
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value)}
                     className="w-full bg-[#F7F9FC] dark:bg-[#0F2138] border border-slate-200 dark:border-white/[0.12] rounded-full px-4 py-2.5 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"

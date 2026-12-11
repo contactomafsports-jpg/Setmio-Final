@@ -1,22 +1,81 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatEuro, formatNumberEs, formatDateDdMmYyyy, formatTime24h } from '../../lib/format';
-import heroPadelImg from '../../assets/images/hero_padel_club_1794872242820.jpg';
-import playerPadelImg from '../../assets/images/player_padel_action_1794872242959.jpg';
+import { SAN_MATEO_MEDIA, INITIAL_COACHES, INITIAL_ACADEMY_GROUPS } from '../../data/initialData';
+import { DEMO_TEAMS } from './TeamsView';
+import { formatEuro, formatDateDdMmYyyy, formatTime24h } from '../../lib/format';
+import { getContrastTextColor, hexToRgba, getClubFontStack } from '../../lib/clubTheme';
+import { PageBlock } from '../../types/database';
 import {
   Calendar,
   Clock,
   ArrowRight,
-  Shield,
   Users,
-  Sparkles,
-  ChevronRight,
   Heart,
   ShoppingBag,
   Trophy,
   GraduationCap,
-  Zap,
+  MapPin,
+  Phone,
+  Mail,
+  MessageCircle,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
+  KeyRound,
+  Lightbulb,
+  Car,
+  Sparkles,
+  ExternalLink,
 } from 'lucide-react';
+
+const RevealSection: React.FC<{
+  id?: string;
+  className?: string;
+  children: React.ReactNode;
+}> = ({ id, className = '', children }) => {
+  const ref = useRef<HTMLElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !('IntersectionObserver' in window)) {
+      setVisible(true);
+      return;
+    }
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <section
+      id={id}
+      ref={ref}
+      className={`transition-all duration-500 ease-out motion-reduce:transition-none ${
+        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 motion-reduce:opacity-100 motion-reduce:translate-y-0'
+      } ${className}`}
+    >
+      {children}
+    </section>
+  );
+};
 
 export const HomeView: React.FC = () => {
   const {
@@ -25,134 +84,873 @@ export const HomeView: React.FC = () => {
     tournaments,
     products,
     openMatches,
+    pageBlocks,
     setPublicPage,
     setSelectedCourtsForBooking,
+    setNewBookingDraft,
     setSelectedTeamId,
     addToCart,
     toggleFavorite,
     isFavorite,
     triggerDemoToast,
-    t,
-    language,
-    currentLanguage,
   } = useApp();
-  void language;
-  void currentLanguage;
 
-  const [selectedCourtIds] = useState<string[]>(['court-1']);
-  const [tournamentFilter, setTournamentFilter] = useState<'all' | 'open' | 'progress' | 'upcoming'>('all');
+  const branding = currentTenant.branding;
+  const primaryHex = branding?.primaryColor || '#0B1A2D';
+  const accentHex = branding?.accentColor || '#B7F229';
+  const accentInk = getContrastTextColor(accentHex);
+  const fontStack = getClubFontStack(branding?.fontFamily);
 
-  const [searchDate, setSearchDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [searchTimeSlot, setSearchTimeSlot] = useState('afternoon');
-  const [searchPlayersFormat, setSearchPlayersFormat] = useState('4');
+  // Quick availability form state
+  const todayIso = new Date().toISOString().split('T')[0];
+  const [searchDate, setSearchDate] = useState(todayIso);
+  const [searchSlot, setSearchSlot] = useState<'morning' | 'afternoon' | 'prime'>('afternoon');
+  const [searchPlayers, setSearchPlayers] = useState<'4' | '2' | 'indoor'>('4');
 
-  const handleAvailabilitySearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetCourt =
-      searchPlayersFormat === '2'
-        ? courts.find((c) => c.isSingle)?.id || courts[0]?.id
-        : searchPlayersFormat === 'indoor'
-        ? courts.find((c) => c.courtType === 'indoor')?.id || courts[0]?.id
-        : courts[0]?.id;
+  // Courts filter
+  const [courtFilter, setCourtFilter] = useState<'all' | 'indoor' | 'outdoor' | 'single'>('all');
 
-    if (targetCourt) {
-      setSelectedCourtsForBooking([targetCourt]);
-    }
-    setPublicPage('booking');
-    triggerDemoToast(
-      t('home.availabilityToastTitle', 'Disponibilidad Consultada'),
-      t('home.availabilityToastDescription', `Filtros aplicados para el ${formatDateDdMmYyyy(searchDate)}. Redirigiendo a reservas en tiempo real.`),
-      'success'
-    );
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  // Shop filter & pagination
+  const [shopCategory, setShopCategory] = useState<'all' | 'palas' | 'zapatillas' | 'accesorios'>('all');
+  const [shopPage, setShopPage] = useState(0);
 
-  const featuredProducts = products.filter((p) => p.isFeatured).slice(0, 4);
-  const upcomingMatches = openMatches.slice(0, 3);
-  const heroPhoto = currentTenant.branding.heroImageUrl || heroPadelImg;
+  // FAQ accordion state
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
 
-  const previewTeams = [
-    {
-      id: 'team-masculino-1',
-      name: t('home.teams.masculino1.name', 'Primer Equipo Masculino'),
-      category: t('home.teams.masculino1.category', '1ª División Autonómica'),
-      gender: 'masculino',
-      photoUrl: playerPadelImg,
-      captain: t('home.teams.masculino1.captain', 'Carlos Martínez'),
-      rosterCount: 8,
-    },
-    {
-      id: 'team-femenino-1',
-      name: t('home.teams.femenino1.name', 'Primer Equipo Femenino'),
-      category: t('home.teams.femenino1.category', '1ª División Autonómica'),
-      gender: 'femenino',
-      photoUrl: heroPadelImg,
-      captain: t('home.teams.femenino1.captain', 'Laura Gómez'),
-      rosterCount: 8,
-    },
-    {
-      id: 'team-veteranos-1',
-      name: t('home.teams.veteranos1.name', 'Equipo Veteranos +40'),
-      category: t('home.teams.veteranos1.category', 'Liga Interclubes Veteranos'),
-      gender: 'masculino',
-      photoUrl: playerPadelImg,
-      captain: t('home.teams.veteranos1.captain', 'Marcos Suárez'),
-      rosterCount: 6,
-    },
-    {
-      id: 'team-menores-1',
-      name: t('home.teams.menores1.name', 'Cantera & Menores Sub-16'),
-      category: t('home.teams.menores1.category', 'Campeonato Promesas'),
-      gender: 'menores',
-      photoUrl: heroPadelImg,
-      captain: t('home.teams.menores1.captain', 'David Rivas'),
-      rosterCount: 6,
-    },
-  ];
+  // Contact form state
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
+  const [contactConsent, setContactConsent] = useState(false);
+  const [contactSubmitted, setContactSubmitted] = useState(false);
 
-  const handleStartBookingWithCourts = () => {
-    setSelectedCourtsForBooking(selectedCourtIds);
-    setPublicPage('booking');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  // Scoped San Mateo data
+  const clubCourts = courts.filter(
+    (c) =>
+      (!c.tenantId || c.tenantId === currentTenant.id) &&
+      (currentTenant.settings.isMultiVenue || !c.venueId || c.venueId === 'venue-san-mateo')
+  );
 
-  const filteredTournaments = tournaments.filter((item) => {
-    if (tournamentFilter === 'open') return item.status === 'registration_open';
-    if (tournamentFilter === 'progress') return item.status === 'in_progress';
-    if (tournamentFilter === 'upcoming') return item.status === 'upcoming';
+  const filteredCourts = clubCourts.filter((c) => {
+    if (courtFilter === 'indoor') return c.courtType === 'indoor';
+    if (courtFilter === 'outdoor') return c.courtType === 'outdoor' || c.courtType === 'covered';
+    if (courtFilter === 'single') return c.isSingle;
     return true;
   });
 
-  return (
-    <div className="bg-white dark:bg-[#0B1A2D] space-y-20 lg:space-y-24 pb-24 text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200">
-      {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden bg-[#0B1A2D] pt-14 pb-20 lg:pt-20 lg:pb-24 border-b border-[#1A314D] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left Copy */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="text-xs font-semibold tracking-wide text-[#B7F229]">
-                {currentTenant.name} · {currentTenant.city}
+  const nowTs = Date.now();
+  const upcomingOpenMatches = openMatches
+    .filter((m) => {
+      if (!currentTenant.settings.isMultiVenue && m.venueId && m.venueId !== 'venue-san-mateo') return false;
+      const startTs = new Date(m.startTime).getTime();
+      return isNaN(startTs) ? true : startTs >= nowTs - 3600 * 1000;
+    })
+    .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
+    .slice(0, 4);
+
+  const activeTournaments = tournaments.filter((tItem) => {
+    if (tItem.status === 'completed') return false;
+    if (tItem.registrationDeadline) {
+      const deadlineTs = new Date(tItem.registrationDeadline).getTime();
+      if (!isNaN(deadlineTs) && deadlineTs < nowTs) return false;
+    }
+    return true;
+  });
+
+  const clubProducts = products.filter((p) => {
+    if (shopCategory === 'all') return true;
+    return p.category === shopCategory;
+  });
+  const PRODUCTS_PER_PAGE = 4;
+  const totalShopPages = Math.max(1, Math.ceil(clubProducts.length / PRODUCTS_PER_PAGE));
+  const safeShopPage = Math.min(shopPage, totalShopPages - 1);
+  const visibleProducts = clubProducts.slice(
+    safeShopPage * PRODUCTS_PER_PAGE,
+    (safeShopPage + 1) * PRODUCTS_PER_PAGE
+  );
+
+  // Block lookup from Marca Blanca
+  const blockMap = new Map<PageBlock['type'], PageBlock>();
+  pageBlocks.forEach((b) => blockMap.set(b.type, b));
+  const isBlockVisible = (type: PageBlock['type']) => {
+    const found = blockMap.get(type);
+    return found ? found.isVisible : true;
+  };
+  const blockMeta = (type: PageBlock['type'], fallbackTitle: string, fallbackSubtitle: string, fallbackCta?: string) => {
+    const found = blockMap.get(type);
+    return {
+      title: found?.title || fallbackTitle,
+      subtitle: found?.subtitle || fallbackSubtitle,
+      ctaText: found?.ctaText || fallbackCta,
+    };
+  };
+
+  // Actions
+  const handleQuickAvailabilitySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const slotTimeMap = {
+      morning: '10:30',
+      afternoon: '18:30',
+      prime: '20:00',
+    };
+    const targetCourt =
+      searchPlayers === '2'
+        ? clubCourts.find((c) => c.isSingle) || clubCourts[0]
+        : searchPlayers === 'indoor'
+        ? clubCourts.find((c) => c.courtType === 'indoor') || clubCourts[0]
+        : clubCourts[0];
+
+    setNewBookingDraft({
+      date: searchDate,
+      time: slotTimeMap[searchSlot],
+      courtId: targetCourt?.id,
+      duration: 90,
+      playersCount: searchPlayers === '2' ? 2 : 4,
+    });
+    if (targetCourt) {
+      setSelectedCourtsForBooking([targetCourt.id]);
+    }
+    setPublicPage('booking');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBookCourt = (courtId: string) => {
+    setNewBookingDraft({
+      date: searchDate,
+      time: '18:30',
+      courtId,
+      duration: 90,
+    });
+    setSelectedCourtsForBooking([courtId]);
+    setPublicPage('booking');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
+      triggerDemoToast('Faltan datos obligatorios', 'Completa tu nombre, email y consulta antes de enviar.', 'warning');
+      return;
+    }
+    if (!contactConsent) {
+      triggerDemoToast('Acepta la política de privacidad', 'Marca la casilla de consentimiento antes de enviar tu consulta.', 'warning');
+      return;
+    }
+    setContactSubmitted(true);
+    triggerDemoToast(
+      'Consulta enviada',
+      `Hemos recibido tu mensaje para ${currentTenant.shortName}. Te responderemos muy pronto.`,
+      'success'
+    );
+  };
+
+  const scrollToAnchor = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const policies = currentTenant.settings.policies;
+  const classVouchers = currentTenant.settings.classVouchers || [];
+  const heroPhoto = branding.heroImageUrl || SAN_MATEO_MEDIA.hero;
+  const cleanPhone = (currentTenant.whatsappNumber || currentTenant.contactPhone || '').replace(/[^\d+]/g, '');
+  const whatsappUrl = `https://wa.me/${cleanPhone.replace('+', '')}?text=${encodeURIComponent(
+    currentTenant.settings.whatsappGreetingMessage ||
+      `Hola, escribo desde la web de ${currentTenant.name} para consultar disponibilidad.`
+  )}`;
+
+  // Real rates derived from live courts state
+  const courtCentral = clubCourts.find((c) => c.id === 'court-1') || clubCourts[0];
+  const courtPanoramic = clubCourts.find((c) => c.id === 'court-2');
+  const courtClassic = clubCourts.find((c) => c.id === 'court-4');
+  const courtSingle = clubCourts.find((c) => c.isSingle);
+  const courtOutdoor = clubCourts.find((c) => c.courtType === 'outdoor');
+
+  const faqs = [
+    {
+      q: '¿Cómo funciona el acceso a pista y el encendido de luces LED?',
+      a: 'Al confirmar tu reserva online recibirás un código PIN temporal de 4 dígitos. La puerta inteligente se habilita durante tu franja y la iluminación LED se activa automáticamente 5 minutos antes de comenzar.',
+    },
+    {
+      q: `¿Hasta cuándo puedo cancelar o modificar una reserva sin coste?`,
+      a: `Puedes cancelar tu reserva gratuitamente hasta ${policies?.cancellationWindowHours ?? 12} horas antes del inicio del partido. Fuera de ese plazo se aplica una penalización del ${policies?.cancellationPenaltyPercent ?? 50}%.`,
+    },
+    {
+      q: '¿Puedo dividir el pago entre los 4 jugadores en Partidos Abiertos?',
+      a: 'Sí. Tanto en reservas privadas como en Partidos Abiertos Play! cada jugador abona únicamente su parte proporcional sin adelantar el importe total de la pista.',
+    },
+    {
+      q: '¿Necesito hacer prueba de nivel antes de apuntarme a la Escuela?',
+      a: 'Recomendamos solicitar una valoración breve gratuita de 15 minutos con nuestro equipo técnico para ubicarte en el grupo que mejor encaje con tu nivel y horario.',
+    },
+    {
+      q: '¿Tenéis palas de test y alquiler de material en el club?',
+      a: 'Sí, en recepción y en nuestra Tienda Oficial dispones de modelos Bullpadel y Nox para probar en pista antes de comprar, además de pelotas y grips.',
+    },
+  ];
+
+  // Dynamic ordered blocks below hero + quick search
+  const orderedBlocks = [...pageBlocks]
+    .filter((b) => b.isVisible && b.type !== 'hero' && b.type !== 'quick_booking')
+    .sort((a, b) => a.order - b.order);
+
+  const renderSectionByType = (type: PageBlock['type']) => {
+    switch (type) {
+      case 'courts_grid': {
+        const meta = blockMeta(
+          'courts_grid',
+          'Nuestras 8 Pistas en Narón',
+          '7 pistas indoor climatizadas y 1 pista exterior con césped oficial Mondo e iluminación LED.'
+        );
+        return (
+          <RevealSection key="courts_grid" id="instalaciones" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+              <div className="space-y-2.5 max-w-2xl">
+                <div
+                  className="text-xs font-bold uppercase tracking-[0.14em]"
+                  style={{ color: accentHex }}
+                >
+                  Instalaciones Oficiales
+                </div>
+                <h2
+                  style={{ fontFamily: fontStack.heading }}
+                  className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white text-balance"
+                >
+                  {meta.title}
+                </h2>
+                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400 leading-relaxed">
+                  {meta.subtitle}
+                </p>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-bold tracking-tight text-white leading-[1.08] text-balance">
-                {t('home.hero.title', '20 años acompañando a padeleros y padeleras.')}
-              </h1>
+              {/* Filter tabs */}
+              <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full self-start">
+                {[
+                  { id: 'all', label: `Todas (${clubCourts.length})` },
+                  { id: 'indoor', label: `Indoor (${clubCourts.filter((c) => c.courtType === 'indoor').length})` },
+                  { id: 'outdoor', label: `Exterior (${clubCourts.filter((c) => c.courtType === 'outdoor').length})` },
+                  { id: 'single', label: 'Individual' },
+                ].map((tab) => {
+                  const active = courtFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setCourtFilter(tab.id as any)}
+                      style={active ? { backgroundColor: primaryHex, color: getContrastTextColor(primaryHex) } : undefined}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'shadow-2xs'
+                          : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-              <p className="text-base sm:text-lg text-slate-300 max-w-xl font-normal leading-relaxed">
-                {t('home.hero.subtitle', 'Reservas, partidas, competiciones y escuela. Una oferta completa para disfrutar del pádel.')}
-              </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {filteredCourts.map((court) => (
+                <article
+                  key={court.id}
+                  className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between transition-colors hover:border-[#0B1A2D]/35 dark:hover:border-white/25 group"
+                >
+                  <div>
+                    <div className="relative aspect-[16/10] bg-[#0B1A2D] overflow-hidden">
+                      <img
+                        src={court.photoUrl || SAN_MATEO_MEDIA.indoor}
+                        alt={court.name}
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300 motion-reduce:transform-none"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/70 via-transparent to-transparent" />
+                      <span
+                        className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0B1A2D]/85 text-white border border-white/15"
+                      >
+                        {court.courtType === 'indoor' ? 'Indoor' : 'Exterior'}
+                      </span>
+                      <span
+                        className="absolute bottom-3 right-3 font-mono tabular-nums text-xs font-extrabold px-2.5 py-1 rounded-full"
+                        style={{ backgroundColor: accentHex, color: accentInk }}
+                      >
+                        {formatEuro(court.hourlyRate)}/h
+                      </span>
+                    </div>
 
-              {/* CTAs */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <div className="p-4 space-y-1.5">
+                      <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                        {court.name}
+                      </h3>
+                      <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-1">
+                        {court.surface}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="px-4 pb-4 pt-2 border-t border-[#E5E7EB]/70 dark:border-[#1A314D] flex items-center justify-between text-xs">
+                    <span className="text-[#64748B] dark:text-slate-400 font-medium">
+                      {court.isSingle ? '2 jugadores' : court.isPanoramic ? 'Cristal panorámico' : '4 jugadores'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleBookCourt(court.id)}
+                      className="inline-flex items-center gap-1 font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 transition-opacity cursor-pointer"
+                    >
+                      <span>Reservar</span>
+                      <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </RevealSection>
+        );
+      }
+
+      case 'advantages_grid': {
+        const meta = blockMeta(
+          'advantages_grid',
+          'Experiencia y Tecnología de Club',
+          'Acceso sin esperas, matchmaking real y formación deportiva durante todo el año.'
+        );
+        const cards = [
+          {
+            title: 'Domótica y Luces LED Automáticas',
+            desc: 'Puerta autónoma con código PIN único en cada reserva y encendido automático de focos LED 5 minutos antes.',
+            img: SAN_MATEO_MEDIA.iot,
+            icon: KeyRound,
+            action: () => handleBookCourt(clubCourts[0]?.id || 'court-1'),
+            actionLabel: 'Reservar con PIN',
+          },
+          {
+            title: 'Partidos Abiertos Play!',
+            desc: 'Partidas abiertas por nivel con reserva de plaza individual y división automática del precio entre cuatro jugadores.',
+            img: SAN_MATEO_MEDIA.hero,
+            icon: Users,
+            action: () => {
+              setPublicPage('matches');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+            actionLabel: 'Ver partidas abiertas',
+          },
+          {
+            title: 'Escuela & Entrenamientos',
+            desc: 'Grupos reducidos de iniciación, perfeccionamiento y competición infantil con técnicos titulados FEP.',
+            img: SAN_MATEO_MEDIA.academy,
+            icon: GraduationCap,
+            action: () => {
+              setPublicPage('academy');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+            actionLabel: 'Explorar escuela',
+          },
+          {
+            title: 'Torneos & Competición',
+            desc: 'Cuadros actualizados por categoría, premios en metálico y representación oficial en liga gallega.',
+            img: SAN_MATEO_MEDIA.tournament,
+            icon: Trophy,
+            action: () => {
+              setPublicPage('tournaments');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+            actionLabel: 'Ver torneos activos',
+          },
+        ];
+
+        return (
+          <RevealSection
+            key="advantages_grid"
+            id="ventajas"
+            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-16 sm:py-20 border-y border-[#E5E7EB] dark:border-[#1A314D]"
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+              <div className="max-w-2xl space-y-2">
+                <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                  Ventajas del Club
+                </div>
+                <h2
+                  style={{ fontFamily: fontStack.heading }}
+                  className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+                >
+                  {meta.title}
+                </h2>
+                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400">
+                  {meta.subtitle}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {cards.map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <article
+                      key={card.title}
+                      className="rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between transition-colors hover:border-[#0B1A2D]/35 dark:hover:border-white/25"
+                    >
+                      <div>
+                        <div className="aspect-[4/3] overflow-hidden bg-[#0B1A2D]">
+                          <img
+                            src={card.img}
+                            alt={card.title}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="p-5 space-y-2.5">
+                          <div className="inline-flex items-center gap-1.5 text-xs font-bold" style={{ color: primaryHex }}>
+                            <Icon className="w-4 h-4 dark:text-[#B7F229]" style={{ color: accentHex }} />
+                            <span className="text-[#0B1A2D] dark:text-white">{card.title}</span>
+                          </div>
+                          <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
+                            {card.desc}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="px-5 pb-5">
+                        <button
+                          type="button"
+                          onClick={card.action}
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 transition-opacity cursor-pointer"
+                        >
+                          <span>{card.actionLabel}</span>
+                          <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </RevealSection>
+        );
+      }
+
+      case 'academy_teaser': {
+        const meta = blockMeta(
+          'academy_teaser',
+          'Escuela de Pádel San Mateo',
+          'Grupos reducidos para adultos y menores con metodología estructurada y prueba de nivel previa.',
+          'Solicitar Plaza en Escuela'
+        );
+        return (
+          <RevealSection key="academy_teaser" id="escuela" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+              <div className="space-y-2 max-w-2xl">
+                <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                  Formación & Academia
+                </div>
+                <h2
+                  style={{ fontFamily: fontStack.heading }}
+                  className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+                >
+                  {meta.title}
+                </h2>
+                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400">
+                  {meta.subtitle}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setPublicPage('academy');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#CBD5E1] dark:border-[#1A314D] hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-white transition cursor-pointer self-start md:self-auto whitespace-nowrap"
+              >
+                <span>{meta.ctaText}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Groups */}
+              <div className="lg:col-span-7 space-y-4">
+                {INITIAL_ACADEMY_GROUPS.map((group) => {
+                  const openSpots = Math.max(0, group.maxStudents - group.currentStudents);
+                  return (
+                    <div
+                      key={group.id}
+                      className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                            {group.name}
+                          </span>
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]">
+                            {openSpots > 0 ? `${openSpots} plaza libre` : 'Lista de espera'}
+                          </span>
+                        </div>
+                        <div className="text-xs text-[#64748B] dark:text-slate-400">
+                          {group.schedule} · Entrenador: <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{group.coachName}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+                        <div className="text-right">
+                          <div className="font-mono tabular-nums text-base font-extrabold text-[#0B1A2D] dark:text-white">
+                            {formatEuro(group.monthlyFee)}
+                          </div>
+                          <div className="text-[10px] text-[#64748B]">al mes</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPublicPage('academy');
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 cursor-pointer whitespace-nowrap"
+                        >
+                          <span>Inscribirse</span>
+                          <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Coaches Team Card */}
+              <div className="lg:col-span-5 p-6 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Equipo Técnico Titulado
+                </div>
+                <div className="space-y-3.5">
+                  {INITIAL_COACHES.map((coach) => {
+                    const initials = coach.name
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('')
+                      .slice(0, 2);
+                    return (
+                      <div key={coach.id} className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
+                            style={{ backgroundColor: primaryHex, color: accentHex }}
+                          >
+                            {initials}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-[#0B1A2D] dark:text-white truncate">
+                              {coach.name}
+                            </div>
+                            <div className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
+                              {coach.roleTitle}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-xs font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                            {formatEuro(coach.hourlyRate)}/h
+                          </div>
+                          <div className="text-[10px] text-[#64748B]">Particular</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </RevealSection>
+        );
+      }
+
+      case 'teams_showcase': {
+        const meta = blockMeta(
+          'teams_showcase',
+          'Equipos Oficiales del Club',
+          'Plantillas compitiendo en División de Honor Gallega FGP, Veteranos e Infantil.',
+          'Ver Todos los Equipos'
+        );
+        return (
+          <RevealSection
+            key="teams_showcase"
+            id="equipos"
+            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-16 sm:py-20 border-y border-[#E5E7EB] dark:border-[#1A314D]"
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div className="space-y-2 max-w-2xl">
+                  <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                    Ligas Federadas FGP
+                  </div>
+                  <h2
+                    style={{ fontFamily: fontStack.heading }}
+                    className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+                  >
+                    {meta.title}
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400">
+                    {meta.subtitle}
+                  </p>
+                </div>
+
                 <button
                   type="button"
-                  onClick={handleStartBookingWithCourts}
-                  className="min-h-[44px] px-6 py-3 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] font-bold text-[#0B1A2D] text-sm flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  onClick={() => {
+                    setSelectedTeamId(null);
+                    setPublicPage('teams');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#CBD5E1] dark:border-[#1A314D] bg-white dark:bg-[#0B1A2D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-85 transition cursor-pointer self-start md:self-auto whitespace-nowrap"
                 >
-                  <Calendar className="w-4 h-4 shrink-0" />
-                  <span>{t('home.cta.book', 'Reservar Pista Ahora')}</span>
+                  <span>{meta.ctaText}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {DEMO_TEAMS.map((team) => (
+                  <article
+                    key={team.id}
+                    className="rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="aspect-[16/10] bg-[#0B1A2D] overflow-hidden relative">
+                        <img
+                          src={team.photoUrl}
+                          alt={team.name}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/85 via-transparent to-transparent" />
+                        <span className="absolute bottom-3 left-3 text-[11px] font-semibold text-white">
+                          {team.category}
+                        </span>
+                      </div>
+
+                      <div className="p-4 space-y-2">
+                        <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                          {team.name.replace('Pádel San Mateo — ', '')}
+                        </h3>
+                        <p className="text-xs text-[#64748B] dark:text-slate-400">
+                          {team.division}
+                        </p>
+                        <div className="text-[11px] text-[#64748B] dark:text-slate-400 pt-1">
+                          Capitán/a: <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{team.captain}</span> · {team.players.length} jugadores
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="px-4 pb-4 pt-2 border-t border-[#E5E7EB]/70 dark:border-[#1A314D] flex items-center justify-between text-xs">
+                      <span className="font-mono tabular-nums text-[11px] text-[#64748B]">
+                        {team.matchesWon}/{team.matchesPlayed} ganados
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedTeamId(team.id);
+                          setPublicPage('teams');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="inline-flex items-center gap-1 font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 cursor-pointer"
+                      >
+                        <span>Ficha</span>
+                        <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </RevealSection>
+        );
+      }
+
+      case 'tournaments_banner': {
+        const meta = blockMeta(
+          'tournaments_banner',
+          'Torneos y Circuitos Activos',
+          'Cuadros eliminatorios de fin de semana en Narón con categorías masculinas, femeninas y mixtas.',
+          'Inscribir Pareja'
+        );
+        return (
+          <RevealSection key="tournaments_banner" id="torneos" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="space-y-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div className="space-y-2 max-w-2xl">
+                  <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                    Competición Oficial
+                  </div>
+                  <h2
+                    style={{ fontFamily: fontStack.heading }}
+                    className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+                  >
+                    {meta.title}
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400">
+                    {meta.subtitle}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPublicPage('tournaments');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 cursor-pointer self-start md:self-auto"
+                >
+                  <span>Ver todos los torneos</span>
+                  <ArrowRight className="w-4 h-4" style={{ color: accentHex }} />
+                </button>
+              </div>
+
+              {activeTournaments.length > 0 ? (
+                <div className="space-y-5">
+                  {activeTournaments.map((tItem) => {
+                    const totalPairs = tItem.categories.reduce((acc, c) => acc + c.teamsCount, 0);
+                    const maxPairs = tItem.categories.reduce((acc, c) => acc + c.maxTeams, 0);
+                    const pct = maxPairs > 0 ? Math.round((totalPairs / maxPairs) * 100) : 0;
+
+                    return (
+                      <div
+                        key={tItem.id}
+                        className="rounded-3xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+                      >
+                        <div className="lg:col-span-5 relative min-h-[220px] bg-[#0B1A2D]">
+                          <img
+                            src={tItem.bannerUrl || SAN_MATEO_MEDIA.tournament}
+                            alt={tItem.title}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/85 via-transparent to-transparent" />
+                          <span
+                            className="absolute top-4 left-4 px-3 py-1 rounded-full text-[11px] font-bold"
+                            style={{ backgroundColor: accentHex, color: accentInk }}
+                          >
+                            {tItem.status === 'registration_open' ? 'Inscripción Abierta' : 'Próximamente'}
+                          </span>
+                          <div className="absolute bottom-4 left-4 text-white text-xs font-mono tabular-nums flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5" style={{ color: accentHex }} />
+                            <span>{tItem.dates}</span>
+                          </div>
+                        </div>
+
+                        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+                          <div className="space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                                {tItem.categories.map((c) => c.name).join(' · ')}
+                              </span>
+                              <span className="font-mono tabular-nums text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                                {formatEuro(tItem.entryFee)} / jugador
+                              </span>
+                            </div>
+
+                            <h3 className="text-2xl font-bold text-[#0B1A2D] dark:text-white">
+                              {tItem.title}
+                            </h3>
+                            <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
+                              {tItem.description}
+                            </p>
+                            <div className="text-xs font-medium text-[#0B1A2D] dark:text-slate-200">
+                              Premios: {tItem.prizes}
+                            </div>
+                          </div>
+
+                          <div className="space-y-4">
+                            <div className="space-y-1.5">
+                              <div className="flex justify-between text-xs font-mono tabular-nums">
+                                <span className="text-[#64748B] dark:text-slate-400">Ocupación de cuadros</span>
+                                <span className="font-bold text-[#0B1A2D] dark:text-white">
+                                  {totalPairs} / {maxPairs} parejas ({pct}%)
+                                </span>
+                              </div>
+                              <div className="h-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden">
+                                <div
+                                  className="h-full rounded-full transition-all"
+                                  style={{ width: `${pct}%`, backgroundColor: accentHex }}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPublicPage('tournaments');
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }}
+                                style={{ backgroundColor: accentHex, color: accentInk }}
+                                className="px-6 py-2.5 rounded-full font-bold text-xs transition hover:opacity-90 cursor-pointer whitespace-nowrap"
+                              >
+                                {meta.ctaText}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPublicPage('tournaments');
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }}
+                                className="px-5 py-2.5 rounded-full border border-[#CBD5E1] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#071220] transition cursor-pointer whitespace-nowrap"
+                              >
+                                Ver categorías y premios
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="p-8 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div>
+                    <div className="text-base font-bold text-[#0B1A2D] dark:text-white">
+                      Próximas ediciones en preparación
+                    </div>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
+                      Consulta el calendario del club o apúntate a partidos abiertos mientras abrimos la siguiente fase de inscripciones.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPublicPage('matches')}
+                    className="px-5 py-2.5 rounded-full border border-[#CBD5E1] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap cursor-pointer"
+                  >
+                    Ir a Partidos Abiertos
+                  </button>
+                </div>
+              )}
+            </div>
+          </RevealSection>
+        );
+      }
+
+      case 'open_matches_preview': {
+        const meta = blockMeta(
+          'open_matches_preview',
+          'Partidos Abiertos Play!',
+          'Únete por nivel ELO a una partida activa en Narón o abre un partido nuevo.',
+          'Ver Partidos Abiertos'
+        );
+        return (
+          <RevealSection
+            key="open_matches_preview"
+            id="partidos-abiertos"
+            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-16 sm:py-20 border-y border-[#E5E7EB] dark:border-[#1A314D]"
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div className="space-y-2 max-w-2xl">
+                  <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                    Matchmaking en Tiempo Real
+                  </div>
+                  <h2
+                    style={{ fontFamily: fontStack.heading }}
+                    className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+                  >
+                    {meta.title}
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400">
+                    {meta.subtitle}
+                  </p>
+                </div>
 
                 <button
                   type="button"
@@ -160,560 +958,934 @@ export const HomeView: React.FC = () => {
                     setPublicPage('matches');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="min-h-[44px] px-5 py-3 rounded-xl bg-[#0E2239] hover:bg-[#132A45] border border-[#1A314D] font-semibold text-white text-sm flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#CBD5E1] dark:border-[#1A314D] bg-white dark:bg-[#0B1A2D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-85 transition cursor-pointer self-start md:self-auto whitespace-nowrap"
                 >
-                  <Users className="w-4 h-4 text-[#B7F229] shrink-0" />
-                  <span>{t('home.cta.matches', 'Partidos Abiertos ("Play!")')}</span>
+                  <span>{meta.ctaText}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              {/* Key Value Metrics */}
-              <div className="pt-8 border-t border-[#1A314D] grid grid-cols-3 gap-6 text-xs">
-                <div>
-                  <div className="text-xl sm:text-2xl font-bold text-white font-mono tabular-nums">
-                    {t('home.metric.courts', '8 Pistas')}
-                  </div>
-                  <div className="text-slate-400 text-xs mt-1">
-                    {t('home.metric.courtsDetail', '4 indoor, 3 outdoor (1 individual)')}
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {upcomingOpenMatches.map((match) => {
+                  const openSlots = Math.max(0, 4 - match.players.length);
+                  return (
+                    <article
+                      key={match.id}
+                      className="p-5 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col justify-between space-y-4"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                            {formatDateDdMmYyyy(match.startTime)} · {formatTime24h(match.startTime)}
+                          </span>
+                          <span
+                            className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                            style={{
+                              backgroundColor: openSlots > 0 ? hexToRgba(accentHex, 0.25) : undefined,
+                              color: openSlots > 0 ? '#0B1A2D' : '#64748B',
+                            }}
+                          >
+                            {openSlots > 0 ? `${openSlots} libre${openSlots > 1 ? 's' : ''}` : 'Completo'}
+                          </span>
+                        </div>
+
+                        <div>
+                          <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                            {match.courtName}
+                          </h3>
+                          <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
+                            Nivel {match.minLevel.toFixed(2)} – {match.maxLevel.toFixed(2)} · {match.durationMinutes} min
+                          </p>
+                        </div>
+
+                        {/* Player avatars compact row */}
+                        <div className="flex items-center gap-1.5 pt-1">
+                          {[0, 1, 2, 3].map((slotIdx) => {
+                            const p = match.players[slotIdx];
+                            return (
+                              <span
+                                key={slotIdx}
+                                title={p ? p.name : 'Plaza libre'}
+                                className={`w-7 h-7 rounded-full text-[10px] font-bold flex items-center justify-center border ${
+                                  p
+                                    ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-white dark:text-[#0B1A2D]'
+                                    : 'border-dashed border-[#CBD5E1] dark:border-[#1A314D] text-[#64748B]'
+                                }`}
+                              >
+                                {p ? p.name.slice(0, 2).toUpperCase() : '+'}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs">
+                        <div>
+                          <span className="font-mono tabular-nums font-extrabold text-sm text-[#0B1A2D] dark:text-white">
+                            {formatEuro(match.pricePerPlayer)}
+                          </span>
+                          <span className="text-[10px] text-[#64748B]"> / jug.</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPublicPage('matches');
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="inline-flex items-center gap-1 font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 cursor-pointer"
+                        >
+                          <span>{openSlots > 0 ? 'Unirme' : 'Ver detalle'}</span>
+                          <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </RevealSection>
+        );
+      }
+
+      case 'featured_products': {
+        const meta = blockMeta(
+          'featured_products',
+          'Tienda Oficial & Test Center',
+          'Equipamiento seleccionado disponible con entrega directa en la recepción del club.',
+          'Ver Todo el Catálogo'
+        );
+        return (
+          <RevealSection key="featured_products" id="tienda" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+              <div className="space-y-2 max-w-2xl">
+                <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                  Pro Shop Narón
                 </div>
-                <div>
-                  <div className="text-xl sm:text-2xl font-bold text-[#B7F229]">
-                    {t('home.metric.academy', 'Escuela de Pádel')}
-                  </div>
-                  <div className="text-slate-400 text-xs mt-1">
-                    {t('home.metric.academyDetail', 'Adultos y Menores')}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xl sm:text-2xl font-bold text-[#a78bfa]">
-                    {t('home.metric.competition', 'Competición')}
-                  </div>
-                  <div className="text-slate-400 text-xs mt-1">
-                    {t('home.metric.competitionDetail', 'Ligas y Torneos Oficiales')}
-                  </div>
-                </div>
+                <h2
+                  style={{ fontFamily: fontStack.heading }}
+                  className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+                >
+                  {meta.title}
+                </h2>
+                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400">
+                  {meta.subtitle}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { id: 'all', label: 'Todos' },
+                  { id: 'palas', label: 'Palas' },
+                  { id: 'zapatillas', label: 'Zapatillas' },
+                  { id: 'accesorios', label: 'Accesorios' },
+                ].map((cat) => {
+                  const active = shopCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        setShopCategory(cat.id as any);
+                        setShopPage(0);
+                      }}
+                      style={active ? { backgroundColor: primaryHex, color: getContrastTextColor(primaryHex) } : undefined}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                        active
+                          ? 'shadow-2xs'
+                          : 'bg-[#F5F7F8] dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Right Hero Image Frame */}
-            <div className="lg:col-span-5 relative">
-              <div className="relative rounded-3xl overflow-hidden border border-[#1A314D] bg-[#0E2239] shadow-2xl">
-                <img
-                  src={heroPhoto}
-                  alt={currentTenant.name}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-[400px] lg:h-[440px] object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D] via-[#0B1A2D]/25 to-transparent" />
-                <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 text-xs text-white">
-                  <div>
-                    <div className="font-bold text-sm text-white">
-                      {t('home.hero.courtName', 'Pista 1 Central Panorámica')}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {visibleProducts.map((product) => {
+                const fav = isFavorite(product.id);
+                return (
+                  <article
+                    key={product.id}
+                    className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="relative aspect-square bg-[#F5F7F8] dark:bg-[#071220] p-4 flex items-center justify-center">
+                        <img
+                          src={product.imageUrl}
+                          alt={product.name}
+                          className="w-full h-full object-contain"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => toggleFavorite(product.id)}
+                          aria-label="Guardar en favoritos"
+                          className={`absolute top-3 right-3 p-2 rounded-full bg-white/90 dark:bg-[#0B1A2D]/90 border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer ${
+                            fav ? 'text-rose-500' : 'text-[#64748B]'
+                          }`}
+                        >
+                          <Heart className={`w-4 h-4 ${fav ? 'fill-rose-500' : ''}`} />
+                        </button>
+                      </div>
+
+                      <div className="p-4 space-y-1.5">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                          {product.brand}
+                        </div>
+                        <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white line-clamp-2">
+                          {product.name}
+                        </h3>
+                        <div className="flex items-baseline gap-2 pt-1">
+                          <span className="font-mono tabular-nums text-base font-extrabold text-[#0B1A2D] dark:text-white">
+                            {formatEuro(product.price)}
+                          </span>
+                          {product.compareAtPrice && (
+                            <span className="font-mono tabular-nums text-xs line-through text-[#64748B]">
+                              {formatEuro(product.compareAtPrice)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-slate-300 text-xs mt-0.5">
-                      {currentTenant.name} · {t('home.hero.courtSpecs', 'Iluminación LED y césped oficial')}
+
+                    <div className="px-4 pb-4 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => addToCart(product, 1)}
+                        style={{ backgroundColor: accentHex, color: accentInk }}
+                        className="flex-1 py-2.5 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition hover:opacity-90 cursor-pointer whitespace-nowrap"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                        <span>Añadir</span>
+                      </button>
                     </div>
-                  </div>
-                  <span className="text-[#B7F229] font-semibold shrink-0">
-                    {t('home.hero.availableToday', 'Disponible Hoy')}
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+              {totalShopPages > 1 ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={safeShopPage === 0}
+                    onClick={() => setShopPage((p) => Math.max(0, p - 1))}
+                    className="p-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] disabled:opacity-35 cursor-pointer"
+                    aria-label="Productos anteriores"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-xs font-mono text-[#64748B]">
+                    {safeShopPage + 1} / {totalShopPages}
                   </span>
+                  <button
+                    type="button"
+                    disabled={safeShopPage >= totalShopPages - 1}
+                    onClick={() => setShopPage((p) => Math.min(totalShopPages - 1, p + 1))}
+                    className="p-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] disabled:opacity-35 cursor-pointer"
+                    aria-label="Siguientes productos"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+              ) : (
+                <div />
+              )}
 
-      {/* QUICK CATEGORY SHORTCUTS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-30">
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
-          {[
-            { id: 'all', page: 'home' },
-            { id: 'courts', page: 'courts' },
-            { id: 'matches', page: 'matches' },
-            { id: 'tournaments', page: 'tournaments' },
-            { id: 'academy', page: 'academy' },
-            { id: 'teams', page: 'teams' },
-            { id: 'shop', page: 'shop' },
-          ].map((filter) => (
-            <button
-              type="button"
-              key={filter.id}
-              onClick={() => {
-                if (filter.page !== 'home') {
-                  setPublicPage(filter.page as any);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }
-              }}
-              className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors border cursor-pointer ${
-                filter.id === 'all'
-                  ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                  : 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border-slate-200 dark:border-[#1A314D] hover:border-[#8B5CF6] dark:hover:border-[#B7F229]'
-              }`}
-            >
-              {t('home.filters.' + filter.id, filter.id)}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* 2. FORMULARIO DE BÚSQUEDA DE DISPONIBILIDAD */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
-        <div className="p-6 sm:p-8 rounded-3xl bg-[#F8FAFC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-[#1A314D] pb-5">
-            <div>
-              <div className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 shrink-0" />
-                <span>{t('home.search.eyebrow', 'Búsqueda Rápida de Disponibilidad')}</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white mt-1 tracking-tight">
-                {t('home.search.title', 'Reserva tu pista en tiempo real')}
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setPublicPage('courts');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="min-h-[40px] text-xs font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:text-[#8B5CF6] flex items-center gap-1 transition-colors self-start sm:self-auto px-3 py-1.5 rounded-xl cursor-pointer whitespace-nowrap"
-            >
-              <span>{t('home.search.catalog', 'Ver catálogo de 8 pistas')}</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <form onSubmit={handleAvailabilitySearchSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                {t('home.search.date', 'Fecha del Partido')}
-              </label>
-              <input
-                type="date"
-                value={searchDate}
-                min={new Date().toISOString().split('T')[0]}
-                onChange={(e) => setSearchDate(e.target.value)}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#071220] text-[#0B1A2D] dark:text-white text-sm font-mono tabular-nums focus:outline-none focus:border-[#8B5CF6] transition-colors"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                {t('home.search.time', 'Franja Horaria Preferida')}
-              </label>
-              <select
-                value={searchTimeSlot}
-                onChange={(e) => setSearchTimeSlot(e.target.value)}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#071220] text-[#0B1A2D] dark:text-white text-sm focus:outline-none focus:border-[#8B5CF6] transition-colors cursor-pointer"
-              >
-                <option value="any">{t('home.search.anyTime', 'Cualquier Horario Disponible')}</option>
-                <option value="morning">{t('home.search.morning', 'Mañanas (08:30 - 14:00)')}</option>
-                <option value="afternoon">{t('home.search.afternoon', 'Tardes (16:00 - 20:00)')}</option>
-                <option value="evening">{t('home.search.evening', 'Noche Prime (20:00 - 23:30)')}</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                {t('home.search.players', 'Jugadores / Modalidad')}
-              </label>
-              <select
-                value={searchPlayersFormat}
-                onChange={(e) => setSearchPlayersFormat(e.target.value)}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#071220] text-[#0B1A2D] dark:text-white text-sm focus:outline-none focus:border-[#8B5CF6] transition-colors cursor-pointer"
-              >
-                <option value="4">{t('home.search.players.4', '4 Jugadores (Pista Dobles WPT)')}</option>
-                <option value="2">{t('home.search.players.2', '2 Jugadores (Pista Individual 1 vs 1)')}</option>
-                <option value="indoor">{t('home.search.players.indoor', 'Pista Indoor Climatizada')}</option>
-              </select>
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                className="w-full min-h-[44px] py-2.5 px-6 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Calendar className="w-4 h-4 shrink-0" />
-                <span>{t('home.search.submit', 'Consultar Disponibilidad')}</span>
-              </button>
-            </div>
-          </form>
-
-          {/* Carrusel Deslizante Horizontal de Instalaciones */}
-          <div className="pt-5 border-t border-slate-200/80 dark:border-[#1A314D]">
-            <div className="flex items-center justify-between mb-4 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              <span>{t('home.search.featured', 'Instalaciones destacadas:')}</span>
               <button
                 type="button"
                 onClick={() => {
-                  setPublicPage('courts');
+                  setPublicPage('shop');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="text-[#8B5CF6] dark:text-[#B7F229] hover:underline flex items-center gap-1 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 cursor-pointer"
               >
-                <span>{t('home.search.all', 'Ver todas')}</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+                <span>{meta.ctaText}</span>
+                <ArrowRight className="w-4 h-4" style={{ color: accentHex }} />
               </button>
             </div>
+          </RevealSection>
+        );
+      }
 
-            <div className="flex items-center gap-4 overflow-x-auto pb-2 no-scrollbar snap-x snap-mandatory">
-              {courts.map((court) => (
-                <div
-                  key={court.id}
-                  onClick={() => {
-                    setSelectedCourtsForBooking([court.id]);
-                    setPublicPage('booking');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="min-w-[240px] sm:min-w-[270px] snap-start rounded-2xl bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] p-3 hover:border-[#8B5CF6]/50 dark:hover:border-[#B7F229]/40 transition-colors cursor-pointer space-y-2.5 shrink-0 group"
+      case 'rates_table': {
+        const meta = blockMeta(
+          'rates_table',
+          'Tarifas del Club',
+          'Precios transparentes por pista y hora, sin recargos ocultos ni comisiones por reserva.'
+        );
+        const rateRows = [
+          {
+            label: 'Pista Individual 1vs1 (Pista 7)',
+            detail: 'Indoor climatizada para entreno 2 jugadores',
+            hourly: courtSingle ? formatEuro(courtSingle.hourlyRate) : '18,00 €',
+            perPlayer: courtSingle ? `${formatEuro(courtSingle.hourlyRate / 2)}/jug.` : '9,00 €/jug.',
+          },
+          {
+            label: 'Pista Exterior Cubierta (Pista 8)',
+            detail: 'Cerramiento completo con cubierta panorámica',
+            hourly: courtOutdoor ? formatEuro(courtOutdoor.hourlyRate) : '20,00 €',
+            perPlayer: courtOutdoor ? `${formatEuro(courtOutdoor.hourlyRate / 4)}/jug.` : '5,00 €/jug.',
+          },
+          {
+            label: 'Pistas Indoor Classic / Cristal (4–6)',
+            detail: 'Mondo Supercourt con iluminación LED TV',
+            hourly: courtClassic ? formatEuro(courtClassic.hourlyRate) : '24,00 €',
+            perPlayer: courtClassic ? `${formatEuro(courtClassic.hourlyRate / 4)}/jug.` : '6,00 €/jug.',
+          },
+          {
+            label: 'Pistas Panorámicas Pro (2–3)',
+            detail: 'Cristal templado panorámico de 12 mm',
+            hourly: courtPanoramic ? formatEuro(courtPanoramic.hourlyRate) : '28,00 €',
+            perPlayer: courtPanoramic ? `${formatEuro(courtPanoramic.hourlyRate / 4)}/jug.` : '7,00 €/jug.',
+          },
+          {
+            label: 'Central Panorámica (Pista 1)',
+            detail: 'Pista principal con grada y salida lateral',
+            hourly: courtCentral ? formatEuro(courtCentral.hourlyRate) : '30,00 €',
+            perPlayer: courtCentral ? `${formatEuro(courtCentral.hourlyRate / 4)}/jug.` : '7,50 €/jug.',
+          },
+        ];
+
+        return (
+          <RevealSection
+            key="rates_table"
+            id="tarifas"
+            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-16 sm:py-20 border-y border-[#E5E7EB] dark:border-[#1A314D]"
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+              <div className="max-w-2xl space-y-2">
+                <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                  Precios Oficiales
+                </div>
+                <h2
+                  style={{ fontFamily: fontStack.heading }}
+                  className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
                 >
-                  <div className="relative h-28 rounded-xl overflow-hidden bg-[#0B1A2D]">
-                    <img
-                      src={court.photoUrl || heroPadelImg}
-                      alt={court.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-[#0B1A2D]/90 text-[#B7F229] font-mono tabular-nums font-bold text-[11px]">
-                      {formatEuro(court.hourlyRate)}/h
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-[#8B5CF6] dark:text-[#a78bfa] capitalize">{court.courtType}</span>
-                    <span className="truncate" title={court.surface}>{court.surface}</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="font-bold text-sm text-[#0B1A2D] dark:text-white line-clamp-2 break-words" title={court.name}>{court.name}</div>
-                    <span className="text-xs text-[#0B1A2D] dark:text-[#B7F229] font-semibold shrink-0">
-                      {t('home.search.book', 'Reservar →')}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECCIÓN VENTAJAS & FUNCIONALIDADES */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="text-left sm:text-center max-w-2xl sm:mx-auto space-y-2">
-          <div className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide flex items-center sm:justify-center gap-1.5">
-            <Zap className="w-4 h-4 shrink-0" />
-            <span>{t('home.advantages.eyebrow', 'Experiencia Digital Integral')}</span>
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-bold text-[#0B1A2D] dark:text-white tracking-tight text-balance">
-            {t('home.advantages.title', 'Todo pensado para que solo te preocupes de jugar')}
-          </h2>
-          <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base">
-            {t('home.advantages.description', 'Automatización total en acceso, pagos divididos y competiciones del club.')}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[
-            { id: 'iot', icon: Zap },
-            { id: 'matches', icon: Users },
-            { id: 'academy', icon: GraduationCap },
-            { id: 'tournaments', icon: Trophy },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.id}
-                className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3"
-              >
-                <div className="w-10 h-10 rounded-xl bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-[#a78bfa] flex items-center justify-center">
-                  <Icon className="w-5 h-5" />
-                </div>
-                <h3 className="font-bold text-base text-[#0B1A2D] dark:text-white tracking-tight">
-                  {t('home.advantages.' + item.id + '.title', item.id)}
-                </h3>
-                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {t('home.advantages.' + item.id + '.description', '')}
+                  {meta.title}
+                </h2>
+                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400">
+                  {meta.subtitle}
                 </p>
               </div>
-            );
-          })}
-        </div>
-      </section>
 
-      {/* 3. CONOCE NUESTROS EQUIPOS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide flex items-center gap-1.5">
-              <Shield className="w-4 h-4 shrink-0" />
-              <span>{t('home.teams.eyebrow', 'Competición y Club')}</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-              {t('home.teams.title', 'Conoce nuestros equipos')}
-            </h2>
-            <p className="text-slate-600 dark:text-slate-400 text-sm">
-              {t('home.teams.description', `Plantillas que compiten en las ligas federadas e interclubes representando a ${currentTenant.name}.`)}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setPublicPage('teams');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#8B5CF6] font-semibold text-xs text-[#0B1A2D] dark:text-white transition-colors flex items-center gap-2 self-start sm:self-auto cursor-pointer whitespace-nowrap"
-          >
-            <span>{t('home.teams.all', 'Ver todos los equipos')}</span>
-            <ArrowRight className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229]" />
-          </button>
-        </div>
-
-        <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] divide-y divide-slate-200/80 dark:divide-[#1A314D] overflow-hidden">
-          {previewTeams.map((team) => (
-            <div
-              key={team.id}
-              onClick={() => {
-                setSelectedTeamId(team.id);
-                setPublicPage('teams');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="group cursor-pointer p-4 sm:p-5 hover:bg-[#F8FAFC] dark:hover:bg-[#132A45] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-4 min-w-0">
-                <img
-                  src={team.photoUrl}
-                  alt={team.name}
-                  referrerPolicy="no-referrer"
-                  className="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-[#1A314D]"
-                />
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 mb-1 text-xs">
-                    <span className="font-semibold text-[#8B5CF6] dark:text-[#a78bfa] capitalize">
-                      {t('home.teams.gender.' + team.gender, team.gender)}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Court Hourly Table */}
+                <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
+                  <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between">
+                    <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                      Alquiler de Pistas por Hora
                     </span>
-                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
-                    <span className="text-slate-500 dark:text-slate-400">
-                      {t('home.teams.captain', 'Capitán:')}{' '}
-                      <strong className="text-[#0B1A2D] dark:text-slate-200 font-semibold">{team.captain}</strong>
+                    <span className="text-xs font-semibold text-[#64748B]">
+                      Socios -{policies?.memberCourtDiscountPercent ?? 20}%
                     </span>
                   </div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition-colors line-clamp-2 break-words" title={team.name}>
-                    {team.name}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 break-words" title={team.category}>{team.category}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 pt-2 sm:pt-0">
-                <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                  {team.rosterCount} {t('home.teams.players', 'jugadores')}
-                </span>
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] group-hover:translate-x-1 transition-transform">
-                  <span>{t('home.teams.view', 'Ver ficha')}</span>
-                  <ChevronRight className="w-4 h-4" />
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 4. SECCIÓN COMPETICIONES */}
-      <section className="bg-[#F8FAFC] dark:bg-[#071220] border-y border-slate-200/80 dark:border-[#1A314D] py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide flex items-center gap-1.5">
-                <Trophy className="w-4 h-4 shrink-0" />
-                <span>{t('home.tournaments.eyebrow', 'Competición y Ligas')}</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-                {t('home.tournaments.title', 'Torneos y Circuitos Activos')}
-              </h2>
-              <p className="text-slate-600 dark:text-slate-400 text-sm">
-                {t('home.tournaments.description', 'Inscríbete con tu pareja en torneos puntuables con cuadros oficiales y premios.')}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-semibold self-start sm:self-auto">
-              {[
-                { key: 'all', label: t('home.tournaments.filterAll', 'Todos') },
-                { key: 'open', label: t('home.tournaments.filterOpen', 'Inscripción Abierta') },
-                { key: 'progress', label: t('home.tournaments.filterProgress', 'En Curso') },
-              ].map((tab) => (
-                <button
-                  type="button"
-                  key={tab.key}
-                  onClick={() => setTournamentFilter(tab.key as any)}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                    tournamentFilter === tab.key
-                      ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredTournaments.map((tournament) => (
-              <div
-                key={tournament.id}
-                className="rounded-2xl overflow-hidden bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between"
-              >
-                <div>
-                  <div className="relative h-48 w-full overflow-hidden bg-[#0B1A2D]">
-                    <img
-                      src={tournament.bannerUrl || heroPadelImg}
-                      alt={tournament.title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D] via-[#0B1A2D]/30 to-transparent" />
-                    <div className="absolute bottom-3 left-4 right-4 text-white">
-                      <div className="text-xs font-mono tabular-nums text-[#B7F229] font-semibold">
-                        {tournament.dates} ·{' '}
-                        {tournament.status === 'registration_open'
-                          ? t('home.tournaments.open', 'Inscripción Abierta')
-                          : t('home.tournaments.upcoming', 'Próximamente')}
-                      </div>
-                      <h3 className="font-bold text-lg text-white line-clamp-2 break-words" title={tournament.title}>{tournament.title}</h3>
-                    </div>
-                  </div>
-
-                  <div className="p-5 space-y-3 text-xs">
-                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                      <span>{t('home.tournaments.registration', 'Inscripción:')}</span>
-                      <strong className="font-mono tabular-nums text-[#0B1A2D] dark:text-white text-sm">
-                        {formatEuro(tournament.entryFee)}/jugador
-                      </strong>
-                    </div>
-
-                    <div className="text-slate-500 dark:text-slate-400">
-                      {t('home.tournaments.prizes', 'Premios:')}{' '}
-                      <strong className="text-[#0B1A2D] dark:text-slate-200">{tournament.prizes}</strong>
-                    </div>
-
-                    <div className="text-slate-500 dark:text-slate-400 pt-1">
-                      {tournament.categories.map((c) => `${c.name} (${c.teamsCount}/${c.maxTeams})`).join(' · ')}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4 border-t border-slate-100 dark:border-[#1A314D]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPublicPage('tournaments');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="w-full min-h-[40px] py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>{t('home.tournaments.register', 'Inscribirme al Torneo')}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="pt-2 text-center">
-            <button
-              type="button"
-              onClick={() => {
-                setPublicPage('tournaments');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-[#8B5CF6] dark:text-[#B7F229] hover:underline cursor-pointer"
-            >
-              <span>{t('home.tournaments.all', 'Ver todas las competiciones y clasificaciones')}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. PARTIDOS ABIERTOS ("PLAY!") */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide">
-              {t('home.matches.eyebrow', 'Comunidad & Partidos Abiertos')}
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-              {t('home.matches.title', '¿Te falta un jugador? Apúntate a un "Play!"')}
-            </h2>
-            <p className="text-slate-600 dark:text-slate-400 text-sm max-w-xl">
-              {t('home.matches.subtitle', 'Partidas niveladas con plazas libres para hoy y los próximos días. Únete con un solo clic.')}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setPublicPage('matches');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="flex items-center gap-1.5 text-xs font-semibold text-[#8B5CF6] dark:text-[#B7F229] hover:underline self-start sm:self-auto cursor-pointer whitespace-nowrap"
-          >
-            <span>{t('home.matches.all', 'Ver todos los partidos abiertos')}</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {upcomingMatches.map((m) => (
-            <div
-              key={m.id}
-              className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-6 flex flex-col justify-between space-y-5"
-            >
-              <div>
-                <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="font-semibold text-[#8B5CF6] dark:text-[#a78bfa] font-mono tabular-nums">
-                    {t('home.matches.level', 'Nivel')} {m.minLevel.toFixed(1)} - {m.maxLevel.toFixed(1)}
-                  </span>
-                  <span className="font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                    {formatNumberEs(m.pricePerPlayer)} {t('home.matches.pricePlayer', '€/jugador')}
-                  </span>
-                </div>
-
-                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">{m.courtName}</h3>
-                <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 mt-1.5 font-mono tabular-nums">
-                  <div className="flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#a78bfa]" />
-                    <span>{formatDateDdMmYyyy(m.startTime)}</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#B7F229]" />
-                    <span>{formatTime24h(m.startTime, true)}</span>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-[#1A314D]">
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mb-2.5 flex items-center justify-between">
-                    <span>{t('home.matches.available', 'Plazas disponibles:')}</span>
-                    <span className="font-bold font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                      {4 - m.players.length} {t('home.matches.free', 'libres')}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {[0, 1, 2, 3].map((idx) => (
-                      <div
-                        key={idx}
-                        className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${
-                          m.players[idx]
-                            ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                            : 'bg-[#F8FAFC] dark:bg-[#071220] text-slate-400 border border-dashed border-slate-300 dark:border-[#1A314D]'
-                        }`}
-                      >
-                        {m.players[idx] ? m.players[idx].name.charAt(0) : '+'}
+                  <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                    {rateRows.map((row) => (
+                      <div key={row.label} className="px-5 py-3.5 flex items-center justify-between gap-4">
+                        <div className="min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-[#0B1A2D] dark:text-white">
+                            {row.label}
+                          </div>
+                          <div className="text-[11px] text-[#64748B] dark:text-slate-400">
+                            {row.detail}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-mono tabular-nums text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                            {row.hourly}/h
+                          </div>
+                          <div className="font-mono tabular-nums text-[11px] text-[#64748B]">
+                            {row.perPlayer}
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>
                 </div>
+
+                {/* Play!, Escuela & Bonos Summary */}
+                <div className="lg:col-span-5 space-y-4">
+                  <div className="p-5 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+                    <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                      Partidos, Escuela y Torneos
+                    </div>
+                    <div className="space-y-2.5 text-xs">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#64748B] dark:text-slate-400">Partidos Abiertos Play! (90 min)</span>
+                        <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                          6,50 € – 9,00 € / jug.
+                        </span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#64748B] dark:text-slate-400">Escuela Mensual (Menores / Adultos)</span>
+                        <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                          55,00 € – 75,00 € / mes
+                        </span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#64748B] dark:text-slate-400">Inscripción Torneos Oficiales</span>
+                        <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                          26,00 € / jug.
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {classVouchers.length > 0 && (
+                    <div className="p-5 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+                      <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                        Bonos de Clases Disponibles
+                      </div>
+                      <div className="space-y-2 text-xs">
+                        {classVouchers.filter((v) => v.active).map((v) => (
+                          <div key={v.id} className="flex justify-between gap-2">
+                            <span className="text-[#64748B] dark:text-slate-400">
+                              {v.title} ({v.validityDays} días)
+                            </span>
+                            <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                              {formatEuro(v.price)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
+            </div>
+          </RevealSection>
+        );
+      }
+
+      case 'venues_map': {
+        const meta = blockMeta(
+          'venues_map',
+          'Sede en Narón y Cómo Llegar',
+          currentTenant.address
+        );
+        return (
+          <RevealSection key="venues_map" id="sede" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+              <div className="lg:col-span-5 flex flex-col justify-between space-y-6">
+                <div className="space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                    Ubicación y Horarios
+                  </div>
+                  <h2
+                    style={{ fontFamily: fontStack.heading }}
+                    className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+                  >
+                    {meta.title}
+                  </h2>
+                  <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
+                    {currentTenant.address}
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2 text-xs">
+                    <div className="flex items-center gap-2 font-bold text-[#0B1A2D] dark:text-white">
+                      <Clock className="w-4 h-4" style={{ color: accentHex }} />
+                      <span>Horarios de Apertura</span>
+                    </div>
+                    {currentTenant.settings.openingHours.map((item, idx) => (
+                      <div key={idx} className="flex justify-between gap-2 text-[#64748B] dark:text-slate-300">
+                        <span>{item.days}</span>
+                        <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                          {item.hours}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="p-3.5 rounded-xl border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2.5">
+                      <Car className="w-4 h-4 shrink-0" style={{ color: accentHex }} />
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white">Parking gratuito</span>
+                    </div>
+                    <div className="p-3.5 rounded-xl border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2.5">
+                      <Lightbulb className="w-4 h-4 shrink-0" style={{ color: accentHex }} />
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white">Acceso inteligente PIN</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <a
+                    href="https://maps.google.com/?q=Poligono+Industrial+Rio+do+Pozo+Naron+A+Coruna"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1A2D] dark:text-white hover:opacity-75 transition-opacity"
+                  >
+                    <MapPin className="w-4 h-4" style={{ color: accentHex }} />
+                    <span>Abrir ubicación en Google Maps</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+
+              {/* Clean Custom Architectural SVG Campus Map (no external tile breakages) */}
+              <div className="lg:col-span-7 rounded-3xl overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] text-white relative min-h-[340px] flex flex-col justify-between p-6">
+                <svg
+                  viewBox="0 0 640 360"
+                  className="absolute inset-0 w-full h-full opacity-90"
+                  aria-label="Plano de ubicación Centro de Pádel San Mateo en Narón"
+                >
+                  <rect width="640" height="360" fill="#0B1A2D" />
+                  {/* Grid roads */}
+                  <g stroke="#1A314D" strokeWidth="1.2">
+                    <line x1="0" y1="80" x2="640" y2="80" />
+                    <line x1="0" y1="160" x2="640" y2="160" />
+                    <line x1="0" y1="240" x2="640" y2="240" />
+                    <line x1="0" y1="310" x2="640" y2="310" />
+                    <line x1="120" y1="0" x2="120" y2="360" />
+                    <line x1="260" y1="0" x2="260" y2="360" />
+                    <line x1="420" y1="0" x2="420" y2="360" />
+                    <line x1="540" y1="0" x2="540" y2="360" />
+                  </g>
+                  {/* Main avenues */}
+                  <path d="M 0 215 Q 240 205 640 220" stroke="#334155" strokeWidth="12" fill="none" />
+                  <path d="M 320 0 L 345 360" stroke="#334155" strokeWidth="10" fill="none" />
+                  {/* Campus block */}
+                  <rect x="275" y="110" width="130" height="82" rx="14" fill="#0E2239" stroke={accentHex} strokeWidth="2" />
+                  {/* Court schematic lines inside campus */}
+                  <g stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" fill="none">
+                    <rect x="288" y="122" width="22" height="26" rx="2" />
+                    <rect x="315" y="122" width="22" height="26" rx="2" />
+                    <rect x="342" y="122" width="22" height="26" rx="2" />
+                    <rect x="369" y="122" width="22" height="26" rx="2" />
+                    <rect x="288" y="154" width="22" height="26" rx="2" />
+                    <rect x="315" y="154" width="22" height="26" rx="2" />
+                    <rect x="342" y="154" width="22" height="26" rx="2" />
+                    <rect x="369" y="154" width="22" height="26" rx="2" />
+                  </g>
+                  {/* Route labels */}
+                  <text x="24" y="205" fill="#94A3B8" fontSize="10" fontFamily="monospace">AVDA. DOS PADELISTAS · RÍO DO POZO</text>
+                  <text x="355" y="42" fill="#94A3B8" fontSize="10" fontFamily="monospace">ENLACE AP-9 / AC-112</text>
+                  {/* Location beacon */}
+                  <circle cx="340" cy="151" r="24" fill={accentHex} opacity="0.18" />
+                  <circle cx="340" cy="151" r="7" fill={accentHex} />
+                </svg>
+
+                <div className="relative z-10 flex items-center justify-between text-[11px] font-mono text-slate-300">
+                  <span className="px-2.5 py-1 rounded-full bg-[#0E2239]/90 border border-[#1A314D]">
+                    43.5245° N · 8.1728° W
+                  </span>
+                  <span className="px-2.5 py-1 rounded-full bg-[#0E2239]/90 border border-[#1A314D]">
+                    Narón, A Coruña
+                  </span>
+                </div>
+
+                <div className="relative z-10 p-4 rounded-2xl bg-[#0E2239]/90 backdrop-blur-sm border border-[#1A314D] flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <div className="font-bold text-white">{currentTenant.name}</div>
+                    <div className="text-[11px] text-slate-300">
+                      Acceso directo desde AP-9 salida 34 · Zona de aparcamiento en puerta
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleBookCourt(clubCourts[0]?.id || 'court-1')}
+                    style={{ backgroundColor: accentHex, color: accentInk }}
+                    className="px-4 py-2 rounded-full font-bold text-xs whitespace-nowrap cursor-pointer"
+                  >
+                    Reservar pista
+                  </button>
+                </div>
+              </div>
+            </div>
+          </RevealSection>
+        );
+      }
+
+      case 'contact_card': {
+        const meta = blockMeta(
+          'contact_card',
+          'Contacto Directo',
+          '¿Tienes dudas sobre alquiler de pistas, eventos de empresa o grupos de escuela? Escríbenos aquí.'
+        );
+        return (
+          <RevealSection
+            key="contact_card"
+            id="contacto"
+            className="bg-[#F5F7F8] dark:bg-[#0E2239]/55 py-16 sm:py-20 border-y border-[#E5E7EB] dark:border-[#1A314D]"
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <div className="lg:col-span-5 space-y-6">
+                <div className="space-y-2">
+                  <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                    Atención al Jugador
+                  </div>
+                  <h2
+                    style={{ fontFamily: fontStack.heading }}
+                    className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+                  >
+                    {meta.title}
+                  </h2>
+                  <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
+                    {meta.subtitle}
+                  </p>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <a
+                    href={`tel:${cleanPhone}`}
+                    className="p-4 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between hover:border-[#0B1A2D]/30 transition"
+                  >
+                    <span className="flex items-center gap-3">
+                      <Phone className="w-4 h-4" style={{ color: accentHex }} />
+                      <span>
+                        <strong className="block text-[#0B1A2D] dark:text-white">Teléfono de Recepción</strong>
+                        <span className="font-mono text-[#64748B]">{currentTenant.contactPhone}</span>
+                      </span>
+                    </span>
+                    <ArrowRight className="w-4 h-4 text-[#64748B]" />
+                  </a>
+
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-4 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between hover:border-[#0B1A2D]/30 transition"
+                  >
+                    <span className="flex items-center gap-3">
+                      <MessageCircle className="w-4 h-4" style={{ color: accentHex }} />
+                      <span>
+                        <strong className="block text-[#0B1A2D] dark:text-white">WhatsApp del Club</strong>
+                        <span className="text-[#64748B]">Respuesta directa en horario de apertura</span>
+                      </span>
+                    </span>
+                    <ArrowRight className="w-4 h-4 text-[#64748B]" />
+                  </a>
+
+                  <div className="p-4 rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-3">
+                    <Mail className="w-4 h-4 shrink-0" style={{ color: accentHex }} />
+                    <div>
+                      <strong className="block text-[#0B1A2D] dark:text-white">Correo Oficial</strong>
+                      <span className="font-mono text-[#64748B]">{currentTenant.contactEmail}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D]">
+                {contactSubmitted ? (
+                  <div className="py-10 text-center space-y-4">
+                    <div
+                      className="w-12 h-12 rounded-full mx-auto flex items-center justify-center"
+                      style={{ backgroundColor: accentHex, color: accentInk }}
+                    >
+                      <Check className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-xl font-bold text-[#0B1A2D] dark:text-white">
+                      Consulta registrada correctamente
+                    </h3>
+                    <p className="text-sm text-[#64748B] dark:text-slate-400 max-w-md mx-auto">
+                      Gracias, {contactName}. El equipo de {currentTenant.name} se pondrá en contacto contigo en el menor tiempo posible.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setContactSubmitted(false);
+                        setContactMessage('');
+                      }}
+                      className="px-5 py-2.5 rounded-full border border-[#CBD5E1] dark:border-[#1A314D] text-xs font-bold cursor-pointer"
+                    >
+                      Enviar otra consulta
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleContactSubmit} className="space-y-4 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                          Nombre y apellidos *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={contactName}
+                          onChange={(e) => setContactName(e.target.value)}
+                          placeholder="Tu nombre"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                          Teléfono / WhatsApp
+                        </label>
+                        <input
+                          type="tel"
+                          value={contactPhone}
+                          onChange={(e) => setContactPhone(e.target.value)}
+                          placeholder="+34 600 00 00 00"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                        Correo electrónico *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={contactEmail}
+                        onChange={(e) => setContactEmail(e.target.value)}
+                        placeholder="nombre@ejemplo.es"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                        Mensaje *
+                      </label>
+                      <textarea
+                        rows={4}
+                        required
+                        value={contactMessage}
+                        onChange={(e) => setContactMessage(e.target.value)}
+                        placeholder="Indícanos tu nivel, disponibilidad o consulta sobre pistas o escuela..."
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none"
+                      />
+                    </div>
+
+                    <label className="flex items-start gap-2.5 text-[11px] text-[#64748B] dark:text-slate-400 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={contactConsent}
+                        onChange={(e) => setContactConsent(e.target.checked)}
+                        className="mt-0.5 rounded border-[#CBD5E1] cursor-pointer"
+                      />
+                      <span>
+                        Acepto el tratamiento de mis datos por parte de {currentTenant.name} para responder a mi consulta.
+                      </span>
+                    </label>
+
+                    <button
+                      type="submit"
+                      style={{ backgroundColor: accentHex, color: accentInk }}
+                      className="px-6 py-3 rounded-full font-bold text-xs transition hover:opacity-90 cursor-pointer"
+                    >
+                      Enviar Consulta
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          </RevealSection>
+        );
+      }
+
+      case 'membership_rules': {
+        const meta = blockMeta(
+          'membership_rules',
+          'Socios, Ventajas y Normativa',
+          'Condiciones claras de reserva, cancelación y descuentos para abonados del club.'
+        );
+        return (
+          <RevealSection key="membership_rules" id="normas" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="space-y-8">
+              <div className="max-w-2xl space-y-2">
+                <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                  Abonos & Políticas
+                </div>
+                <h2
+                  style={{ fontFamily: fontStack.heading }}
+                  className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+                >
+                  {meta.title}
+                </h2>
+                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-400">
+                  {meta.subtitle}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
+                    <Sparkles className="w-4 h-4" style={{ color: accentHex }} />
+                    <span>Ventajas de Socio</span>
+                  </div>
+                  <div className="space-y-2 text-xs text-[#64748B] dark:text-slate-300">
+                    <div>
+                      • <strong className="text-[#0B1A2D] dark:text-white">{policies?.memberCourtDiscountPercent ?? 20}% de descuento</strong> directo en alquiler de pistas.
+                    </div>
+                    <div>
+                      • <strong className="text-[#0B1A2D] dark:text-white">{policies?.memberShopDiscountPercent ?? 10}% de descuento</strong> en Tienda Oficial.
+                    </div>
+                    <div>
+                      • {branding.memberFeeNote || 'Consulta modalidades de abono en recepción o por WhatsApp.'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
+                    <ShieldCheck className="w-4 h-4" style={{ color: accentHex }} />
+                    <span>Política de Cancelación</span>
+                  </div>
+                  <div className="space-y-2 text-xs text-[#64748B] dark:text-slate-300">
+                    <div>
+                      • Cancelación gratuita hasta <strong className="text-[#0B1A2D] dark:text-white">{policies?.cancellationWindowHours ?? 12} horas</strong> antes del partido.
+                    </div>
+                    <div>
+                      • Cancelación tardía con retención del <strong className="text-[#0B1A2D] dark:text-white">{policies?.cancellationPenaltyPercent ?? 50}%</strong>.
+                    </div>
+                    <div>• Pago online dividido o en recepción antes de entrar a pista.</div>
+                  </div>
+                </div>
+
+                <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white">
+                    <KeyRound className="w-4 h-4" style={{ color: accentHex }} />
+                    <span>Normativa de Acceso y Uso</span>
+                  </div>
+                  <div className="space-y-2 text-xs text-[#64748B] dark:text-slate-300">
+                    <div>
+                      • {branding.memberRulesNote || 'Acceso con código PIN personal enviado al confirmar la reserva.'}
+                    </div>
+                    <div>• Calzado específico de pádel o tenis obligatorio sobre césped Mondo.</div>
+                    <div>• Respeto estricto de los horarios de salida para el siguiente turno.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </RevealSection>
+        );
+      }
+
+      case 'faq_section': {
+        const meta = blockMeta(
+          'faq_section',
+          'Preguntas Frecuentes',
+          'Todo lo que necesitas saber antes de reservar pista o apuntarte a nuestra escuela.'
+        );
+        return (
+          <RevealSection key="faq_section" id="faq" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center space-y-2 mb-10">
+              <div className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: accentHex }}>
+                Ayuda Rápida
+              </div>
+              <h2
+                style={{ fontFamily: fontStack.heading }}
+                className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B1A2D] dark:text-white"
+              >
+                {meta.title}
+              </h2>
+              <p className="text-sm text-[#64748B] dark:text-slate-400">
+                {meta.subtitle}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {faqs.map((faq, idx) => {
+                const isOpen = openFaqIdx === idx;
+                return (
+                  <div
+                    key={faq.q}
+                    className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer"
+                    >
+                      <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                        {faq.q}
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 shrink-0 text-[#64748B] transition-transform duration-200 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 pb-4 pt-1 text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed border-t border-[#E5E7EB]/60 dark:border-[#1A314D]">
+                        {faq.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </RevealSection>
+        );
+      }
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div
+      style={
+        {
+          fontFamily: fontStack.body,
+          '--club-primary': primaryHex,
+          '--club-accent': accentHex,
+        } as React.CSSProperties
+      }
+      className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 pb-20 space-y-20 transition-colors duration-200"
+    >
+      {/* SECTION 2: FULL-SCREEN HERO */}
+      <section className="relative min-h-[calc(100svh-4rem)] flex flex-col justify-end overflow-hidden bg-[#0B1A2D] text-white">
+        {/* Background court photo with subtle CSS scale */}
+        <img
+          src={heroPhoto}
+          alt={currentTenant.name}
+          className="absolute inset-0 w-full h-full object-cover animate-[sanmateoHeroZoom_18s_ease-in-out_infinite_alternate] motion-reduce:animate-none"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(11,26,45,0.42) 0%, rgba(11,26,45,0.68) 52%, rgba(11,26,45,0.95) 100%)',
+          }}
+        />
+
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-16 pb-10 sm:pb-14 space-y-8">
+          <div className="max-w-3xl space-y-5">
+            <div
+              className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em]"
+              style={{ color: accentHex }}
+            >
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {currentTenant.name} · {branding.badgeText || `${currentTenant.city}`}
+              </span>
+            </div>
+
+            <h1
+              style={{ fontFamily: fontStack.heading }}
+              className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.06] text-white text-balance"
+            >
+              {branding.heroTitle || 'Tu club de pádel indoor en Narón.'}
+            </h1>
+
+            <p className="text-base sm:text-lg text-slate-200 max-w-2xl leading-relaxed">
+              {branding.heroSubtitle ||
+                '8 pistas oficiales (7 cubiertas y 1 exterior) con acceso inteligente por PIN, luz LED automática, partidos Play! y escuela federada.'}
+            </p>
+
+            {/* Exactly 2 distinct CTAs */}
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => handleBookCourt(clubCourts[0]?.id || 'court-1')}
+                style={{ backgroundColor: accentHex, color: accentInk }}
+                className="min-h-[46px] px-6 py-3 rounded-full font-bold text-sm inline-flex items-center gap-2 transition hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap"
+              >
+                <Calendar className="w-4 h-4 shrink-0" />
+                <span>{branding.heroPrimaryCta || 'Reservar Pista Ahora'}</span>
+              </button>
 
               <button
                 type="button"
@@ -721,92 +1893,136 @@ export const HomeView: React.FC = () => {
                   setPublicPage('matches');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6de1f] text-white dark:text-[#0B1A2D] font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[46px] px-6 py-3 rounded-full bg-white/10 hover:bg-white/15 backdrop-blur-sm border border-white/30 font-semibold text-white text-sm inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap"
               >
-                <span>{t('home.matches.join', 'Unirme a esta Partida')}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <Users className="w-4 h-4 shrink-0" style={{ color: accentHex }} />
+                <span>{branding.heroSecondaryCta || 'Partidos Abiertos Play!'}</span>
               </button>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 6. PRO SHOP TEASER */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide">
-              {t('home.shop.eyebrow', 'Material Oficial en el Club')}
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-              {t('home.shop.title', 'Tienda Oficial & Test Center')}
-            </h2>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setPublicPage('shop');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="flex items-center gap-1 text-xs font-semibold text-[#8B5CF6] dark:text-[#B7F229] hover:underline cursor-pointer whitespace-nowrap"
-          >
-            <span>{t('home.shop.all', 'Ver Tienda Completa')}</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {featuredProducts.map((product) => (
-            <div
-              key={product.id}
-              className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden flex flex-col justify-between group"
-            >
-              <div className="relative h-48 w-full overflow-hidden bg-[#F8FAFC] dark:bg-[#071220]">
-                <img
-                  src={product.imageUrl || heroPadelImg}
-                  alt={product.name}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-                <button
-                  type="button"
-                  onClick={() => toggleFavorite(product.id)}
-                  className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-white/95 dark:bg-[#0B1A2D]/90 text-slate-600 dark:text-slate-300 hover:text-[#8B5CF6] flex items-center justify-center border border-slate-200/80 dark:border-[#1A314D] transition-colors cursor-pointer"
-                  aria-label="Favorito"
-                >
-                  <Heart className={`w-4 h-4 ${isFavorite(product.id) ? 'fill-[#8B5CF6] text-[#8B5CF6]' : ''}`} />
-                </button>
-              </div>
-
-              <div className="p-4 space-y-2">
-                <div className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa]">{product.brand}</div>
-                <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white line-clamp-2 break-words" title={product.name}>{product.name}</h3>
-                <div className="flex items-baseline gap-2">
-                  <span className="font-mono tabular-nums font-bold text-base text-[#0B1A2D] dark:text-white">
-                    {formatEuro(product.price)}
-                  </span>
-                  {product.compareAtPrice && (
-                    <span className="font-mono tabular-nums text-xs line-through text-slate-400">
-                      {formatEuro(product.compareAtPrice)}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="p-4 pt-0">
-                <button
-                  type="button"
-                  onClick={() => addToCart(product)}
-                  className="w-full min-h-[40px] py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#132A45] hover:bg-[#B7F229] hover:text-[#0B1A2D] border border-slate-200/80 dark:border-[#1A314D] font-semibold text-xs text-[#0B1A2D] dark:text-white transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  <span>{t('home.shop.add', 'Añadir al Carrito')}</span>
-                </button>
-              </div>
+          {/* 3 Clean Metrics Bar — Responsive grid with zero truncation */}
+          <div className="pt-6 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8 text-xs items-end">
+            <div className="min-w-0">
+              <div className="text-lg sm:text-xl font-bold text-white">8 pistas</div>
+              <div className="text-slate-300 mt-0.5">7 interior climatizadas, 1 exterior</div>
             </div>
-          ))}
+            <div className="min-w-0">
+              <div className="text-lg sm:text-xl font-bold" style={{ color: accentHex }}>
+                Escuela
+              </div>
+              <div className="text-slate-300 mt-0.5">Adultos y menores con técnicos FEP</div>
+            </div>
+            <div className="min-w-0 flex items-end justify-between gap-3">
+              <div>
+                <div className="text-lg sm:text-xl font-bold text-white">Competición</div>
+                <div className="text-slate-300 mt-0.5">Ligas autonómicas y torneos</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => scrollToAnchor('buscador-rapido')}
+                className="w-10 h-10 rounded-full border border-white/25 bg-white/5 hover:bg-white/15 flex items-center justify-center text-white transition cursor-pointer shrink-0"
+                aria-label="Desplazar hacia disponibilidad"
+                title="Consultar disponibilidad"
+              >
+                <ChevronDown className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
         </div>
       </section>
+
+      {/* SECTION 3: BUSCADOR RÁPIDO DE DISPONIBILIDAD + ANCLAS DE MÓDULOS */}
+      {isBlockVisible('quick_booking') && (
+        <section id="buscador-rapido" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20 space-y-5">
+          <form
+            onSubmit={handleQuickAvailabilitySubmit}
+            className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end text-xs"
+          >
+            <div className="lg:col-span-3">
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                Fecha del partido
+              </label>
+              <input
+                type="date"
+                min={todayIso}
+                value={searchDate}
+                onChange={(e) => setSearchDate(e.target.value)}
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-semibold"
+              />
+            </div>
+
+            <div className="lg:col-span-3">
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                Franja horaria
+              </label>
+              <select
+                value={searchSlot}
+                onChange={(e) => setSearchSlot(e.target.value as any)}
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-semibold"
+              >
+                <option value="morning">Mañanas (08:30 – 14:00)</option>
+                <option value="afternoon">Tardes (16:00 – 20:00)</option>
+                <option value="prime">Noche Prime (20:00 – 23:30)</option>
+              </select>
+            </div>
+
+            <div className="lg:col-span-3">
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                Tipo de pista y jugadores
+              </label>
+              <select
+                value={searchPlayers}
+                onChange={(e) => setSearchPlayers(e.target.value as any)}
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-semibold"
+              >
+                <option value="4">Dobles · 4 jugadores</option>
+                <option value="indoor">Solo pista indoor climatizada</option>
+                <option value="2">Individual 1vs1 · 2 jugadores</option>
+              </select>
+            </div>
+
+            <div className="lg:col-span-3">
+              <button
+                type="submit"
+                style={{ backgroundColor: accentHex, color: accentInk }}
+                className="w-full min-h-[42px] px-5 py-2.5 rounded-full font-bold text-xs flex items-center justify-center gap-2 transition hover:opacity-90 cursor-pointer whitespace-nowrap"
+              >
+                <span>Consultar Disponibilidad</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              </button>
+            </div>
+          </form>
+
+          {/* Wrapped quick section jumps (zero clipping at 540px mobile) */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {[
+              { id: 'instalaciones', label: 'Pistas (8)' },
+              { id: 'ventajas', label: 'Ventajas' },
+              { id: 'escuela', label: 'Escuela' },
+              { id: 'equipos', label: 'Equipos' },
+              { id: 'torneos', label: 'Torneos' },
+              { id: 'partidos-abiertos', label: 'Partidos Abiertos' },
+              { id: 'tienda', label: 'Tienda Oficial' },
+              { id: 'tarifas', label: 'Tarifas' },
+              { id: 'sede', label: 'Ubicación' },
+              { id: 'faq', label: 'FAQ' },
+            ].map((anchor) => (
+              <button
+                key={anchor.id}
+                type="button"
+                onClick={() => scrollToAnchor(anchor.id)}
+                className="px-3.5 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-[#E5E7EB] dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer whitespace-nowrap"
+              >
+                {anchor.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* SECTIONS 4 TO 15 ORDERED DYNAMICALLY BY MARCA BLANCA BLOCKS */}
+      {orderedBlocks.map((block) => renderSectionByType(block.type))}
     </div>
   );
 };

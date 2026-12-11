@@ -4,7 +4,7 @@ export const CORPORATE_BLOG_POSTS: BlogPost[] = [
   {
     id: 'corp-blog-1',
     tenantId: 'corporate-setmio',
-    title: 'Automatización de pistas y luces: Cómo reducir el gasto energético y abrir 24/7',
+    title: 'Automatización de pistas y luces: Cómo reducir el gasto energético y ampliar horarios sin recepción',
     titleKey: 'corporateBlog.posts.post1.title',
     excerptKey: 'corporateBlog.posts.post1.summary',
     summaryKey: 'corporateBlog.posts.post1.summary',
@@ -37,7 +37,7 @@ Las cerraduras electrónicas y teclados exteriores eliminan la necesidad de llav
 
 Automatizar encendido y cerraduras evita focos encendidos sin partido activo y permite abrir franjas de primera hora o última hora del día sin ampliar turnos presenciales en recepción.`,
     coverImage: '/media/blog-1.jpg',
-    author: 'Equipo Setmio',
+    author: 'Equipo Técnico Setmio',
     category: 'Tecnología y Luces',
     readingTime: 5,
     publishedAt: '2026-10-01T09:00:00Z',
@@ -73,7 +73,7 @@ Con Setmio, cada club dispone de un ecosistema tecnológico 100% personalizado:
 
 Al unificar reservas, escuela, partidos abiertos Play! y tienda oficial bajo la identidad visual del club, tus jugadores vuelven directamente a tu portal sin desviarse hacia terceros.`,
     coverImage: '/media/blog-2.jpg',
-    author: 'Equipo Setmio',
+    author: 'Redacción Setmio',
     category: 'Gestión de Clubes',
     readingTime: 6,
     publishedAt: '2026-09-24T10:30:00Z',
@@ -110,7 +110,7 @@ El monedero digital interno fideliza la tesorería del club:
 
 Cuando a una reserva le faltan 1 o 2 jugadores, la función de partido abierto avisa a jugadores del mismo nivel mediante WhatsApp o aviso en el móvil, facilitando completar las pistas libres antes de cada turno.`,
     coverImage: '/media/blog-3.jpg',
-    author: 'Equipo Setmio',
+    author: 'Equipo Producto Setmio',
     category: 'Ocupación y Precios',
     readingTime: 4,
     publishedAt: '2026-09-15T12:00:00Z',
@@ -145,7 +145,7 @@ Organizar torneos y ligas con Setmio es ágil y profesional:
 - **Generación automática de cuadros y cruces:** Cuadros principales, consolación y cruces automáticos.
 - **Publicación de resultados en directo:** Los participantes consultan sus horarios de partido y resultados desde su propio teléfono móvil.`,
     coverImage: '/media/blog-4.jpg',
-    author: 'Equipo Setmio',
+    author: 'Área de Formación Setmio',
     category: 'Escuelas y Competición',
     readingTime: 5,
     publishedAt: '2026-09-08T15:30:00Z',

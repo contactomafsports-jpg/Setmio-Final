@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   ArrowRight,
   ChevronDown,
-  Globe,
   Menu,
   Moon,
   Play,
@@ -11,9 +10,6 @@ import {
   X,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
-import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../../lib/i18n';
-import { i18n } from '../../i18n';
-import { OfficialFlag } from '../common/OfficialFlag';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { SETMIO_PRO_SEGMENTS } from './corporate/corporateData';
 
@@ -28,15 +24,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
   const [solutionsOpen, setSolutionsOpen] = useState(false);
   const [mobileSolutionsOpen, setMobileSolutionsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
 
-  const langRef = useRef<HTMLDivElement>(null);
   const solutionsRef = useRef<HTMLDivElement>(null);
 
   const {
     t,
-    language,
-    setLanguage,
     corporateTheme,
     toggleCorporateTheme,
     publicPage,
@@ -46,7 +38,6 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
   const closeAll = () => {
     setMobileOpen(false);
     setSolutionsOpen(false);
-    setLanguageMenuOpen(false);
   };
 
   useEffect(() => {
@@ -58,9 +49,6 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (langRef.current && !langRef.current.contains(event.target as Node)) {
-        setLanguageMenuOpen(false);
-      }
       if (solutionsRef.current && !solutionsRef.current.contains(event.target as Node)) {
         setSolutionsOpen(false);
       }
@@ -298,49 +286,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
 
           {/* Desktop & Mobile Right Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* 1. Language Switcher */}
-            <div ref={langRef} className="relative order-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  setLanguageMenuOpen((v) => !v);
-                }}
-                aria-expanded={languageMenuOpen}
-                aria-label={t('nav.language', 'Idioma')}
-                title={t('nav.language', 'Idioma')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200/90 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-2 md:px-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#244163] transition-colors cursor-pointer"
-              >
-                <OfficialFlag code={language} />
-                <span className="hidden md:inline uppercase font-mono text-[11px]">{language}</span>
-              </button>
-
-              {languageMenuOpen && (
-                <div className="absolute right-0 top-11 z-50 grid w-48 gap-1 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] p-1.5 shadow-xl">
-                  {SUPPORTED_LANGUAGES.map((item) => (
-                    <button
-                      type="button"
-                      key={item.code}
-                      onClick={() => {
-                        i18n.changeLanguage(item.code);
-                        setLanguage(item.code);
-                        setLanguageMenuOpen(false);
-                      }}
-                      className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
-                        language === item.code
-                          ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                          : 'text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45]'
-                      }`}
-                    >
-                      <OfficialFlag code={item.code as SupportedLanguage} />
-                      <span>{item.name}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* 2 (móvil) / 3 (escritorio). AI Assistant Trigger: circular 44x44 solo icono en móvil (<768px), píldora intacta en escritorio */}
+            {/* 1 (móvil) / 2 (escritorio). AI Assistant Trigger: circular 44x44 solo icono en móvil (<768px), píldora intacta en escritorio */}
             <button
               type="button"
               onClick={() => {
@@ -401,7 +347,6 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             <button
               type="button"
               onClick={() => {
-                setLanguageMenuOpen(false);
                 setSolutionsOpen(false);
                 setMobileOpen((v) => !v);
               }}
