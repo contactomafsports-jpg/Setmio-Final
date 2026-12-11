@@ -196,7 +196,7 @@ const ES_PRICING: PricingCopy = {
       id: 'club',
       order: '02',
       param: 'club',
-      badge: 'Más habitual',
+      badge: 'Más elegido',
       name: 'Club & Academia',
       modulesSummary: '6 módulos conectados',
       priceMonthly: 149,
@@ -290,7 +290,7 @@ const ES_PRICING: PricingCopy = {
     notifyToastTitle: 'Aviso registrado',
     notifyToastDesc: 'Te avisaremos en cuanto publiquemos los planes definitivos de Setmio Player.',
     knowCta: 'Conocer Setmio Player',
-    tbdBadge: 'Tarifa por definir',
+    tbdBadge: 'Precio por determinar',
     levels: [
       { name: 'Gratis', subtitle: 'Seguimiento esencial de tus partidos', detail: 'Calendario personal de partidos, historial de resultados y acceso directo a clubes conectados con Setmio.' },
       { name: 'Plus', subtitle: 'Métricas de juego y parejas', detail: 'Estadísticas personales ampliadas, rendimiento por compañero o pareja y evolución continua tras cada encuentro.' },
@@ -387,7 +387,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         id: 'club',
         order: '02',
         param: 'club',
-        badge: 'Máis habitual',
+        badge: 'Máis elixido',
         name: 'Club & Academia',
         modulesSummary: '6 módulos conectados',
         priceMonthly: 149,
@@ -481,7 +481,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       notifyToastTitle: 'Aviso rexistrado',
       notifyToastDesc: 'Avisarémoste en canto publiquemos os plans definitivos de Setmio Player.',
       knowCta: 'Coñecer Setmio Player',
-      tbdBadge: 'Tarifa por definir',
+      tbdBadge: 'Prezo por determinar',
       levels: [
         { name: 'Gratis', subtitle: 'Seguimento esencial dos teus partidos', detail: 'Calendario persoal de partidos, historial de resultados e acceso directo a clubs conectados con Setmio.' },
         { name: 'Plus', subtitle: 'Métricas de xogo e parellas', detail: 'Estatísticas persoais ampliadas, rendemento por compañeiro ou parella e evolución continua tras cada encontro.' },
@@ -564,7 +564,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         cta: 'Get started', featured: false,
       },
       {
-        id: 'club', order: '02', param: 'club', badge: 'Most popular', name: 'Club & Academia', modulesSummary: '6 connected modules', priceMonthly: 149, priceYearly: 119,
+        id: 'club', order: '02', param: 'club', badge: 'Most chosen', name: 'Club & Academia', modulesSummary: '6 connected modules', priceMonthly: 149, priceYearly: 119,
         desc: 'Complete operations for padel clubs with smart court grid, leveled academy, social competition, and direct payouts.',
         includedModules: [
           { label: 'Smart Booking Grid & Open Matches' },
@@ -645,7 +645,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       notifyToastTitle: 'Reminder saved',
       notifyToastDesc: 'We will notify you as soon as Setmio Player plans are published.',
       knowCta: 'Discover Setmio Player',
-      tbdBadge: 'Pricing TBD',
+      tbdBadge: 'Price TBD',
       levels: [
         { name: 'Gratis', subtitle: 'Essential match tracking', detail: 'Personal match calendar, result history, and direct access to Setmio-connected clubs.' },
         { name: 'Plus', subtitle: 'Match & partner analytics', detail: 'Extended personal metrics, performance by partner, and match-by-match progression.' },
@@ -728,7 +728,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         cta: 'Solicitar adesão', featured: false,
       },
       {
-        id: 'club', order: '02', param: 'club', badge: 'Mais habitual', name: 'Club & Academia', modulesSummary: '6 módulos ligados', priceMonthly: 149, priceYearly: 119,
+        id: 'club', order: '02', param: 'club', badge: 'Mais escolhido', name: 'Club & Academia', modulesSummary: '6 módulos ligados', priceMonthly: 149, priceYearly: 119,
         desc: 'Operação integral para centros desportivos com grelha de campos, escola por níveis, competição social e pagamento direto.',
         includedModules: [
           { label: 'Grelha Inteligente de Reservas e Jogos Abertos' },
@@ -809,7 +809,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       notifyToastTitle: 'Aviso registado',
       notifyToastDesc: 'Avisaremos assim que os planos finais da Setmio Player forem publicados.',
       knowCta: 'Conhecer Setmio Player',
-      tbdBadge: 'Tarifa a definir',
+      tbdBadge: 'Preço por determinar',
       levels: [
         { name: 'Gratis', subtitle: 'Acompanhamento essencial dos jogos', detail: 'Calendário pessoal, histórico de resultados e ligação direta a clubes com Setmio.' },
         { name: 'Plus', subtitle: 'Métricas de jogo e duplas', detail: 'Estatísticas alargadas, rendimento por parceiro e evolução contínua após cada jogo.' },
@@ -973,7 +973,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       notifyToastTitle: 'Alerte enregistrée',
       notifyToastDesc: 'Nous vous préviendrons dès la publication des tarifs Setmio Player.',
       knowCta: 'Découvrir Setmio Player',
-      tbdBadge: 'Tarif à définir',
+      tbdBadge: 'Prix à déterminer',
       levels: [
         { name: 'Gratis', subtitle: 'Suivi essentiel de vos matchs', detail: 'Calendrier personnel, historique des scores et accès aux clubs connectés à Setmio.' },
         { name: 'Plus', subtitle: 'Métriques de jeu et partenaires', detail: 'Statistiques détaillées, performance par partenaire et évolution match après match.' },
@@ -1056,7 +1056,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         cta: 'Registrieren', featured: false,
       },
       {
-        id: 'club', order: '02', param: 'club', badge: 'Am beliebtesten', name: 'Club & Academia', modulesSummary: '6 vernetzte Module', priceMonthly: 149, priceYearly: 119,
+        id: 'club', order: '02', param: 'club', badge: 'Meistgewählt', name: 'Club & Academia', modulesSummary: '6 vernetzte Module', priceMonthly: 149, priceYearly: 119,
         desc: 'Komplettlösung für Sportanlagen mit Platzkalender, Leistungsschule, Turnieren und Direktauszahlung.',
         includedModules: [
           { label: 'Intelligenter Buchungskalender & Offene Spiele' },
@@ -1137,7 +1137,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       notifyToastTitle: 'Vormerkung gespeichert',
       notifyToastDesc: 'Wir informieren dich, sobald die finalen Pläne von Setmio Player feststehen.',
       knowCta: 'Setmio Player entdecken',
-      tbdBadge: 'Preis folgt',
+      tbdBadge: 'Preis noch offen',
       levels: [
         { name: 'Gratis', subtitle: 'Basis-Tracking deiner Spiele', detail: 'Persönlicher Spielkalender, Ergebnisarchiv und Zugang zu verbundenen Setmio-Clubs.' },
         { name: 'Plus', subtitle: 'Match- & Partner-Statistiken', detail: 'Erweiterte Metriken, Partner-Bilanz und laufende Formkurve nach jedem Match.' },
@@ -1301,7 +1301,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       notifyToastTitle: 'Avviso salvato',
       notifyToastDesc: 'Ti avviseremo appena pubblicheremo i piani definitivi di Setmio Player.',
       knowCta: 'Scopri Setmio Player',
-      tbdBadge: 'Tariffa da definire',
+      tbdBadge: 'Prezzo da definire',
       levels: [
         { name: 'Gratis', subtitle: 'Tracciamento essenziale partite', detail: 'Calendario personale, storico risultati e accesso diretto ai club connessi con Setmio.' },
         { name: 'Plus', subtitle: 'Metriche di gioco e coppie', detail: 'Statistiche estese, resa per compagno di coppia ed evoluzione partita dopo partita.' },
@@ -1395,7 +1395,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         id: 'club',
         order: '02',
         param: 'club',
-        badge: 'Més habitual',
+        badge: 'Més escollit',
         name: 'Club & Academia',
         modulesSummary: '6 mòduls connectats',
         priceMonthly: 149,
@@ -1489,7 +1489,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       notifyToastTitle: 'Avís registrat',
       notifyToastDesc: 'T’avisarem tan bon punt publiquem els plans definitius de Setmio Player.',
       knowCta: 'Conèixer Setmio Player',
-      tbdBadge: 'Tarifa per definir',
+      tbdBadge: 'Preu per determinar',
       levels: [
         { name: 'Gratis', subtitle: 'Seguiment essencial dels teus partits', detail: 'Calendari personal de partits, historial de resultats i accés directe a clubs connectats amb Setmio.' },
         { name: 'Plus', subtitle: 'Mètriques de joc i parelles', detail: 'Estadístiques personals ampliades, rendiment per company o parella i evolució contínua.' },
@@ -1583,7 +1583,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         id: 'club',
         order: '02',
         param: 'club',
-        badge: 'Ohikoena',
+        badge: 'Aukeratuena',
         name: 'Club & Academia',
         modulesSummary: '6 modulu konektatuta',
         priceMonthly: 149,
@@ -1677,7 +1677,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       notifyToastTitle: 'Abisua erregistratuta',
       notifyToastDesc: 'Setmio Playerren behin betiko planak argitaratu bezain laster abisatuko dizugu.',
       knowCta: 'Setmio Player ezagutu',
-      tbdBadge: 'Tarifa zehazteke',
+      tbdBadge: 'Prezioa zehazteke',
       levels: [
         { name: 'Gratis', subtitle: 'Zure partiden oinarrizko jarraipena', detail: 'Partida egutegi pertsonala, emaitzen historia eta Setmiora konektatutako klubetarako sarbidea.' },
         { name: 'Plus', subtitle: 'Joko eta bikote metriak', detail: 'Estatistikak zabalduta, bikotekidearen araberako errendimendua eta partida osteko bilakaera.' },
@@ -1771,7 +1771,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         id: 'club',
         order: '02',
         param: 'club',
-        badge: 'Més habitual',
+        badge: 'Més triat',
         name: 'Club & Academia',
         modulesSummary: '6 mòduls connectats',
         priceMonthly: 149,
@@ -1865,7 +1865,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
       notifyToastTitle: 'Avís registrat',
       notifyToastDesc: 'T’avisarem tan prompte publiquem els plans definitius de Setmio Player.',
       knowCta: 'Conéixer Setmio Player',
-      tbdBadge: 'Tarifa per definir',
+      tbdBadge: 'Preu per determinar',
       levels: [
         { name: 'Gratis', subtitle: 'Seguiment essencial dels teus partits', detail: 'Calendari personal de partits, historial de resultats i accés directe a clubs connectats amb Setmio.' },
         { name: 'Plus', subtitle: 'Mètriques de joc i parelles', detail: 'Estadístiques personals ampliades, rendiment per company o parella i evolució contínua.' },
@@ -1948,7 +1948,7 @@ export const PRICING_COPY: Record<SupportedLanguage, PricingCopy> = {
         cta: 'طلب الاشتراك', featured: false,
       },
       {
-        id: 'club', order: '02', param: 'club', badge: 'الأكثر شيوعاً', name: 'Club & Academia', modulesSummary: '6 وحدات مترابطة', priceMonthly: 149, priceYearly: 119,
+        id: 'club', order: '02', param: 'club', badge: 'الأكثر اختياراً', name: 'Club & Academia', modulesSummary: '6 وحدات مترابطة', priceMonthly: 149, priceYearly: 119,
         desc: 'تشغيل متكامل للمراكز الرياضية مع جدول الملاعب والأكاديمية حسب المستويات والبطولات والدفع المباشر.',
         includedModules: [
           { label: 'جدول الحجوزات الذكي والمباريات المفتوحة' },
