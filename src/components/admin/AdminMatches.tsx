@@ -1059,7 +1059,7 @@ export const AdminMatches: React.FC = () => {
                 window.history.pushState({}, '', buildClubAdminPath('/gestion/partidas/nueva', currentTenant.slug));
               }
             }}
-            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva partida"
             aria-label="Nueva partida"
           >

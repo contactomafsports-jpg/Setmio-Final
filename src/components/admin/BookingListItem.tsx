@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Building2, Calendar } from 'lucide-react';
+import { Clock, Calendar } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Booking } from '../../types/database';
 import { formatDateDdMmYyyy, formatEuro } from '../../lib/format';
@@ -76,7 +76,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
     currentUser.role === 'PROFESSIONAL_PLAYER';
 
   const formatTimeSlot = () => {
-    if (booking.timeSlot) return booking.timeSlot;
+    if (booking.timeSlot) return booking.timeSlot.replace(/\s*-\s*/, '–');
     if (booking.startTime) {
       const start = booking.startTime.includes('T')
         ? booking.startTime.split('T')[1].slice(0, 5)
@@ -89,6 +89,29 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
       return end ? `${start}–${end}` : start;
     }
     return '18:00–19:30';
+  };
+
+  const calculateDurationMins = () => {
+    let s = booking.startTime || '';
+    let e = booking.endTime || '';
+    if ((!s || !e) && booking.timeSlot) {
+      const parts = booking.timeSlot.split(/[–-]/).map((p) => p.trim());
+      if (parts.length >= 2) {
+        s = parts[0];
+        e = parts[1];
+      }
+    }
+    if (!s || !e) return 90;
+    const parseToMins = (val: string) => {
+      const hm = val.includes('T') ? val.split('T')[1].slice(0, 5) : val.slice(0, 5);
+      const [h, m] = hm.split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    };
+    const startM = parseToMins(s);
+    let endM = parseToMins(e);
+    if (endM < startM) endM += 24 * 60;
+    const diff = endM - startM;
+    return diff > 0 ? diff : 90;
   };
 
   const getNumericPrice = () => {
@@ -140,6 +163,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
   });
 
   const timeText = formatTimeSlot();
+  const durationMins = calculateDurationMins();
   const typeText =
     booking.title ||
     (booking.category === 'academy'
@@ -151,6 +175,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
       : 'Pádel Abierto');
 
   const displayVenue = isConsolidatedView || showVenue;
+  const sublineLocation = displayVenue ? `${courtLabel} · ${venueLabel}` : courtLabel;
 
   return (
     <article
@@ -164,16 +189,16 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
         }
       }}
       className={`w-full min-w-0 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs cursor-pointer transition hover:border-[#0B1A2D]/35 dark:hover:border-white/30 group text-left active:scale-[0.99] ${
-        variant === 'compact' ? 'px-4 py-3 sm:px-5 sm:py-3.5' : 'px-4 py-3.5 sm:px-5 sm:py-4'
+        variant === 'compact' ? 'px-4 py-3.5 sm:px-5 sm:py-4' : 'px-4 py-4 sm:px-5 sm:py-4'
       } ${className}`}
     >
       <div className="flex items-start justify-between gap-3 min-w-0">
-        <div className="min-w-0 flex-1 space-y-1">
-          {/* Línea 1: Hora (acento violeta horario) + Fecha opcional + Pista + Sede */}
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EDE9FE] dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#6D28D9] dark:text-[#C4B5FD] text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap font-mono tabular-nums">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          {/* Línea 1: Pastilla violeta horario + duración + fecha opcional */}
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EDE9FE] dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#6D28D9] dark:text-[#C4B5FD] text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap font-mono tabular-nums">
               <Clock className="w-3 h-3 text-[#8B5CF6] shrink-0" />
-              <span>{timeText}</span>
+              <span>{`${timeText} · ${durationMins} min`}</span>
             </span>
 
             {showDate && dateIso && (
@@ -182,40 +207,23 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
                 <span>{formatDateDdMmYyyy(dateIso)}</span>
               </span>
             )}
-
-            <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 whitespace-nowrap shrink-0">
-              · {courtLabel}
-            </span>
-
-            {displayVenue && (
-              <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap shrink-0">
-                <Building2 className="w-3 h-3 shrink-0" />
-                <span>{venueLabel}</span>
-              </span>
-            )}
           </div>
 
-          {/* Línea 2: Titular + Concepto en detallada */}
-          <div className="flex items-baseline gap-2 min-w-0">
-            <h4 className="text-[15px] sm:text-[16px] font-bold text-[#0B1A2D] dark:text-white truncate">
-              {booking.creatorName}
-            </h4>
-            {variant === 'detailed' && (
-              <span className="text-[13px] text-[#64748B] dark:text-slate-300 truncate hidden sm:inline">
-                · {typeText}
-              </span>
-            )}
-          </div>
+          {/* Línea 2: Titular primero */}
+          <h4 className="text-[15.5px] sm:text-[16px] font-bold text-[#0B1A2D] dark:text-white truncate leading-snug">
+            {booking.creatorName}
+          </h4>
 
-          {variant === 'detailed' && (
-            <p className="text-[12.5px] text-[#64748B] dark:text-slate-400 truncate sm:hidden">
-              {typeText}
-            </p>
-          )}
+          {/* Línea 3: Pista · Sede limpia sin punto inicial ni punto verde */}
+          <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 truncate leading-snug">
+            {variant === 'detailed' && typeText
+              ? `${sublineLocation} · ${typeText}`
+              : sublineLocation}
+          </p>
         </div>
 
         {/* Columna derecha: Importe + Estados unificados */}
-        <div className="flex flex-col items-end justify-between gap-1.5 shrink-0">
+        <div className="flex flex-col items-end justify-between gap-2 shrink-0">
           <span className="text-[15px] sm:text-[16px] font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums whitespace-nowrap">
             {displayPrice}
           </span>

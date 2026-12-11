@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Building2, CheckCircle2, ChevronDown, Layers } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle2, ChevronDown, Layers } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { getAdminNavConfig } from '../../lib/adminNavigation';
 
 export interface AdminSectionHeaderProps {
   title: string;
@@ -8,6 +9,8 @@ export interface AdminSectionHeaderProps {
   leftSlot?: React.ReactNode;
   rightSlot?: React.ReactNode;
   onVenueSelect?: (venueId: string) => void;
+  onBack?: () => void;
+  variant?: 'primary' | 'secondary';
   compact?: boolean;
 }
 
@@ -17,10 +20,13 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   leftSlot,
   rightSlot,
   onVenueSelect,
-  compact = false,
+  onBack,
+  variant,
 }) => {
   const {
     currentTenant,
+    currentUser,
+    isMultiVenue,
     venues,
     selectedVenueId,
     selectedVenue,
@@ -28,11 +34,34 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     isConsolidatedView,
     isClubOpen,
     toggleClubOpenState,
+    adminTab,
+    setAdminTab,
+    setIsAdminPanelOpen,
   } = useApp();
 
   const [isVenueSelectorOpen, setIsVenueSelectorOpen] = useState(false);
   const venueSelectorRef = useRef<HTMLDivElement>(null);
   const activeVenuesCount = venues.filter((v) => v.id !== 'all').length;
+
+  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
+  const isPrimary =
+    variant === 'primary'
+      ? true
+      : variant === 'secondary'
+        ? false
+        : navConfig.primaryItems.some((item) => item.id === adminTab) ||
+          adminTab === 'bookings';
+
+  const handleDefaultBack = () => {
+    if (onBack) {
+      onBack();
+      return;
+    }
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setIsAdminPanelOpen(true);
+    }
+    setAdminTab('dashboard');
+  };
 
   useEffect(() => {
     if (!isVenueSelectorOpen) return;
@@ -54,18 +83,38 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     setIsVenueSelectorOpen(false);
   };
 
+  const effectiveLeftSlot =
+    leftSlot ||
+    (!isPrimary ? (
+      <button
+        type="button"
+        onClick={handleDefaultBack}
+        className="w-11 h-11 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
+        title="Volver"
+        aria-label="Volver"
+      >
+        <ArrowLeft className="w-5 h-5" />
+      </button>
+    ) : null);
+
   return (
     <section className="space-y-3" data-purpose="header-section">
-      {/* Cabecera superior unificada: Eyebrow sede/club + Título H1 + Acción derecha */}
+      {/* Cabecera superior unificada: Atrás (en secundarias) + Eyebrow club + Título H1 sin truncar + Acción derecha */}
       <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
-        <div className="flex items-center gap-2.5 min-w-[155px] flex-1">
-          {leftSlot && <div className="shrink-0">{leftSlot}</div>}
+        <div className="flex items-start sm:items-center gap-3 min-w-[170px] flex-1">
+          {effectiveLeftSlot && <div className="shrink-0">{effectiveLeftSlot}</div>}
           <div className="min-w-0 flex-1">
             <span className="text-[12.5px] sm:text-[13px] font-medium text-slate-500 dark:text-slate-400 tracking-wide block mb-0.5 truncate">
               {currentTenant?.name || 'Centro de Pádel San Mateo'}
             </span>
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <h1 className="text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              <h1
+                className={
+                  isPrimary
+                    ? 'text-[34px] leading-[40px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight'
+                    : 'text-[30px] leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight'
+                }
+              >
                 {title}
               </h1>
               {titleBadge && <div className="shrink-0">{titleBadge}</div>}
@@ -139,7 +188,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
         {/* Menú Desplegable de Sedes */}
         {isVenueSelectorOpen && (
-          <div className="absolute top-full left-0 right-0 mt-1.5 z-30 p-2 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200 dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150">
+          <div className="absolute top-full left-0 right-0 mt-1.5 z-50 p-2 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200 dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150">
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-2.5 py-1">
               Red Deportiva · Seleccionar Sede
             </div>

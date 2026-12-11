@@ -1278,13 +1278,14 @@ export const AdminCafePOS: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsCatalogManagementOpen(false)}
-                  className="p-2 -ml-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/60 transition cursor-pointer active:scale-95 shrink-0"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
                   title="Volver al mostrador TPV"
+                  aria-label="Volver al mostrador TPV"
                 >
-                  <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
+                  <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
                 </button>
                 <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+                  <h1 className="text-[30px] leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
                     Productos
                   </h1>
                   <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-slate-700 dark:text-[#B7F229] font-mono text-xs font-bold shrink-0">
@@ -1296,12 +1297,11 @@ export const AdminCafePOS: React.FC = () => {
               <button
                 type="button"
                 onClick={openNewProductModal}
-                className="min-h-[40px] px-3 sm:px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                 title="Nuevo Producto"
                 aria-label="Nuevo Producto"
               >
-                <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
-                <span>Nuevo Producto</span>
+                <Plus className="w-[22px] h-[22px] stroke-[2.5]" />
               </button>
             </div>
 
@@ -1864,13 +1864,14 @@ export const AdminCafePOS: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTransactionsModalOpen(false)}
-                  className="p-2 -ml-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/60 transition cursor-pointer active:scale-95 shrink-0"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
                   title="Volver al mostrador TPV"
+                  aria-label="Volver al mostrador TPV"
                 >
-                  <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
+                  <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
                 </button>
                 <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+                  <h1 className="text-[30px] leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
                     Pagos
                   </h1>
                   <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-slate-700 dark:text-[#B7F229] font-mono text-xs font-bold shrink-0">

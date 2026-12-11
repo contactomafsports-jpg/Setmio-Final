@@ -28,9 +28,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     venues,
     triggerDemoToast,
     t,
+    isAdminPanelOpen,
+    setIsAdminPanelOpen,
   } = useApp();
 
-  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   useEffect(() => {
@@ -47,12 +48,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   }, [currentTenant.branding]);
 
   useEffect(() => {
-    if (!mobileMoreOpen) return;
+    if (!isAdminPanelOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setMobileMoreOpen(false);
+        setIsAdminPanelOpen(false);
       }
     };
     window.addEventListener('keydown', closeOnEscape);
@@ -60,7 +61,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', closeOnEscape);
     };
-  }, [mobileMoreOpen]);
+  }, [isAdminPanelOpen, setIsAdminPanelOpen]);
 
   // Configuración de navegación centralizada y unificada
   const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
@@ -92,17 +93,18 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       }
     }
     setAdminTab(tab);
-    setMobileMoreOpen(false);
+    setIsAdminPanelOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const isCreationSubpage = adminTab === 'new_booking' || adminTab === 'new_match';
+  const isPrimaryTab =
+    primaryItems.some((item) => item.id === adminTab) || adminTab === 'bookings';
 
   return (
     <div
       data-admin-shell
       className={`min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 flex flex-col md:flex-row ${
-        isCreationSubpage ? 'pb-0' : 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-0'
+        !isPrimaryTab ? 'pb-0' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0'
       } transition-colors duration-200 w-full max-w-full overflow-x-clip font-sans`}
     >
       {/* ======================================================================
@@ -161,7 +163,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 const Icon = tab.icon;
                 const isActive =
                   adminTab === tab.id ||
-                  (tab.id === 'agenda' && (adminTab === 'all_bookings' || adminTab === 'bookings'));
+                  (tab.id === 'agenda' &&
+                    (adminTab === 'all_bookings' ||
+                      adminTab === 'bookings' ||
+                      adminTab === 'booking_detail' ||
+                      adminTab === 'edit_booking' ||
+                      adminTab === 'new_booking')) ||
+                  (tab.id === 'matches' && adminTab === 'new_match') ||
+                  (tab.id === 'staff' && adminTab === 'new_staff');
                 return (
                   <button
                     key={tab.id}
@@ -194,7 +203,13 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                   const Icon = tab.icon;
                   const isActive =
                     adminTab === tab.id ||
-                    (tab.id === 'agenda' && (adminTab === 'all_bookings' || adminTab === 'bookings'));
+                    (tab.id === 'agenda' &&
+                      (adminTab === 'all_bookings' ||
+                        adminTab === 'bookings' ||
+                        adminTab === 'booking_detail' ||
+                        adminTab === 'edit_booking' ||
+                        adminTab === 'new_booking')) ||
+                    (tab.id === 'matches' && adminTab === 'new_match');
                   return (
                     <button
                       key={tab.id}
@@ -222,7 +237,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 </div>
                 {secondaryItems.map((tab) => {
                   const Icon = tab.icon;
-                  const isActive = adminTab === tab.id;
+                  const isActive =
+                    adminTab === tab.id ||
+                    (tab.id === 'staff' && adminTab === 'new_staff');
                   return (
                     <button
                       key={tab.id}
@@ -303,8 +320,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           CONTENEDOR PRINCIPAL
           ====================================================================== */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Header Superior Nativo Modular (Oculto en páginas secundarias de Nivel 2 como 'all_bookings', 'new_match' y 'new_booking') */}
-        {adminTab !== 'all_bookings' && adminTab !== 'new_match' && adminTab !== 'new_booking' && (
+        {/* Header Superior Nativo Modular (Solo en pantallas principales; oculto en secundarias y formularios) */}
+        {isPrimaryTab && (
           <AdminHeader
             onOpenProfileModal={() => setIsProfileModalOpen(true)}
             onSelectTab={handleSelectTab}
@@ -312,27 +329,27 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         )}
 
         {/* Contenido Dinámico de la Pestaña Activa con márgenes generosos */}
-        <main className={`flex-1 px-4 py-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto ${(adminTab === 'all_bookings' || adminTab === 'new_match' || adminTab === 'new_booking') ? 'pt-5 sm:pt-7' : ''}`}>
+        <main className={`flex-1 px-4 py-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto ${!isPrimaryTab ? 'pt-5 sm:pt-7' : ''}`}>
           {children}
         </main>
       </div>
 
       {/* ======================================================================
-          BARRA INFERIOR MÓVIL UNIFICADA (SINCRONIZADA CON EL SIDEBAR)
+          BARRA INFERIOR MÓVIL UNIFICADA (SOLO EN PANTALLAS PRINCIPALES)
           ====================================================================== */}
-      {!isCreationSubpage && (
+      {isPrimaryTab && (
         <PrivateMobileNav
           currentTab={adminTab}
           onSelectTab={handleSelectTab}
-          onMore={() => setMobileMoreOpen(!mobileMoreOpen)}
-          moreOpen={mobileMoreOpen}
+          onMore={() => setIsAdminPanelOpen(!isAdminPanelOpen)}
+          moreOpen={isAdminPanelOpen}
         />
       )}
 
       {/* ======================================================================
-          VISTA A PANTALLA COMPLETA "PANEL DE CONTROL" (+)
+          VISTA A PANTALLA COMPLETA "PANEL DE CONTROL"
           ====================================================================== */}
-      {mobileMoreOpen && (
+      {isAdminPanelOpen && (
         <div
           role="dialog"
           aria-modal="true"
@@ -342,12 +359,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           {/* Cabecera Minimalista: Solo Título y Botón de Cierre */}
           <header className="px-5 sm:px-8 pt-[max(1.75rem,env(safe-area-inset-top))] pb-4 shrink-0">
             <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1A2D] dark:text-white leading-tight truncate">
+              <h2 className="text-[30px] leading-[36px] font-bold tracking-tight text-[#0B1A2D] dark:text-white">
                 Panel de Control
               </h2>
               <button
                 type="button"
-                onClick={() => setMobileMoreOpen(false)}
+                onClick={() => setIsAdminPanelOpen(false)}
                 className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
                 aria-label="Cerrar panel de control"
               >
@@ -367,7 +384,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                     key={tab.id}
                     type="button"
                     onClick={() => {
-                      setMobileMoreOpen(false);
+                      setIsAdminPanelOpen(false);
                       handleSelectTab(tab.id);
                     }}
                     className={`w-full h-14 px-4 sm:px-5 flex items-center justify-between gap-3 text-left transition-colors duration-150 cursor-pointer group active:bg-slate-100/80 dark:active:bg-white/10 min-w-0 ${

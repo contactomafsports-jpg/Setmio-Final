@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { NewMatchModal } from './NewMatchModal';
+import { buildClubAdminPath } from '../../lib/bookingStatus';
 
 export interface NewMatchPageProps {
   onBack?: () => void;
@@ -15,7 +16,7 @@ export const NewMatchPage: React.FC<NewMatchPageProps> = ({
   defaultCourtId,
   defaultVenueId,
 }) => {
-  const { setAdminTab } = useApp();
+  const { currentTenant, setAdminTab } = useApp();
 
   const handleBack = () => {
     if (onBack) {
@@ -23,7 +24,7 @@ export const NewMatchPage: React.FC<NewMatchPageProps> = ({
     } else {
       setAdminTab('matches');
       if (typeof window !== 'undefined') {
-        window.history.pushState({}, '', '/gestion/partidas');
+        window.history.pushState({}, '', buildClubAdminPath('/gestion/partidas', currentTenant.slug));
       }
     }
   };
@@ -31,6 +32,7 @@ export const NewMatchPage: React.FC<NewMatchPageProps> = ({
   return (
     <NewMatchModal
       isOpen={true}
+      variant="page"
       onClose={handleBack}
       defaultDate={defaultDate}
       defaultCourtId={defaultCourtId}

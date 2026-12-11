@@ -289,6 +289,9 @@ const routeForAdminTab: Record<AdminTab, string> = {
   invoicing: '/gestion/facturacion',
   new_match: '/gestion/partidas/nueva',
   new_booking: '/gestion/reservas/nueva',
+  booking_detail: '/gestion/reservas/detalle',
+  edit_booking: '/gestion/reservas/editar',
+  new_staff: '/gestion/personal/nuevo',
 };
 
 const routeForPlayerTab: Record<PlayerTab, string> = {
@@ -546,6 +549,40 @@ const readRoute = () => {
         isCorporate: false,
       };
     }
+    if (remainingPath === '/gestion/personal/nuevo') {
+      return {
+        view: 'admin' as MainView,
+        page: 'home' as PublicPage,
+        admin: 'new_staff' as AdminTab,
+        player: 'dashboard' as PlayerTab,
+        clubSlug: activeClubSlug,
+        isCorporate: false,
+      };
+    }
+    const editBookingMatch = remainingPath.match(/^\/gestion\/reservas\/([^/]+)\/editar$/);
+    if (editBookingMatch && !['nueva', 'todas', 'detalle', 'editar'].includes(editBookingMatch[1])) {
+      return {
+        view: 'admin' as MainView,
+        page: 'home' as PublicPage,
+        admin: 'edit_booking' as AdminTab,
+        player: 'dashboard' as PlayerTab,
+        clubSlug: activeClubSlug,
+        isCorporate: false,
+        bookingId: editBookingMatch[1],
+      };
+    }
+    const detailBookingMatch = remainingPath.match(/^\/gestion\/reservas\/([^/]+)$/);
+    if (detailBookingMatch && !['nueva', 'todas', 'detalle', 'editar'].includes(detailBookingMatch[1])) {
+      return {
+        view: 'admin' as MainView,
+        page: 'home' as PublicPage,
+        admin: 'booking_detail' as AdminTab,
+        player: 'dashboard' as PlayerTab,
+        clubSlug: activeClubSlug,
+        isCorporate: false,
+        bookingId: detailBookingMatch[1],
+      };
+    }
     const sortedRoutes = Object.entries(routeForAdminTab).sort(([, a], [, b]) => b.length - a.length);
     let admin = (sortedRoutes.find(([, route]) => remainingPath === route || remainingPath.startsWith(`${route}/`))?.[0] || 'dashboard') as AdminTab;
     if (
@@ -726,7 +763,10 @@ export type AdminTab =
   | 'settings'
   | 'ai_agent'
   | 'new_match'
-  | 'new_booking';
+  | 'new_booking'
+  | 'booking_detail'
+  | 'edit_booking'
+  | 'new_staff';
 
 export interface BookingDraft {
   date?: string;
@@ -999,6 +1039,16 @@ interface AppContextType {
   setAgendaScrollY: (scrollY: number) => void;
   shouldRestoreAgendaScroll: boolean;
   setShouldRestoreAgendaScroll: (val: boolean) => void;
+
+  // Booking detail / edit / admin panel navigation
+  selectedBookingId: string | null;
+  setSelectedBookingId: (id: string | null) => void;
+  bookingReturnTab: AdminTab;
+  setBookingReturnTab: (tab: AdminTab) => void;
+  openBookingDetail: (bookingId: string, returnTab?: AdminTab) => void;
+  openEditBooking: (bookingId: string, returnTab?: AdminTab) => void;
+  isAdminPanelOpen: boolean;
+  setIsAdminPanelOpen: (open: boolean) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -1392,6 +1442,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [agendaDate, setAgendaDate] = useState<string>(() => getTodayIso());
   const [agendaScrollY, setAgendaScrollY] = useState<number>(0);
   const [shouldRestoreAgendaScroll, setShouldRestoreAgendaScroll] = useState<boolean>(false);
+  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(() => ('bookingId' in initialRoute && initialRoute.bookingId ? initialRoute.bookingId : null));
+  const [bookingReturnTab, setBookingReturnTab] = useState<AdminTab>('agenda');
+  const [isAdminPanelOpen, setIsAdminPanelOpen] = useState<boolean>(false);
 
   const setCurrentView = useCallback((view: MainView) => {
     if (view !== 'public') {
@@ -1678,6 +1731,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setPublicPageState(route.page);
       setAdminTabState(route.admin);
       setPlayerTabState(route.player);
+      if ('bookingId' in route && route.bookingId) {
+        setSelectedBookingId(route.bookingId);
+      }
       if (route.clubSlug) {
         const target = tenants.find((t) => t.slug === route.clubSlug);
         if (target) setCurrentTenantId(target.id);
@@ -1728,16 +1784,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const currentPath = window.location.pathname;
     const isPRoute = currentPath.startsWith('/p/');
     const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
-    const bookingDetailSuffix =
-      currentView === 'admin' &&
-      adminTab === 'agenda' &&
-      currentPath.startsWith(`${prefix}/gestion/reservas/`) &&
-      currentPath !== `${prefix}/gestion/reservas/todas` &&
-      currentPath !== `${prefix}/gestion/reservas/nueva`
-        ? currentPath
-        : null;
-    const path = bookingDetailSuffix
-      ? bookingDetailSuffix
+    const bookingRouteOverride =
+      currentView === 'admin' && adminTab === 'booking_detail' && selectedBookingId
+        ? `${prefix}/gestion/reservas/${selectedBookingId}`
+        : currentView === 'admin' && adminTab === 'edit_booking' && selectedBookingId
+          ? `${prefix}/gestion/reservas/${selectedBookingId}/editar`
+          : currentView === 'admin' &&
+              adminTab === 'agenda' &&
+              currentPath.startsWith(`${prefix}/gestion/reservas/`) &&
+              currentPath !== `${prefix}/gestion/reservas/todas` &&
+              currentPath !== `${prefix}/gestion/reservas/nueva` &&
+              !currentPath.endsWith('/editar')
+            ? currentPath
+            : null;
+    const path = bookingRouteOverride
+      ? bookingRouteOverride
       : currentView === 'admin'
       ? `${prefix}${routeForAdminTab[adminTab]}`
       : currentView === 'player'
@@ -1749,7 +1810,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : `${prefix}${routeForPage[publicPage]}`;
     const nextUrl = `${path}${window.location.search}${window.location.hash}`;
     if (window.location.pathname !== path) window.history.pushState({}, '', nextUrl);
-  }, [isCorporateLanding, currentTenant.slug, currentView, publicPage, adminTab, playerTab, authenticatedAdminEmail]);
+  }, [isCorporateLanding, currentTenant.slug, currentView, publicPage, adminTab, playerTab, authenticatedAdminEmail, selectedBookingId]);
 
   // Persistencia de última ruta activa para recuperación ante segundo plano
   useEffect(() => {
@@ -3239,7 +3300,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     {
       id: 'notif-1',
       title: 'Reserva Confirmada: Pista Central #1',
-      message: 'Carlos Méndez ha reservado la Pista Central para hoy a las 18:30 (90 min). Iluminación domótica y acceso PIN programados.',
+      message: 'Carlos Méndez ha reservado la Pista Central para hoy a las 18:30 (90 min).',
       type: 'booking',
       timestamp: 'Hoy, 10:45',
       read: false,
@@ -3285,21 +3346,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'Método': 'Datáfono Banco (Manual)',
         'Concepto': '2x Bote Head Pro S + 2x Agua + Alquiler pala',
         'Operador': 'Recepción Turno Mañana',
-      },
-    },
-    {
-      id: 'notif-4',
-      title: 'Pistas renovadas y Domótica activa',
-      message: 'Nuevo césped Mondo Supercourt WPT disponible y relés Shelly Cloud Pro configurados.',
-      type: 'system',
-      timestamp: 'Ayer',
-      read: true,
-      originSection: 'courts_management',
-      originLabel: 'Pistas & Domótica',
-      metadata: {
-        'Módulo': 'Infraestructura & Pistas',
-        'Instalación': 'Pistas 1 y 2 (Indoor)',
-        'Estado': '100% Operativo',
       },
     },
     {
@@ -3448,6 +3494,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'info'
     );
   };
+
+  const openBookingDetail = useCallback(
+    (bookingId: string, returnTab?: AdminTab) => {
+      if (returnTab) {
+        setBookingReturnTab(returnTab);
+      } else if (
+        adminTab !== 'booking_detail' &&
+        adminTab !== 'edit_booking' &&
+        adminTab !== 'new_booking'
+      ) {
+        setBookingReturnTab(adminTab);
+      }
+      setSelectedBookingId(bookingId);
+      setIsAdminPanelOpen(false);
+      setCurrentViewState('admin');
+      setAdminTabState('booking_detail');
+      if (typeof window !== 'undefined') {
+        const isPRoute = window.location.pathname.startsWith('/p/');
+        const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
+        window.history.pushState({}, '', `${prefix}/gestion/reservas/${bookingId}`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [adminTab, currentTenant.slug]
+  );
+
+  const openEditBooking = useCallback(
+    (bookingId: string, returnTab?: AdminTab) => {
+      if (returnTab) {
+        setBookingReturnTab(returnTab);
+      }
+      setSelectedBookingId(bookingId);
+      setIsAdminPanelOpen(false);
+      setCurrentViewState('admin');
+      setAdminTabState('edit_booking');
+      if (typeof window !== 'undefined') {
+        const isPRoute = window.location.pathname.startsWith('/p/');
+        const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
+        window.history.pushState({}, '', `${prefix}/gestion/reservas/${bookingId}/editar`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [currentTenant.slug]
+  );
 
   // Floating AI Chat
   const [aiMessages, setAiMessages] = useState<AIMessage[]>([
@@ -3930,6 +4020,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setAgendaScrollY,
         shouldRestoreAgendaScroll,
         setShouldRestoreAgendaScroll,
+
+        selectedBookingId,
+        setSelectedBookingId,
+        bookingReturnTab,
+        setBookingReturnTab,
+        openBookingDetail,
+        openEditBooking,
+        isAdminPanelOpen,
+        setIsAdminPanelOpen,
       }}
     >
       {children}

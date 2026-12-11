@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { formatDateDdMmYyyy, formatEuro, formatQuantity, getRelativeIsoDate } from '../../lib/format';
+import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 
 export interface StaffMember {
   id: string;
@@ -260,6 +261,20 @@ const INITIAL_SHIFTS: StaffShift[] = [
   },
 ];
 
+const STAFF_STORAGE_KEY = 'setmio_demo_staff_list_v1';
+
+function readStoredStaffList(): StaffMember[] {
+  if (typeof window === 'undefined') return INITIAL_STAFF_MEMBERS;
+  try {
+    const raw = window.localStorage.getItem(STAFF_STORAGE_KEY);
+    if (!raw) return INITIAL_STAFF_MEMBERS;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_STAFF_MEMBERS;
+  } catch {
+    return INITIAL_STAFF_MEMBERS;
+  }
+}
+
 export const AdminStaff: React.FC = () => {
   const {
     currentTenant,
@@ -279,10 +294,18 @@ export const AdminStaff: React.FC = () => {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'directorio' | 'turnos' | 'asignaciones' | 'auditoria'>('directorio');
-  const [staffList, setStaffList] = useState<StaffMember[]>(INITIAL_STAFF_MEMBERS);
+  const [staffList, setStaffList] = useState<StaffMember[]>(readStoredStaffList);
   const [shifts, setShifts] = useState<StaffShift[]>(INITIAL_SHIFTS);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(staffList));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [staffList]);
 
   // Vista de detalle de segundo nivel para un empleado
   const [selectedStaffDetailId, setSelectedStaffDetailId] = useState<string | null>(null);
@@ -311,18 +334,6 @@ export const AdminStaff: React.FC = () => {
     selectedVenueId && selectedVenueId !== 'all'
       ? selectedVenueId
       : realVenues[0]?.id || 'venue-san-mateo';
-
-  // Modal Nuevo Empleado / Profesor
-  const [isNewStaffModalOpen, setIsNewStaffModalOpen] = useState(false);
-  const [newStaffName, setNewStaffName] = useState('');
-  const [newStaffEmail, setNewStaffEmail] = useState('');
-  const [newStaffPhone, setNewStaffPhone] = useState('+34 600 00 00 00');
-  const [newStaffRole, setNewStaffRole] = useState<UserRole>('COACH');
-  const [newStaffRoleTitle, setNewStaffRoleTitle] = useState('Profesor de Pádel');
-  const [newStaffVenueIds, setNewStaffVenueIds] = useState<string[]>([realVenues[0]?.id || 'venue-san-mateo']);
-  const [newStaffHourlyRate, setNewStaffHourlyRate] = useState('30');
-  const [newStaffContract, setNewStaffContract] = useState<'indefinido' | 'temporal' | 'autonomo' | 'parcial'>('indefinido');
-  const [newStaffWeeklyHours, setNewStaffWeeklyHours] = useState('35');
 
   // Modal Nuevo / Editar Turno
   const [isShiftModalOpen, setIsShiftModalOpen] = useState(false);
@@ -421,61 +432,6 @@ export const AdminStaff: React.FC = () => {
   const totalAuditActionsCount = auditLogs.length;
 
   // Handlers
-  const handleCreateStaff = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanedVenueIds = newStaffVenueIds.includes('all')
-      ? ['all']
-      : newStaffVenueIds.length > 0
-      ? newStaffVenueIds
-      : [effectiveVenueId];
-    const isAllSelected = cleanedVenueIds.includes('all') || cleanedVenueIds.length >= realVenues.length;
-    const targetVenues = isAllSelected
-      ? realVenues
-      : realVenues.filter((v) => cleanedVenueIds.includes(v.id));
-    const primaryVenue = targetVenues[0] || venues[1] || venues[0];
-    const resolvedVenueName = isAllSelected
-      ? `Todas las sedes (${realVenues.length})`
-      : targetVenues.map((v) => v.shortName || v.name).join(' · ');
-
-    const newMember: StaffMember = {
-      id: `staff-${Date.now()}`,
-      name: newStaffName.trim() || 'Nuevo Empleado',
-      email: newStaffEmail.trim() || `empleado.${Date.now()}@${currentTenant?.slug || 'club'}.es`,
-      phone: newStaffPhone.trim() || '+34 600 000 000',
-      role: newStaffRole,
-      roleTitle: newStaffRoleTitle.trim() || 'Personal Club',
-      venueId: isAllSelected ? 'all' : primaryVenue.id,
-      venueIds: isAllSelected ? ['all'] : cleanedVenueIds,
-      venueName: resolvedVenueName,
-      status: 'active',
-      avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80',
-      hourlyRate: parseFloat(newStaffHourlyRate) || 20,
-      contractType: newStaffContract,
-      weeklyHours: parseInt(newStaffWeeklyHours, 10) || 35,
-      assignedGroupIds: [],
-    };
-
-    setStaffList((prev) => [newMember, ...prev]);
-
-    // Registrar en auditoría
-    addAuditLog({
-      action: 'Alta de Empleado / Profesor',
-      target: newMember.name,
-      details: `Rol asignado: ${newMember.roleTitle} en ${newMember.venueName} · Horas: ${newMember.weeklyHours}h/sem.`,
-    });
-
-    triggerDemoToast(
-      'Empleado Registrado con Éxito',
-      `${newMember.name} ha sido dado de alta como ${newMember.roleTitle}.`,
-      'success'
-    );
-
-    setIsNewStaffModalOpen(false);
-    setNewStaffName('');
-    setNewStaffEmail('');
-    setNewStaffVenueIds([effectiveVenueId]);
-  };
-
   const handleOpenCreateShiftModal = (preselectedStaffId?: string) => {
     setEditingShiftId(null);
     const targetStaffId = preselectedStaffId || staffList[0]?.id || 'staff-1';
@@ -764,7 +720,7 @@ export const AdminStaff: React.FC = () => {
                     className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-slate-200 dark:border-[#1A314D] shrink-0"
                   />
                   <div className="min-w-0 space-y-1">
-                    <h1 className="text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+                    <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
                       {selectedStaffDetail.name}
                     </h1>
                     <p className="text-sm font-medium text-slate-600 dark:text-slate-300 truncate">
@@ -1026,7 +982,14 @@ export const AdminStaff: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setIsActionMenuOpen(false);
-                        setIsNewStaffModalOpen(true);
+                        setAdminTab('new_staff');
+                        if (typeof window !== 'undefined') {
+                          window.history.pushState(
+                            {},
+                            '',
+                            buildClubAdminPath('/gestion/personal/nuevo', currentTenant.slug)
+                          );
+                        }
                       }}
                       className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
@@ -1618,220 +1581,6 @@ export const AdminStaff: React.FC = () => {
       )}
 
       {/* ======================================================================
-          MODAL 1: NUEVO EMPLEADO / PROFESOR
-          ====================================================================== */}
-      {isNewStaffModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xl p-6 sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-[#B7F229]">
-                  <UserCheck className="w-4 h-4" />
-                </div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                  Alta de Empleado / Profesor
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsNewStaffModalOpen(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateStaff} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Nombre Completo
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej. Rodrigo Álvarez"
-                  value={newStaffName}
-                  onChange={(e) => setNewStaffName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white font-bold"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Email Corporativo
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="ejemplo@padelsanmateo.es"
-                    value={newStaffEmail}
-                    onChange={(e) => setNewStaffEmail(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Teléfono Móvil
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newStaffPhone}
-                    onChange={(e) => setNewStaffPhone(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Rol / Departamento
-                  </label>
-                  <select
-                    value={newStaffRole}
-                    onChange={(e) => {
-                      const r = e.target.value as UserRole;
-                      setNewStaffRole(r);
-                      if (r === 'COACH') setNewStaffRoleTitle('Profesor de Pádel');
-                      else if (r === 'RECEPTION') setNewStaffRoleTitle('Recepción y Atención');
-                      else if (r === 'STORE_MANAGER') setNewStaffRoleTitle('Responsable de Tienda');
-                    }}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white"
-                  >
-                    <option value="COACH">Profesor / Monitor</option>
-                    <option value="RECEPTION">Recepción y Caja</option>
-                    <option value="STORE_MANAGER">Responsable de Tienda</option>
-                    <option value="ACADEMY_MANAGER">Coordinador Escuela</option>
-                    <option value="STAFF">Personal General</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Cargo Visible
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newStaffRoleTitle}
-                    onChange={(e) => setNewStaffRoleTitle(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white font-bold"
-                  />
-                </div>
-              </div>
-
-              {isMultiVenue && (
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Sedes Asignadas (1, varias o todas)
-                  </label>
-                  <div className="space-y-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5">
-                    <label className="flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer py-1">
-                      <input
-                        type="checkbox"
-                        checked={newStaffVenueIds.includes('all')}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setNewStaffVenueIds(['all']);
-                          } else {
-                            setNewStaffVenueIds([realVenues[0]?.id || 'venue-san-mateo']);
-                          }
-                        }}
-                        className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
-                      />
-                      <span>Todas las sedes ({realVenues.length})</span>
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 pt-1 border-t border-slate-200/70 dark:border-slate-800">
-                      {realVenues.map((v) => {
-                        const checked = newStaffVenueIds.includes('all') || newStaffVenueIds.includes(v.id);
-                        return (
-                          <label key={v.id} className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer py-1">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={(e) => {
-                                const allRealIds = realVenues.map((rv) => rv.id);
-                                const current = newStaffVenueIds.includes('all') ? allRealIds : newStaffVenueIds;
-                                const next = e.target.checked
-                                  ? Array.from(new Set([...current, v.id]))
-                                  : current.filter((id) => id !== v.id);
-                                if (next.length === 0) return;
-                                setNewStaffVenueIds(next.length >= allRealIds.length ? ['all'] : next);
-                              }}
-                              className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
-                            />
-                            <span className="truncate">{v.shortName || v.name}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Tarifa Hora (€)
-                  </label>
-                  <input
-                    type="number"
-                    step="1"
-                    value={newStaffHourlyRate}
-                    onChange={(e) => setNewStaffHourlyRate(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono font-bold text-slate-900 dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Contrato
-                  </label>
-                  <select
-                    value={newStaffContract}
-                    onChange={(e) => setNewStaffContract(e.target.value as any)}
-                    className="w-full px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white"
-                  >
-                    <option value="indefinido">Indefinido</option>
-                    <option value="temporal">Temporal</option>
-                    <option value="autonomo">Autónomo</option>
-                    <option value="parcial">T. Parcial</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Horas / Sem.
-                  </label>
-                  <input
-                    type="number"
-                    value={newStaffWeeklyHours}
-                    onChange={(e) => setNewStaffWeeklyHours(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono font-bold text-slate-900 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsNewStaffModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-500 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs"
-                >
-                  Guardar y Registrar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================================
           MODAL 2: CREAR / EDITAR TURNO LABORAL
           ====================================================================== */}
       {isShiftModalOpen && (
@@ -2231,6 +1980,392 @@ export const AdminStaff: React.FC = () => {
           </div>
         </div>
       )}
+    </div>
+  );
+};
+
+export interface NewStaffPageProps {
+  onBack?: () => void;
+}
+
+export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
+  const {
+    currentTenant,
+    venues,
+    selectedVenueId,
+    isMultiVenue,
+    addAuditLog,
+    triggerDemoToast,
+    setAdminTab,
+  } = useApp();
+
+  const realVenues = (venues || []).filter((v) => v.id !== 'all');
+  const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const effectiveVenueId =
+    selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
+      : realVenues[0]?.id || 'venue-san-mateo';
+
+  const [newStaffName, setNewStaffName] = useState('');
+  const [newStaffEmail, setNewStaffEmail] = useState('');
+  const [newStaffPhone, setNewStaffPhone] = useState('+34 600 00 00 00');
+  const [newStaffRole, setNewStaffRole] = useState<UserRole>('COACH');
+  const [newStaffRoleTitle, setNewStaffRoleTitle] = useState('Profesor de Pádel');
+  const [newStaffVenueIds, setNewStaffVenueIds] = useState<string[]>([effectiveVenueId]);
+  const [newStaffHourlyRate, setNewStaffHourlyRate] = useState('30');
+  const [newStaffContract, setNewStaffContract] = useState<'indefinido' | 'temporal' | 'autonomo' | 'parcial'>('indefinido');
+  const [newStaffWeeklyHours, setNewStaffWeeklyHours] = useState('35');
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  const handleBack = () => {
+    if (onBack) {
+      onBack();
+      return;
+    }
+    setAdminTab('staff');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', buildClubAdminPath('/gestion/personal', currentTenant.slug));
+    }
+  };
+
+  const cleanedVenueIds = newStaffVenueIds.includes('all')
+    ? ['all']
+    : newStaffVenueIds.length > 0
+    ? newStaffVenueIds
+    : [effectiveVenueId];
+  const isAllSelected = cleanedVenueIds.includes('all') || (realVenues.length > 0 && cleanedVenueIds.length >= realVenues.length);
+  const targetVenues = isAllSelected
+    ? realVenues
+    : realVenues.filter((v) => cleanedVenueIds.includes(v.id));
+  const resolvedVenueSummary = isAllSelected
+    ? `Todas las sedes (${realVenues.length})`
+    : targetVenues.map((v) => cleanVenueShortName(v.shortName || v.name, v.id)).join(' · ');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const errors: Record<string, string> = {};
+    if (newStaffName.trim().length < 2) {
+      errors.name = 'Introduce el nombre completo del empleado.';
+    }
+    if (!newStaffEmail.trim().includes('@')) {
+      errors.email = 'Introduce un email corporativo válido.';
+    }
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+
+    const primaryVenue = targetVenues[0] || realVenues[0] || venues[0];
+    const resolvedVenueName = isAllSelected
+      ? `Todas las sedes (${realVenues.length})`
+      : targetVenues.map((v) => v.shortName || v.name).join(' · ');
+
+    const newMember: StaffMember = {
+      id: `staff-${Date.now()}`,
+      name: newStaffName.trim(),
+      email: newStaffEmail.trim(),
+      phone: newStaffPhone.trim() || '+34 600 000 000',
+      role: newStaffRole,
+      roleTitle: newStaffRoleTitle.trim() || 'Personal Club',
+      venueId: isAllSelected ? 'all' : primaryVenue?.id || effectiveVenueId,
+      venueIds: isAllSelected ? ['all'] : cleanedVenueIds,
+      venueName: resolvedVenueName || currentTenant.name,
+      status: 'active',
+      avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80',
+      hourlyRate: parseFloat(newStaffHourlyRate) || 20,
+      contractType: newStaffContract,
+      weeklyHours: parseInt(newStaffWeeklyHours, 10) || 35,
+      assignedGroupIds: [],
+    };
+
+    try {
+      const existing = readStoredStaffList();
+      window.localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify([newMember, ...existing]));
+    } catch {
+      // Ignore storage errors
+    }
+
+    addAuditLog({
+      action: 'Alta de Empleado / Profesor',
+      target: newMember.name,
+      details: `Rol asignado: ${newMember.roleTitle} en ${newMember.venueName} · Horas: ${newMember.weeklyHours}h/sem.`,
+    });
+
+    triggerDemoToast(
+      'Empleado registrado',
+      `${newMember.name} ha sido dado de alta como ${newMember.roleTitle}.`,
+      'success'
+    );
+
+    handleBack();
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 space-y-5">
+      {/* Cabecera secundaria pantalla completa (sin toggle tema ni truncate) */}
+      <header className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={handleBack}
+          className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+          title="Volver a Personal"
+          aria-label="Volver a Personal"
+        >
+          <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
+        </button>
+        <div className="min-w-0 flex-1">
+          <span className="text-[12.5px] sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 block">
+            {currentTenant?.name || 'Centro de Pádel San Mateo'}
+          </span>
+          <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            Nuevo empleado
+          </h1>
+        </div>
+      </header>
+
+      <form
+        id="new-staff-form"
+        noValidate
+        onSubmit={handleSubmit}
+        className="space-y-5 pb-40 sm:pb-36"
+      >
+        {/* 1. Datos personales */}
+        <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+          <div>
+            <label htmlFor="ns-name" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              Nombre completo <span className="text-rose-600">*</span>
+            </label>
+            <input
+              id="ns-name"
+              type="text"
+              required
+              placeholder="Ej. Rodrigo Álvarez"
+              value={newStaffName}
+              onChange={(e) => {
+                setNewStaffName(e.target.value);
+                setFormErrors((prev) => ({ ...prev, name: '' }));
+              }}
+              className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] ${
+                formErrors.name ? 'border-rose-500' : 'border-slate-200/90 dark:border-[#1A314D]'
+              }`}
+            />
+            {formErrors.name && (
+              <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400 mt-1">{formErrors.name}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label htmlFor="ns-email" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Email corporativo <span className="text-rose-600">*</span>
+              </label>
+              <input
+                id="ns-email"
+                type="email"
+                required
+                placeholder="ejemplo@padelsanmateo.es"
+                value={newStaffEmail}
+                onChange={(e) => {
+                  setNewStaffEmail(e.target.value);
+                  setFormErrors((prev) => ({ ...prev, email: '' }));
+                }}
+                className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-xl px-3.5 py-2.5 text-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] ${
+                  formErrors.email ? 'border-rose-500' : 'border-slate-200/90 dark:border-[#1A314D]'
+                }`}
+              />
+              {formErrors.email && (
+                <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400 mt-1">{formErrors.email}</p>
+              )}
+            </div>
+            <div>
+              <label htmlFor="ns-phone" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Teléfono móvil
+              </label>
+              <input
+                id="ns-phone"
+                type="tel"
+                value={newStaffPhone}
+                onChange={(e) => setNewStaffPhone(e.target.value)}
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-mono text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Rol y Sedes */}
+        <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label htmlFor="ns-role" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Rol / Departamento
+              </label>
+              <select
+                id="ns-role"
+                value={newStaffRole}
+                onChange={(e) => {
+                  const r = e.target.value as UserRole;
+                  setNewStaffRole(r);
+                  if (r === 'COACH') setNewStaffRoleTitle('Profesor de Pádel');
+                  else if (r === 'RECEPTION') setNewStaffRoleTitle('Recepción y Atención');
+                  else if (r === 'STORE_MANAGER') setNewStaffRoleTitle('Responsable de Tienda');
+                  else if (r === 'ACADEMY_MANAGER') setNewStaffRoleTitle('Coordinador Escuela');
+                  else setNewStaffRoleTitle('Personal del Club');
+                }}
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+              >
+                <option value="COACH">Profesor / Monitor</option>
+                <option value="RECEPTION">Recepción y Caja</option>
+                <option value="STORE_MANAGER">Responsable de Tienda</option>
+                <option value="ACADEMY_MANAGER">Coordinador Escuela</option>
+                <option value="STAFF">Personal General</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="ns-role-title" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Cargo visible
+              </label>
+              <input
+                id="ns-role-title"
+                type="text"
+                required
+                value={newStaffRoleTitle}
+                onChange={(e) => setNewStaffRoleTitle(e.target.value)}
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+              />
+            </div>
+          </div>
+
+          {isMultiVenueActive && (
+            <div className="space-y-2 pt-1">
+              <span className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200">
+                Sedes asignadas (1, varias o todas)
+              </span>
+              <div className="space-y-2 rounded-xl border border-slate-200/90 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] p-3">
+                <label className="flex items-center gap-2.5 text-[14px] font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer py-1">
+                  <input
+                    type="checkbox"
+                    checked={newStaffVenueIds.includes('all')}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setNewStaffVenueIds(['all']);
+                      } else {
+                        setNewStaffVenueIds([realVenues[0]?.id || 'venue-san-mateo']);
+                      }
+                    }}
+                    className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                  />
+                  <span>Todas las sedes ({realVenues.length})</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2 border-t border-slate-200/70 dark:border-[#1A314D]">
+                  {realVenues.map((v) => {
+                    const checked = newStaffVenueIds.includes('all') || newStaffVenueIds.includes(v.id);
+                    return (
+                      <label
+                        key={v.id}
+                        className="flex items-center gap-2.5 text-[13.5px] font-medium text-slate-700 dark:text-slate-300 cursor-pointer py-1"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const allRealIds = realVenues.map((rv) => rv.id);
+                            const current = newStaffVenueIds.includes('all') ? allRealIds : newStaffVenueIds;
+                            const next = e.target.checked
+                              ? Array.from(new Set([...current, v.id]))
+                              : current.filter((id) => id !== v.id);
+                            if (next.length === 0) return;
+                            setNewStaffVenueIds(next.length >= allRealIds.length ? ['all'] : next);
+                          }}
+                          className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                        />
+                        <span>{cleanVenueShortName(v.shortName || v.name, v.id)}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* 3. Condiciones */}
+        <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label htmlFor="ns-rate" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Tarifa hora (€)
+              </label>
+              <input
+                id="ns-rate"
+                type="number"
+                step="1"
+                value={newStaffHourlyRate}
+                onChange={(e) => setNewStaffHourlyRate(e.target.value)}
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+              />
+            </div>
+            <div>
+              <label htmlFor="ns-contract" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Contrato
+              </label>
+              <select
+                id="ns-contract"
+                value={newStaffContract}
+                onChange={(e) => setNewStaffContract(e.target.value as StaffMember['contractType'])}
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+              >
+                <option value="indefinido">Indefinido</option>
+                <option value="temporal">Temporal</option>
+                <option value="autonomo">Autónomo</option>
+                <option value="parcial">Tiempo parcial</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="ns-hours" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Horas / semana
+              </label>
+              <input
+                id="ns-hours"
+                type="number"
+                value={newStaffWeeklyHours}
+                onChange={(e) => setNewStaffWeeklyHours(e.target.value)}
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+              />
+            </div>
+          </div>
+        </section>
+      </form>
+
+      {/* Barra inferior fija de resumen y confirmación */}
+      <div className="fixed bottom-0 left-0 right-0 md:left-64 z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)]">
+        <div className="max-w-7xl mx-auto space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-[13px] min-w-0">
+            <span className="font-medium text-[#64748B] dark:text-slate-300 truncate">
+              {newStaffName.trim() || 'Nuevo empleado'} · {newStaffRoleTitle} · {resolvedVenueSummary || currentTenant.shortName}
+            </span>
+            <span className="font-mono font-extrabold text-[16px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
+              {newStaffWeeklyHours} h/sem
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 w-full">
+            <button
+              type="button"
+              onClick={handleBack}
+              className="w-full min-h-[48px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] inline-flex items-center justify-center"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="new-staff-form"
+              className="w-full min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[14.5px] border border-transparent shadow-sm transition active:scale-[0.99] cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+            >
+              Confirmar empleado
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

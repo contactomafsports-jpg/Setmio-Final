@@ -14,7 +14,6 @@ import {
   Shield,
   Plus,
 } from 'lucide-react';
-import { ReservationDrawer, ReservationDrawerData } from './ReservationDrawer';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { formatDateDdMmYyyy, formatEuro, formatRatioQuantity, getTodayIso } from '../../lib/format';
 import {
@@ -34,14 +33,13 @@ export const ClubDashboard: React.FC = () => {
     customers,
     setAdminTab,
     setSelectedCustomerId,
-    navigateToPlayerProfile,
+    openBookingDetail,
     venues,
     selectedVenueId,
     selectedVenue,
     isConsolidatedView,
   } = useApp();
 
-  const [selectedReservation, setSelectedReservation] = useState<ReservationDrawerData | null>(null);
   const [showAllQuickActions, setShowAllQuickActions] = useState(false);
 
   const nonConsolidatedVenues = venues.filter((v) => v.id !== 'all');
@@ -148,7 +146,7 @@ export const ClubDashboard: React.FC = () => {
       usingFutureFallback = true;
     }
 
-    const mapped: ReservationDrawerData[] = chosen.map((b) => {
+    const mapped = chosen.map((b) => {
       const court = courts.find((c) => c.id === b.courtId);
       const resolvedVenueId = b.venueId || court?.venueId || 'venue-san-mateo';
       const venueObj = venues.find((v) => v.id === resolvedVenueId);
@@ -165,12 +163,12 @@ export const ClubDashboard: React.FC = () => {
         id: b.id,
         venueId: resolvedVenueId,
         venueName: b.venueName || venueObj?.name,
-        venueShortName: b.venueShortName || venueObj?.shortName,
+        venueShortName: cleanVenueShortName(b.venueShortName || venueObj?.shortName, resolvedVenueId),
         courtId: b.courtId,
         courtName: cleanCourtDisplayName(b.courtName || court?.name),
         courtType: court?.courtType || 'Indoor Cristal Pro',
-        sport: bDate !== todayIso ? `${formatDateDdMmYyyy(bDate)} · Pádel Indoor` : 'Pádel Indoor WPT',
-        timeSlot: `${startHm} - ${endHm}`,
+        sport: bDate !== todayIso ? formatDateDdMmYyyy(bDate) : '',
+        timeSlot: `${startHm}–${endHm}`,
         startTime: b.startTime,
         endTime: b.endTime,
         creatorName: b.creatorName,
@@ -180,7 +178,6 @@ export const ClubDashboard: React.FC = () => {
         mode: b.mode || 'friendly',
         gender: b.gender || 'mixed',
         title: b.title || (b.category === 'academy' ? 'Clase de Escuela' : b.isSplitPayment ? 'Pádel Abierto' : 'Reserva Privada'),
-        accessPin: b.accessPin || court?.accessPin || '4821#',
         status: bookingState.label,
         paymentStatus: b.paymentStatus,
         totalPrice: b.totalPrice,
@@ -251,7 +248,7 @@ export const ClubDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('new_booking', '/gestion/reservas/nueva')}
-            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva reserva"
             aria-label="Nueva reserva"
           >
@@ -581,37 +578,39 @@ export const ClubDashboard: React.FC = () => {
                 }
               );
 
+              const durationMins = calculateDurationMinutes(item.startTime, item.endTime, item.timeSlot);
+              const venueLabel = item.venueShortName;
+              const locationSubline =
+                isConsolidatedView && venueLabel
+                  ? `${item.courtName} · ${venueLabel}`
+                  : item.courtName;
+
               return (
                 <article
                   key={item.id}
-                  onClick={() => setSelectedReservation(item)}
+                  onClick={() => openBookingDetail(item.id, 'dashboard')}
                   className="bg-white dark:bg-[#0E2239] rounded-2xl p-5 border border-slate-200/90 dark:border-[#1A314D] shadow-[0_2px_10px_rgba(11,26,45,0.03)] space-y-3.5 cursor-pointer transition duration-200 motion-reduce:transition-none hover:border-[#0B1A2D]/40 dark:hover:border-white/30 group min-w-0"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
                     {/* Pastilla de Horario con Acento Violeta Corporativo (#8B5CF6) */}
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EDE9FE] dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#6D28D9] dark:text-[#C4B5FD] text-[12px] font-bold tracking-tight whitespace-nowrap shrink-0">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EDE9FE] dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#6D28D9] dark:text-[#C4B5FD] text-[12px] font-bold tracking-tight whitespace-nowrap shrink-0 font-mono tabular-nums">
                       <Clock className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-                      <span>{item.timeSlot}</span>
-                      <span className="opacity-85 font-semibold">· {calculateDurationMinutes(item.startTime, item.endTime, item.timeSlot)} min</span>
+                      <span>{`${item.timeSlot} · ${durationMins} min`}</span>
                     </span>
-                    <span className="text-[12px] font-semibold text-[#0B1A2D] dark:text-slate-200 bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 px-2.5 py-1 rounded-full whitespace-nowrap">
-                      {item.courtName}
-                    </span>
+                    {item.sport && (
+                      <span className="text-[12px] font-semibold text-[#64748B] dark:text-slate-300 whitespace-nowrap">
+                        {item.sport}
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-start justify-between gap-3 min-w-0">
                     <div className="min-w-0 flex-1 space-y-1">
-                      {isConsolidatedView && (item.venueShortName || item.venueName) && (
-                        <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#64748B] dark:text-slate-300 tracking-tight">
-                          <Building2 className="w-3.5 h-3.5 shrink-0" />
-                          <span>{cleanVenueShortName(item.venueShortName || item.venueName, item.venueId)}</span>
-                        </div>
-                      )}
                       <h4 className="text-[16px] font-bold text-[#0B1A2D] dark:text-white truncate">
                         {item.creatorName}
                       </h4>
-                      <p className="text-[13px] text-[#64748B] dark:text-slate-300 leading-snug">
-                        {item.title} · {item.sport}
+                      <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 leading-snug truncate">
+                        {locationSubline}
                       </p>
                     </div>
                     <span className="text-[17px] font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums shrink-0 whitespace-nowrap">
@@ -637,19 +636,6 @@ export const ClubDashboard: React.FC = () => {
           </div>
         )}
       </section>
-
-      {/* ======================================================================
-          DRAWER / MODAL OPERATIVO COMPLETO (Bottom Sheet táctil)
-          ====================================================================== */}
-      <ReservationDrawer
-        isOpen={!!selectedReservation}
-        reservation={selectedReservation}
-        onClose={() => setSelectedReservation(null)}
-        onOpenPlayerProfile={(playerName) => {
-          setSelectedReservation(null);
-          navigateToPlayerProfile(playerName, 'dashboard');
-        }}
-      />
     </div>
   );
 };

@@ -24,6 +24,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   PlayerAvatar,
@@ -36,6 +37,7 @@ import {
 import { formatEuro } from '../../lib/format';
 import { Booking } from '../../types/database';
 import {
+  buildClubAdminPath,
   cleanCourtDisplayName,
   cleanVenueShortName,
   resolveBookingStatus,
@@ -90,6 +92,7 @@ interface ReservationDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   reservation: ReservationDrawerData | null;
+  variant?: 'modal' | 'page';
   onOpenTPV?: (reservation: ReservationDrawerData) => void;
   onReassignCourt?: (reservation: ReservationDrawerData) => void;
   onCancelReservation?: (reservationId: string) => void;
@@ -108,6 +111,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   isOpen,
   onClose,
   reservation,
+  variant = 'modal',
   onCancelReservation,
   onOpenPlayerProfile,
   userRole,
@@ -125,6 +129,8 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     navigateToPlayerProfile,
     updateBooking,
     deleteBooking,
+    openEditBooking,
+    bookingReturnTab,
     language,
     t,
   } = useApp();
@@ -181,6 +187,10 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
   const handleOpenEditModal = () => {
     if (!reservation) return;
+    if (variant === 'page' && !isPlayerRole) {
+      openEditBooking(reservation.id, bookingReturnTab);
+      return;
+    }
     setEditCourtName(reservation.courtName);
     setEditPrice(String(parseFloat(String(reservation.totalPrice ?? 28)) || 28));
     setEditNotes(reservation.notes || '');
@@ -271,6 +281,28 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const endHm = reservation.endTime ? extractTimeHmSafe(reservation.endTime, '') : '';
   const endDateTime = endHm ? new Date(`${rawIsoDate}T${endHm}:00`) : parsedStart;
 
+  const computeDurationMins = (): number => {
+    const [sh, sm] = startClean.split(':').map(Number);
+    if (isNaN(sh) || isNaN(sm)) return 90;
+    if (endHm) {
+      const [eh, em] = endHm.split(':').map(Number);
+      if (!isNaN(eh) && !isNaN(em)) {
+        const diff = eh * 60 + em - (sh * 60 + sm);
+        if (diff > 0) return diff;
+      }
+    }
+    return 90;
+  };
+  const durationMins = computeDurationMins();
+  const formatEndFallback = () => {
+    if (endHm) return endHm;
+    const [sh, sm] = startClean.split(':').map(Number);
+    if (isNaN(sh) || isNaN(sm)) return '19:30';
+    const total = sh * 60 + sm + durationMins;
+    return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  };
+  const endRangeDisplay = formatEndFallback();
+
   const rawLowerStatus = String(reservation.status || '').toLowerCase();
   const inferredStatusCode: Booking['status'] =
     reservation.bookingStatusCode ||
@@ -305,6 +337,12 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     totalPrice: totalCourtPrice,
     participants: reservation.participants || [],
   });
+
+  const remainingToCharge = Math.max(
+    0,
+    unifiedPaymentStatus.pendingAmount > 0 ? unifiedPaymentStatus.pendingAmount : totalCourtPrice
+  );
+  const hasPartialPayment = unifiedPaymentStatus.paidAmount > 0 && remainingToCharge > 0;
 
   const resolvedCustomer = customers.find(
     (c) => c.name.toLowerCase() === reservation.creatorName.toLowerCase()
@@ -400,20 +438,20 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
   const handleGoToTPV = () => {
     const hasUnpaid = participants.some((p) => !p.paid);
-    if (participants.length > 1 && hasUnpaid) {
+    if (hasPartialPayment || (participants.length > 1 && hasUnpaid)) {
       setTpvChoiceModal(true);
       return;
     }
 
     setPosPendingCharge({
       id: reservation.id,
-      concept: `Reserva ${reservation.courtName} — Pago Total`,
-      amount: totalCourtPrice,
+      concept: `Reserva ${reservation.courtName} — ${hasPartialPayment ? 'Cobro restante' : 'Pago Total'}`,
+      amount: remainingToCharge,
       reservationId: reservation.id,
       courtName: reservation.courtName,
       type: 'reservation_full',
     });
-    triggerDemoToast('Cargado en TPV', `Reserva de ${reservation.courtName} (${formatEuro(totalCourtPrice)}) cargada en TPV.`, 'success');
+    triggerDemoToast('Cargado en TPV', `Reserva de ${reservation.courtName} (${formatEuro(remainingToCharge)}) cargada en TPV.`, 'success');
     onClose();
     setAdminTab('pos_cafe');
   };
@@ -421,14 +459,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const chargeFullInTPV = () => {
     setPosPendingCharge({
       id: reservation.id,
-      concept: `Reserva ${reservation.courtName} — Pago Total`,
-      amount: totalCourtPrice,
+      concept: `Reserva ${reservation.courtName} — ${hasPartialPayment ? 'Cobro restante' : 'Pago Total'}`,
+      amount: remainingToCharge,
       reservationId: reservation.id,
       courtName: reservation.courtName,
       type: 'reservation_full',
     });
     setTpvChoiceModal(false);
-    triggerDemoToast('Cargado en TPV', `Pago completo (${formatEuro(totalCourtPrice)}) cargado en TPV.`, 'success');
+    triggerDemoToast('Cargado en TPV', `${hasPartialPayment ? 'Importe restante' : 'Pago completo'} (${formatEuro(remainingToCharge)}) cargado en TPV.`, 'success');
     onClose();
     setAdminTab('pos_cafe');
   };
@@ -513,72 +551,17 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const primaryPaymentMethod =
     participants.find((p) => p.paid)?.paymentMethod || (isPaid ? 'Online / Monedero' : 'Pendiente en TPV');
 
-  const drawerContent = (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Detalles de Reserva"
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-950/70 dark:bg-black/85 backdrop-blur-sm p-0 sm:p-4 overflow-hidden"
-      onClick={onClose}
-    >
-      <div
-        className="w-full sm:max-w-xl max-h-[92dvh] sm:max-h-[90vh] bg-white dark:bg-[#071220] border-t sm:border border-slate-200/90 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-slate-100"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-2.5 mb-0.5 sm:hidden shrink-0" />
+  const isPage = variant === 'page';
+  const courtShort = cleanCourtDisplayName(reservation.courtName);
+  const venueShort = cleanVenueShortName(venueDisplayName, reservation.venueId);
 
-        {/* CABECERA: pista, sede, fecha, hora, estado unificado */}
-        <header className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0">
-          <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0B1A2D] dark:text-white">
-                {cleanCourtDisplayName(reservation.courtName)}
-              </h2>
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11.5px] font-bold ${unifiedBookingStatus.badgeClass}`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${unifiedBookingStatus.dotClass}`} />
-                <span>{unifiedBookingStatus.label}</span>
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-slate-400 flex-wrap">
-              <Building2 className="w-3.5 h-3.5 shrink-0" />
-              <span>{cleanVenueShortName(venueDisplayName, reservation.venueId)}</span>
-              <span className="text-slate-300 dark:text-slate-700">·</span>
-              <span className="truncate">{venueDisplayName}</span>
-            </div>
-
-            <div className="flex items-center gap-2 text-[12.5px] text-[#0B1A2D] dark:text-slate-200 font-semibold flex-wrap pt-0.5">
-              <span className="inline-flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                {formattedExplicitDate}
-              </span>
-              <span className="text-slate-300 dark:text-slate-700">·</span>
-              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-                <Clock className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                {cleanTimeSlot}
-              </span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-2xl bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer shrink-0"
-            aria-label="Cerrar detalles de reserva"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </header>
-
-        {/* CUERPO SCROLLABLE ORDEN ESTRICTO: Resumen → Cliente/jugadores → Pago → Acceso → Historial (plegado) */}
-        <div className="px-5 sm:px-6 overflow-y-auto overscroll-contain flex-1 divide-y divide-slate-100 dark:divide-[#1A314D]">
-          {/* 1. RESUMEN */}
-          <section className="py-4 space-y-2.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-              Resumen
-            </span>
+  const detailSections = (
+    <>
+      {/* 1. RESUMEN */}
+      <section className="py-4 space-y-2.5">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+          Resumen
+        </span>
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0 space-y-1">
                 <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">
@@ -899,10 +882,11 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               </ul>
             )}
           </section>
-        </div>
+        </>
+  );
 
-        {/* 8. BARRA INFERIOR FIJA (1 CTA PRINCIPAL + EDITAR + ···) */}
-        <footer className="relative px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-[#1A314D] bg-white dark:bg-[#071220] shrink-0">
+  const actionFooterBar = (
+    <div className="relative">
           {isPlayerRole ? (
             <div className="flex items-center gap-2">
               {!isPast ? (
@@ -1052,7 +1036,11 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               </div>
             </div>
           )}
-        </footer>
+    </div>
+  );
+
+  const overlaysContent = (
+    <>
 
         {/* SUBMODAL VER TICKET */}
         {ticketModalOpen && (
@@ -1413,36 +1401,69 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           </div>
         )}
 
-        {/* MODAL SELECCIÓN TPV (PAGO TOTAL VS DIVIDIDO) */}
+        {/* MODAL SELECCIÓN TPV (PAGO TOTAL/RESTANTE VS DIVIDIDO) */}
         {tpvChoiceModal && (
           <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-slate-950/70 p-0 sm:p-4 backdrop-blur-sm">
             <div className="w-full sm:max-w-md bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white truncate">Cobrar en TPV</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{reservation.courtName}</p>
+                  <h3 className="text-[22px] sm:text-[24px] leading-tight font-bold text-[#0B1A2D] dark:text-white">
+                    Cobrar reserva
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {courtShort} · {venueShort} · {startClean}–{endRangeDisplay}
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setTpvChoiceModal(false)}
-                  className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-slate-500 cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer shrink-0"
+                  aria-label="Cerrar"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="px-5 py-4 space-y-3 overflow-y-auto flex-1 text-xs">
+              <div className="px-5 py-4 space-y-3.5 overflow-y-auto flex-1 text-xs">
+                {/* Desglose Total / Pagado / Restante */}
+                <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
+                  <div>
+                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total</div>
+                    <div className="font-mono tabular-nums text-[14px] font-bold text-[#0B1A2D] dark:text-white">
+                      {formatEuro(totalCourtPrice)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Pagado</div>
+                    <div className="font-mono tabular-nums text-[14px] font-bold text-emerald-700 dark:text-emerald-300">
+                      {formatEuro(unifiedPaymentStatus.paidAmount)}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Restante</div>
+                    <div className="font-mono tabular-nums text-[14px] font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
+                      {formatEuro(remainingToCharge)}
+                    </div>
+                  </div>
+                </div>
+
                 <button
                   type="button"
                   onClick={chargeFullInTPV}
-                  className="w-full min-h-[48px] p-3.5 rounded-2xl bg-[#F0FCCF]/60 dark:bg-[#B7F229]/15 hover:bg-[#F0FCCF] border border-[#B7F229]/40 text-left flex items-center justify-between cursor-pointer"
+                  className="w-full min-h-[52px] p-3.5 rounded-2xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-left flex items-center justify-between cursor-pointer shadow-xs transition"
                 >
                   <div>
-                    <div className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">Pago Total de la Pista</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">Carga el 100% en el ticket</div>
+                    <div className="font-extrabold text-[14px] text-[#0B1A2D]">
+                      {hasPartialPayment ? 'Cobrar importe restante' : 'Cobrar importe completo'}
+                    </div>
+                    <div className="text-[11.5px] font-semibold text-[#0B1A2D]/75">
+                      {hasPartialPayment
+                        ? `Liquida la diferencia pendiente (${formatEuro(remainingToCharge)})`
+                        : 'Carga el total pendiente en el ticket TPV'}
+                    </div>
                   </div>
-                  <div className="text-base font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                    {formatEuro(totalCourtPrice)}
+                  <div className="text-base font-extrabold font-mono tabular-nums text-[#0B1A2D] shrink-0 pl-2">
+                    {formatEuro(remainingToCharge)}
                   </div>
                 </button>
 
@@ -1455,8 +1476,13 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       <button
                         key={idx}
                         type="button"
-                        onClick={() => chargeParticipantInTPV(p, idx)}
-                        className="w-full min-h-[44px] py-2.5 text-left flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-[#132A45]/40 px-1 rounded-lg cursor-pointer"
+                        disabled={p.paid}
+                        onClick={() => !p.paid && chargeParticipantInTPV(p, idx)}
+                        className={`w-full min-h-[44px] py-2.5 text-left flex items-center justify-between gap-2 px-1.5 rounded-lg transition ${
+                          p.paid
+                            ? 'opacity-60 cursor-default'
+                            : 'hover:bg-slate-50 dark:hover:bg-[#132A45]/40 cursor-pointer'
+                        }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <PlayerAvatar
@@ -1468,12 +1494,22 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                           />
                           <div className="min-w-0">
                             <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{p.name}</div>
-                            <div className="text-[11px] text-slate-500">
+                            <div
+                              className={`text-[11px] font-semibold ${
+                                p.paid
+                                  ? 'text-emerald-700 dark:text-emerald-300'
+                                  : 'text-amber-700 dark:text-amber-300'
+                              }`}
+                            >
                               {p.paid ? 'Pagado' : 'Pendiente de cobro'}
                             </div>
                           </div>
                         </div>
-                        <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                        <span
+                          className={`font-mono tabular-nums font-bold shrink-0 ${
+                            p.paid ? 'text-slate-400 line-through' : 'text-[#0B1A2D] dark:text-[#B7F229]'
+                          }`}
+                        >
                           {formatEuro(p.amount ?? pricePerPlayer)}
                         </span>
                       </button>
@@ -1486,7 +1522,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setTpvChoiceModal(false)}
-                  className="w-full min-h-[44px] rounded-xl bg-slate-100 dark:bg-[#071220] font-bold text-xs cursor-pointer"
+                  className="w-full min-h-[44px] rounded-xl bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -1494,11 +1530,274 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             </div>
           </div>
         )}
+    </>
+  );
+
+  if (isPage) {
+    const pageContent = (
+      <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 pb-28 sm:pb-24 space-y-5">
+        {/* Cabecera Secundaria Pantalla Completa */}
+        <header className="flex items-start gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0 mt-0.5"
+            title="Volver"
+            aria-label="Volver"
+          >
+            <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
+          </button>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold tracking-tight text-[#0B1A2D] dark:text-white">
+                {reservation.creatorName}
+              </h1>
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11.5px] font-bold ${unifiedBookingStatus.badgeClass}`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${unifiedBookingStatus.dotClass}`} />
+                <span>{unifiedBookingStatus.label}</span>
+              </span>
+            </div>
+            <p className="text-[13px] font-semibold text-[#64748B] dark:text-slate-400 leading-snug">
+              {courtShort} · {venueShort} · {startClean}–{endRangeDisplay} · {durationMins} min
+            </p>
+            <p className="text-[12px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>{formattedExplicitDate}</span>
+            </p>
+          </div>
+        </header>
+
+        <div className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] px-5 sm:px-6 divide-y divide-slate-100 dark:divide-[#1A314D] shadow-2xs">
+          {detailSections}
+        </div>
+
+        {/* Barra inferior fija de acciones */}
+        <footer className="fixed bottom-0 left-0 right-0 md:left-64 z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)]">
+          <div className="max-w-3xl mx-auto">
+            {actionFooterBar}
+          </div>
+        </footer>
+
+        {typeof document !== 'undefined' ? createPortal(overlaysContent, document.body) : overlaysContent}
+      </div>
+    );
+
+    return pageContent;
+  }
+
+  const drawerContent = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Detalles de Reserva"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-950/70 dark:bg-black/85 backdrop-blur-sm p-0 sm:p-4 overflow-hidden"
+      onClick={onClose}
+    >
+      <div
+        className="w-full sm:max-w-xl max-h-[92dvh] sm:max-h-[90vh] bg-white dark:bg-[#071220] border-t sm:border border-slate-200/90 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-slate-100"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-2.5 mb-0.5 sm:hidden shrink-0" />
+
+        {/* CABECERA MODAL (PlayerPortal / compatibilidad) */}
+        <header className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0B1A2D] dark:text-white">
+                {courtShort}
+              </h2>
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11.5px] font-bold ${unifiedBookingStatus.badgeClass}`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${unifiedBookingStatus.dotClass}`} />
+                <span>{unifiedBookingStatus.label}</span>
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-slate-400 flex-wrap">
+              <Building2 className="w-3.5 h-3.5 shrink-0" />
+              <span>{venueShort}</span>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <span className="truncate">{venueDisplayName}</span>
+            </div>
+
+            <div className="flex items-center gap-2 text-[12.5px] text-[#0B1A2D] dark:text-slate-200 font-semibold flex-wrap pt-0.5">
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                {formattedExplicitDate}
+              </span>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                <Clock className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                {cleanTimeSlot}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-2xl bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer shrink-0"
+            aria-label="Cerrar detalles de reserva"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </header>
+
+        <div className="px-5 sm:px-6 overflow-y-auto overscroll-contain flex-1 divide-y divide-slate-100 dark:divide-[#1A314D]">
+          {detailSections}
+        </div>
+
+        <footer className="relative px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-[#1A314D] bg-white dark:bg-[#071220] shrink-0">
+          {actionFooterBar}
+        </footer>
+
+        {overlaysContent}
       </div>
     </div>
   );
 
   return typeof document !== 'undefined' ? createPortal(drawerContent, document.body) : drawerContent;
+};
+
+export interface BookingDetailPageProps {
+  bookingId?: string | null;
+  onBack?: () => void;
+}
+
+export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId, onBack }) => {
+  const {
+    bookings,
+    courts,
+    venues,
+    customers,
+    currentTenant,
+    selectedBookingId,
+    setSelectedBookingId,
+    bookingReturnTab,
+    setAdminTab,
+    setShouldRestoreAgendaScroll,
+    updateBooking,
+  } = useApp();
+
+  const targetId = bookingId || selectedBookingId;
+  const booking = bookings.find((b) => b.id === targetId) || null;
+
+  const handleBack = () => {
+    setSelectedBookingId(null);
+    setShouldRestoreAgendaScroll(true);
+    if (onBack) {
+      onBack();
+      return;
+    }
+    const returnTab =
+      bookingReturnTab === 'all_bookings'
+        ? 'all_bookings'
+        : bookingReturnTab === 'dashboard'
+        ? 'dashboard'
+        : 'agenda';
+    setAdminTab(returnTab);
+    if (typeof window !== 'undefined') {
+      const subPath =
+        returnTab === 'all_bookings'
+          ? '/gestion/todas-las-reservas'
+          : returnTab === 'dashboard'
+          ? '/gestion'
+          : '/gestion/reservas';
+      window.history.pushState({}, '', buildClubAdminPath(subPath, currentTenant.slug));
+    }
+  };
+
+  if (!booking) {
+    return (
+      <div className="max-w-3xl mx-auto w-full py-6 space-y-5 text-[#0B1A2D] dark:text-slate-100">
+        <header className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer shrink-0"
+            aria-label="Volver"
+          >
+            <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
+          </button>
+          <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold tracking-tight">
+            Reserva no encontrada
+          </h1>
+        </header>
+        <div className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-6 text-sm text-slate-500 dark:text-slate-400">
+          La reserva seleccionada no está disponible o ha sido eliminada.
+        </div>
+      </div>
+    );
+  }
+
+  const timeSlot = `${booking.startTime.split('T')[1]?.slice(0, 5) || ''} - ${booking.endTime?.split('T')[1]?.slice(0, 5) || ''}`;
+  const bookingState = resolveBookingStatus(booking);
+  const paymentState = resolvePaymentStatus(booking);
+  const court = courts.find((c) => c.id === booking.courtId);
+  const resolvedVenueId = booking.venueId || court?.venueId || 'venue-san-mateo';
+  const venueObj = venues.find((v) => v.id === resolvedVenueId);
+  const customer = customers.find(
+    (c) => c.id === booking.creatorId || c.name.toLowerCase() === booking.creatorName.toLowerCase()
+  );
+
+  const drawerData: ReservationDrawerData = {
+    id: booking.id,
+    venueId: resolvedVenueId,
+    venueName: booking.venueName || venueObj?.name,
+    venueShortName: booking.venueShortName || venueObj?.shortName,
+    courtId: booking.courtId,
+    courtName: cleanCourtDisplayName(booking.courtName || court?.name),
+    courtType: court?.courtType || 'Indoor Cristal Pro',
+    startTime: booking.startTime,
+    endTime: booking.endTime,
+    timeSlot,
+    creatorName: booking.creatorName,
+    creatorPhone: customer?.phone || '+34 611 22 33 44',
+    creatorMemberNum: customer?.isMember ? `Socio #${customer.memberNum}` : 'Cliente',
+    totalPrice: booking.totalPrice,
+    paymentStatus: booking.paymentStatus,
+    bookingStatusCode: booking.status,
+    status: bookingState.label,
+    accessPin: booking.accessPin || court?.accessPin || '4821#',
+    lightsStatus: court?.isLightOn ? 'on' : 'auto',
+    category: booking.category || (booking.isSplitPayment ? 'match' : 'private'),
+    title:
+      booking.title ||
+      (booking.category === 'academy'
+        ? 'Clase de Escuela'
+        : booking.isSplitPayment
+        ? 'Pádel Abierto'
+        : `Reserva ${cleanCourtDisplayName(booking.courtName || court?.name)}`),
+    sport: 'Pádel Indoor WPT',
+    mode: booking.mode || 'friendly',
+    gender: booking.gender || 'mixed',
+    matchScore: booking.matchScore,
+    participants: booking.participants?.map((p) => {
+      const pCust = customers.find((c) => c.name.toLowerCase() === p.name.toLowerCase());
+      return {
+        name: p.name,
+        level: p.level ?? pCust?.level ?? 4.0,
+        paid: p.paid,
+        amount: p.amount,
+        paymentMethod: p.paid ? 'Online / Monedero' : 'Pendiente de cobro',
+        statusText: p.paid ? 'Pagado' : paymentState.label,
+      };
+    }),
+    notes: booking.notes,
+  };
+
+  return (
+    <ReservationDrawer
+      isOpen={true}
+      variant="page"
+      onClose={handleBack}
+      reservation={drawerData}
+      onCancelReservation={(id) => updateBooking(id, { status: 'canceled' })}
+    />
+  );
 };
 
 export default ReservationDrawer;

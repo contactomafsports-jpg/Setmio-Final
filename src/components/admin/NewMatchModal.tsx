@@ -1,7 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OpenMatch } from '../../types/database';
+import { formatDateDdMmYyyy, formatEuro } from '../../lib/format';
+import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
 import {
+  ArrowLeft,
   X,
   Users,
   Shield,
@@ -14,6 +17,7 @@ import {
 export interface NewMatchModalProps {
   isOpen: boolean;
   onClose: () => void;
+  variant?: 'page' | 'modal';
   defaultDate?: string;
   defaultCourtId?: string;
   defaultVenueId?: string;
@@ -22,6 +26,7 @@ export interface NewMatchModalProps {
 export const NewMatchModal: React.FC<NewMatchModalProps> = ({
   isOpen,
   onClose,
+  variant = 'page',
   defaultDate,
   defaultCourtId,
   defaultVenueId,
@@ -71,16 +76,18 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
   const [gender, setGender] = useState<'male' | 'female' | 'mixed'>('mixed');
   const [visibility, setVisibility] = useState<'public' | 'group'>('public');
 
-  // Prevenir scroll de fondo mientras el modal está activo
+  const isPage = variant === 'page';
+
+  // Prevenir scroll de fondo solo en variante modal
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !isPage) {
       const originalOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       return () => {
         document.body.style.overflow = originalOverflow;
       };
     }
-  }, [isOpen]);
+  }, [isOpen, isPage]);
 
   // Filter courts by venue
   const availableCourts = useMemo(() => {
@@ -183,31 +190,62 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/60 dark:bg-black/75 backdrop-blur-xs p-0 sm:p-4 lg:p-6 animate-in fade-in duration-200 overflow-y-auto">
-      <div className="w-full flex flex-col bg-white dark:bg-[#071220] rounded-t-[28px] sm:rounded-3xl shadow-2xl border-t border-slate-200/90 dark:border-[#1A314D] sm:border max-h-[90vh] sm:max-h-[92vh] sm:max-w-2xl lg:max-w-3xl overflow-hidden mt-auto sm:my-auto animate-in slide-in-from-bottom-4 duration-200">
-        {/* Drag handle táctil en móvil */}
-        <div className="w-12 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto my-2.5 sm:hidden shrink-0" />
+  const activeVenues = venues.filter((v) => v.id !== 'all');
+  const currentCourtObj = courts.find((c) => c.id === selectedCourtId) || availableCourts[0] || courts[0];
+  const currentVenueObj =
+    activeVenues.find((v) => v.id === (modalVenueId || currentCourtObj?.venueId)) || activeVenues[0];
+  const venueLabel = cleanVenueShortName(currentVenueObj?.shortName || currentVenueObj?.name, currentVenueObj?.id);
+  const courtLabel = cleanCourtDisplayName(currentCourtObj?.name);
 
-        {/* Cabecera Limpia y Exclusiva: solo Título y botón "X" */}
-        <div className="sticky top-0 z-20 px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md shrink-0">
-          <h2 className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tracking-tight">
-            Nueva Partida
-          </h2>
+  const formContent = (
+    <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100">
+      {isPage ? (
+        <header className="flex items-center gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="p-2 -mr-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-[#0E2239] transition-colors cursor-pointer shrink-0"
-            title="Cerrar formulario"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+            title="Volver a Partidas"
+            aria-label="Volver a Partidas"
+          >
+            <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <span className="text-[12.5px] sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 block">
+              {currentTenant?.name || 'Centro de Pádel San Mateo'}
+            </span>
+            <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Nueva partida
+            </h1>
+          </div>
+        </header>
+      ) : (
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1A314D] pb-3.5">
+          <div>
+            <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 block">
+              {currentTenant?.name || 'Centro de Pádel San Mateo'}
+            </span>
+            <h2 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Nueva partida
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#0E2239] inline-flex items-center justify-center transition cursor-pointer shrink-0"
+            title="Cerrar"
             aria-label="Cerrar"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
+      )}
 
-        {/* Contenido con scroll vertical garantizado */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-7">
-          <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6 text-xs text-slate-900 dark:text-slate-100">
+      <form
+        id="new-match-form"
+        onSubmit={handleSubmit}
+        className={`space-y-5 text-xs text-slate-900 dark:text-slate-100 ${isPage ? 'pb-40 sm:pb-36' : 'pb-4'}`}
+      >
           {/* Modalidad de Apertura: Creado por Club vs Socio */}
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220]/70 border border-slate-200/80 dark:border-[#1A314D] space-y-3">
             <div className="flex items-center justify-between">
@@ -327,13 +365,17 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
               <select
                 value={selectedCourtId}
                 onChange={(e) => setSelectedCourtId(e.target.value)}
-                className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white"
+                className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white"
               >
-                {availableCourts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.courtType || 'indoor'})
-                  </option>
-                ))}
+                {availableCourts.map((c) => {
+                  const cv = activeVenues.find((v) => v.id === (c.venueId || modalVenueId));
+                  const cvShort = cleanVenueShortName(cv?.shortName || cv?.name, c.venueId);
+                  return (
+                    <option key={c.id} value={c.id}>
+                      {cvShort} · {cleanCourtDisplayName(c.name)} ({c.courtType || 'indoor'})
+                    </option>
+                  );
+                })}
               </select>
             </div>
           </div>
@@ -529,28 +571,55 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
               />
             </div>
           </div>
-        </form>
-        </div>
+      </form>
 
-        {/* Modal Footer Sólido y Simétrico (Distribución Equitativa 50/50) */}
-        <div className="sticky bottom-0 z-20 px-5 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 dark:border-[#1A314D] bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md shrink-0 mt-auto">
+      {/* Sticky Bottom Summary & Confirm Bar */}
+      <div
+        className={
+          isPage
+            ? 'fixed bottom-0 left-0 right-0 md:left-64 z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)]'
+            : 'sticky bottom-0 z-20 pt-3 border-t border-slate-200 dark:border-[#1A314D] bg-white/95 dark:bg-[#071220]/95'
+        }
+      >
+        <div className="max-w-7xl mx-auto space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-[13px] min-w-0">
+            <span className="font-medium text-[#64748B] dark:text-slate-300 truncate">
+              {venueLabel} · {courtLabel} · {formatDateDdMmYyyy(matchDate)} · {matchTime} ({matchDuration}&apos;)
+            </span>
+            <span className="font-mono font-extrabold text-[16px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
+              {formatEuro(pricePerPlayer)} / plaza
+            </span>
+          </div>
+
           <div className="grid grid-cols-2 gap-3 w-full">
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] flex items-center justify-center text-center whitespace-nowrap"
+              className="w-full min-h-[48px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] inline-flex items-center justify-center"
             >
-              <span>Cancelar</span>
+              Cancelar
             </button>
             <button
-              type="button"
-              onClick={handleSubmit}
-              className="w-full py-3 px-3 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#a6e61f] dark:text-[#0B1A2D] font-bold text-xs sm:text-sm border border-transparent shadow-md transition active:scale-[0.99] cursor-pointer flex items-center justify-center text-center whitespace-nowrap"
+              type="submit"
+              form="new-match-form"
+              className="w-full min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[14.5px] border border-transparent shadow-sm transition active:scale-[0.99] cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
             >
-              <span>Publicar Partida</span>
+              Publicar partida
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  );
+
+  if (isPage) {
+    return <div className="max-w-3xl mx-auto w-full">{formContent}</div>;
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/60 dark:bg-black/75 backdrop-blur-xs p-0 sm:p-4 lg:p-6 overflow-y-auto">
+      <div className="w-full flex flex-col bg-white dark:bg-[#071220] rounded-t-[28px] sm:rounded-3xl shadow-2xl border-t border-slate-200/90 dark:border-[#1A314D] sm:border max-h-[92vh] sm:max-w-2xl lg:max-w-3xl overflow-hidden mt-auto sm:my-auto p-5 sm:p-6 overflow-y-auto">
+        {formContent}
       </div>
     </div>
   );

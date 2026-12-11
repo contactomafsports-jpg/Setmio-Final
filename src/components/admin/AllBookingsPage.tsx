@@ -2,7 +2,6 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useApp, INITIAL_VENUES } from '../../context/AppContext';
 import { Booking } from '../../types/database';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
-import { ReservationDrawer, ReservationDrawerData } from './ReservationDrawer';
 import {
   Calendar,
   Search,
@@ -12,8 +11,7 @@ import {
   CreditCard,
   CheckCircle2,
   Clock,
-  Sun,
-  Moon,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
@@ -61,9 +59,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     setAdminTab,
     setShouldRestoreAgendaScroll,
     setNewBookingDraft,
-    navigateToPlayerProfile,
-    theme,
-    toggleTheme,
+    openBookingDetail,
     agendaDate,
   } = useApp();
 
@@ -88,15 +84,29 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   );
   const [customDate, setCustomDate] = useState<string>(agendaDate || todayStr);
 
-  // Selected booking ID for reactive Drawer
-  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
+  // Filters bottom-sheet state
+  const [isFiltersSheetOpen, setIsFiltersSheetOpen] = useState(false);
+  const [draftVenueId, setDraftVenueId] = useState<string>(selectedVenueId);
+  const [draftCourtFilter, setDraftCourtFilter] = useState<string>('all');
+  const [draftStatusFilter, setDraftStatusFilter] = useState<'all' | UnifiedBookingStatusCode>('all');
+  const [draftPaymentFilter, setDraftPaymentFilter] = useState<'all' | UnifiedPaymentStatusCode>('all');
+  const [draftDatePreset, setDraftDatePreset] = useState<DatePreset>(datePreset);
+  const [draftCustomDate, setDraftCustomDate] = useState<string>(customDate);
 
   const availableVenues = useMemo(
     () => (venues && venues.length > 1 ? venues : INITIAL_VENUES).filter((v) => v.id !== 'all'),
     [venues]
   );
 
-  // Dynamic Courts Filter synced with selectedVenueId
+  // Dynamic Courts Filter synced with active venue inside bottom-sheet
+  const draftAvailableCourts = useMemo(() => {
+    const ordered = [...courts].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+    if (draftVenueId === 'all') return ordered;
+    return ordered.filter(
+      (c) => c.venueId === draftVenueId || (!c.venueId && draftVenueId === 'venue-san-mateo')
+    );
+  }, [courts, draftVenueId]);
+
   const availableCourts = useMemo(() => {
     const ordered = [...courts].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
     if (isConsolidatedView || selectedVenueId === 'all') {
@@ -113,6 +123,55 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       setCourtFilter('all');
     }
   }, [selectedVenueId, availableCourts, courtFilter]);
+
+  useEffect(() => {
+    if (draftCourtFilter !== 'all' && !draftAvailableCourts.some((c) => c.id === draftCourtFilter)) {
+      setDraftCourtFilter('all');
+    }
+  }, [draftVenueId, draftAvailableCourts, draftCourtFilter]);
+
+  useEffect(() => {
+    if (!isFiltersSheetOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFiltersSheetOpen(false);
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onEscape);
+    };
+  }, [isFiltersSheetOpen]);
+
+  const openFiltersSheet = () => {
+    setDraftVenueId(selectedVenueId);
+    setDraftCourtFilter(courtFilter);
+    setDraftStatusFilter(statusFilter);
+    setDraftPaymentFilter(paymentFilter);
+    setDraftDatePreset(datePreset);
+    setDraftCustomDate(customDate);
+    setIsFiltersSheetOpen(true);
+  };
+
+  const handleApplySheetFilters = () => {
+    setSelectedVenueId(draftVenueId);
+    setCourtFilter(draftCourtFilter);
+    setStatusFilter(draftStatusFilter);
+    setPaymentFilter(draftPaymentFilter);
+    setDatePreset(draftDatePreset);
+    setCustomDate(draftCustomDate);
+    setIsFiltersSheetOpen(false);
+  };
+
+  const handleClearSheetFilters = () => {
+    setDraftVenueId('all');
+    setDraftCourtFilter('all');
+    setDraftStatusFilter('all');
+    setDraftPaymentFilter('all');
+    setDraftDatePreset('all');
+    setDraftCustomDate(todayStr);
+  };
 
   const handleGoToAgenda = () => {
     setShouldRestoreAgendaScroll(true);
@@ -187,43 +246,6 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       })),
       notes: b.notes,
     };
-  };
-
-  const selectedDrawerBooking: ReservationDrawerData | null = useMemo(() => {
-    if (!selectedBookingId) return null;
-    const found = bookings.find((b) => b.id === selectedBookingId);
-    if (!found) return null;
-    const court = courts.find((c) => c.id === found.courtId);
-    const base = mapBookingToItemData(found);
-    return {
-      ...base,
-      accessPin: found.accessPin || court?.accessPin || '4821#',
-      courtType: court?.surface || 'Indoor Cristal Pro',
-      lightsStatus: 'auto',
-      doorStatus: 'auto',
-    };
-  }, [selectedBookingId, bookings, courts]);
-
-  const handleOpenBookingDetail = (b: Booking) => {
-    setSelectedBookingId(b.id);
-    if (typeof window !== 'undefined') {
-      window.history.pushState(
-        {},
-        '',
-        buildClubAdminPath(`/gestion/reservas/${b.id}`, currentTenant.slug)
-      );
-    }
-  };
-
-  const handleCloseDrawer = () => {
-    setSelectedBookingId(null);
-    if (typeof window !== 'undefined') {
-      window.history.pushState(
-        {},
-        '',
-        buildClubAdminPath('/gestion/reservas/todas', currentTenant.slug)
-      );
-    }
   };
 
   // Filtered bookings (NO accessPin matching!)
@@ -327,7 +349,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   const activeVenueObj = availableVenues.find((v) => v.id === selectedVenueId);
   const venueScopeLabel =
     isConsolidatedView || selectedVenueId === 'all'
-      ? `Todas las sedes (${activeVenuesCount})`
+      ? `Todas las sedes · ${activeVenuesCount}`
       : cleanVenueShortName(activeVenueObj?.shortName || activeVenueObj?.name, selectedVenueId);
 
   const periodLabel =
@@ -343,15 +365,21 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       ? formatDateDdMmYyyy(customDate)
       : 'Todas las fechas';
 
+  const sheetFiltersActiveCount =
+    (selectedVenueId !== 'all' ? 1 : 0) +
+    (courtFilter !== 'all' ? 1 : 0) +
+    (statusFilter !== 'all' ? 1 : 0) +
+    (paymentFilter !== 'all' ? 1 : 0) +
+    (datePreset === 'custom' ? 1 : 0);
+
   const hasActiveFilters =
     searchTerm.trim() !== '' ||
-    courtFilter !== 'all' ||
-    statusFilter !== 'all' ||
-    paymentFilter !== 'all' ||
+    sheetFiltersActiveCount > 0 ||
     datePreset !== 'all';
 
   const handleClearFilters = () => {
     setSearchTerm('');
+    setSelectedVenueId('all');
     setCourtFilter('all');
     setStatusFilter('all');
     setPaymentFilter('all');
@@ -359,16 +387,16 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   };
 
   return (
-    <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-8 font-sans antialiased">
+    <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-16 font-sans antialiased">
       {/* ======================================================================
-          1. CABECERA NIVEL 2 (Sin AdminHeader global: Atrás + H1 + Tema + CTA +)
+          1. CABECERA SECUNDARIA (Atrás 44 + H1 30px sin truncar + CTA + 44, sin tema)
           ====================================================================== */}
-      <header className="flex items-center justify-between gap-2.5 sm:gap-3">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <header className="flex items-start sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
           <button
             type="button"
             onClick={handleGoToAgenda}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
             title="Volver a Reservas"
             aria-label="Volver a Reservas"
           >
@@ -379,41 +407,25 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             <span className="text-[12.5px] sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 block truncate">
               {currentTenant?.name || 'Centro de Pádel San Mateo'}
             </span>
-            <h1 className="text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+            <h1 className="text-[30px] leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
               Todas las reservas
             </h1>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
-            title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-            aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          >
-            {theme === 'dark' ? (
-              <Sun className="w-5 h-5 text-amber-400" />
-            ) : (
-              <Moon className="w-5 h-5 text-[#0B1A2D]" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleOpenNewBooking}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer active:scale-95"
-            title="Nueva reserva"
-            aria-label="Nueva reserva"
-          >
-            <Plus className="w-[22px] h-[22px] stroke-[2.5]" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleOpenNewBooking}
+          className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer active:scale-95"
+          title="Nueva reserva"
+          aria-label="Nueva reserva"
+        >
+          <Plus className="w-[22px] h-[22px] stroke-[2.5]" />
+        </button>
       </header>
 
       {/* ======================================================================
-          2. KPIS COHERENTES (Sincronizados con filtro, Cobrado vs Pendiente)
+          2. KPIS COHERENTES (Compactos y sin textos pegados)
           ====================================================================== */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" data-purpose="bento-metrics">
         {/* KPI 1: Total */}
@@ -430,7 +442,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             {metrics.totalCount}
           </span>
           <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
-            {venueScopeLabel} · {periodLabel}
+            {`${venueScopeLabel} · ${periodLabel}`}
           </p>
         </div>
 
@@ -468,7 +480,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             {formatEuro(metrics.collectedSum)}
           </span>
           <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
-            {metrics.paidCount} pagadas · {metrics.partialCount} parciales
+            {`${metrics.paidCount} pagadas · ${metrics.partialCount} parciales`}
           </p>
         </div>
 
@@ -494,13 +506,12 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       </section>
 
       {/* ======================================================================
-          3. BARRA STICKY COMPACTA DE BÚSQUEDA Y FILTROS
+          3. BARRA STICKY COMPACTA (Solo Buscador + Presets Fecha + Botón Filtros)
           ====================================================================== */}
       <section
-        aria-label="Filtros de reservas"
-        className="sticky top-2 z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-[#1A314D] p-3 sm:p-4 shadow-sm space-y-3"
+        aria-label="Buscador y filtros rápidos de reservas"
+        className="sticky top-2 z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-[#1A314D] p-3 sm:p-3.5 shadow-sm space-y-2.5"
       >
-        {/* Fila 1: Buscador (sin PIN) */}
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
           <input
@@ -522,90 +533,8 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           )}
         </div>
 
-        {/* Fila 2: Sede primero + Pista dependiente + Estados separados */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {/* Sede (sincronizada con selector global) */}
-          {activeVenuesCount > 1 && (
-            <div className="relative">
-              <select
-                aria-label="Filtrar por sede"
-                value={selectedVenueId}
-                onChange={(e) => setSelectedVenueId(e.target.value)}
-                className="w-full min-h-[46px] pl-3.5 pr-9 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[14px] font-semibold text-[#0B1A2D] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
-              >
-                <option value="all">Todas las sedes · {activeVenuesCount}</option>
-                {availableVenues.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {cleanVenueShortName(v.shortName || v.name, v.id)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-            </div>
-          )}
-
-          {/* Pista dependiente de Sede */}
-          <div className="relative">
-            <select
-              aria-label="Filtrar por pista"
-              value={courtFilter}
-              onChange={(e) => setCourtFilter(e.target.value)}
-              className="w-full min-h-[46px] pl-3.5 pr-9 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[14px] font-semibold text-[#0B1A2D] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
-            >
-              <option value="all">Todas las pistas</option>
-              {availableCourts.map((court) => {
-                const venueName = cleanVenueShortName(undefined, court.venueId);
-                const courtShort = cleanCourtDisplayName(court.name);
-                return (
-                  <option key={court.id} value={court.id}>
-                    {isConsolidatedView || selectedVenueId === 'all'
-                      ? `${venueName} · ${courtShort}`
-                      : courtShort}
-                  </option>
-                );
-              })}
-            </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-          </div>
-
-          {/* Estado de reserva */}
-          <div className="relative">
-            <select
-              aria-label="Filtrar por estado de reserva"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | UnifiedBookingStatusCode)}
-              className="w-full min-h-[46px] pl-3.5 pr-9 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[14px] font-semibold text-[#0B1A2D] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
-            >
-              {BOOKING_STATUS_FILTER_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-          </div>
-
-          {/* Estado de pago */}
-          <div className="relative">
-            <select
-              aria-label="Filtrar por estado de pago"
-              value={paymentFilter}
-              onChange={(e) => setPaymentFilter(e.target.value as 'all' | UnifiedPaymentStatusCode)}
-              className="w-full min-h-[46px] pl-3.5 pr-9 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[14px] font-semibold text-[#0B1A2D] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
-            >
-              {PAYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-          </div>
-        </div>
-
-        {/* Fila 3: Presets rápidos de fecha + fecha específica */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center justify-between gap-2 overflow-x-auto pb-0.5 scrollbar-none">
+          <div className="flex items-center gap-1.5 shrink-0">
             {[
               { id: 'today' as const, label: 'Hoy' },
               { id: 'tomorrow' as const, label: 'Mañana' },
@@ -622,7 +551,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                     if (preset.id === 'today') setCustomDate(todayStr);
                     else if (preset.id === 'tomorrow') setCustomDate(tomorrowStr);
                   }}
-                  className={`min-h-[40px] px-3.5 rounded-full text-[13px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[40px] px-3.5 rounded-full text-[13px] font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-white dark:text-[#0B1A2D] dark:border-white'
                       : 'bg-slate-50 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-600'
@@ -634,47 +563,47 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             })}
           </div>
 
-          <div className="flex items-center gap-2 ml-auto">
-            <input
-              type="date"
-              aria-label="Fecha específica"
-              value={datePreset === 'custom' ? customDate : datePreset === 'tomorrow' ? tomorrowStr : datePreset === 'today' ? todayStr : ''}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (!val) {
-                  setDatePreset('all');
-                } else {
-                  setCustomDate(val);
-                  setDatePreset('custom');
-                }
-              }}
-              className="min-h-[40px] px-3 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer"
-            />
+          <button
+            type="button"
+            onClick={openFiltersSheet}
+            className={`min-h-[40px] px-3.5 rounded-full text-[13px] font-bold border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition ${
+              sheetFiltersActiveCount > 0
+                ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]'
+                : 'bg-slate-50 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {sheetFiltersActiveCount > 0 ? `Filtros (${sheetFiltersActiveCount})` : 'Filtros'}
+            </span>
+          </button>
+        </div>
+      </section>
+
+      {/* ======================================================================
+          4. LISTADO DE RESERVAS (Tarjetas detalladas que navegan a Detalle)
+          ====================================================================== */}
+      <section className="space-y-3 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#64748B] dark:text-slate-300 px-1">
+          <span className="font-bold text-[#0B1A2D] dark:text-white">
+            {`${filteredBookings.length} ${
+              filteredBookings.length === 1 ? 'reserva encontrada' : 'reservas encontradas'
+            }`}
+          </span>
+          <div className="flex items-center gap-2">
+            <span className="font-medium">
+              {`${venueScopeLabel} · ${periodLabel}`}
+            </span>
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="min-h-[40px] px-3 rounded-xl text-[13px] font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer whitespace-nowrap"
+                className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
               >
                 Limpiar
               </button>
             )}
           </div>
-        </div>
-      </section>
-
-      {/* ======================================================================
-          4. LISTADO DE RESERVAS (Tarjetas detalladas con estados unificados)
-          ====================================================================== */}
-      <section className="space-y-3 pt-1">
-        <div className="flex items-center justify-between text-[13px] text-[#64748B] dark:text-slate-300 px-1">
-          <span className="font-bold text-[#0B1A2D] dark:text-white">
-            {filteredBookings.length}{' '}
-            {filteredBookings.length === 1 ? 'reserva encontrada' : 'reservas encontradas'}
-          </span>
-          <span className="font-medium">
-            {venueScopeLabel} · {periodLabel}
-          </span>
         </div>
 
         {filteredBookings.length === 0 ? (
@@ -707,7 +636,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                   variant="detailed"
                   showDate={true}
                   showVenue={true}
-                  onClick={() => handleOpenBookingDetail(b)}
+                  onClick={() => openBookingDetail(b.id, 'all_bookings')}
                 />
               );
             })}
@@ -715,16 +644,197 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         )}
       </section>
 
-      {/* Bottom Sheet Drawer de Detalle Operativo */}
-      <ReservationDrawer
-        isOpen={!!selectedDrawerBooking}
-        reservation={selectedDrawerBooking}
-        onClose={handleCloseDrawer}
-        onOpenPlayerProfile={(playerName) => {
-          handleCloseDrawer();
-          navigateToPlayerProfile(playerName);
-        }}
-      />
+      {/* ======================================================================
+          BOTTOM-SHEET DE FILTROS AVANZADOS (Título 22-24px + X 44x44)
+          ====================================================================== */}
+      {isFiltersSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="all-bookings-filters-title"
+          onClick={() => setIsFiltersSheetOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#0B1A2D] border-t sm:border border-slate-200 dark:border-[#1A314D] shadow-2xl overflow-hidden flex flex-col max-h-[85dvh] animate-in slide-in-from-bottom-4 duration-150"
+          >
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0">
+              <h2
+                id="all-bookings-filters-title"
+                className="text-[22px] sm:text-[24px] leading-[28px] font-bold text-[#0B1A2D] dark:text-white tracking-tight"
+              >
+                Filtros
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsFiltersSheetOpen(false)}
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-slate-100 dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
+                aria-label="Cerrar filtros"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
+              {activeVenuesCount > 1 && (
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="sheet-filter-venue"
+                    className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
+                  >
+                    Sede
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="sheet-filter-venue"
+                      value={draftVenueId}
+                      onChange={(e) => setDraftVenueId(e.target.value)}
+                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-slate-50 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                    >
+                      <option value="all">{`Todas las sedes · ${activeVenuesCount}`}</option>
+                      {availableVenues.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {cleanVenueShortName(v.shortName || v.name, v.id)}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="sheet-filter-court"
+                  className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
+                >
+                  Pista
+                </label>
+                <div className="relative">
+                  <select
+                    id="sheet-filter-court"
+                    value={draftCourtFilter}
+                    onChange={(e) => setDraftCourtFilter(e.target.value)}
+                    className="w-full min-h-[48px] pl-3.5 pr-10 bg-slate-50 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                  >
+                    <option value="all">Todas las pistas</option>
+                    {draftAvailableCourts.map((court) => {
+                      const venueName = cleanVenueShortName(undefined, court.venueId);
+                      const courtShort = cleanCourtDisplayName(court.name);
+                      return (
+                        <option key={court.id} value={court.id}>
+                          {draftVenueId === 'all' ? `${venueName} · ${courtShort}` : courtShort}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="sheet-filter-status"
+                    className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
+                  >
+                    Estado reserva
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="sheet-filter-status"
+                      value={draftStatusFilter}
+                      onChange={(e) => setDraftStatusFilter(e.target.value as 'all' | UnifiedBookingStatusCode)}
+                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-slate-50 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                    >
+                      {BOOKING_STATUS_FILTER_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="sheet-filter-payment"
+                    className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
+                  >
+                    Estado pago
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="sheet-filter-payment"
+                      value={draftPaymentFilter}
+                      onChange={(e) => setDraftPaymentFilter(e.target.value as 'all' | UnifiedPaymentStatusCode)}
+                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-slate-50 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                    >
+                      {PAYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="sheet-filter-date"
+                  className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300"
+                >
+                  Fecha específica
+                </label>
+                <input
+                  id="sheet-filter-date"
+                  type="date"
+                  value={
+                    draftDatePreset === 'custom'
+                      ? draftCustomDate
+                      : draftDatePreset === 'tomorrow'
+                      ? tomorrowStr
+                      : draftDatePreset === 'today'
+                      ? todayStr
+                      : ''
+                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (!val) {
+                      setDraftDatePreset('all');
+                    } else {
+                      setDraftCustomDate(val);
+                      setDraftDatePreset('custom');
+                    }
+                  }}
+                  className="w-full min-h-[48px] px-3.5 bg-slate-50 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <div className="px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-[#1A314D] bg-white dark:bg-[#0B1A2D] flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={handleClearSheetFilters}
+                className="flex-1 min-h-[48px] px-4 rounded-full bg-slate-100 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] hover:bg-slate-200 dark:hover:bg-[#132A45] transition cursor-pointer"
+              >
+                Limpiar
+              </button>
+              <button
+                type="button"
+                onClick={handleApplySheetFilters}
+                className="flex-[1.5] min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-[14px] shadow-xs transition cursor-pointer active:scale-95"
+              >
+                Aplicar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

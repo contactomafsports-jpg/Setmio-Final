@@ -52,15 +52,29 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
     };
   }, [isOpen]);
 
-  const filteredNotifications = notifications
+  const visibleNotifications = notifications
     .filter((item, index, self) => self.findIndex((n) => n.id === item.id) === index)
     .filter((item) => {
-      if (filterType === 'all') return true;
-      if (filterType === 'booking') return item.type === 'booking';
-      if (filterType === 'match') return item.type === 'match' || item.type === 'tournament';
-      if (filterType === 'system') return item.type === 'system';
+      if (
+        item.type === 'system' &&
+        /dom[oó]tica|shelly|iot|rel[eé]/i.test(
+          `${item.title} ${item.message} ${item.originLabel || ''}`
+        )
+      ) {
+        return false;
+      }
       return true;
     });
+
+  const visibleUnreadCount = visibleNotifications.filter((n) => !n.read).length;
+
+  const filteredNotifications = visibleNotifications.filter((item) => {
+    if (filterType === 'all') return true;
+    if (filterType === 'booking') return item.type === 'booking';
+    if (filterType === 'match') return item.type === 'match' || item.type === 'tournament';
+    if (filterType === 'system') return item.type === 'system';
+    return true;
+  });
 
   const handleOpenPreferences = () => {
     setIsOpen(false);
@@ -230,9 +244,9 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
           aria-expanded={isOpen}
         >
           <Bell className="w-4 h-4 shrink-0 text-[#0B1A2D] dark:text-slate-200" />
-          {unreadNotificationsCount > 0 && (
+          {visibleUnreadCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-4 px-1 rounded-full bg-[#B7F229] text-[#0B1A2D] font-black text-[9px] flex items-center justify-center leading-none ring-2 ring-white dark:ring-slate-900 shadow-2xs pointer-events-none animate-in zoom-in-75 duration-150">
-              {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+              {visibleUnreadCount > 9 ? '9+' : visibleUnreadCount}
             </span>
           )}
         </button>
@@ -259,15 +273,15 @@ export const NotificationsPopover: React.FC<NotificationsPopoverProps> = ({ vari
                     Notificaciones
                   </h4>
                   <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {unreadNotificationsCount > 0
-                      ? `${unreadNotificationsCount} aviso${unreadNotificationsCount > 1 ? 's' : ''} sin leer`
+                    {visibleUnreadCount > 0
+                      ? `${visibleUnreadCount} aviso${visibleUnreadCount > 1 ? 's' : ''} sin leer`
                       : 'Todo al día'}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-1.5">
-                {unreadNotificationsCount > 0 && (
+                {visibleUnreadCount > 0 && (
                   <button
                     type="button"
                     onClick={markNotificationsAsRead}

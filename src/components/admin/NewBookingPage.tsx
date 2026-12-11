@@ -5,6 +5,7 @@ import { buildClubAdminPath } from '../../lib/bookingStatus';
 
 export interface NewBookingPageProps {
   onBack?: () => void;
+  bookingId?: string | null;
   defaultDate?: string;
   defaultTime?: string;
   defaultCourtId?: string;
@@ -13,6 +14,7 @@ export interface NewBookingPageProps {
 
 export const NewBookingPage: React.FC<NewBookingPageProps> = ({
   onBack,
+  bookingId,
   defaultDate,
   defaultTime,
   defaultCourtId,
@@ -20,22 +22,33 @@ export const NewBookingPage: React.FC<NewBookingPageProps> = ({
 }) => {
   const {
     currentTenant,
+    bookings,
     setAdminTab,
     newBookingDraft,
     setNewBookingDraft,
     setShouldRestoreAgendaScroll,
+    openBookingDetail,
+    bookingReturnTab,
   } = useApp();
+
+  const editingBooking = bookingId
+    ? bookings.find((b) => b.id === bookingId) || null
+    : null;
 
   const handleBack = () => {
     setNewBookingDraft?.(null);
     setShouldRestoreAgendaScroll(true);
     if (onBack) {
       onBack();
-    } else {
-      setAdminTab('agenda');
-      if (typeof window !== 'undefined') {
-        window.history.pushState({}, '', buildClubAdminPath('/gestion/reservas', currentTenant.slug));
-      }
+      return;
+    }
+    if (bookingId) {
+      openBookingDetail(bookingId, bookingReturnTab);
+      return;
+    }
+    setAdminTab('agenda');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', buildClubAdminPath('/gestion/reservas', currentTenant.slug));
     }
   };
 
@@ -50,6 +63,7 @@ export const NewBookingPage: React.FC<NewBookingPageProps> = ({
     <NewBookingModal
       isOpen={true}
       variant="page"
+      editingBooking={editingBooking}
       onClose={handleBack}
       defaultDate={initialDateProp}
       defaultTime={initialTimeProp}

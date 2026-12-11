@@ -17,8 +17,6 @@ import {
   Mail,
   AlertTriangle,
   Info,
-  Sun,
-  Moon,
   CheckCircle2,
   Calendar,
   Clock,
@@ -28,6 +26,7 @@ export interface NewBookingModalProps {
   isOpen: boolean;
   onClose: () => void;
   variant?: 'page' | 'modal';
+  editingBooking?: Booking | null;
   defaultDate?: string;
   defaultTime?: string;
   defaultCourtId?: string;
@@ -62,6 +61,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
   isOpen,
   onClose,
   variant = 'page',
+  editingBooking = null,
   defaultDate,
   defaultTime,
   defaultCourtId,
@@ -76,17 +76,17 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     isMultiVenue,
     selectedVenueId,
     createBooking,
+    updateBooking,
     addCustomer,
     customers,
     triggerDemoToast,
     currentTenant,
-    theme,
-    toggleTheme,
     setAgendaDate,
   } = useApp();
 
   const todayIso = getTodayIso();
   const isPage = variant === 'page';
+  const isEditing = Boolean(editingBooking);
 
   const nowMinutes = useMemo(() => {
     const now = new Date();
@@ -99,11 +99,17 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
   }, [nowMinutes]);
 
   const resolvedDefaultDate = useMemo(() => {
+    if (editingBooking?.startTime) {
+      return editingBooking.startTime.split('T')[0] || todayIso;
+    }
     if (defaultDate && defaultDate >= todayIso) return defaultDate;
     return todayIso;
-  }, [defaultDate, todayIso]);
+  }, [editingBooking, defaultDate, todayIso]);
 
   const resolvedDefaultTime = useMemo(() => {
+    if (editingBooking?.startTime) {
+      return editingBooking.startTime.split('T')[1]?.slice(0, 5) || '17:00';
+    }
     if (defaultTime) {
       if (resolvedDefaultDate === todayIso && parseTimeToMins(defaultTime) <= nowMinutes) {
         return getNextAvailableTodayTime;
@@ -114,23 +120,48 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
       return getNextAvailableTodayTime;
     }
     return '17:00';
-  }, [defaultTime, resolvedDefaultDate, todayIso, nowMinutes, getNextAvailableTodayTime]);
+  }, [editingBooking, defaultTime, resolvedDefaultDate, todayIso, nowMinutes, getNextAvailableTodayTime]);
+
+  const resolvedEditDuration = useMemo<60 | 90 | 120>(() => {
+    if (!editingBooking?.startTime || !editingBooking?.endTime) return 90;
+    const diff = parseTimeToMins(editingBooking.endTime) - parseTimeToMins(editingBooking.startTime);
+    if (diff === 60 || diff === 90 || diff === 120) return diff;
+    if (diff > 0 && diff <= 75) return 60;
+    if (diff > 105) return 120;
+    return 90;
+  }, [editingBooking]);
 
   const activeVenues = useMemo(() => venues.filter((v) => v.id !== 'all'), [venues]);
   const hasMultipleVenues = isMultiVenue && activeVenues.length > 1;
 
   const initialVenueId = useMemo(() => {
+    if (editingBooking) {
+      const courtVenue = courts.find((c) => c.id === editingBooking.courtId)?.venueId;
+      return editingBooking.venueId || courtVenue || activeVenues[0]?.id || 'venue-san-mateo';
+    }
     if (defaultVenueId && defaultVenueId !== 'all') return defaultVenueId;
     if (selectedVenueId && selectedVenueId !== 'all') return selectedVenueId;
     return activeVenues[0]?.id || 'venue-san-mateo';
-  }, [defaultVenueId, selectedVenueId, activeVenues]);
+  }, [editingBooking, courts, defaultVenueId, selectedVenueId, activeVenues]);
 
   // Form states
   const [formVenueId, setFormVenueId] = useState<string>(initialVenueId);
   const [formDate, setFormDate] = useState<string>(resolvedDefaultDate);
   const [formTime, setFormTime] = useState<string>(resolvedDefaultTime);
-  const [formDuration, setFormDuration] = useState<60 | 90 | 120>(90);
-  const [formCourtId, setFormCourtId] = useState<string>(defaultCourtId || courts[0]?.id || 'court-1');
+  const [formDuration, setFormDuration] = useState<60 | 90 | 120>(resolvedEditDuration);
+  const [formCourtId, setFormCourtId] = useState<string>(
+    editingBooking?.courtId || defaultCourtId || courts[0]?.id || 'court-1'
+  );
+
+  // Edit-only fields
+  const [editTitularName, setEditTitularName] = useState<string>(editingBooking?.creatorName || '');
+  const [editStatus, setEditStatus] = useState<Booking['status']>(editingBooking?.status || 'confirmed');
+  const [editMode, setEditMode] = useState<'friendly' | 'competitive'>(editingBooking?.mode || 'friendly');
+  const [editGender, setEditGender] = useState<'male' | 'female' | 'mixed'>(editingBooking?.gender || 'mixed');
+  const [editPrice, setEditPrice] = useState<string>(
+    editingBooking ? String(editingBooking.totalPrice ?? 28) : ''
+  );
+  const [editNotes, setEditNotes] = useState<string>(editingBooking?.notes || '');
 
   const [clientType, setClientType] = useState<'existing' | 'new' | 'club' | 'block'>('existing');
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -209,9 +240,25 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     }
   }, [availableCourts, formCourtId]);
 
-  // Sync default props on mount/open
+  // Sync default or editing props on mount/open
   useEffect(() => {
     if (!isOpen) return;
+    if (editingBooking) {
+      const courtVenue = courts.find((c) => c.id === editingBooking.courtId)?.venueId;
+      setFormVenueId(editingBooking.venueId || courtVenue || initialVenueId);
+      setFormDate(editingBooking.startTime?.split('T')[0] || todayIso);
+      setFormTime(editingBooking.startTime?.split('T')[1]?.slice(0, 5) || '17:00');
+      setFormDuration(resolvedEditDuration);
+      setFormCourtId(editingBooking.courtId || courts[0]?.id || 'court-1');
+      setEditTitularName(editingBooking.creatorName || '');
+      setEditStatus(editingBooking.status || 'confirmed');
+      setEditMode(editingBooking.mode || 'friendly');
+      setEditGender(editingBooking.gender || 'mixed');
+      setEditPrice(String(editingBooking.totalPrice ?? 28));
+      setEditNotes(editingBooking.notes || '');
+      setFormErrors({});
+      return;
+    }
     if (defaultDate && defaultDate >= todayIso) setFormDate(defaultDate);
     if (defaultTime) {
       if ((defaultDate || todayIso) === todayIso && parseTimeToMins(defaultTime) <= nowMinutes) {
@@ -235,6 +282,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     }
   }, [
     isOpen,
+    editingBooking,
+    resolvedEditDuration,
+    initialVenueId,
+    courts,
     defaultDate,
     defaultTime,
     defaultCourtId,
@@ -247,12 +298,17 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     getNextAvailableTodayTime,
   ]);
 
-  // Ensure time slot is valid when changing date back to today
+  // Ensure time slot is valid when changing date back to today (create mode only)
   useEffect(() => {
-    if (formDate === todayIso && parseTimeToMins(formTime) <= nowMinutes) {
+    if (!isEditing && formDate === todayIso && parseTimeToMins(formTime) <= nowMinutes) {
       setFormTime(getNextAvailableTodayTime);
     }
-  }, [formDate, formTime, todayIso, nowMinutes, getNextAvailableTodayTime]);
+  }, [isEditing, formDate, formTime, todayIso, nowMinutes, getNextAvailableTodayTime]);
+
+  const timeOptionsForSelect = useMemo(() => {
+    if (!formTime || TIME_OPTIONS.includes(formTime)) return TIME_OPTIONS;
+    return [...TIME_OPTIONS, formTime].sort((a, b) => parseTimeToMins(a) - parseTimeToMins(b));
+  }, [formTime]);
 
   // Compute conflict map for all courts in the active venue for (formDate, formTime, formDuration)
   const selectedStartMins = parseTimeToMins(formTime);
@@ -261,7 +317,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
   const courtConflictsById = useMemo(() => {
     const map: Record<string, { booking: Booking; rangeLabel: string }> = {};
     const activeDayBookings = bookings.filter(
-      (b) => b.status !== 'canceled' && b.startTime?.startsWith(formDate)
+      (b) =>
+        b.id !== editingBooking?.id &&
+        b.status !== 'canceled' &&
+        b.startTime?.startsWith(formDate)
     );
 
     availableCourts.forEach((court) => {
@@ -283,7 +342,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
       }
     });
     return map;
-  }, [bookings, formDate, availableCourts, selectedStartMins, selectedEndMins]);
+  }, [bookings, editingBooking?.id, formDate, availableCourts, selectedStartMins, selectedEndMins]);
 
   const currentCourt = availableCourts.find((c) => c.id === formCourtId) || availableCourts[0] || courts[0];
   const currentCourtConflict = currentCourt ? courtConflictsById[currentCourt.id] : undefined;
@@ -292,24 +351,29 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     [availableCourts, courtConflictsById]
   );
 
-  // Auto-select a free court only if no explicit defaultCourtId was locked and current court is occupied
+  // Auto-select a free court only if no explicit defaultCourtId/editing was locked and current court is occupied
   useEffect(() => {
-    if (!defaultCourtId && currentCourtConflict && freeCourtsForSlot.length > 0) {
+    if (!isEditing && !defaultCourtId && currentCourtConflict && freeCourtsForSlot.length > 0) {
       setFormCourtId(freeCourtsForSlot[0].id);
     }
-  }, [defaultCourtId, currentCourtConflict, freeCourtsForSlot]);
+  }, [isEditing, defaultCourtId, currentCourtConflict, freeCourtsForSlot]);
 
   if (!isOpen) return null;
 
   const hours = formDuration / 60;
-  const isZeroPrice = clientType === 'block' || clientType === 'club';
-  const calculatedPrice = isZeroPrice ? 0 : (currentCourt?.hourlyRate || 28) * hours;
+  const isZeroPrice = !isEditing && (clientType === 'block' || clientType === 'club');
+  const parsedEditPrice = Math.max(0, parseFloat(editPrice) || 0);
+  const calculatedPrice = isEditing
+    ? parsedEditPrice
+    : isZeroPrice
+    ? 0
+    : (currentCourt?.hourlyRate || 28) * hours;
 
   const isPastDate = formDate < todayIso;
   const isTodaySelected = formDate === todayIso;
-  const isSlotInPast = isPastDate || (isTodaySelected && selectedStartMins <= nowMinutes);
+  const isSlotInPast = !isEditing && (isPastDate || (isTodaySelected && selectedStartMins <= nowMinutes));
   const noSlotsLeftToday =
-    isTodaySelected && !TIME_OPTIONS.some((t) => parseTimeToMins(t) > nowMinutes);
+    !isEditing && isTodaySelected && !TIME_OPTIONS.some((t) => parseTimeToMins(t) > nowMinutes);
 
   const selectedVenueObj = activeVenues.find((v) => v.id === formVenueId) || activeVenues[0];
   const venueLabel = cleanVenueShortName(selectedVenueObj?.shortName || selectedVenueObj?.name, formVenueId);
@@ -319,19 +383,23 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     e.preventDefault();
     const nextErrors: Record<string, string> = {};
 
-    if (!formDate || isPastDate) {
+    if (!formDate || (!isEditing && isPastDate)) {
       nextErrors.date = 'Selecciona una fecha actual o futura.';
     }
-    if (isSlotInPast) {
+    if (!isEditing && isSlotInPast) {
       nextErrors.time = 'Esta franja horaria ya ha pasado. Elige una hora futura.';
     }
     if (!currentCourt) {
       nextErrors.court = 'Selecciona una pista disponible.';
-    } else if (currentCourtConflict) {
+    } else if (currentCourtConflict && editStatus !== 'canceled') {
       nextErrors.court = `${cleanCourtDisplayName(currentCourt.name)} está ocupada de ${currentCourtConflict.rangeLabel}.`;
     }
 
-    if (clientType === 'new') {
+    if (isEditing && editTitularName.trim().length < 2) {
+      nextErrors.editTitularName = 'Introduce el nombre del titular.';
+    }
+
+    if (!isEditing && clientType === 'new') {
       if (newClientName.trim().length < 2) {
         nextErrors.newClientName = 'Introduce el nombre completo del titular.';
       }
@@ -340,11 +408,11 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
       }
     }
 
-    if (clientType === 'club' && clubReasonPreset === 'Otro motivo oficial' && !customClubReason.trim()) {
+    if (!isEditing && clientType === 'club' && clubReasonPreset === 'Otro motivo oficial' && !customClubReason.trim()) {
       nextErrors.customClubReason = 'Indica el motivo oficial de la reserva.';
     }
 
-    if (clientType === 'block' && blockReasonPreset === 'Otro motivo personalizado' && !customBlockReason.trim()) {
+    if (!isEditing && clientType === 'block' && blockReasonPreset === 'Otro motivo personalizado' && !customBlockReason.trim()) {
       nextErrors.customBlockReason = 'Indica el motivo del bloqueo.';
     }
 
@@ -354,6 +422,37 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     }
 
     setFormErrors({});
+
+    if (isEditing && editingBooking) {
+      const resolvedCourtVenueId = currentCourt.venueId || formVenueId || 'venue-san-mateo';
+      const targetVenue = venues.find((v) => v.id === resolvedCourtVenueId) || activeVenues[0] || venues[0];
+      const startISO = `${formDate}T${formTime}:00`;
+      const endISO = `${formDate}T${formatMinsToHm(selectedEndMins)}:00`;
+
+      updateBooking(editingBooking.id, {
+        courtId: currentCourt.id,
+        courtName: currentCourt.name,
+        venueId: targetVenue?.id,
+        venueName: targetVenue?.name,
+        venueShortName: targetVenue?.shortName,
+        creatorName: editTitularName.trim() || editingBooking.creatorName,
+        startTime: startISO,
+        endTime: endISO,
+        totalPrice: parsedEditPrice,
+        status: editStatus,
+        mode: editMode,
+        gender: editGender,
+        notes: editNotes.trim(),
+      });
+      setAgendaDate(formDate);
+      triggerDemoToast(
+        'Reserva actualizada',
+        `${cleanCourtDisplayName(currentCourt.name)} · ${formatDateDdMmYyyy(formDate)} · ${formTime} (${formDuration} min).`,
+        'success'
+      );
+      onClose();
+      return;
+    }
 
     // 1. Target Venue
     const resolvedCourtVenueId = currentCourt.venueId || formVenueId || 'venue-san-mateo';
@@ -485,42 +584,26 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
   const formContent = (
     <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100">
-      {/* Level-2 Page Header */}
+      {/* Level-2 Page Header (sin theme toggle ni truncate) */}
       {isPage ? (
-        <header className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
-              title="Volver a Reservas"
-              aria-label="Volver a Reservas"
-            >
-              <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
-            </button>
-            <div className="min-w-0 flex-1">
-              <span className="text-[12.5px] sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 block truncate">
-                {currentTenant?.name || 'Centro de Pádel San Mateo'}
-              </span>
-              <h1 className="text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
-                Nueva reserva
-              </h1>
-            </div>
-          </div>
-
+        <header className="flex items-center gap-3">
           <button
             type="button"
-            onClick={toggleTheme}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
-            title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-            aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            onClick={onClose}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+            title="Volver"
+            aria-label="Volver"
           >
-            {theme === 'dark' ? (
-              <Sun className="w-5 h-5 text-amber-400" />
-            ) : (
-              <Moon className="w-5 h-5 text-[#0B1A2D]" />
-            )}
+            <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
           </button>
+          <div className="min-w-0 flex-1">
+            <span className="text-[12.5px] sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 block">
+              {currentTenant?.name || 'Centro de Pádel San Mateo'}
+            </span>
+            <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              {isEditing ? 'Editar reserva' : 'Nueva reserva'}
+            </h1>
+          </div>
         </header>
       ) : (
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1A314D] pb-3.5">
@@ -529,7 +612,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               {currentTenant?.name || 'Centro de Pádel San Mateo'}
             </span>
             <h2 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-              Nueva reserva
+              {isEditing ? 'Editar reserva' : 'Nueva reserva'}
             </h2>
           </div>
           <button
@@ -589,7 +672,52 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
           </section>
         )}
 
-        {/* 2. Tipo de operación + Titular */}
+        {/* 2. Titular (modo edición) o Tipo de operación + Titular (modo creación) */}
+        {isEditing ? (
+          <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label htmlFor="eb-titular" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  Titular de la reserva <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  id="eb-titular"
+                  type="text"
+                  required
+                  value={editTitularName}
+                  onChange={(e) => {
+                    setEditTitularName(e.target.value);
+                    setFormErrors((prev) => ({ ...prev, editTitularName: '' }));
+                  }}
+                  className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] ${
+                    formErrors.editTitularName ? 'border-rose-500' : 'border-slate-200/90 dark:border-[#1A314D]'
+                  }`}
+                />
+                {formErrors.editTitularName && (
+                  <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400 mt-1">
+                    {formErrors.editTitularName}
+                  </p>
+                )}
+              </div>
+              <div>
+                <label htmlFor="eb-status" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  Estado de la reserva
+                </label>
+                <select
+                  id="eb-status"
+                  value={editStatus}
+                  onChange={(e) => setEditStatus(e.target.value as Booking['status'])}
+                  className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                >
+                  <option value="confirmed">Confirmada</option>
+                  <option value="completed">Finalizada</option>
+                  <option value="no_show">No presentada</option>
+                  <option value="canceled">Cancelada</option>
+                </select>
+              </div>
+            </div>
+          </section>
+        ) : (
         <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
           <div className="space-y-2">
             <span className="block text-[13px] font-bold text-[#64748B] dark:text-slate-400 uppercase tracking-wider">
@@ -858,6 +986,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             </div>
           )}
         </section>
+        )}
 
         {/* 3. Fecha, Hora, Duración y Pista (con comprobación real de disponibilidad) */}
         <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
@@ -881,7 +1010,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 <input
                   id="nb-date"
                   type="date"
-                  min={todayIso}
+                  min={isEditing ? undefined : todayIso}
                   required
                   value={formDate}
                   onChange={(e) => {
@@ -920,9 +1049,11 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 {availableCourts.map((court) => {
                   const conflict = courtConflictsById[court.id];
                   const label = cleanCourtDisplayName(court.name);
+                  const courtVenue = activeVenues.find((v) => v.id === (court.venueId || formVenueId));
+                  const courtVenueShort = cleanVenueShortName(courtVenue?.shortName || courtVenue?.name, court.venueId);
                   return (
                     <option key={court.id} value={court.id}>
-                      {label} ({formatEuro(court.hourlyRate)}/h)
+                      {courtVenueShort} · {label} ({formatEuro(court.hourlyRate)}/h)
                       {conflict ? ` · Ocupada ${conflict.rangeLabel}` : ' · Libre'}
                     </option>
                   );
@@ -947,9 +1078,9 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                     : 'border-slate-200/90 dark:border-[#1A314D]'
                 }`}
               >
-                {TIME_OPTIONS.map((opt) => {
+                {timeOptionsForSelect.map((opt) => {
                   const optMins = parseTimeToMins(opt);
-                  const disabled = isTodaySelected && optMins <= nowMinutes;
+                  const disabled = !isEditing && isTodaySelected && optMins <= nowMinutes;
                   return (
                     <option key={opt} value={opt} disabled={disabled}>
                       {opt}{disabled ? ' (Pasada)' : ''}
@@ -1043,8 +1174,70 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
           )}
         </section>
 
-        {/* 4. Pago dividido e invitación (solo en reservas de jugador) */}
-        {clientType !== 'block' && clientType !== 'club' && (
+        {/* 4. Detalles / Pago dividido según modo */}
+        {isEditing ? (
+          <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label htmlFor="eb-mode" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  Carácter
+                </label>
+                <select
+                  id="eb-mode"
+                  value={editMode}
+                  onChange={(e) => setEditMode(e.target.value as 'friendly' | 'competitive')}
+                  className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                >
+                  <option value="friendly">Amistoso</option>
+                  <option value="competitive">Competitivo (ELO)</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="eb-gender" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  Género
+                </label>
+                <select
+                  id="eb-gender"
+                  value={editGender}
+                  onChange={(e) => setEditGender(e.target.value as 'male' | 'female' | 'mixed')}
+                  className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                >
+                  <option value="mixed">Mixto</option>
+                  <option value="male">Masculino</option>
+                  <option value="female">Femenino</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="eb-price" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  Importe pista (€)
+                </label>
+                <input
+                  id="eb-price"
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  value={editPrice}
+                  onChange={(e) => setEditPrice(e.target.value)}
+                  className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="eb-notes" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Notas internas
+              </label>
+              <textarea
+                id="eb-notes"
+                rows={3}
+                value={editNotes}
+                onChange={(e) => setEditNotes(e.target.value)}
+                placeholder="Observaciones de recepción..."
+                className="w-full bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[14px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] resize-none"
+              />
+            </div>
+          </section>
+        ) : (
+        clientType !== 'block' && clientType !== 'club' && (
           <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
             <label className="flex items-start gap-3 cursor-pointer select-none min-h-[44px] py-1">
               <input
@@ -1145,6 +1338,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               </div>
             </div>
           </section>
+        )
         )}
       </form>
 
@@ -1180,7 +1374,11 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               form="new-booking-form"
               className="w-full min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[14.5px] border border-transparent shadow-sm transition active:scale-[0.99] cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
             >
-              {clientType === 'block' ? 'Confirmar bloqueo' : 'Confirmar reserva'}
+              {isEditing
+                ? 'Guardar cambios'
+                : clientType === 'block'
+                ? 'Confirmar bloqueo'
+                : 'Confirmar reserva'}
             </button>
           </div>
         </div>

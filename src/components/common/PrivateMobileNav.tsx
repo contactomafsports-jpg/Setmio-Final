@@ -21,116 +21,95 @@ export const PrivateMobileNav: React.FC<PrivateMobileNavProps> = ({
   const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
   const primaryNavItems = navConfig.primaryItems;
 
+  const renderPrimaryItem = (item: (typeof primaryNavItems)[number]) => {
+    const Icon = item.icon;
+    const isActive =
+      !moreOpen &&
+      (currentTab === item.id ||
+        (item.id === 'agenda' && currentTab === 'bookings'));
+
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => onSelectTab(item.id)}
+        className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-2xl transition-colors duration-150 active:scale-95 cursor-pointer min-w-0 ${
+          isActive
+            ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+            : 'text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+        }`}
+        aria-current={isActive ? 'page' : undefined}
+      >
+        <div
+          className={`px-3 py-1 rounded-full transition-colors ${
+            isActive
+              ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20'
+              : 'bg-transparent'
+          }`}
+        >
+          <Icon
+            className={`w-5 h-5 transition-colors ${
+              isActive ? 'text-[#0B1A2D] dark:text-[#B7F229]' : ''
+            }`}
+            strokeWidth={isActive ? 2.4 : 1.75}
+          />
+        </div>
+        <span
+          className={`text-[11px] leading-tight tracking-tight truncate max-w-full ${
+            isActive ? 'font-bold' : 'font-medium'
+          }`}
+        >
+          {item.label}
+        </span>
+      </button>
+    );
+  };
+
   return (
     <nav
       aria-label="Navegación principal de club"
-      className="md:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] inset-x-4 max-w-md mx-auto z-40 bg-white/90 dark:bg-[#0B1A2D]/85 backdrop-blur-md border border-slate-200/80 dark:border-white/15 px-2.5 py-1.5 rounded-full flex items-center justify-around shadow-xl dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-white/10 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgba(11,26,45,0.06)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.4)]"
     >
-      {/* 1º y 2º items principales a la izquierda (Inicio y Reservas) */}
-      {primaryNavItems.slice(0, 2).map((item) => {
-        const Icon = item.icon;
-        const isActive =
-          (currentTab === item.id ||
-            (item.id === 'agenda' && (currentTab === 'all_bookings' || currentTab === 'bookings'))) &&
-          !moreOpen;
+      <div className="h-16 max-w-lg mx-auto px-2 grid grid-cols-5 items-center gap-1">
+        {primaryNavItems.slice(0, 2).map(renderPrimaryItem)}
 
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => onSelectTab(item.id)}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-2xl transition-all duration-150 active:scale-95 cursor-pointer flex-1 max-w-[74px] ${
-              isActive
-                ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-                : 'text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-            }`}
-          >
-            <div
-              className={`px-2.5 py-1 rounded-full transition-colors ${
-                isActive ? 'bg-slate-100 dark:bg-white/[0.08]' : 'bg-transparent'
-              }`}
-            >
-              <Icon
-                className={`w-5 h-5 transition-colors ${
-                  isActive ? 'text-[#0B1A2D] dark:text-[#B7F229]' : ''
-                }`}
-                strokeWidth={isActive ? 2.4 : 1.75}
-              />
-            </div>
-            <span
-              className={`text-[11px] tracking-tight truncate max-w-[66px] leading-tight ${
-                isActive ? 'font-bold' : 'font-medium'
-              }`}
-            >
-              {item.label}
-            </span>
-          </button>
-        );
-      })}
-
-      {/* Botón central de menú secundario ("Más") con icono grid neutro */}
-      <button
-        type="button"
-        onClick={onMore}
-        className="relative -top-2.5 flex flex-col items-center justify-center p-0 transition-all duration-200 active:scale-95 cursor-pointer shrink-0 mx-1"
-        aria-label="Más módulos y herramientas"
-        aria-expanded={moreOpen}
-      >
-        <div
-          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 border-2 border-white dark:border-[#0B1A2D] shadow-lg ${
+        {/* 3ª pestaña plana: Panel */}
+        <button
+          type="button"
+          onClick={onMore}
+          className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-2xl transition-colors duration-150 active:scale-95 cursor-pointer min-w-0 ${
             moreOpen
-              ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] scale-105'
-              : 'bg-[#0B1A2D] text-white hover:bg-[#132A45] dark:bg-[#132A45] dark:text-slate-100 dark:hover:bg-[#1a385c]'
+              ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+              : 'text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
           }`}
+          aria-label="Abrir Panel de Control"
+          aria-expanded={moreOpen}
         >
-          <LayoutGrid className="w-5 h-5" strokeWidth={2} />
-        </div>
-        <span className="text-[11px] font-bold tracking-tight leading-tight mt-0.5 text-[#0B1A2D] dark:text-slate-200">
-          Más
-        </span>
-      </button>
-
-      {/* 3º y 4º items principales a la derecha (Partidas y TPV/Caja) */}
-      {primaryNavItems.slice(2).map((item) => {
-        const Icon = item.icon;
-        const isActive =
-          (currentTab === item.id ||
-            (item.id === 'agenda' && (currentTab === 'all_bookings' || currentTab === 'bookings'))) &&
-          !moreOpen;
-
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => onSelectTab(item.id)}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-2xl transition-all duration-150 active:scale-95 cursor-pointer flex-1 max-w-[74px] ${
-              isActive
-                ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-                : 'text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+          <div
+            className={`px-3 py-1 rounded-full transition-colors ${
+              moreOpen
+                ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20'
+                : 'bg-transparent'
             }`}
           >
-            <div
-              className={`px-2.5 py-1 rounded-full transition-colors ${
-                isActive ? 'bg-slate-100 dark:bg-white/[0.08]' : 'bg-transparent'
+            <LayoutGrid
+              className={`w-5 h-5 transition-colors ${
+                moreOpen ? 'text-[#0B1A2D] dark:text-[#B7F229]' : ''
               }`}
-            >
-              <Icon
-                className={`w-5 h-5 transition-colors ${
-                  isActive ? 'text-[#0B1A2D] dark:text-[#B7F229]' : ''
-                }`}
-                strokeWidth={isActive ? 2.4 : 1.75}
-              />
-            </div>
-            <span
-              className={`text-[11px] tracking-tight truncate max-w-[66px] leading-tight ${
-                isActive ? 'font-bold' : 'font-medium'
-              }`}
-            >
-              {item.label}
-            </span>
-          </button>
-        );
-      })}
+              strokeWidth={moreOpen ? 2.4 : 1.75}
+            />
+          </div>
+          <span
+            className={`text-[11px] leading-tight tracking-tight truncate max-w-full ${
+              moreOpen ? 'font-bold' : 'font-medium'
+            }`}
+          >
+            Panel
+          </span>
+        </button>
+
+        {primaryNavItems.slice(2, 4).map(renderPrimaryItem)}
+      </div>
     </nav>
   );
 };

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, INITIAL_VENUES } from '../../context/AppContext';
 import { Booking } from '../../types/database';
-import { ReservationDrawer, ReservationDrawerData } from './ReservationDrawer';
+import { ReservationDrawerData } from './ReservationDrawer';
 import { BookingListItem } from './BookingListItem';
 import {
   Calendar,
@@ -62,15 +62,15 @@ export const AdminAgenda: React.FC = () => {
     courts,
     bookings,
     customers,
-    cancelBooking,
     currentUser,
     venues,
     selectedVenueId,
     setSelectedVenueId,
     isConsolidatedView,
-    navigateToPlayerProfile,
     currentView,
+    adminTab,
     setAdminTab,
+    openBookingDetail,
     setNewBookingDraft,
     agendaDate,
     setAgendaDate,
@@ -81,7 +81,6 @@ export const AdminAgenda: React.FC = () => {
   const todayIso = getTodayIso();
   const currentDate = agendaDate || todayIso;
   const setCurrentDate = setAgendaDate;
-  const [selectedDrawerData, setSelectedDrawerData] = useState<ReservationDrawerData | null>(null);
   const [isGridTransitioning, setIsGridTransitioning] = useState(false);
   const [nowMinutes, setNowMinutes] = useState<number>(() => {
     const now = new Date();
@@ -90,7 +89,6 @@ export const AdminAgenda: React.FC = () => {
 
   const dateInputRef = useRef<HTMLInputElement>(null);
   const gridScrollRef = useRef<HTMLDivElement>(null);
-  const hasAutoScrolledRef = useRef(false);
 
   const isViewingToday = isSameIsoDate(currentDate, todayIso);
   const isPastDate = currentDate < todayIso;
@@ -123,34 +121,14 @@ export const AdminAgenda: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!hasAutoScrolledRef.current && isViewingToday) {
-      hasAutoScrolledRef.current = true;
-      requestAnimationFrame(() => scrollToCurrentTime('auto'));
-    }
-  }, [isViewingToday]);
-
-  // Sync with browser URL deep links (/club/:slug/gestion/reservas/:id)
-  useEffect(() => {
-    const handleUrlSync = () => {
-      if (typeof window === 'undefined') return;
-      const path = window.location.pathname;
-      if (path.includes('/reservas/todas') || path.includes('/todas-las-reservas')) {
-        setAdminTab('all_bookings');
-        return;
-      }
-      const match = path.match(/\/(?:admin|gestion)\/reservas\/([^/]+)$/);
-      if (match && match[1] && match[1] !== 'todas' && match[1] !== 'nueva') {
-        const found = bookings.find((b) => b.id === match[1]);
-        if (found) {
-          setSelectedDrawerData(convertBookingToDrawer(found));
-        }
-      }
+    if (!isViewingToday) return;
+    const rafId = requestAnimationFrame(() => scrollToCurrentTime('auto'));
+    const timerId = window.setTimeout(() => scrollToCurrentTime('auto'), 140);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
     };
-
-    handleUrlSync();
-    window.addEventListener('popstate', handleUrlSync);
-    return () => window.removeEventListener('popstate', handleUrlSync);
-  }, [bookings]);
+  }, [isViewingToday, adminTab, selectedVenueId]);
 
   const stepDate = (days: number) => {
     const parts = currentDate.split('-').map(Number);
@@ -291,25 +269,10 @@ export const AdminAgenda: React.FC = () => {
   };
 
   const handleOpenBooking = (b: Booking) => {
-    setSelectedDrawerData(convertBookingToDrawer(b));
     if (typeof window !== 'undefined') {
-      window.history.pushState(
-        {},
-        '',
-        buildClubAdminPath(`/gestion/reservas/${b.id}`, currentTenant.slug)
-      );
+      setAgendaScrollY(window.scrollY || 0);
     }
-  };
-
-  const handleCloseBooking = () => {
-    setSelectedDrawerData(null);
-    if (typeof window !== 'undefined') {
-      window.history.pushState(
-        {},
-        '',
-        buildClubAdminPath('/gestion/reservas', currentTenant.slug)
-      );
-    }
+    openBookingDetail(b.id, 'agenda');
   };
 
   const handleNewBooking = (courtId?: string, time?: string) => {
@@ -362,7 +325,21 @@ export const AdminAgenda: React.FC = () => {
     return slotMins + SLOT_MINUTES <= nowMinutes;
   };
 
-  const previewBookings = dayBookings.slice(0, 4);
+  const previewBookings = useMemo(() => {
+    const tierForBooking = (b: Booking) => {
+      const code = resolveBookingStatus(b, Date.now()).code;
+      if (code === 'in_progress') return 0;
+      if (code === 'confirmed') return 1;
+      return 2;
+    };
+    return [...dayBookings]
+      .sort((a, b) => {
+        const diff = tierForBooking(a) - tierForBooking(b);
+        if (diff !== 0) return diff;
+        return a.startTime.localeCompare(b.startTime);
+      })
+      .slice(0, 4);
+  }, [dayBookings]);
 
   return (
     <div className="max-w-7xl mx-auto pb-8 space-y-6 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
@@ -373,7 +350,7 @@ export const AdminAgenda: React.FC = () => {
           <button
             type="button"
             onClick={() => handleNewBooking()}
-            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva reserva"
             aria-label="Nueva reserva"
           >
@@ -456,8 +433,8 @@ export const AdminAgenda: React.FC = () => {
           </span>
         </div>
 
-        {/* Filtro rápido por sede si está en vista consolidada ("Todas las sedes") */}
-        {isConsolidatedView && (
+        {/* Selector rápido de sede siempre visible y sincronizado */}
+        {availableVenues.length > 1 && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             {availableVenues.map((v) => {
               const count =
@@ -735,7 +712,7 @@ export const AdminAgenda: React.FC = () => {
               Reservas del Día
             </h2>
             <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 truncate whitespace-nowrap">
-              · {formattedDayTitleLabel} ({dayBookings.length})
+              {`${formattedDayTitleLabel} · ${dayBookings.length}`}
             </span>
           </div>
 
@@ -790,33 +767,9 @@ export const AdminAgenda: React.FC = () => {
                 onClick={() => handleOpenBooking(b)}
               />
             ))}
-
-            <button
-              type="button"
-              onClick={handleOpenAllBookings}
-              className="w-full min-h-[46px] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-white/30 text-[13.5px] font-bold text-[#0B1A2D] dark:text-white flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.99]"
-            >
-              <span>Ver todas las reservas ({dayBookings.length})</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
           </div>
         )}
       </section>
-
-      {/* DRAWER OPERATIVO DE DETALLE DE RESERVA */}
-      <ReservationDrawer
-        isOpen={!!selectedDrawerData}
-        reservation={selectedDrawerData}
-        onClose={handleCloseBooking}
-        onCancelReservation={(id) => {
-          cancelBooking(id);
-          handleCloseBooking();
-        }}
-        onOpenPlayerProfile={(playerName) => {
-          handleCloseBooking();
-          navigateToPlayerProfile(playerName, 'agenda');
-        }}
-      />
     </div>
   );
 };

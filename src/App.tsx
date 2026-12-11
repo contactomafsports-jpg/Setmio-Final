@@ -55,6 +55,7 @@ import { AdminTournaments } from './components/admin/AdminTournaments';
 import { AdminMatches } from './components/admin/AdminMatches';
 import { NewMatchPage } from './components/admin/NewMatchPage';
 import { NewBookingPage } from './components/admin/NewBookingPage';
+import { BookingDetailPage } from './components/admin/ReservationDrawer';
 import { AdminShopOrders } from './components/admin/AdminShopOrders';
 import { AdminSmartCourts } from './components/admin/AdminSmartCourts';
 import { AdminCafePOS } from './components/admin/AdminCafePOS';
@@ -63,7 +64,7 @@ import { AdminDomains } from './components/admin/AdminDomains';
 import { AdminSubscription } from './components/admin/AdminSubscription';
 import { AdminSettings } from './components/admin/AdminSettings';
 import { AdminInvoices } from './components/admin/AdminInvoices';
-import { AdminStaff } from './components/admin/AdminStaff';
+import { AdminStaff, NewStaffPage } from './components/admin/AdminStaff';
 import { AdminAIAgent } from './components/admin/AdminAIAgent';
 
 // Player & HQ views
@@ -99,6 +100,8 @@ export function App() {
     agendaScrollY,
     shouldRestoreAgendaScroll,
     setShouldRestoreAgendaScroll,
+    selectedBookingId,
+    setSelectedBookingId,
   } = useApp();
 
   const [cartOpen, setCartOpen] = useState(false);
@@ -349,6 +352,16 @@ export function App() {
           else if (remaining.includes('/partidas')) setAdminTab('matches');
           else if (remaining.includes('/reservas/nueva') || remaining.includes('/nueva-reserva')) setAdminTab('new_booking');
           else if (remaining.includes('/reservas/todas') || remaining.includes('/todas-las-reservas')) setAdminTab('all_bookings');
+          else if (/^\/(?:gestion|admin)\/reservas\/([^/]+)\/editar\/?$/.test(remaining)) {
+            const match = remaining.match(/^\/(?:gestion|admin)\/reservas\/([^/]+)\/editar\/?$/);
+            if (match?.[1]) setSelectedBookingId(decodeURIComponent(match[1]));
+            setAdminTab('edit_booking');
+          }
+          else if (/^\/(?:gestion|admin)\/reservas\/([^/]+)\/?$/.test(remaining)) {
+            const match = remaining.match(/^\/(?:gestion|admin)\/reservas\/([^/]+)\/?$/);
+            if (match?.[1]) setSelectedBookingId(decodeURIComponent(match[1]));
+            setAdminTab('booking_detail');
+          }
           else if (remaining.includes('/reservas')) setAdminTab('agenda');
           else if (remaining.includes('/pistas') || remaining.includes('/domotica')) setAdminTab('courts_management');
           else if (remaining.includes('/tpv') || remaining.includes('/pos') || remaining.includes('/caja')) setAdminTab('pos_cafe');
@@ -358,6 +371,7 @@ export function App() {
           else if (remaining.includes('/tienda')) setAdminTab('shop');
           else if (remaining.includes('/equipos')) setAdminTab('teams');
           else if (remaining.includes('/socios') || remaining.includes('/crm') || remaining.includes('/clientes') || remaining.includes('/jugadores')) setAdminTab('customers');
+          else if (remaining.includes('/personal/nuevo')) setAdminTab('new_staff');
           else if (remaining.includes('/personal') || remaining.includes('/profesores')) setAdminTab('staff');
           else if (remaining.includes('/editor-web') || remaining.includes('/marca-blanca')) setAdminTab('web_editor');
           else if (remaining.includes('/dominios')) setAdminTab('domains');
@@ -502,6 +516,24 @@ export function App() {
         return;
       }
       if (
+        /^\/(?:admin|gestion)\/reservas\/([^/]+)\/editar\/?$/.test(pathname)
+      ) {
+        const match = pathname.match(/^\/(?:admin|gestion)\/reservas\/([^/]+)\/editar\/?$/);
+        if (match?.[1]) setSelectedBookingId(decodeURIComponent(match[1]));
+        setCurrentView('admin');
+        setAdminTab('edit_booking');
+        return;
+      }
+      if (
+        /^\/(?:admin|gestion)\/reservas\/([^/]+)\/?$/.test(pathname)
+      ) {
+        const match = pathname.match(/^\/(?:admin|gestion)\/reservas\/([^/]+)\/?$/);
+        if (match?.[1]) setSelectedBookingId(decodeURIComponent(match[1]));
+        setCurrentView('admin');
+        setAdminTab('booking_detail');
+        return;
+      }
+      if (
         pathname === '/admin/reservas' ||
         pathname.startsWith('/admin/reservas/') ||
         pathname === '/gestion/reservas' ||
@@ -509,6 +541,14 @@ export function App() {
       ) {
         setCurrentView('admin');
         setAdminTab('agenda');
+        return;
+      }
+      if (
+        pathname === '/admin/personal/nuevo' ||
+        pathname === '/gestion/personal/nuevo'
+      ) {
+        setCurrentView('admin');
+        setAdminTab('new_staff');
         return;
       }
       if (
@@ -974,6 +1014,10 @@ export function App() {
             }}
           />
         );
+      case 'booking_detail':
+        return <BookingDetailPage bookingId={selectedBookingId} />;
+      case 'edit_booking':
+        return <NewBookingPage bookingId={selectedBookingId} />;
       case 'new_booking':
         return (
           <NewBookingPage
@@ -1018,6 +1062,8 @@ export function App() {
         return <AdminSchool />;
       case 'staff':
         return <AdminStaff />;
+      case 'new_staff':
+        return <NewStaffPage />;
       case 'tournaments':
         return <AdminTournaments />;
       case 'shop':

@@ -285,7 +285,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           />
 
           <div className="min-w-0 flex-1 space-y-1">
-            <h1 className="text-[28px] sm:text-[32px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-tight truncate">
+            <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold tracking-tight text-[#0B1A2D] dark:text-white">
               {liveMember.name}
             </h1>
 
