@@ -6,7 +6,7 @@ import {
   ChevronRight,
   GraduationCap,
   Layers,
-  Sparkles,
+  Smartphone,
   Trophy,
   User,
   Users,
@@ -75,12 +75,12 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
-              className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
             </button>
             <ChevronRight
-              className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180"
+              className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180"
               aria-hidden="true"
             />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
@@ -458,7 +458,7 @@ export const DemosPage: React.FC<DemosPageProps> = ({ onOpenRegister }) => {
                       <span className="font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] me-1">
                         06
                       </span>
-                      <Sparkles className="w-3 h-3 text-[#8B5CF6] dark:text-[#8B5CF6] shrink-0" />
+                      <Smartphone className="w-3 h-3 text-[#8B5CF6] dark:text-[#8B5CF6] shrink-0" />
                       <span>{copy.cards.player.tag}</span>
                     </span>
                   </div>

@@ -100,11 +100,11 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
-              className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
               {copy.breadcrumbCurrent}
             </span>

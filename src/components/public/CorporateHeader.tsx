@@ -524,11 +524,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                   window.dispatchEvent(new CustomEvent('setmio:toggle-corporate-ai'));
                 }
               }}
-              className="order-2 md:order-3 inline-flex h-11 w-11 md:h-9 md:w-auto items-center justify-center md:gap-1.5 rounded-full border border-[#E5E7EB] dark:border-white/[0.16] md:border-[1.5px] md:border-[#0B1A2D] md:dark:border-white bg-transparent hover:bg-[#F5F7F8] dark:hover:bg-white/[0.08] p-0 md:px-3 md:text-xs md:font-semibold text-[#8B5CF6] md:text-[#0B1A2D] md:dark:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="order-2 md:order-3 inline-flex h-11 w-11 md:h-9 md:w-auto items-center justify-center md:gap-1.5 rounded-full border border-[#E5E7EB] dark:border-white/[0.16] md:border-[1.5px] md:border-[#0B1A2D] md:dark:border-white bg-transparent hover:bg-[#F5F7F8] dark:hover:bg-white/[0.08] p-0 md:px-3 md:text-xs md:font-semibold text-[#0B1A2D] dark:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
               aria-label={common.nav.aiAssistant}
               title={common.nav.aiAssistant}
             >
-              <Sparkles className="h-[18px] w-[18px] md:h-3.5 md:w-3.5 shrink-0 text-[#8B5CF6] dark:text-white md:text-[#8B5CF6] md:dark:text-[#B7F229]" />
+              <Sparkles className="h-[18px] w-[18px] md:h-3.5 md:w-3.5 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
               <span className="hidden md:inline">{common.nav.aiAssistant}</span>
             </button>
 

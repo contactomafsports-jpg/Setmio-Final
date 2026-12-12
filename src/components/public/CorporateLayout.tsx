@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { Building2, Home, Layers, Tag } from 'lucide-react';
 import { CorporateHeader, CorporateFooter } from './CorporateHeader';
 import { CookieBanner } from './CookieBanner';
+import { PublicPage, useApp } from '../../context/AppContext';
+import { getCorporateCommon } from '../../locales/corporate';
+import { navigateCorporateRoute } from './corporate/CorporatePrimitives';
 
 interface CorporateLayoutProps {
   children: React.ReactNode;
@@ -9,6 +13,115 @@ interface CorporateLayoutProps {
   onOpenRegister?: () => void;
   minimizedFooter?: boolean;
 }
+
+function getActiveDockIndex(page: PublicPage, pathname: string): number {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (
+    clean.startsWith('/blog') ||
+    clean.startsWith('/contacto') ||
+    clean.startsWith('/demos') ||
+    clean.startsWith('/legal')
+  ) {
+    return -1;
+  }
+  if (
+    clean.startsWith('/soluciones') ||
+    clean.startsWith('/para-jugadores') ||
+    page === 'solutions' ||
+    page.startsWith('solution_') ||
+    page === 'players_app'
+  ) {
+    return 1;
+  }
+  if (
+    clean.startsWith('/funcionalidades') ||
+    clean.startsWith('/modulos') ||
+    page === 'features' ||
+    page === 'modules' ||
+    page.startsWith('module_')
+  ) {
+    return 2;
+  }
+  if (clean.startsWith('/precios') || page === 'pricing') {
+    return 3;
+  }
+  if (clean === '/' || page === 'home') {
+    return 0;
+  }
+  return -1;
+}
+
+const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
+  const { publicPage, setPublicPage, language } = useApp();
+  const common = getCorporateCommon(language);
+  const isRtl = language === 'ar';
+  const activeIndex = getActiveDockIndex(publicPage, pathname);
+
+  const tabs: Array<{
+    path: string;
+    page: PublicPage;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { path: '/', page: 'home', label: common.nav.home, icon: Home },
+    { path: '/soluciones', page: 'solutions', label: common.nav.solutions, icon: Building2 },
+    { path: '/funcionalidades', page: 'features', label: common.nav.features, icon: Layers },
+    { path: '/precios', page: 'pricing', label: common.nav.pricing, icon: Tag },
+  ];
+
+  const offsetIndex = activeIndex >= 0 ? activeIndex : 0;
+
+  return (
+    <nav
+      aria-label={common.nav.mainNav}
+      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-3 z-30 mx-auto max-w-md lg:hidden pointer-events-none"
+    >
+      <div className="pointer-events-auto relative rounded-full bg-[#0B1A2D]/95 backdrop-blur-md border border-white/[0.16] p-1 shadow-[0_12px_32px_rgba(11,26,45,0.45)]">
+        {/* Sliding lime active pill (200ms) */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-1 pointer-events-none grid grid-cols-4"
+        >
+          <div
+            style={{
+              transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
+              transform: `translateX(${(isRtl ? -1 : 1) * offsetIndex * 100}%)`,
+            }}
+            className={`h-full w-full rounded-full bg-[#B7F229] shadow-xs transition-[transform,opacity] duration-[200ms] motion-reduce:transition-none ${
+              activeIndex >= 0 ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        </div>
+
+        <div className="relative z-10 grid grid-cols-4 items-center">
+          {tabs.map((tab, idx) => {
+            const Icon = tab.icon;
+            const isActive = activeIndex === idx;
+            return (
+              <a
+                key={tab.path}
+                href={tab.path}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateCorporateRoute(tab.path, tab.page, setPublicPage);
+                }}
+                aria-current={isActive ? 'page' : undefined}
+                className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] leading-tight transition-colors duration-[200ms] cursor-pointer min-w-0 ${
+                  isActive
+                    ? 'text-[#0B1A2D] font-bold'
+                    : 'text-white/80 hover:text-white font-medium'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate max-w-full px-0.5">{tab.label}</span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </nav>
+  );
+};
 
 export function CorporateLayout({
   children,
@@ -20,6 +133,10 @@ export function CorporateLayout({
   const checkAuthPath = (path: string) =>
     path === '/login' || path === '/recuperar-contrasena' || path.startsWith('/registro');
 
+  const [pathname, setPathname] = useState(() =>
+    typeof window === 'undefined' ? '/' : window.location.pathname
+  );
+
   const [isAuthRoute, setIsAuthRoute] = useState(() => {
     if (typeof window === 'undefined') return false;
     return checkAuthPath(window.location.pathname);
@@ -27,7 +144,9 @@ export function CorporateLayout({
 
   useEffect(() => {
     const handleRouteChange = () => {
-      setIsAuthRoute(checkAuthPath(window.location.pathname));
+      const nextPath = window.location.pathname;
+      setPathname(nextPath);
+      setIsAuthRoute(checkAuthPath(nextPath));
     };
     window.addEventListener('popstate', handleRouteChange);
     return () => window.removeEventListener('popstate', handleRouteChange);
@@ -36,13 +155,18 @@ export function CorporateLayout({
   const shouldMinimize = minimizedFooter ?? isAuthRoute;
 
   return (
-    <div className="min-h-screen bg-white text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white flex flex-col justify-between transition-colors duration-200">
+    <div
+      className={`min-h-screen bg-white text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white flex flex-col justify-between transition-colors duration-200 ${
+        !isAuthRoute ? 'pb-24 lg:pb-0' : ''
+      }`}
+    >
       {!isAuthRoute && (
         <CorporateHeader onOpenDemo={onOpenDemo} onOpenAuth={onOpenAuth} onOpenRegister={onOpenRegister} />
       )}
       <main className={isAuthRoute ? 'flex-1' : 'flex-1 pt-16'}>{children}</main>
       {!isAuthRoute && <CookieBanner />}
       <CorporateFooter minimized={shouldMinimize} />
+      {!isAuthRoute && <MobileCorporateDock pathname={pathname} />}
     </div>
   );
 }

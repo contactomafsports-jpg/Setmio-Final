@@ -157,7 +157,7 @@ export const CorporateBreadcrumb: React.FC<{
     <div
       className={`flex flex-wrap items-center justify-between gap-4 pb-8 border-b border-[#E5E7EB] dark:border-white/[0.14] ${className}`}
     >
-      <nav aria-label={common.breadcrumbs.ariaLabel} className="flex flex-wrap items-center gap-1.5 text-xs">
+      <nav aria-label={common.breadcrumbs.ariaLabel} className="flex flex-wrap items-center gap-1.5 text-xs min-w-0">
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;
           return (
@@ -166,7 +166,7 @@ export const CorporateBreadcrumb: React.FC<{
                 <button
                   type="button"
                   onClick={item.onClick}
-                  className="font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
                 >
                   {item.label}
                 </button>
@@ -175,14 +175,14 @@ export const CorporateBreadcrumb: React.FC<{
                   className={
                     isLast
                       ? 'font-semibold text-[#0B1A2D] dark:text-white'
-                      : 'font-medium text-[#64748B] dark:text-white/75'
+                      : 'font-medium text-[#64748B] dark:text-white/70'
                   }
                 >
                   {item.label}
                 </span>
               )}
               {!isLast && (
-                <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-white/40 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
               )}
             </React.Fragment>
           );
@@ -350,7 +350,7 @@ export const CorporateDirectAttentionBand: React.FC<{
 
         <a
           href={`mailto:${contactEmail}`}
-          className="inline-flex items-center justify-center min-[769px]:justify-start gap-2 text-xs sm:text-sm font-semibold text-[#0B1A2D] dark:text-white hover:text-[#8B5CF6] dark:hover:text-[#B7F229] transition-colors"
+          className="inline-flex items-center justify-center min-[769px]:justify-start gap-2 text-xs sm:text-sm font-semibold text-[#0B1A2D] dark:text-white hover:underline dark:hover:text-[#B7F229] transition-colors"
         >
           <Mail className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
           <span>{contactEmail}</span>

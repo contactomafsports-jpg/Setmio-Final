@@ -11,7 +11,7 @@ import {
   Landmark,
   Medal,
   Shield,
-  Sparkles,
+  Smartphone,
   Trophy,
   UserCheck,
   Users,
@@ -508,24 +508,24 @@ export function SolucionesPage({
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
               aria-label={common.breadcrumbs.ariaLabel}
-              className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
+              className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
             >
               <button
                 type="button"
                 onClick={() => navigate('/', 'home')}
-                className="font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToHub}
-                className="font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {copy.breadcrumbSolutions}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
                 {segCopy?.shortTitle ?? activeSegment.shortTitle}
               </span>
@@ -791,11 +791,11 @@ export function SolucionesPage({
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
-              className="font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition-colors cursor-pointer"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/60 dark:text-slate-500 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
               {copy.breadcrumbSolutions}
             </span>
@@ -902,7 +902,7 @@ export function SolucionesPage({
                   <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
                     {copy.playerCardDescPre}
                     <span className="inline-flex items-center gap-1 font-semibold text-[#0B1A2D] dark:text-white">
-                      <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                      <Smartphone className="w-3.5 h-3.5 text-[#8B5CF6]" />
                       {copy.playerCardDescPlayer}
                     </span>
                     {copy.playerCardDescPost}

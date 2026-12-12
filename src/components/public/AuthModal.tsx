@@ -7,7 +7,6 @@ import {
   User,
   ArrowRight,
   ArrowLeft,
-  Sparkles,
   Phone,
   CheckCircle2,
   Trophy,
@@ -496,8 +495,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {registerStep === 1 && (
                 <div key="step-1" className="space-y-4 animate-float-in motion-reduce:animate-none">
                   {urlPlan && (
-                    <div className="p-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-[#8B5CF6]/35 text-xs text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
-                      <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#A78BFA] shrink-0" />
+                    <div className="p-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-[#0B1A2D]/25 dark:border-[#B7F229]/45 text-xs text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                       <span>
                         {t('register.preselectedPlan', 'Plan preseleccionado:')}{' '}
                         <strong className="font-mono">

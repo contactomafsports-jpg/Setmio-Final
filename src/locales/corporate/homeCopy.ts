@@ -49,6 +49,18 @@ export interface HomeUiExtras {
   phonePlaceholder: string;
   registerToastTitle: string;
   registerToastDesc: string;
+  heroFragment: {
+    proStatus: string;
+    courtName: string;
+    slotTime: string;
+    syncOpen: string;
+    syncConfirmed: string;
+    playerTag: string;
+    matchOpen: string;
+    matchConfirmed: string;
+    pinBadge: string;
+    levelLabel: string;
+  };
 }
 
 export interface LocalizedHomeOverlay {
@@ -79,9 +91,9 @@ export interface LocalizedHomeOverlay {
 
 const ES_HOME: LocalizedHomeOverlay = {
   hero: {
-    title: 'Gestiona tu club y conecta cada pista con el jugador.',
+    title: 'Todo tu pádel, conectado.',
     subtitle:
-      'Una plataforma profesional para organizar tu club con calma y ofrecer a cada jugador una experiencia a la altura de tu marca.',
+      'Setmio Pro ayuda a clubes, entrenadores y profesionales a gestionar su actividad. Setmio Player acompaña a cada jugador a organizarse, mejorar y seguir conectado con su pádel.',
     primaryCta: 'Solicitar alta',
     secondaryCta: 'Explorar demo por perfil',
     imageAlt: 'Pista de pádel contemporánea gestionada con Setmio Pro',
@@ -90,18 +102,16 @@ const ES_HOME: LocalizedHomeOverlay = {
     pro: {
       prefix: 'Setmio',
       highlight: 'Pro',
-      subtitle: 'Una herramienta para profesionales del pádel. Todo tu negocio en una sola plataforma',
-      valueLine:
-        'Gestiona tu club con tu propia marca y atiende mejor a tus jugadores, sin complicarte el día a día.',
+      subtitle: 'Para clubes, escuelas, entrenadores, torneos y profesionales del pádel.',
+      valueLine: '',
       ctaLabel: 'Explorar soluciones',
       imageAlt: 'Club de pádel real al atardecer con pistas azules, cristales y focos encendidos',
     },
     player: {
       prefix: 'Setmio',
       highlight: 'Player',
-      subtitle: 'Juega, reserva y mejora tu juego.',
-      valueLine:
-        'Setmio Player es tu app como jugador, juegues donde juegues: organiza tus partidos y sigue tu evolución en un solo sitio.',
+      subtitle: 'Para jugadores que quieren organizarse, mejorar y conectar, jueguen donde jueguen.',
+      valueLine: '',
       ctaLabel: 'Conocer Setmio Player',
       imageAlt: 'Jugador de pádel mirando a la red y a la cámara con pelota en el aire',
     },
@@ -208,18 +218,18 @@ const ES_HOME: LocalizedHomeOverlay = {
     ],
   },
   playerSection: {
-    title: 'Setmio Player. Tu pádel, siempre contigo.',
+    title: 'Tu pádel, siempre contigo.',
     subtitle:
-      'Setmio Player es un producto independiente de Setmio Pro, hecho para el jugador. No es la app de tu club: es la app del jugador, que funciona con cualquier club.',
+      'Organiza tus partidos, encuentra jugadores de tu nivel, sigue tu evolución y mantén tu comunidad cerca. Y cuando lo necesites, también podrás reservar y conectar con los clubes de Setmio.',
     backgroundImageAlt: 'Jugador de pádel en pista de cristal mirando a cámara con su pala',
     points: [
-      { id: 'datos-estadisticas', title: 'Gestión de datos y estadísticas', description: 'Registro claro de partidos, sets, rachas y evolución de nivel.' },
-      { id: 'entrenamientos', title: 'Entrenamientos', description: 'Seguimiento de objetivos técnicos, sesiones y carga semanal.' },
+      { id: 'datos-estadisticas', title: 'Juega, organízate y mejora', description: 'Registro claro de partidos, sets, rachas y evolución real de tu nivel.' },
+      { id: 'entrenamientos', title: 'Entrenamientos y carga', description: 'Seguimiento de objetivos técnicos, sesiones y ritmo semanal.' },
+      { id: 'analisis-parejas', title: 'Comunidad y parejas', description: 'Encuentra jugadores de tu nivel, arma partidos y mide vuestra afinidad.' },
       { id: 'analisis-rivales', title: 'Análisis de rivales', description: 'Histórico de enfrentamientos y tendencias antes de entrar a pista.' },
-      { id: 'analisis-parejas', title: 'Análisis de parejas', description: 'Porcentaje de victorias y compatibilidad por lado de juego.' },
       { id: 'analisis-video', title: 'Análisis de vídeo', description: 'Revisión de jugadas clave y puntos de mejora junto a tu entrenador.' },
-      { id: 'reserva-partidas', title: 'Reserva de pistas y partidas', description: 'Acceso directo a huecos libres y partidas abiertas por nivel.' },
-      { id: 'conexion-clubes', title: 'Conexión con tus clubes', description: 'Tu monedero, bonos y códigos PIN de acceso en un solo sitio.' },
+      { id: 'reserva-partidas', title: 'Reserva de pistas (extra)', description: 'Cuando lo necesites, reserva huecos libres y únete a partidas en clubes Setmio.' },
+      { id: 'conexion-clubes', title: 'Conexión con tus clubes', description: 'Tu monedero, bonos y códigos PIN reunidos si juegas en clubes Setmio.' },
     ],
     ctaLabel: 'Conocer Setmio Player',
     mockup: {
@@ -291,6 +301,18 @@ const ES_HOME: LocalizedHomeOverlay = {
     phonePlaceholder: '+34 600 123 456',
     registerToastTitle: 'Solicitud registrada',
     registerToastDesc: 'Hemos recibido los datos de tu entidad para iniciar el alta e implantación.',
+    heroFragment: {
+      proStatus: 'Cuadrante en vivo',
+      courtName: 'Pista 2 · Indoor Cristal',
+      slotTime: 'Hoy · 19:30 h',
+      syncOpen: 'Sincronizando pista con el jugador',
+      syncConfirmed: 'Conectado · PIN y nivel al día',
+      playerTag: 'Juega, organízate y mejora',
+      matchOpen: 'Plaza abierta · 19:30 h',
+      matchConfirmed: 'Plaza confirmada · 19:30 h',
+      pinBadge: 'PIN #4829 activo',
+      levelLabel: 'Nivel 4,15',
+    },
   },
 };
 
@@ -298,16 +320,16 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
   es: ES_HOME,
   gl: {
     hero: {
-      title: 'Xestiona o teu club e conecta cada pista co xogador.',
+      title: 'Todo o teu pádel, conectado.',
       subtitle:
-        'Unha plataforma profesional para organizar o teu club con calma e ofrecer a cada xogador unha experiencia á altura da túa marca.',
+        'Setmio Pro axuda a clubs, adestradores e profesionais a xestionar a súa actividade. Setmio Player acompaña a cada xogador a organizarse, mellorar e seguir conectado co seu pádel.',
       primaryCta: 'Solicitar alta',
       secondaryCta: 'Explorar demo por perfil',
       imageAlt: 'Pista de pádel contemporánea xestionada con Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Unha ferramenta para profesionais do pádel. Todo o teu negocio nunha soa plataforma', valueLine: 'Xestiona o teu club coa túa propia marca e atende mellor os teus xogadores, sen complicarte o día a día.', ctaLabel: 'Explorar solucións', imageAlt: 'Club de pádel real ao solpor con pistas azuis e focos acendidos' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Xoga, reserva e mellora o teu xogo.', valueLine: 'Setmio Player é a túa app como xogador, xogues onde xogues: organiza os teus partidos e segue a túa evolución nun só sitio.', ctaLabel: 'Coñecer Setmio Player', imageAlt: 'Xogador de pádel mirando á rede con pelota no aire' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Para clubs, escolas, adestradores, torneos e profesionais do pádel.', valueLine: '', ctaLabel: 'Explorar solucións', imageAlt: 'Club de pádel real ao solpor con pistas azuis e focos acendidos' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Para xogadores que queren organizarse, mellorar e conectar, xoguen onde xoguen.', valueLine: '', ctaLabel: 'Coñecer Setmio Player', imageAlt: 'Xogador de pádel mirando á rede con pelota no aire' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
@@ -397,17 +419,17 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       ],
     },
     playerSection: {
-      title: 'Setmio Player. O teu pádel, sempre contigo.',
-      subtitle: 'Setmio Player é un produto independente de Setmio Pro, feito para o xogador. Non é a app do teu club: é a app do xogador, válida en calquera club.',
+      title: 'O teu pádel, sempre contigo.',
+      subtitle: 'Organiza os teus partidos, atopa xogadores do teu nivel, segue a túa evolución e mantén a túa comunidade preto. E cando o precises, tamén poderás reservar e conectar cos clubs de Setmio.',
       backgroundImageAlt: 'Xogador de pádel en pista de cristal mirando á cámara coa súa pa',
       points: [
-        { id: 'datos-estadisticas', title: 'Xestión de datos e estatísticas', description: 'Rexistro claro de partidos, sets, rachas e evolución de nivel.' },
-        { id: 'entrenamientos', title: 'Adestramentos', description: 'Seguimento de obxectivos técnicos, sesións e carga semanal.' },
+        { id: 'datos-estadisticas', title: 'Xoga, organízate e mellora', description: 'Rexistro claro de partidos, sets, rachas e evolución real do teu nivel.' },
+        { id: 'entrenamientos', title: 'Adestramentos e carga', description: 'Seguimento de obxectivos técnicos, sesións e ritmo semanal.' },
+        { id: 'analisis-parejas', title: 'Comunidade e parellas', description: 'Atopa xogadores do teu nivel, arma partidos e mide a vosa afinidade.' },
         { id: 'analisis-rivales', title: 'Análise de rivais', description: 'Histórico de enfrontamentos e tendencias antes de entrar á pista.' },
-        { id: 'analisis-parejas', title: 'Análise de parellas', description: 'Porcentaxe de vitorias e compatibilidade por lado de xogo.' },
         { id: 'analisis-video', title: 'Análise de vídeo', description: 'Revisión de xogadas clave e puntos de mellora xunto ao teu adestrador.' },
-        { id: 'reserva-partidas', title: 'Reserva de pistas e partidas', description: 'Acceso directo a ocos libres e partidas abertas por nivel.' },
-        { id: 'conexion-clubes', title: 'Conexión cos teus clubs', description: 'O teu moedeiro, bonos e códigos PIN de acceso nun só sitio.' },
+        { id: 'reserva-partidas', title: 'Reserva de pistas (extra)', description: 'Cando o precises, reserva ocos libres e únete a partidas en clubs Setmio.' },
+        { id: 'conexion-clubes', title: 'Conexión cos teus clubs', description: 'O teu moedeiro, bonos e códigos PIN reunidos se xogas en clubs Setmio.' },
       ],
       ctaLabel: 'Coñecer Setmio Player',
       mockup: {
@@ -479,20 +501,32 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       phonePlaceholder: '+34 600 123 456',
       registerToastTitle: 'Solicitude rexistrada',
       registerToastDesc: 'Recibimos os datos da túa entidade para iniciar a alta e implantación.',
+      heroFragment: {
+        proStatus: 'Cuadrante en vivo',
+        courtName: 'Pista 2 · Indoor Cristal',
+        slotTime: 'Hoxe · 19:30 h',
+        syncOpen: 'Sincronizando pista co xogador',
+        syncConfirmed: 'Conectado · PIN e nivel ao día',
+        playerTag: 'Xoga, organízate e mellora',
+        matchOpen: 'Praza aberta · 19:30 h',
+        matchConfirmed: 'Praza confirmada · 19:30 h',
+        pinBadge: 'PIN #4829 activo',
+        levelLabel: 'Nivel 4,15',
+      },
     },
   },
   en: {
     hero: {
-      title: 'Run your club and connect every court with the player.',
+      title: 'All your padel, connected.',
       subtitle:
-        'A professional platform to organize your club calmly and give every player an experience worthy of your brand.',
+        'Setmio Pro helps clubs, coaches, and padel professionals run their operations. Setmio Player helps every player organize matches, improve, and stay connected with their padel.',
       primaryCta: 'Get started',
       secondaryCta: 'Explore profile demo',
       imageAlt: 'Modern padel court managed with Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'A tool built for padel professionals. Your entire business on one platform', valueLine: 'Run your club under your own brand and serve your players better without day-to-day friction.', ctaLabel: 'Explore solutions', imageAlt: 'Padel club at dusk with blue courts and floodlights' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Play, book, and elevate your game.', valueLine: 'Setmio Player is your app as a player, wherever you play: organize matches and track your progress in one place.', ctaLabel: 'Discover Setmio Player', imageAlt: 'Padel player looking over the net with ball mid-air' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'For clubs, academies, coaches, tournaments, and padel professionals.', valueLine: '', ctaLabel: 'Explore solutions', imageAlt: 'Padel club at dusk with blue courts and floodlights' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'For players who want to organize, improve, and connect—wherever they play.', valueLine: '', ctaLabel: 'Discover Setmio Player', imageAlt: 'Padel player looking over the net with ball mid-air' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
@@ -582,17 +616,17 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       ],
     },
     playerSection: {
-      title: 'Setmio Player. Your padel, always with you.',
-      subtitle: 'Setmio Player is standalone from Setmio Pro—built for the player. It isn’t tied to a single club: it works at every club you play.',
+      title: 'Your padel, always with you.',
+      subtitle: 'Organize your matches, find players at your level, track your progression, and keep your padel circle close. Whenever you need it, you can also book and connect with Setmio clubs.',
       backgroundImageAlt: 'Padel player on glass court facing camera with racket',
       points: [
-        { id: 'datos-estadisticas', title: 'Match data & statistics', description: 'Clear log of matches, sets, streaks, and level progression.' },
-        { id: 'entrenamientos', title: 'Training sessions', description: 'Track technical drills, goals, and weekly training load.' },
+        { id: 'datos-estadisticas', title: 'Play, organize, and improve', description: 'Clear log of matches, sets, streaks, and real level progression.' },
+        { id: 'entrenamientos', title: 'Training & workload', description: 'Track technical drills, goals, and weekly court rhythm.' },
+        { id: 'analisis-parejas', title: 'Community & partners', description: 'Find players matching your level, organize games, and measure chemistry.' },
         { id: 'analisis-rivales', title: 'Opponent scouting', description: 'Head-to-head history and match tendencies before stepping on court.' },
-        { id: 'analisis-parejas', title: 'Partner chemistry', description: 'Win rate and compatibility broken down by court side.' },
         { id: 'analisis-video', title: 'Video analysis', description: 'Review key rallies and tactical notes together with your coach.' },
-        { id: 'reserva-partidas', title: 'Court & open match booking', description: 'Direct access to free court slots and level-matched open games.' },
-        { id: 'conexion-clubes', title: 'Connected to your clubs', description: 'Your club wallets, packs, and door access PINs in one place.' },
+        { id: 'reserva-partidas', title: 'Court booking (extra)', description: 'Whenever needed, book open slots and join matches at Setmio clubs.' },
+        { id: 'conexion-clubes', title: 'Connected to your clubs', description: 'Your club wallets, packs, and door access PINs when playing at Setmio venues.' },
       ],
       ctaLabel: 'Explore Setmio Player',
       mockup: {
@@ -664,20 +698,32 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       phonePlaceholder: '+34 600 123 456',
       registerToastTitle: 'Request received',
       registerToastDesc: 'We have received your organization details to start your onboarding.',
+      heroFragment: {
+        proStatus: 'Live court grid',
+        courtName: 'Court 2 · Indoor Glass',
+        slotTime: 'Today · 19:30',
+        syncOpen: 'Syncing court to player',
+        syncConfirmed: 'Connected · PIN & level synced',
+        playerTag: 'Play, organize, and improve',
+        matchOpen: 'Open spot · 19:30',
+        matchConfirmed: 'Spot confirmed · 19:30',
+        pinBadge: 'PIN #4829 active',
+        levelLabel: 'Level 4.15',
+      },
     },
   },
   pt: {
     hero: {
-      title: 'Gira o teu clube e liga cada campo ao jogador.',
+      title: 'Todo o teu padel, ligado.',
       subtitle:
-        'Uma plataforma profissional para organizar o teu clube com calma e oferecer a cada jogador uma experiência à altura da tua marca.',
+        'A Setmio Pro ajuda clubes, treinadores e profissionais a gerir a sua atividade. A Setmio Player acompanha cada jogador a organizar-se, evoluir e manter-se ligado ao seu padel.',
       primaryCta: 'Solicitar adesão',
       secondaryCta: 'Explorar demo por perfil',
       imageAlt: 'Campo de padel contemporâneo gerido com a Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Uma ferramenta para profissionais do padel. Todo o teu negócio numa só plataforma', valueLine: 'Gere o teu clube com a tua própria marca e atende melhor os teus jogadores, sem complicações no dia a dia.', ctaLabel: 'Explorar soluções', imageAlt: 'Clube de padel ao entardecer com campos azuis e holofotes acesos' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Joga, reserva e melhora o teu jogo.', valueLine: 'A Setmio Player é a tua app como jogador, jogues onde jogares: organiza os teus jogos e acompanha a tua evolução num só lugar.', ctaLabel: 'Conhecer Setmio Player', imageAlt: 'Jogador de padel junto à rede com bola no ar' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Para clubes, escolas, treinadores, torneios e profissionais do padel.', valueLine: '', ctaLabel: 'Explorar soluções', imageAlt: 'Clube de padel ao entardecer com campos azuis e holofotes acesos' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Para jogadores que querem organizar-se, melhorar e conectar, joguem onde jogarem.', valueLine: '', ctaLabel: 'Conhecer Setmio Player', imageAlt: 'Jogador de padel junto à rede com bola no ar' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
@@ -767,17 +813,17 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       ],
     },
     playerSection: {
-      title: 'Setmio Player. O teu padel, sempre contigo.',
-      subtitle: 'A Setmio Player é independente da Setmio Pro, feita para o jogador. Não é a app do clube: é a app do jogador, válida em qualquer clube.',
+      title: 'O teu padel, sempre contigo.',
+      subtitle: 'Organiza os teus jogos, encontra jogadores do teu nível, acompanha a tua evolução e mantém a tua comunidade perto. E quando precisares, também poderás reservar e ligar-te aos clubes da Setmio.',
       backgroundImageAlt: 'Jogador de padel em campo panorâmico com raquete',
       points: [
-        { id: 'datos-estadisticas', title: 'Dados e estatísticas', description: 'Registo claro de jogos, sets, séries e evolução do nível.' },
-        { id: 'entrenamientos', title: 'Treinos', description: 'Acompanhamento de objetivos técnicos, sessões e carga semanal.' },
+        { id: 'datos-estadisticas', title: 'Joga, organiza-te e melhora', description: 'Registo claro de jogos, sets, séries e evolução real do teu nível.' },
+        { id: 'entrenamientos', title: 'Treinos e ritmo', description: 'Acompanhamento de objetivos técnicos, sessões e carga semanal.' },
+        { id: 'analisis-parejas', title: 'Comunidade e duplas', description: 'Encontra jogadores do teu nível, combina jogos e mede a vossa sintonia.' },
         { id: 'analisis-rivales', title: 'Análise de adversários', description: 'Histórico de confrontos e tendências antes de entrar em campo.' },
-        { id: 'analisis-parejas', title: 'Análise de duplas', description: 'Taxa de vitórias e compatibilidade por lado do campo.' },
         { id: 'analisis-video', title: 'Análise de vídeo', description: 'Revisão de jogadas-chave e pontos de melhoria com o teu treinador.' },
-        { id: 'reserva-partidas', title: 'Reserva de campos e jogos', description: 'Acesso direto a vagas livres e jogos abertos por nível.' },
-        { id: 'conexion-clubes', title: 'Ligação aos teus clubes', description: 'A tua carteira, pacotes e códigos PIN de acesso num só sítio.' },
+        { id: 'reserva-partidas', title: 'Reserva de campos (extra)', description: 'Quando precisares, reserva vagas livres e junta-te a jogos em clubes Setmio.' },
+        { id: 'conexion-clubes', title: 'Ligação aos teus clubes', description: 'A tua carteira, pacotes e códigos PIN reunidos se jogares em clubes Setmio.' },
       ],
       ctaLabel: 'Conhecer Setmio Player',
       mockup: {
@@ -849,20 +895,32 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       phonePlaceholder: '+351 900 123 456',
       registerToastTitle: 'Pedido registado',
       registerToastDesc: 'Recebemos os dados da tua entidade para iniciar a implementação.',
+      heroFragment: {
+        proStatus: 'Grelha em direto',
+        courtName: 'Campo 2 · Indoor Vidro',
+        slotTime: 'Hoje · 19:30 h',
+        syncOpen: 'A ligar campo ao jogador',
+        syncConfirmed: 'Ligado · PIN e nível atualizados',
+        playerTag: 'Joga, organiza-te e melhora',
+        matchOpen: 'Vaga aberta · 19:30 h',
+        matchConfirmed: 'Vaga confirmada · 19:30 h',
+        pinBadge: 'PIN #4829 ativo',
+        levelLabel: 'Nível 4,15',
+      },
     },
   },
   fr: {
     hero: {
-      title: 'Gérez votre club et reliez chaque piste au joueur.',
+      title: 'Tout votre padel, connecté.',
       subtitle:
-        'Une plateforme professionnelle pour organiser votre club sereinement et offrir à chaque joueur une expérience à la hauteur de votre marque.',
+        'Setmio Pro aide les clubs, coachs et professionnels à piloter leur activité. Setmio Player accompagne chaque joueur pour s’organiser, progresser et rester connecté à son padel.',
       primaryCta: 'Demander l’inscription',
       secondaryCta: 'Explorer démo par profil',
       imageAlt: 'Terrain de padel contemporain géré avec Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Un outil pensé pour les pros du padel. Toute votre activité sur une seule plateforme', valueLine: 'Pilotez votre club sous votre propre marque et accompagnez mieux vos joueurs sans complexifier le quotidien.', ctaLabel: 'Explorer les solutions', imageAlt: 'Club de padel au crépuscule avec pistes bleues et éclairage' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Jouez, réservez et progressez.', valueLine: 'Setmio Player est votre app de joueur, où que vous jouiez : organisez vos matchs et suivez votre progression au même endroit.', ctaLabel: 'Découvrir Setmio Player', imageAlt: 'Joueur de padel près du filet avec balle en suspension' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Pour les clubs, académies, coachs, tournois et professionnels du padel.', valueLine: '', ctaLabel: 'Explorer les solutions', imageAlt: 'Club de padel au crépuscule avec pistes bleues et éclairage' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Pour les joueurs qui veulent s’organiser, progresser et connecter, où qu’ils jouent.', valueLine: '', ctaLabel: 'Découvrir Setmio Player', imageAlt: 'Joueur de padel près du filet avec balle en suspension' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
@@ -952,17 +1010,17 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       ],
     },
     playerSection: {
-      title: 'Setmio Player. Votre padel, toujours avec vous.',
-      subtitle: 'Setmio Player est indépendant de Setmio Pro et dédié au joueur. Ce n’est pas l’app d’un club : elle fonctionne dans tous les clubs.',
+      title: 'Votre padel, toujours avec vous.',
+      subtitle: 'Organisez vos matchs, trouvez des joueurs de votre niveau, suivez votre progression et gardez votre communauté proche. Et quand vous en avez besoin, vous pouvez aussi réserver et vous connecter aux clubs Setmio.',
       backgroundImageAlt: 'Joueur de padel sur terrain vitré tenant sa raquette',
       points: [
-        { id: 'datos-estadisticas', title: 'Données et statistiques', description: 'Suivi clair de vos matchs, sets, séries et évolution de niveau.' },
-        { id: 'entrenamientos', title: 'Entraînements', description: 'Suivi des objectifs techniques, séances et charge hebdomadaire.' },
+        { id: 'datos-estadisticas', title: 'Jouez, organisez-vous et progressez', description: 'Suivi clair de vos matchs, sets, séries et évolution réelle de niveau.' },
+        { id: 'entrenamientos', title: 'Entraînements et charge', description: 'Suivi des objectifs techniques, séances et rythme hebdomadaire.' },
+        { id: 'analisis-parejas', title: 'Communauté et partenaires', description: 'Trouvez des joueurs de votre niveau, montez vos parties et mesurez votre affinité.' },
         { id: 'analisis-rivales', title: 'Analyse des adversaires', description: 'Historique des confrontations et tendances avant d’entrer sur piste.' },
-        { id: 'analisis-parejas', title: 'Analyse des partenaires', description: 'Taux de victoires et affinité par côté de jeu.' },
         { id: 'analisis-video', title: 'Analyse vidéo', description: 'Revue des points clés et axes de progrès avec votre coach.' },
-        { id: 'reserva-partidas', title: 'Réservation et matchs ouverts', description: 'Accès direct aux créneaux libres et parties par niveau.' },
-        { id: 'conexion-clubes', title: 'Connexion à vos clubs', description: 'Portefeuille, carnets et codes PIN d’accès centralisés.' },
+        { id: 'reserva-partidas', title: 'Réservation de pistes (en plus)', description: 'Quand vous en avez besoin, réservez un créneau ou rejoignez une partie dans les clubs Setmio.' },
+        { id: 'conexion-clubes', title: 'Connexion à vos clubs', description: 'Portefeuille, carnets et codes PIN réunis si vous jouez dans des clubs Setmio.' },
       ],
       ctaLabel: 'Découvrir Setmio Player',
       mockup: {
@@ -1034,20 +1092,32 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       phonePlaceholder: '+33 6 00 12 34 56',
       registerToastTitle: 'Demande enregistrée',
       registerToastDesc: 'Nous avons bien reçu vos informations pour lancer l’activation.',
+      heroFragment: {
+        proStatus: 'Planning en direct',
+        courtName: 'Piste 2 · Indoor Vitrée',
+        slotTime: 'Aujourd’hui · 19:30',
+        syncOpen: 'Synchronisation piste & joueur',
+        syncConfirmed: 'Connecté · PIN et niveau à jour',
+        playerTag: 'Jouez, organisez-vous et progressez',
+        matchOpen: 'Place ouverte · 19:30',
+        matchConfirmed: 'Place confirmée · 19:30',
+        pinBadge: 'PIN #4829 actif',
+        levelLabel: 'Niveau 4,15',
+      },
     },
   },
   de: {
     hero: {
-      title: 'Steuere deinen Club und verbinde jeden Platz mit dem Spieler.',
+      title: 'Dein ganzes Padel, verbunden.',
       subtitle:
-        'Eine professionelle Plattform, um deinen Club in Ruhe zu organisieren und jedem Spieler ein Erlebnis auf Höhe deiner Marke zu bieten.',
+        'Setmio Pro unterstützt Clubs, Trainer und Profis bei ihrem gesamten Betrieb. Setmio Player begleitet jeden Spieler dabei, sich zu organisieren, zu verbessern und mit seinem Padel verbunden zu bleiben.',
       primaryCta: 'Registrieren',
       secondaryCta: 'Demo nach Profil entdecken',
       imageAlt: 'Moderner Padelplatz verwaltet mit Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Das Werkzeug für Padel-Profis. Dein gesamtes Geschäft auf einer Plattform', valueLine: 'Führe deinen Club unter eigener Marke und betreue deine Spieler besser ohne täglichen Mehraufwand.', ctaLabel: 'Lösungen entdecken', imageAlt: 'Padel-Club bei Sonnenuntergang mit blauen Plätzen und Flutlicht' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Spielen, buchen und dein Spiel verbessern.', valueLine: 'Setmio Player ist deine App als Spieler – egal wo du spielst: organisiere Spiele und verfolge deine Entwicklung an einem Ort.', ctaLabel: 'Setmio Player kennenlernen', imageAlt: 'Padelspieler am Netz mit Ball in der Luft' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Für Clubs, Akademien, Trainer, Turniere und Padel-Profis.', valueLine: '', ctaLabel: 'Lösungen entdecken', imageAlt: 'Padel-Club bei Sonnenuntergang mit blauen Plätzen und Flutlicht' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Für Spieler, die sich organisieren, verbessern und vernetzen wollen – egal wo sie spielen.', valueLine: '', ctaLabel: 'Setmio Player kennenlernen', imageAlt: 'Padelspieler am Netz mit Ball in der Luft' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
@@ -1137,17 +1207,17 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       ],
     },
     playerSection: {
-      title: 'Setmio Player. Dein Padel, immer dabei.',
-      subtitle: 'Setmio Player ist unabhängig von Setmio Pro – speziell für Spieler entwickelt. Funktioniert in jedem Padelclub.',
+      title: 'Dein Padel, immer dabei.',
+      subtitle: 'Organisiere deine Spiele, finde Spieler auf deinem Niveau, verfolge deine Entwicklung und halte deine Community nah. Und wenn du es brauchst, kannst du auch direkt bei Setmio-Clubs buchen und dich verbinden.',
       backgroundImageAlt: 'Padelspieler auf Glasplatz blickt zur Kamera',
       points: [
-        { id: 'datos-estadisticas', title: 'Spieldaten & Statistiken', description: 'Klare Übersicht über Spiele, Sätze, Serien und Niveauentwicklung.' },
-        { id: 'entrenamientos', title: 'Training', description: 'Verfolgung technischer Ziele, Einheiten und Wochenbelastung.' },
+        { id: 'datos-estadisticas', title: 'Spielen, organisieren & verbessern', description: 'Klare Übersicht über Spiele, Sätze, Serien und echte Niveauentwicklung.' },
+        { id: 'entrenamientos', title: 'Training & Belastung', description: 'Verfolgung technischer Ziele, Einheiten und Wochenrhythmus.' },
+        { id: 'analisis-parejas', title: 'Community & Partner', description: 'Finde Mitspieler auf deinem Niveau, plane Partien und prüfe eure Harmonie.' },
         { id: 'analisis-rivales', title: 'Gegneranalyse', description: 'Direkte Bilanz und Tendenzen vor dem Match.' },
-        { id: 'analisis-parejas', title: 'Partneranalyse', description: 'Siegquote und Harmonie je nach Spielseite.' },
         { id: 'analisis-video', title: 'Videoanalyse', description: 'Schlüsselszenen und Technikhinweise mit deinem Trainer auswerten.' },
-        { id: 'reserva-partidas', title: 'Platz- & Matchbuchung', description: 'Direkter Zugriff auf freie Slots und offene Spiele nach Level.' },
-        { id: 'conexion-clubes', title: 'Verbindung zu Clubs', description: 'Guthaben, Karten und Tür-PINs gebündelt an einem Ort.' },
+        { id: 'reserva-partidas', title: 'Platzbuchung (Extra)', description: 'Bei Bedarf freie Slots buchen und offenen Partien in Setmio-Clubs beitreten.' },
+        { id: 'conexion-clubes', title: 'Verbindung zu Clubs', description: 'Guthaben, Karten und Tür-PINs gebündelt, wenn du in Setmio-Clubs spielst.' },
       ],
       ctaLabel: 'Setmio Player entdecken',
       mockup: {
@@ -1219,20 +1289,32 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       phonePlaceholder: '+49 170 1234567',
       registerToastTitle: 'Anfrage gespeichert',
       registerToastDesc: 'Wir haben deine Daten erhalten und starten die Einrichtung.',
+      heroFragment: {
+        proStatus: 'Live-Belegung',
+        courtName: 'Platz 2 · Indoor Glas',
+        slotTime: 'Heute · 19:30',
+        syncOpen: 'Platz wird mit Spieler synchronisiert',
+        syncConfirmed: 'Verbunden · PIN & Level aktuell',
+        playerTag: 'Spielen, organisieren & verbessern',
+        matchOpen: 'Platz frei · 19:30',
+        matchConfirmed: 'Platz bestätigt · 19:30',
+        pinBadge: 'PIN #4829 aktiv',
+        levelLabel: 'Level 4,15',
+      },
     },
   },
   it: {
     hero: {
-      title: 'Gestisci il tuo club e collega ogni campo al giocatore.',
+      title: 'Tutto il tuo padel, connesso.',
       subtitle:
-        'Una piattaforma professionale per organizzare il tuo club con serenità e offrire a ogni giocatore un’esperienza all’altezza del tuo brand.',
+        'Setmio Pro aiuta club, maestri e professionisti a gestire la propria attività. Setmio Player accompagna ogni giocatore a organizzarsi, migliorare e restare connesso al proprio padel.',
       primaryCta: 'Richiedi attivazione',
       secondaryCta: 'Esplora demo per profilo',
       imageAlt: 'Campo da padel moderno gestito con Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Uno strumento per i professionisti del padel. Tutto il tuo business in un’unica piattaforma', valueLine: 'Gestisci il tuo club con il tuo brand e segui al meglio i tuoi giocatori senza complicarti la giornata.', ctaLabel: 'Esplora soluzioni', imageAlt: 'Club di padel al tramonto con campi blu e luci accese' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Gioca, prenota e migliora il tuo gioco.', valueLine: 'Setmio Player è la tua app da giocatore, ovunque giochi: organizza le partite e segui i tuoi progressi in un solo posto.', ctaLabel: 'Scopri Setmio Player', imageAlt: 'Giocatore di padel a rete con pallina in volo' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Per club, accademie, maestri, tornei e professionisti del padel.', valueLine: '', ctaLabel: 'Esplora soluzioni', imageAlt: 'Club di padel al tramonto con campi blu e luci accese' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Per giocatori che vogliono organizzarsi, migliorare e connettersi, ovunque giochino.', valueLine: '', ctaLabel: 'Scopri Setmio Player', imageAlt: 'Giocatore di padel a rete con pallina in volo' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
@@ -1322,17 +1404,17 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       ],
     },
     playerSection: {
-      title: 'Setmio Player. Il tuo padel, sempre con te.',
-      subtitle: 'Setmio Player è indipendente da Setmio Pro, pensata per il giocatore. Funziona in qualsiasi club in cui giochi.',
+      title: 'Il tuo padel, sempre con te.',
+      subtitle: 'Organizza le partite, trova giocatori del tuo livello, segui la tua evoluzione e tieni vicina la tua community. E quando ti serve, potrai anche prenotare e collegarti ai club di Setmio.',
       backgroundImageAlt: 'Giocatore di padel su campo panoramico con racchetta',
       points: [
-        { id: 'datos-estadisticas', title: 'Dati e statistiche', description: 'Registro chiaro di partite, set, strisce ed evoluzione del livello.' },
-        { id: 'entrenamientos', title: 'Allenamenti', description: 'Monitoraggio obiettivi tecnici, sessioni e carico settimanale.' },
+        { id: 'datos-estadisticas', title: 'Gioca, organizzati e migliora', description: 'Registro chiaro di partite, set, strisce ed evoluzione reale del livello.' },
+        { id: 'entrenamientos', title: 'Allenamenti e carico', description: 'Monitoraggio obiettivi tecnici, sessioni e ritmo settimanale.' },
+        { id: 'analisis-parejas', title: 'Community e coppia', description: 'Trova giocatori del tuo livello, organizza sfide e misura l’affinità in campo.' },
         { id: 'analisis-rivales', title: 'Analisi avversari', description: 'Storico scontri diretti e tendenze prima di scendere in campo.' },
-        { id: 'analisis-parejas', title: 'Analisi coppia', description: 'Percentuale di vittorie e affinità per lato del campo.' },
         { id: 'analisis-video', title: 'Video analisi', description: 'Revisione dei punti chiave e miglioramenti insieme al tuo maestro.' },
-        { id: 'reserva-partidas', title: 'Prenotazione campi e partite', description: 'Accesso diretto a ore libere e partite aperte per livello.' },
-        { id: 'conexion-clubes', title: 'Connessione ai tuoi club', description: 'Borsellino, pacchetti e codici PIN d’ingresso in un unico posto.' },
+        { id: 'reserva-partidas', title: 'Prenotazione campi (extra)', description: 'Quando ti serve, prenota ore libere e unisciti a partite nei club Setmio.' },
+        { id: 'conexion-clubes', title: 'Connessione ai tuoi club', description: 'Borsellino, pacchetti e codici PIN riuniti se giochi nei club Setmio.' },
       ],
       ctaLabel: 'Scopri Setmio Player',
       mockup: {
@@ -1404,20 +1486,32 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       phonePlaceholder: '+39 340 123 4567',
       registerToastTitle: 'Richiesta registrata',
       registerToastDesc: 'Abbiamo ricevuto i dati per avviare l’attivazione.',
+      heroFragment: {
+        proStatus: 'Tabellone in diretta',
+        courtName: 'Campo 2 · Indoor Vetro',
+        slotTime: 'Oggi · 19:30',
+        syncOpen: 'Sincronizzazione campo e giocatore',
+        syncConfirmed: 'Connesso · PIN e livello aggiornati',
+        playerTag: 'Gioca, organizzati e migliora',
+        matchOpen: 'Posto disponibile · 19:30',
+        matchConfirmed: 'Posto confermato · 19:30',
+        pinBadge: 'PIN #4829 attivo',
+        levelLabel: 'Livello 4,15',
+      },
     },
   },
   ca: {
     hero: {
-      title: 'Gestiona el teu club i connecta cada pista amb el jugador.',
+      title: 'Tot el teu pàdel, connectat.',
       subtitle:
-        'Una plataforma professional per organitzar el teu club amb calma i oferir a cada jugador una experiència a l’altura de la teva marca.',
+        'Setmio Pro ajuda clubs, entrenadors i professionals a gestionar la seva activitat. Setmio Player acompanya cada jugador a organitzar-se, millorar i seguir connectat amb el seu pàdel.',
       primaryCta: 'Sol·licitar alta',
       secondaryCta: 'Explorar demo per perfil',
       imageAlt: 'Pista de pàdel contemporània gestionada amb Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Una eina per a professionals del pàdel. Tot el teu negoci en una sola plataforma', valueLine: 'Gestiona el teu club amb la teva pròpia marca i atén millor els teus jugadors, sense complicar-te el dia a dia.', ctaLabel: 'Explorar solucions', imageAlt: 'Club de pàdel al capvespre amb pistes blaves i focus encesos' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Juga, reserva i millora el teu joc.', valueLine: 'Setmio Player és la teva app com a jugador, juguis on juguis: organitza els teus partits i segueix la teva evolució en un sol lloc.', ctaLabel: 'Conèixer Setmio Player', imageAlt: 'Jugador de pàdel mirant a la xarxa amb pilota a l’aire' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Per a clubs, escoles, entrenadors, tornejos i professionals del pàdel.', valueLine: '', ctaLabel: 'Explorar solucions', imageAlt: 'Club de pàdel al capvespre amb pistes blaves i focus encesos' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Per a jugadors que volen organitzar-se, millorar i connectar, juguin on juguin.', valueLine: '', ctaLabel: 'Conèixer Setmio Player', imageAlt: 'Jugador de pàdel mirant a la xarxa amb pilota a l’aire' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
@@ -1507,17 +1601,17 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       ],
     },
     playerSection: {
-      title: 'Setmio Player. El teu pàdel, sempre amb tu.',
-      subtitle: 'Setmio Player és un producte independent de Setmio Pro, pensat per al jugador. Funciona amb qualsevol club.',
+      title: 'El teu pàdel, sempre amb tu.',
+      subtitle: 'Organitza els teus partits, troba jugadors del teu nivell, segueix la teva evolució i mantén la teva comunitat a prop. I quan ho necessitis, també podràs reservar i connectar amb els clubs de Setmio.',
       backgroundImageAlt: 'Jugador de pàdel en pista de vidre amb la seva pala',
       points: [
-        { id: 'datos-estadisticas', title: 'Dades i estadístiques', description: 'Registre clar de partits, sets, ratxes i evolució de nivell.' },
-        { id: 'entrenamientos', title: 'Entrenaments', description: 'Seguiment d’objectius tècnics, sessions i càrrega setmanal.' },
+        { id: 'datos-estadisticas', title: 'Juga, organitza’t i millora', description: 'Registre clar de partits, sets, ratxes i evolució real de nivell.' },
+        { id: 'entrenamientos', title: 'Entrenaments i càrrega', description: 'Seguiment d’objectius tècnics, sessions i ritme setmanal.' },
+        { id: 'analisis-parejas', title: 'Comunitat i parelles', description: 'Troba jugadors del teu nivell, munta partits i mesura la vostra afinitat.' },
         { id: 'analisis-rivales', title: 'Anàlisi de rivals', description: 'Històric d’enfrontaments i tendències abans d’entrar a pista.' },
-        { id: 'analisis-parejas', title: 'Anàlisi de parelles', description: 'Percentatge de victòries i compatibilitat per costat de joc.' },
         { id: 'analisis-video', title: 'Anàlisi de vídeo', description: 'Revisió de jugades clau i punts de millora amb el teu entrenador.' },
-        { id: 'reserva-partidas', title: 'Reserva de pistes i partits', description: 'Accés directe a pistes lliures i partits oberts per nivell.' },
-        { id: 'conexion-clubes', title: 'Connexió amb els teus clubs', description: 'Moneder, bons i codis PIN d’accés en un sol lloc.' },
+        { id: 'reserva-partidas', title: 'Reserva de pistes (extra)', description: 'Quan ho necessitis, reserva franges lliures i uneix-te a partits en clubs Setmio.' },
+        { id: 'conexion-clubes', title: 'Connexió amb els teus clubs', description: 'Moneder, bons i codis PIN reunits si jugues en clubs Setmio.' },
       ],
       ctaLabel: 'Conèixer Setmio Player',
       mockup: {
@@ -1589,20 +1683,32 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       phonePlaceholder: '+34 600 123 456',
       registerToastTitle: 'Sol·licitud registrada',
       registerToastDesc: 'Hem rebut les dades de la teva entitat per iniciar l’alta.',
+      heroFragment: {
+        proStatus: 'Quadrant en directe',
+        courtName: 'Pista 2 · Indoor Vidre',
+        slotTime: 'Avui · 19:30 h',
+        syncOpen: 'Sincronitzant pista amb el jugador',
+        syncConfirmed: 'Connectat · PIN i nivell al dia',
+        playerTag: 'Juga, organitza’t i millora',
+        matchOpen: 'Plaça oberta · 19:30 h',
+        matchConfirmed: 'Plaça confirmada · 19:30 h',
+        pinBadge: 'PIN #4829 actiu',
+        levelLabel: 'Nivell 4,15',
+      },
     },
   },
   eu: {
     hero: {
-      title: 'Kudeatu zure kluba eta konektatu pista bakoitza jokalariarekin.',
+      title: 'Zure padel osoa, konektatuta.',
       subtitle:
-        'Plataforma profesional bat zure kluba lasaitasunez antolatzeko eta jokalari bakoitzari zure markaren mailako esperientzia eskaintzeko.',
+        'Setmio Prok klubei, entrenatzaileei eta profesionalei euren jarduera kudeatzen laguntzen die. Setmio Playerrek jokalari bakoitzari antolatzen, hobetzen eta bere padelarekin konektatuta jarraitzen laguntzen dio.',
       primaryCta: 'Alta eskatu',
       secondaryCta: 'Demoa arakatu',
       imageAlt: 'Setmio Prorekin kudeatutako padel pista modernoa',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Padel profesionalentzako tresna. Zure negozio osoa plataforma bakarrean', valueLine: 'Kudeatu zure kluba zure marka propioarekin eta eman arreta hobea jokalariei, egunerokoa zaildu gabe.', ctaLabel: 'Soluzioak arakatu', imageAlt: 'Padel kluba iluntzean pista urdinekin eta fokuekin' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Jokatu, erreserbatu eta hobetu zure jokoa.', valueLine: 'Setmio Player jokalari gisa duzun app-a da, edozein tokitan jokatzen duzula: antolatu zure partidak eta jarraitu zure bilakaera leku bakarrean.', ctaLabel: 'Setmio Player ezagutu', imageAlt: 'Padel jokalaria sare ondoan pilota airean duela' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Klub, eskola, entrenatzaile, txapelketa eta padel profesionalentzat.', valueLine: '', ctaLabel: 'Soluzioak arakatu', imageAlt: 'Padel kluba iluntzean pista urdinekin eta fokuekin' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Edozein tokitan jokatuta ere antolatu, hobetu eta konektatu nahi duten jokalarientzat.', valueLine: '', ctaLabel: 'Setmio Player ezagutu', imageAlt: 'Padel jokalaria sare ondoan pilota airean duela' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
@@ -1692,17 +1798,17 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       ],
     },
     playerSection: {
-      title: 'Setmio Player. Zure padela, beti zurekin.',
-      subtitle: 'Setmio Player Setmio Protik independentea da, jokalariarentzat egina. Edozein klubetan funtzionatzen du.',
+      title: 'Zure padela, beti zurekin.',
+      subtitle: 'Antolatu zure partidak, aurkitu zure mailako jokalariak, jarraitu zure bilakaera eta mantendu zure komunitatea gertu. Eta behar duzunean, Setmioko klubekin erreserbatu eta konektatu ere egin ahal izango duzu.',
       backgroundImageAlt: 'Padel jokalaria beirazko pistan palarekin kamerara begira',
       points: [
-        { id: 'datos-estadisticas', title: 'Datuak eta estatistikak', description: 'Partiden, seten, boladen eta maila bilakaeraren erregistro argia.' },
-        { id: 'entrenamientos', title: 'Entrenamenduak', description: 'Helburu teknikoen, saioen eta asteroko kargaren jarraipena.' },
+        { id: 'datos-estadisticas', title: 'Jokatu, antolatu eta hobetu', description: 'Partiden, seten, boladen eta mailaren benetako bilakaeraren erregistro argia.' },
+        { id: 'entrenamientos', title: 'Entrenamenduak eta karga', description: 'Helburu teknikoen, saioen eta asteroko erritmoaren jarraipena.' },
+        { id: 'analisis-parejas', title: 'Komunitatea eta bikoteak', description: 'Aurkitu zure mailako jokalariak, antolatu partidak eta neurtu bateragarritasuna.' },
         { id: 'analisis-rivales', title: 'Aurkarien analisia', description: 'Aurrez aurrekoen historia eta joerak pistara sartu aurretik.' },
-        { id: 'analisis-parejas', title: 'Bikoteen analisia', description: 'Garaipen portzentajea eta joko aldearen araberako bateragarritasuna.' },
         { id: 'analisis-video', title: 'Bideo analisia', description: 'Jokaldien eta hobekuntza puntuen berrikuspena entrenatzailearekin.' },
-        { id: 'reserva-partidas', title: 'Pista eta partida erreserba', description: 'Zuzeneko sarbidea hutsune libreetara eta mailaren araberako partidetara.' },
-        { id: 'conexion-clubes', title: 'Zure klubekin konexioa', description: 'Diru-zorroa, bonuak eta sarbide PIN kodeak leku bakarrean.' },
+        { id: 'reserva-partidas', title: 'Pista erreserba (extra)', description: 'Behar duzunean, erreserbatu hutsune libreak eta batu Setmio klubetako partidetara.' },
+        { id: 'conexion-clubes', title: 'Zure klubekin konexioa', description: 'Diru-zorroa, bonuak eta PIN kodeak bilduta Setmio klubetan jokatzen baduzu.' },
       ],
       ctaLabel: 'Setmio Player ezagutu',
       mockup: {
@@ -1774,20 +1880,32 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       phonePlaceholder: '+34 600 123 456',
       registerToastTitle: 'Eskaera erregistratua',
       registerToastDesc: 'Zure erakundearen datuak jaso ditugu alta abiatzeko.',
+      heroFragment: {
+        proStatus: 'Zuzeneko koadrantea',
+        courtName: '2. Pista · Indoor Beira',
+        slotTime: 'Gaur · 19:30',
+        syncOpen: 'Pista jokalariarekin sinkronizatzen',
+        syncConfirmed: 'Konektatuta · PINa eta maila eguneratuta',
+        playerTag: 'Jokatu, antolatu eta hobetu',
+        matchOpen: 'Leku irekia · 19:30',
+        matchConfirmed: 'Lekua baieztatuta · 19:30',
+        pinBadge: '#4829 PIN aktiboa',
+        levelLabel: 'Maila 4,15',
+      },
     },
   },
   va: {
     hero: {
-      title: 'Gestiona el teu club i connecta cada pista amb el jugador.',
+      title: 'Tot el teu pàdel, connectat.',
       subtitle:
-        'Una plataforma professional per a organitzar el teu club amb calma i oferir a cada jugador una experiència a l’altura de la teua marca.',
+        'Setmio Pro ajuda a clubs, entrenadors i professionals a gestionar la seua activitat. Setmio Player acompanya a cada jugador a organitzar-se, millorar i seguir connectat amb el seu pàdel.',
       primaryCta: 'Sol·licitar alta',
       secondaryCta: 'Explorar demo per perfil',
       imageAlt: 'Pista de pàdel contemporània gestionada amb Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Una ferramenta per a professionals del pàdel. Tot el teu negoci en una sola plataforma', valueLine: 'Gestiona el teu club amb la teua pròpia marca i atén millor els teus jugadors, sense complicar-te el dia a dia.', ctaLabel: 'Explorar solucions', imageAlt: 'Club de pàdel al capvespre amb pistes blaves i focus encesos' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Juga, reserva i millora el teu joc.', valueLine: 'Setmio Player és la teua app com a jugador, jugues on jugues: organitza els teus partits i seguix la teua evolució en un sol lloc.', ctaLabel: 'Conéixer Setmio Player', imageAlt: 'Jugador de pàdel mirant a la xarxa amb pilota en l’aire' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Per a clubs, escoles, entrenadors, tornejos i professionals del pàdel.', valueLine: '', ctaLabel: 'Explorar solucions', imageAlt: 'Club de pàdel al capvespre amb pistes blaves i focus encesos' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Per a jugadors que volen organitzar-se, millorar i connectar, juguen on juguen.', valueLine: '', ctaLabel: 'Conéixer Setmio Player', imageAlt: 'Jugador de pàdel mirant a la xarxa amb pilota en l’aire' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
@@ -1877,17 +1995,17 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       ],
     },
     playerSection: {
-      title: 'Setmio Player. El teu pàdel, sempre amb tu.',
-      subtitle: 'Setmio Player és un producte independent de Setmio Pro, fet per al jugador. Funciona amb qualsevol club.',
+      title: 'El teu pàdel, sempre amb tu.',
+      subtitle: 'Organitza els teus partits, troba jugadors del teu nivell, seguix la teua evolució i mantín la teua comunitat prop. I quan ho necessites, també podràs reservar i connectar amb els clubs de Setmio.',
       backgroundImageAlt: 'Jugador de pàdel en pista de vidre amb la seua pala',
       points: [
-        { id: 'datos-estadisticas', title: 'Dades i estadístiques', description: 'Registre clar de partits, sets, ratxes i evolució de nivell.' },
-        { id: 'entrenamientos', title: 'Entrenaments', description: 'Seguiment d’objectius tècnics, sessions i càrrega setmanal.' },
+        { id: 'datos-estadisticas', title: 'Juga, organitza’t i millora', description: 'Registre clar de partits, sets, ratxes i evolució real de nivell.' },
+        { id: 'entrenamientos', title: 'Entrenaments i càrrega', description: 'Seguiment d’objectius tècnics, sessions i ritme setmanal.' },
+        { id: 'analisis-parejas', title: 'Comunitat i parelles', description: 'Troba jugadors del teu nivell, munta partits i mesura la vostra afinitat.' },
         { id: 'analisis-rivales', title: 'Anàlisi de rivals', description: 'Històric d’enfrontaments i tendències abans d’entrar a pista.' },
-        { id: 'analisis-parejas', title: 'Anàlisi de parelles', description: 'Percentatge de victòries i compatibilitat per costat de joc.' },
         { id: 'analisis-video', title: 'Anàlisi de vídeo', description: 'Revisió de jugades clau i punts de millora amb el teu entrenador.' },
-        { id: 'reserva-partidas', title: 'Reserva de pistes i partides', description: 'Accés directe a pistes lliures i partides obertes per nivell.' },
-        { id: 'conexion-clubes', title: 'Connexió amb els teus clubs', description: 'Moneder, bons i codis PIN d’accés en un sol lloc.' },
+        { id: 'reserva-partidas', title: 'Reserva de pistes (extra)', description: 'Quan ho necessites, reserva franges lliures i unix-te a partides en clubs Setmio.' },
+        { id: 'conexion-clubes', title: 'Connexió amb els teus clubs', description: 'Moneder, bons i codis PIN reunits si jugues en clubs Setmio.' },
       ],
       ctaLabel: 'Conéixer Setmio Player',
       mockup: {
@@ -1959,20 +2077,32 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       phonePlaceholder: '+34 600 123 456',
       registerToastTitle: 'Sol·licitud registrada',
       registerToastDesc: 'Hem rebut les dades de la teua entitat per a iniciar l’alta.',
+      heroFragment: {
+        proStatus: 'Quadrant en directe',
+        courtName: 'Pista 2 · Indoor Vidre',
+        slotTime: 'Hui · 19:30 h',
+        syncOpen: 'Sincronitzant pista amb el jugador',
+        syncConfirmed: 'Connectat · PIN i nivell al dia',
+        playerTag: 'Juga, organitza’t i millora',
+        matchOpen: 'Plaça oberta · 19:30 h',
+        matchConfirmed: 'Plaça confirmada · 19:30 h',
+        pinBadge: 'PIN #4829 actiu',
+        levelLabel: 'Nivell 4,15',
+      },
     },
   },
   ar: {
     hero: {
-      title: 'أدِر ناديك واربط كل ملعب باللاعب.',
+      title: 'كل عالم البادل الخاص بك، متصل معاً.',
       subtitle:
-        'منصة احترافية لتنظيم ناديك بهدوء وتقديم تجربة لكل لاعب تليق بعلامتك التجارية.',
+        'تساعد Setmio Pro الأندية والمدربين والمحترفين على إدارة نشاطهم. وترافق Setmio Player كل لاعب لينظّم مبارياته ويطوّر مستواه ويبقى على تواصل دائم مع البادل.',
       primaryCta: 'طلب الاشتراك',
       secondaryCta: 'استكشف العرض حسب الفئة',
       imageAlt: 'ملعب بادل حديث مُدار عبر Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'أداة لمحترفي البادل. كل عملك في منصة واحدة', valueLine: 'أدِر ناديك بهويتك الخاصة وقدّم خدمة أفضل للاعبيك دون تعقيد يومي.', ctaLabel: 'استكشف الحلول', imageAlt: 'نادي بادل عند الغروب بملاعب زرقاء وإضاءة ليلية' },
-      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'العب واحجز وطوّر مستواك.', valueLine: 'Setmio Player هو تطبيقك كلاعب أينما لعبت: نظّم مبارياتك وتابع تطورك في مكان واحد.', ctaLabel: 'تعرّف على Setmio Player', imageAlt: 'لاعب بادل ينظر إلى الشبكة والكرة في الهواء' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'للأندية والأكاديميات والمدربين والبطولات ومحترفي البادل.', valueLine: '', ctaLabel: 'استكشف الحلول', imageAlt: 'نادي بادل عند الغروب بملاعب زرقاء وإضاءة ليلية' },
+      player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'للاعبين الذين يريدون التنظيم والتطور والتواصل أينما لعبوا.', valueLine: '', ctaLabel: 'تعرّف على Setmio Player', imageAlt: 'لاعب بادل ينظر إلى الشبكة والكرة في الهواء' },
     },
     platformSection: {
       eyebrow: 'Setmio Pro',
@@ -2062,17 +2192,17 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       ],
     },
     playerSection: {
-      title: 'Setmio Player. البادل معك دائماً.',
-      subtitle: 'تطبيق Setmio Player مستقل تماماً عن Setmio Pro ومصمم خصيصاً للاعب، ويعمل مع أي نادٍ.',
+      title: 'البادل معك دائماً.',
+      subtitle: 'نظّم مبارياتك، اعثر على لاعبين بمستواك، تابع تطورك وأبقِ مجتمعك قريباً منك. وعندما تحتاج، يمكنك أيضاً الحجز والربط مع أندية Setmio.',
       backgroundImageAlt: 'لاعب بادل داخل ملعب زجاجي يحمل مضربه',
       points: [
-        { id: 'datos-estadisticas', title: 'البيانات والإحصائيات', description: 'سجل واضح للمباريات والمجموعات وسلاسل الفوز وتطور المستوى.' },
-        { id: 'entrenamientos', title: 'التدريبات', description: 'متابعة الأهداف الفنية والحصص والحمل الأسبوعي.' },
+        { id: 'datos-estadisticas', title: 'العب ونظّم نفسك وطوّر مستواك', description: 'سجل واضح للمباريات والمجموعات وسلاسل الفوز وتطور المستوى الفعلي.' },
+        { id: 'entrenamientos', title: 'التدريبات والحمل الأسبوعي', description: 'متابعة الأهداف الفنية والحصص وإيقاع التدريب.' },
+        { id: 'analisis-parejas', title: 'المجتمع والشركاء', description: 'اعثر على لاعبين بمستواك ونظّم مبارياتك وقس التوافق في الملعب.' },
         { id: 'analisis-rivales', title: 'تحليل المنافسين', description: 'تاريخ المواجهات وأنماط اللعب قبل دخول الملعب.' },
-        { id: 'analisis-parejas', title: 'تحليل الشركاء', description: 'نسبة الفوز والتوافق حسب جهة اللعب.' },
         { id: 'analisis-video', title: 'تحليل الفيديو', description: 'مراجعة اللقطات المهمة ونقاط التحسين مع مدربك.' },
-        { id: 'reserva-partidas', title: 'حجز الملاعب والمباريات', description: 'وصول مباشر للملاعب المتاحة والمباريات المفتوحة حسب المستوى.' },
-        { id: 'conexion-clubes', title: 'الربط مع أنديتك', description: 'محفظتك وباقاتك ورموز PIN للدخول في مكان واحد.' },
+        { id: 'reserva-partidas', title: 'حجز الملاعب (إضافي)', description: 'عند الحاجة، احجز الملاعب المتاحة وانضم لمباريات في أندية Setmio.' },
+        { id: 'conexion-clubes', title: 'الربط مع أنديتك', description: 'محفظتك وباقاتك ورموز PIN في مكان واحد عندما تلعب في أندية Setmio.' },
       ],
       ctaLabel: 'تعرّف على Setmio Player',
       mockup: {
@@ -2144,6 +2274,18 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       phonePlaceholder: '+34 600 123 456',
       registerToastTitle: 'تم تسجيل الطلب',
       registerToastDesc: 'استلمنا بيانات مؤسستك لبدء التفعيل.',
+      heroFragment: {
+        proStatus: 'الجدول المباشر',
+        courtName: 'ملعب 2 · داخلي زجاجي',
+        slotTime: 'اليوم · 19:30',
+        syncOpen: 'جاري مزامنة الملعب مع اللاعب',
+        syncConfirmed: 'متصل · رمز PIN والمستوى محدّثان',
+        playerTag: 'العب ونظّم نفسك وطوّر مستواك',
+        matchOpen: 'مكان متاح · 19:30',
+        matchConfirmed: 'مكان مؤكد · 19:30',
+        pinBadge: 'PIN #4829 نشط',
+        levelLabel: 'مستوى 4.15',
+      },
     },
   },
 };

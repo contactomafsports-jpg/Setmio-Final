@@ -134,7 +134,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
 
               <div className="pt-3 border-t border-white/[0.12] flex items-center justify-between text-[11px] text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#B7F229]" />
                   <span>{L.clubsAi}</span>
                 </span>
                 <span className="font-mono font-semibold text-[#B7F229]">{L.active}</span>
@@ -315,7 +315,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                 <div className="rounded-xl bg-white text-[#0B1A2D] p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold">Elena Castro</span>
-                    <span className="rounded-full bg-[#8B5CF6]/15 text-[#0B1A2D] px-2 py-0.5 text-[10px] font-bold">
+                    <span className="rounded-full bg-[#B7F229]/30 text-[#0B1A2D] px-2 py-0.5 text-[10px] font-bold">
                       3.5
                     </span>
                   </div>

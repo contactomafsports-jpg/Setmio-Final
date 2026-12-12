@@ -88,7 +88,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
             <div className="lg:col-span-8 rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.10] overflow-hidden flex flex-col">
               <div className="px-4 sm:px-5 py-3.5 bg-[#0B1A2D] dark:bg-white/[0.06] text-white flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.12]">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-8 h-8 rounded-lg bg-[#8B5CF6] text-white inline-flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-lg bg-[#B7F229] text-[#0B1A2D] inline-flex items-center justify-center shrink-0">
                     <Bot className="w-4 h-4" />
                   </span>
                   <div className="min-w-0 text-start">
@@ -118,7 +118,7 @@ export const FeatureModulePreview: React.FC<FeatureModulePreviewProps> = ({
 
                 <SingleFadeIn reducedMotion={reducedMotion} delayMs={260}>
                   <div className="flex items-start gap-2.5">
-                    <span className="w-7 h-7 rounded-lg bg-[#8B5CF6]/15 dark:bg-[#8B5CF6]/25 text-[#8B5CF6] inline-flex items-center justify-center shrink-0 mt-0.5">
+                    <span className="w-7 h-7 rounded-lg bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] inline-flex items-center justify-center shrink-0 mt-0.5">
                       <Bot className="w-3.5 h-3.5" />
                     </span>
                     <div className="max-w-[90%] sm:max-w-[82%] rounded-2xl rounded-ss-sm bg-white dark:bg-white/[0.06] border border-slate-200/90 dark:border-white/[0.12] text-[#0B1A2D] dark:text-white px-4 py-3 space-y-3 shadow-xs text-start">

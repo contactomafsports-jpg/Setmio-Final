@@ -171,9 +171,9 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     enabled: true,
   },
   hero: {
-    title: 'Gestiona tu club y conecta cada pista con el jugador.',
+    title: 'Todo tu pádel, conectado.',
     subtitle:
-      'Una plataforma profesional para organizar tu club con calma y ofrecer a cada jugador una experiencia a la altura de tu marca.',
+      'Setmio Pro ayuda a clubes, entrenadores y profesionales a gestionar su actividad. Setmio Player acompaña a cada jugador a organizarse, mejorar y seguir conectado con su pádel.',
     primaryCta: 'Solicitar alta',
     secondaryCta: 'Explorar demo por perfil',
     imageUrl: '/media/hero.jpg',
@@ -185,9 +185,8 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     pro: {
       prefix: 'Setmio',
       highlight: 'Pro',
-      subtitle: 'Una herramienta para profesionales del pádel. Todo tu negocio en una sola plataforma',
-      valueLine:
-        'Gestiona tu club con tu propia marca y atiende mejor a tus jugadores, sin complicarte el día a día.',
+      subtitle: 'Para clubes, escuelas, entrenadores, torneos y profesionales del pádel.',
+      valueLine: '',
       ctaLabel: 'Explorar soluciones',
       imageUrl: '/media/setmio-pro-fondo.jpg',
       imageAlt: 'Club de pádel real al atardecer con pistas azules, cristales y focos encendidos',
@@ -195,9 +194,8 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     player: {
       prefix: 'Setmio',
       highlight: 'Player',
-      subtitle: 'Juega, reserva y mejora tu juego.',
-      valueLine:
-        'Setmio Player es tu app como jugador, juegues donde juegues: organiza tus partidos y sigue tu evolución en un solo sitio.',
+      subtitle: 'Para jugadores que quieren organizarse, mejorar y conectar, jueguen donde jueguen.',
+      valueLine: '',
       ctaLabel: 'Conocer Setmio Player',
       imageUrl: '/media/setmio-player-fondo.jpg',
       imageAlt: 'Jugador de pádel mirando a la red y a la cámara con pelota en el aire',
@@ -433,31 +431,31 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     ],
   },
   playerSection: {
-    title: 'Setmio Player. Tu pádel, siempre contigo.',
+    title: 'Tu pádel, siempre contigo.',
     subtitle:
-      'Setmio Player es un producto independiente de Setmio Pro, hecho para el jugador. No es la app de tu club: es la app del jugador, que funciona con cualquier club.',
+      'Organiza tus partidos, encuentra jugadores de tu nivel, sigue tu evolución y mantén tu comunidad cerca. Y cuando lo necesites, también podrás reservar y conectar con los clubes de Setmio.',
     backgroundImageUrl: '/media/player-court.jpg',
     backgroundImageAlt: 'Jugador de pádel en pista de cristal mirando a cámara con su pala',
     points: [
       {
         id: 'datos-estadisticas',
-        title: 'Gestión de datos y estadísticas',
-        description: 'Registro claro de partidos, sets, rachas y evolución de nivel.',
+        title: 'Juega, organízate y mejora',
+        description: 'Registro claro de partidos, sets, rachas y evolución real de tu nivel.',
       },
       {
         id: 'entrenamientos',
-        title: 'Entrenamientos',
-        description: 'Seguimiento de objetivos técnicos, sesiones y carga semanal.',
+        title: 'Entrenamientos y carga',
+        description: 'Seguimiento de objetivos técnicos, sesiones y ritmo semanal.',
+      },
+      {
+        id: 'analisis-parejas',
+        title: 'Comunidad y parejas',
+        description: 'Encuentra jugadores de tu nivel, arma partidos y mide vuestra afinidad.',
       },
       {
         id: 'analisis-rivales',
         title: 'Análisis de rivales',
         description: 'Histórico de enfrentamientos y tendencias antes de entrar a pista.',
-      },
-      {
-        id: 'analisis-parejas',
-        title: 'Análisis de parejas',
-        description: 'Porcentaje de victorias y compatibilidad por lado de juego.',
       },
       {
         id: 'analisis-video',
@@ -466,13 +464,13 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
       },
       {
         id: 'reserva-partidas',
-        title: 'Reserva de pistas y partidas',
-        description: 'Acceso directo a huecos libres y partidas abiertas por nivel.',
+        title: 'Reserva de pistas (extra)',
+        description: 'Cuando lo necesites, reserva huecos libres y únete a partidas en clubes Setmio.',
       },
       {
         id: 'conexion-clubes',
         title: 'Conexión con tus clubes',
-        description: 'Tu monedero, bonos y códigos PIN de acceso en un solo sitio.',
+        description: 'Tu monedero, bonos y códigos PIN reunidos si juegas en clubes Setmio.',
       },
     ],
     ctaLabel: 'Conocer Setmio Player',
@@ -517,9 +515,15 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
     hero: {
       ...base.hero,
       ...(partial.hero || {}),
+      title:
+        partial.hero?.title === 'Gestiona tu club y conecta cada pista con el jugador.'
+          ? base.hero.title
+          : partial.hero?.title || base.hero.title,
       subtitle:
         partial.hero?.subtitle ===
-        'Reservas sin comisiones, escuela, TPV, domótica, marca blanca propia y asistente IA para clubes, academias y profesionales.'
+          'Reservas sin comisiones, escuela, TPV, domótica, marca blanca propia y asistente IA para clubes, academias y profesionales.' ||
+        partial.hero?.subtitle ===
+          'Una plataforma profesional para organizar tu club con calma y ofrecer a cada jugador una experiencia a la altura de tu marca.'
           ? base.hero.subtitle
           : partial.hero?.subtitle || base.hero.subtitle,
       focalPoint:
@@ -537,22 +541,22 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
         ...base.splitCards.pro,
         ...(partial.splitCards?.pro || {}),
         subtitle:
-          partial.splitCards?.pro?.subtitle === 'Una herramienta para profesionales del pádel.'
+          partial.splitCards?.pro?.subtitle === 'Una herramienta para profesionales del pádel.' ||
+          partial.splitCards?.pro?.subtitle ===
+            'Una herramienta para profesionales del pádel. Todo tu negocio en una sola plataforma'
             ? base.splitCards.pro.subtitle
             : partial.splitCards?.pro?.subtitle || base.splitCards.pro.subtitle,
-        valueLine:
-          partial.splitCards?.pro?.valueLine ===
-          'Reservas, escuela, cobros y marca blanca, sin comisiones.'
-            ? base.splitCards.pro.valueLine
-            : partial.splitCards?.pro?.valueLine || base.splitCards.pro.valueLine,
+        valueLine: '',
       },
       player: {
         ...base.splitCards.player,
         ...(partial.splitCards?.player || {}),
-        valueLine:
-          partial.splitCards?.player?.valueLine === 'Reserva, entrena y sigue tu progreso.'
-            ? base.splitCards.player.valueLine
-            : partial.splitCards?.player?.valueLine || base.splitCards.player.valueLine,
+        subtitle:
+          partial.splitCards?.player?.subtitle === 'Juega, reserva y mejora tu juego.' ||
+          partial.splitCards?.player?.subtitle === 'Juega, organízate y mejora.'
+            ? base.splitCards.player.subtitle
+            : partial.splitCards?.player?.subtitle || base.splitCards.player.subtitle,
+        valueLine: '',
         ctaLabel:
           partial.splitCards?.player?.ctaLabel === 'Ir a Setmio Player' ||
           partial.splitCards?.player?.ctaLabel === 'Abrir Setmio Player' ||
@@ -695,13 +699,21 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
     playerSection: {
       ...base.playerSection,
       ...(partial.playerSection || {}),
+      title:
+        partial.playerSection?.title === 'Setmio Player. Tu pádel, siempre contigo.'
+          ? base.playerSection.title
+          : partial.playerSection?.title || base.playerSection.title,
       subtitle:
         partial.playerSection?.subtitle ===
-        'Para jugadores aficionados. Datos, entrenamientos y facilidades para mejorar.'
+          'Para jugadores aficionados. Datos, entrenamientos y facilidades para mejorar.' ||
+        partial.playerSection?.subtitle ===
+          'Setmio Player es un producto independiente de Setmio Pro, hecho para el jugador. No es la app de tu club: es la app del jugador, que funciona con cualquier club.'
           ? base.playerSection.subtitle
           : partial.playerSection?.subtitle || base.playerSection.subtitle,
       points:
-        Array.isArray(partial.playerSection?.points) && partial.playerSection.points.length > 0
+        Array.isArray(partial.playerSection?.points) &&
+        partial.playerSection.points.length > 0 &&
+        partial.playerSection.points[0]?.title !== 'Gestión de datos y estadísticas'
           ? partial.playerSection.points
           : base.playerSection.points,
       mockup: { ...base.playerSection.mockup, ...(partial.playerSection?.mockup || {}) },

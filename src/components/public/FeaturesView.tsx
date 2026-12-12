@@ -590,19 +590,19 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               <button
                 type="button"
                 onClick={() => navigate('/', 'home')}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToCatalog}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {copy.breadcrumbFeatures}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white">
                 {modBreadcrumb}
               </span>
@@ -615,7 +615,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                     <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] inline-flex items-center justify-center shrink-0">
                       <Icon className="w-5 h-5" />
                     </span>
-                    <CorporateEyebrow accent={selectedModule.id === 'asistente-ia' ? 'violet' : 'lime'}>
+                    <CorporateEyebrow accent="lime">
                       {selectedModule.order} · {modCat}
                     </CorporateEyebrow>
                   </div>
@@ -743,19 +743,19 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               <button
                 type="button"
                 onClick={() => navigate('/', 'home')}
-                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToCatalog}
-                className="font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
               >
                 {copy.breadcrumbFeatures}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
                 {copy.notFoundTitle}
               </span>
@@ -820,15 +820,15 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
       {/* 1. COMPACT HERO & SINGLE-ROW HORIZONTAL SNAP FILTER BAR */}
       <section className="border-b border-slate-200/80 dark:border-white/[0.10] py-7 sm:py-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
-          <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs">
+          <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap">
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
-              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-600 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
               {copy.breadcrumbFeatures}
             </span>

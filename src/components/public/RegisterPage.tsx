@@ -14,7 +14,6 @@ import {
   Mail,
   Medal,
   Phone,
-  Sparkles,
   Trophy,
   User,
   Users,
@@ -645,8 +644,8 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
           {step === 1 && (
             <div className="space-y-4">
               {draft.urlPlan && (
-                <div className="p-3 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#8B5CF6]/40 text-xs text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                <div className="p-3 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#0B1A2D]/25 dark:border-[#B7F229]/45 text-xs text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>
                     {copy.urlPlanRefLabel}{' '}
                     <strong>
@@ -912,7 +911,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                             ? passwordStrength.score === 3
                               ? 'bg-[#B7F229]'
                               : passwordStrength.score === 2
-                              ? 'bg-[#8B5CF6]'
+                              ? 'bg-[#0B1A2D] dark:bg-white/75'
                               : 'bg-[#64748B]'
                             : 'bg-[#E5E7EB] dark:bg-[#1A314D]'
                         }`}
