@@ -94,7 +94,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 <span className="font-black text-sm sm:text-base tracking-tight text-slate-900 dark:text-white leading-none">
                   {currentTenant.name}
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold text-[#0B1A2D] dark:text-[#B7F229] bg-[#F0FCCF] dark:bg-[#B7F229]/20 border border-[#B7F229]/50 px-2 py-0.5 rounded-md">
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border border-[#B7F229]/50 px-2 py-0.5 rounded-md">
                   Recepción · Personal del Club
                 </span>
               </div>
@@ -113,21 +113,21 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               </button>
               <div className="flex items-center gap-2">
                 {isProAthleteAdmin ? (
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold text-red-400 bg-red-950/70 border border-red-800 px-2 py-0.5 rounded-md">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold text-white bg-[#0B1A2D] border border-[#8B5CF6]/40 px-2 py-0.5 rounded-md">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6]" />
                     Atleta Pro · {currentTenant.shortName}
                   </span>
                 ) : currentTenant.type === 'ACADEMY' ? (
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold text-[#c4b5fd] bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 px-2 py-0.5 rounded-md">
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold text-[#0B1A2D] dark:text-white bg-[#8B5CF6]/15 border border-[#8B5CF6]/35 px-2 py-0.5 rounded-md">
                     Admin Escuela · {currentTenant.shortName}
                   </span>
                 ) : currentTenant.type === 'COACH' ? (
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold text-sky-400 bg-sky-950/70 border border-sky-800 px-2 py-0.5 rounded-md">
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold text-[#0B1A2D] dark:text-white bg-[#8B5CF6]/15 border border-[#8B5CF6]/35 px-2 py-0.5 rounded-md">
                     Admin Profesor · {currentTenant.shortName}
                   </span>
                 ) : (
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold text-[#c4b5fd] bg-[#8B5CF6]/15 border border-[#8B5CF6]/40 px-2 py-0.5 rounded-md">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#87F229] animate-pulse" />
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold text-[#0B1A2D] dark:text-white bg-[#8B5CF6]/15 border border-[#8B5CF6]/35 px-2 py-0.5 rounded-md">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229]" />
                     SaaS Pro · {currentTenant.shortName}
                   </span>
                 )}
@@ -137,14 +137,14 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
           {/* Selector Rápido de Roles Anidados (Demo Club) */}
           {activeDemoAccount === 'club' && (
-            <div className="hidden xl:flex items-center ml-2 bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div className="hidden xl:flex items-center ml-2 bg-slate-100 dark:bg-[#0E2239] p-0.5 rounded-xl border border-slate-200 dark:border-[#1A314D]">
               <button
                 type="button"
                 onClick={() => switchDemoAccount('club', 'admin')}
                 className={`px-2 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ${
                   currentUser.role === 'TENANT_OWNER'
-                    ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-[#B7F229] shadow-xs'
+                    : 'text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white'
                 }`}
               >
                 Admin Club
@@ -152,14 +152,14 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               <button
                 type="button"
                 onClick={() => switchDemoAccount('club', 'player')}
-                className="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+                className="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
               >
                 Jugador Club [MB]
               </button>
               <button
                 type="button"
                 onClick={() => switchDemoAccount('club', 'coach')}
-                className="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+                className="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
               >
                 Profesor [MB]
               </button>
@@ -168,8 +168,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 onClick={() => switchDemoAccount('club', 'reception')}
                 className={`px-2 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ${
                   isReception
-                    ? 'bg-white dark:bg-slate-900 text-teal-600 dark:text-teal-400 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-[#B7F229] shadow-xs'
+                    : 'text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white'
                 }`}
               >
                 Recepción [MB]
@@ -184,21 +184,21 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => setVenueDropdownOpen(!venueDropdownOpen)}
-                  className="px-2.5 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/50 hover:bg-emerald-100/70 text-emerald-800 dark:text-emerald-300 transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl border border-[#B7F229]/55 bg-[#B7F229]/18 hover:bg-[#B7F229]/28 text-[#0B1A2D] dark:text-[#B7F229] transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                   title="Cambiar sede asignada"
                 >
-                  <Building2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <Building2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <span className="truncate max-w-[170px]">
                     {selectedVenue?.shortName || selectedVenue?.name || 'Sede'}
                   </span>
-                  <ChevronDown className="w-3 h-3 text-emerald-600 dark:text-emerald-400 opacity-70" />
+                  <ChevronDown className="w-3 h-3 opacity-70" />
                 </button>
 
                 {venueDropdownOpen && (
-                  <div className="absolute top-full left-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
-                    <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <div className="absolute top-full left-0 mt-2 w-64 bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-2xl shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+                    <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between">
                       <span>Sedes Asignadas</span>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-bold text-[9px] bg-emerald-50 dark:bg-emerald-950 px-1.5 py-0.5 rounded">
+                      <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[9px] bg-[#B7F229]/22 px-1.5 py-0.5 rounded">
                         {isConsolidatedView ? 'Consolidado' : 'Sede Única'}
                       </span>
                     </div>
@@ -213,17 +213,17 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                               setSelectedVenueId(v.id);
                               setVenueDropdownOpen(false);
                             }}
-                            className={`w-full px-3 py-2 text-xs text-left flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition ${
+                            className={`w-full px-3 py-2 text-xs text-left flex items-center justify-between hover:bg-slate-50 dark:hover:bg-[#132A45] transition ${
                               isSelected
-                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold'
+                                ? 'bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] font-bold'
                                 : 'text-slate-700 dark:text-slate-300'
                             }`}
                           >
                             <div className="truncate">
                               <div className="font-bold">{v.name}</div>
-                              <div className="text-[10px] text-slate-400 font-normal">{v.city} · {v.courtsCount} pistas</div>
+                              <div className="text-[10px] text-slate-400 font-normal tabular-nums">{v.city} · {v.courtsCount} pistas</div>
                             </div>
-                            {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 ml-1" />}
+                            {isSelected && <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 ml-1" />}
                           </button>
                         );
                       })}
@@ -242,34 +242,34 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             <button
               type="button"
               onClick={() => viewEntityWeb(currentTenant.slug)}
-              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-slate-700 transition cursor-pointer shadow-xs"
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-[#1A314D] transition cursor-pointer shadow-xs"
               title={`Ver Web Oficial de Marca Blanca de ${currentTenant.name}`}
             >
-              <Globe className="w-3.5 h-3.5 text-red-500" />
+              <Globe className="w-3.5 h-3.5 text-[#8B5CF6]" />
               <span className="truncate max-w-[130px]">Web Marca Blanca</span>
               <ExternalLink className="w-3 h-3 text-slate-400" />
             </button>
           )}
 
-          {/* Selector de Idiomas (Oculto en barra superior móvil, disponible en Menú Hamburguesa móvil y en Escritorio) */}
+          {/* Selector de Idiomas */}
           <div className="hidden md:block relative" ref={langRef}>
             <button
               type="button"
               onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-              className="px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+              className="px-2 py-1.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
               title="Cambiar idioma de la plataforma"
               aria-label="Seleccionar idioma"
             >
               <OfficialFlag code={language} />
-              <span className="hidden sm:inline font-mono uppercase text-[11px] font-bold">
+              <span className="hidden sm:inline uppercase text-[11px] font-bold tabular-nums">
                 {language.toUpperCase()}
               </span>
               <ChevronDown className="w-3 h-3 text-slate-400" />
             </button>
 
             {langDropdownOpen && (
-              <div className="absolute top-full right-0 mt-2 w-56 max-h-80 overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
-                <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">
+              <div className="absolute top-full right-0 mt-2 w-56 max-h-80 overflow-y-auto bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-2xl shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-[#1A314D]">
                   Idiomas Soportados
                 </div>
                 {SUPPORTED_LANGUAGES.map((l) => (
@@ -281,35 +281,35 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                       setLanguage(l.code);
                       setLangDropdownOpen(false);
                     }}
-                    className={`w-full px-3 py-2 text-xs text-left flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition ${
+                    className={`w-full px-3 py-2 text-xs text-left flex items-center justify-between hover:bg-slate-50 dark:hover:bg-[#132A45] transition ${
                       language === l.code
-                        ? 'text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50/60 dark:bg-emerald-950/40'
-                        : 'text-slate-800 dark:text-slate-200 font-medium'
+                        ? 'text-[#0B1A2D] dark:text-[#B7F229] font-bold bg-[#B7F229]/20'
+                        : 'text-[#0B1A2D] dark:text-slate-200 font-medium'
                     }`}
                   >
                     <span className="flex items-center gap-2">
                       <OfficialFlag code={l.code} />
                       <span>{l.name}</span>
                     </span>
-                    {language === l.code && <Check className="w-3.5 h-3.5 text-emerald-500" />}
+                    {language === l.code && <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />}
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Conmutador directo de Tema Claro / Oscuro (Oculto en barra superior móvil, disponible en Menú Hamburguesa móvil y en Escritorio) */}
+          {/* Conmutador directo de Tema Claro / Oscuro */}
           <button
             type="button"
             onClick={toggleTheme}
-            className="hidden md:inline-flex p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="hidden md:inline-flex p-2 rounded-xl text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
             title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
             aria-label="Cambiar tema"
           >
             {theme === 'dark' ? (
-              <Sun className="w-4 h-4 text-amber-400" />
+              <Sun className="w-4 h-4 text-[#B7F229]" />
             ) : (
-              <Moon className="w-4 h-4 text-slate-700" />
+              <Moon className="w-4 h-4 text-[#0B1A2D]" />
             )}
           </button>
 
@@ -334,7 +334,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer relative ${
                 adminTab === 'ai_agent'
                   ? 'bg-[#B7F229] text-[#0B1A2D] shadow-sm ring-2 ring-[#B7F229]/30'
-                  : 'text-[#0B1A2D] dark:text-[#B7F229] hover:bg-[#0B1A2D]/8 dark:hover:bg-white/10'
+                  : 'text-[#8B5CF6] hover:bg-[#8B5CF6]/12'
               }`}
               title="Agente IA"
               aria-label="Abrir Agente IA"

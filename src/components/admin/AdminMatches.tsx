@@ -24,7 +24,6 @@ import {
   Lock,
   Globe,
   Share2,
-  MessageCircle,
   Mail,
   Copy,
   Check,
@@ -47,6 +46,7 @@ import { formatEuro, formatDateDdMmYyyy, formatTime24h } from '../../lib/format'
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 import {
   PlayerAvatar,
+  WhatsAppMark,
   extractTimeHmSafe,
   formatMatchTimeWithDurationSafe,
   formatModalDateEs,
@@ -1049,7 +1049,7 @@ export const AdminMatches: React.FC = () => {
           1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE UNIFICADO
           ====================================================================== */}
       <AdminSectionHeader
-        title="Partidas Abiertas"
+        title="Partidas"
         rightSlot={
           <button
             type="button"
@@ -1068,66 +1068,38 @@ export const AdminMatches: React.FC = () => {
         }
       />
 
-      {/* 2. KPIs Ejecutivos de Partidas */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" data-purpose="bento-metrics">
-        {/* Total Partidas */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
-          <div className="flex items-start justify-between gap-2 min-w-0">
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 leading-snug">
-              {t('matches.kpiTotal', 'Total Partidas')}
-            </p>
-            <span className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0">
-              <Clock className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono tabular-nums">
+      {/* 2. KPIs Compactos de Partidas (3 columnas en móvil y desktop) */}
+      <section className="grid grid-cols-3 gap-2.5 sm:gap-3.5" data-purpose="bento-metrics">
+        {/* Partidas */}
+        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-3 sm:p-4 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between min-h-[82px] min-w-0">
+          <p className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
+            Partidas
+          </p>
+          <div className="flex items-baseline gap-1.5 my-1">
+            <span className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight tabular-nums">
               {venueFilteredMatches.length}
             </span>
           </div>
-          <p className="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
-            {fullMatchesCount} completadas (4/4)
+          <p className="text-[10.5px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate tabular-nums">
+            {fullMatchesCount} completas
           </p>
         </div>
 
-        {/* Plazas Libres */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-[#B7F229]/60 dark:border-[#B7F229]/40 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
-          <div className="flex items-start justify-between gap-2 min-w-0">
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 leading-snug">
-              {t('matches.kpiSlots', 'Plazas Libres')}
+        {/* Plazas libres */}
+        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-3 sm:p-4 border border-[#B7F229]/55 dark:border-[#B7F229]/40 shadow-2xs flex flex-col justify-between min-h-[82px] min-w-0">
+          <div className="flex items-center justify-between gap-1 min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
+              Plazas libres
             </p>
-            <span className="px-2 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[10px] font-extrabold uppercase tracking-wide whitespace-nowrap shrink-0">
-              Activo
-            </span>
+            <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" />
           </div>
-          <div className="my-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono tabular-nums">
+          <div className="my-1">
+            <span className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight tabular-nums">
               {totalOpenSlots}
             </span>
-            <span className="w-2.5 h-2.5 rounded-full bg-[#B7F229] shrink-0"></span>
           </div>
-          <p className="text-[11px] sm:text-xs font-semibold text-[#0B1A2D] dark:text-[#B7F229] leading-snug">
-            {t('matches.kpiSlotsDesc', 'Buscando jugadores')}
-          </p>
-        </div>
-
-        {/* Jugadores Activos */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden min-w-0">
-          <div className="flex items-start justify-between gap-2 min-w-0">
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 leading-snug">
-              {t('matches.kpiPlayers', 'Jugadores Activos')}
-            </p>
-            <span className="w-7 h-7 rounded-lg bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20 flex items-center justify-center text-[#8B5CF6] shrink-0">
-              <Users className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-mono tabular-nums">
-              {activePlayersCount}
-            </span>
-          </div>
-          <p className="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
-            {t('matches.kpiPlayersDesc', 'En convocatoria')}
+          <p className="text-[10.5px] sm:text-xs font-semibold text-[#0B1A2D] dark:text-[#B7F229] truncate tabular-nums">
+            {activePlayersCount} jugadores
           </p>
         </div>
 
@@ -1138,47 +1110,40 @@ export const AdminMatches: React.FC = () => {
               openMatchDetail(matchWithPendingRequest);
             }
           }}
-          className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col justify-between relative overflow-hidden transition-all min-w-0 ${
-            matchWithPendingRequest ? 'cursor-pointer hover:border-[#8B5CF6]/60 hover:shadow-sm' : ''
+          className={`bg-white dark:bg-[#0E2239] rounded-2xl p-3 sm:p-4 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between min-h-[82px] transition-all min-w-0 ${
+            matchWithPendingRequest ? 'cursor-pointer hover:border-[#8B5CF6]/60' : ''
           }`}
         >
-          <div className="flex items-start justify-between gap-1.5 min-w-0">
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 leading-snug">
+          <div className="flex items-center justify-between gap-1 min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
               Solicitudes
             </p>
             {pendingRequestsTotal > 0 ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-[10px] font-bold border border-amber-200 dark:border-amber-800 whitespace-nowrap shrink-0">
-                {pendingRequestsTotal} pend.
-              </span>
+              <Clock className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
             ) : (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] text-[10px] font-bold border border-[#B7F229]/50 whitespace-nowrap shrink-0">
-                Al día
-              </span>
+              <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
             )}
           </div>
-          <div className="my-2">
-            <span className={`text-2xl sm:text-3xl font-extrabold tracking-tight font-mono tabular-nums ${pendingRequestsTotal > 0 ? 'text-amber-500' : 'text-[#0B1A2D] dark:text-white'}`}>
+          <div className="my-1">
+            <span
+              className={`text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums ${
+                pendingRequestsTotal > 0 ? 'text-[#8B5CF6] dark:text-[#C4B5FD]' : 'text-[#0B1A2D] dark:text-white'
+              }`}
+            >
               {pendingRequestsTotal}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-1.5 min-w-0">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug flex-1">
-              {pendingRequestsTotal > 0 ? 'Por aprobar' : 'Sin pendientes'}
-            </p>
-            {matchWithPendingRequest ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openMatchDetail(matchWithPendingRequest);
-                }}
-                className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#8B5CF6] hover:text-[#7C3AED] hover:underline cursor-pointer shrink-0 whitespace-nowrap"
-                title="Abrir partida con solicitud pendiente"
-              >
-                <span>Ver</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            ) : null}
+          <div className="flex items-center justify-between gap-1 min-w-0">
+            {pendingRequestsTotal > 0 ? (
+              <span className="inline-flex items-center gap-1 text-[10.5px] sm:text-xs font-bold text-[#6D28D9] dark:text-[#C4B5FD] truncate">
+                <span>Por aprobar</span>
+                <ArrowRight className="w-3 h-3 shrink-0" />
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#B7F229]/22 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[10px] font-bold truncate">
+                Al día
+              </span>
+            )}
           </div>
         </div>
       </section>
@@ -1241,7 +1206,7 @@ export const AdminMatches: React.FC = () => {
             }`}
           >
             <span>Todas</span>
-            <span className="font-mono text-[11px] opacity-75 tabular-nums shrink-0">({venueFilteredMatches.length})</span>
+            <span className="text-[11px] opacity-75 tabular-nums shrink-0">({venueFilteredMatches.length})</span>
           </button>
           <button
             type="button"
@@ -1253,7 +1218,7 @@ export const AdminMatches: React.FC = () => {
             }`}
           >
             <span>Buscando</span>
-            <span className="font-mono text-[11px] opacity-75 tabular-nums shrink-0">({venueFilteredMatches.filter((m) => m.players.length < 4).length})</span>
+            <span className="text-[11px] opacity-75 tabular-nums shrink-0">({venueFilteredMatches.filter((m) => m.players.length < 4).length})</span>
           </button>
           <button
             type="button"
@@ -1266,7 +1231,7 @@ export const AdminMatches: React.FC = () => {
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0" />
             <span>Completa</span>
-            <span className="font-mono text-[11px] opacity-75 tabular-nums shrink-0">({fullMatchesCount})</span>
+            <span className="text-[11px] opacity-75 tabular-nums shrink-0">({fullMatchesCount})</span>
           </button>
         </div>
 
@@ -1277,31 +1242,31 @@ export const AdminMatches: React.FC = () => {
               Filtros activos:
             </span>
             {search && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 text-[11px] font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#0B1A2D]/8 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D] text-[11px] font-medium">
                 "{search}"
                 <button type="button" onClick={() => setSearch('')} className="hover:text-rose-500">×</button>
               </span>
             )}
             {venueFilter !== 'all' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 text-[11px] font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#0B1A2D]/8 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D] text-[11px] font-medium">
                 Sede: {venues.find((v) => v.id === venueFilter)?.shortName || venueFilter}
                 <button type="button" onClick={() => setVenueFilter('all')} className="hover:text-rose-500">×</button>
               </span>
             )}
             {levelFilter !== 'all' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 text-[11px] font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#0B1A2D]/8 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D] text-[11px] font-medium">
                 {levelFilter === 'iniciacion' ? 'Iniciación' : levelFilter === 'intermedio' ? 'Intermedio' : 'Avanzado'}
                 <button type="button" onClick={() => setLevelFilter('all')} className="hover:text-rose-500">×</button>
               </span>
             )}
             {genderFilter !== 'all' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 text-[11px] font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#0B1A2D]/8 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D] text-[11px] font-medium">
                 {genderFilter === 'male' ? 'Masculina' : genderFilter === 'female' ? 'Femenina' : 'Mixta'}
                 <button type="button" onClick={() => setGenderFilter('all')} className="hover:text-rose-500">×</button>
               </span>
             )}
             {visibilityFilter !== 'all' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 text-[11px] font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#0B1A2D]/8 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D] text-[11px] font-medium">
                 {visibilityFilter === 'public' ? 'Pública' : 'Grupo/Privada'}
                 <button type="button" onClick={() => setVisibilityFilter('all')} className="hover:text-rose-500">×</button>
               </span>
@@ -1322,15 +1287,15 @@ export const AdminMatches: React.FC = () => {
           ====================================================================== */}
       {isFilterModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] shadow-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             {/* Header del Modal de Filtros */}
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400">
+                <div className="p-2 rounded-xl bg-slate-100 dark:bg-[#132A45] text-[#0B1A2D] dark:text-[#B7F229]">
                   <Filter className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-sm text-slate-900 dark:text-white leading-none">
+                  <h3 className="font-extrabold text-sm text-[#0B1A2D] dark:text-white leading-none">
                     Filtros de Partidas
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1341,7 +1306,7 @@ export const AdminMatches: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsFilterModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
+                className="w-9 h-9 rounded-xl text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1361,7 +1326,7 @@ export const AdminMatches: React.FC = () => {
                     value={tempSearch}
                     onChange={(e) => setTempSearch(e.target.value)}
                     placeholder="Buscar por pista, grupo o jugador..."
-                    className="w-full pl-8.5 pr-8 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+                    className="w-full pl-8.5 pr-8 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#8B5CF6]"
                   />
                   {tempSearch && (
                     <button
@@ -1384,7 +1349,7 @@ export const AdminMatches: React.FC = () => {
                   <select
                     value={tempVenueFilter}
                     onChange={(e) => setTempVenueFilter(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-bold"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6] font-bold"
                   >
                     <option value="all">Todas las Sedes</option>
                     {venues
@@ -1409,20 +1374,24 @@ export const AdminMatches: React.FC = () => {
                     { id: 'iniciacion', label: 'Iniciación (≤3.25)' },
                     { id: 'intermedio', label: 'Intermedio (3.0 - 4.25)' },
                     { id: 'avanzado', label: 'Avanzado (≥4.0)' },
-                  ].map((lvl) => (
-                    <button
-                      key={lvl.id}
-                      type="button"
-                      onClick={() => setTempLevelFilter(lvl.id as any)}
-                      className={`p-2 rounded-xl text-xs font-bold transition text-left border ${
-                        tempLevelFilter === lvl.id
-                          ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300 shadow-2xs'
-                          : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300'
-                      }`}
-                    >
-                      {lvl.label}
-                    </button>
-                  ))}
+                  ].map((lvl) => {
+                    const selected = tempLevelFilter === lvl.id;
+                    return (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        onClick={() => setTempLevelFilter(lvl.id as any)}
+                        className={`p-2 rounded-xl text-xs font-bold transition text-left border flex items-center justify-between gap-1 cursor-pointer ${
+                          selected
+                            ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-2xs'
+                            : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                        }`}
+                      >
+                        <span className="truncate">{lvl.label}</span>
+                        {selected && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1437,20 +1406,24 @@ export const AdminMatches: React.FC = () => {
                     { id: 'male', label: 'Masculina' },
                     { id: 'female', label: 'Femenina' },
                     { id: 'mixed', label: 'Mixta' },
-                  ].map((g) => (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => setTempGenderFilter(g.id as any)}
-                      className={`p-2 rounded-xl text-xs font-bold transition text-left border ${
-                        tempGenderFilter === g.id
-                          ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300 shadow-2xs'
-                          : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300'
-                      }`}
-                    >
-                      {g.label}
-                    </button>
-                  ))}
+                  ].map((g) => {
+                    const selected = tempGenderFilter === g.id;
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => setTempGenderFilter(g.id as any)}
+                        className={`p-2 rounded-xl text-xs font-bold transition text-left border flex items-center justify-between gap-1 cursor-pointer ${
+                          selected
+                            ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-2xs'
+                            : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                        }`}
+                      >
+                        <span className="truncate">{g.label}</span>
+                        {selected && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1464,30 +1437,34 @@ export const AdminMatches: React.FC = () => {
                     { id: 'all', label: 'Todas' },
                     { id: 'public', label: 'Pública' },
                     { id: 'private_group', label: 'Grupos / Privadas' },
-                  ].map((vis) => (
-                    <button
-                      key={vis.id}
-                      type="button"
-                      onClick={() => setTempVisibilityFilter(vis.id as any)}
-                      className={`p-2 rounded-xl text-[11px] font-bold transition text-center border ${
-                        tempVisibilityFilter === vis.id
-                          ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300 shadow-2xs'
-                          : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300'
-                      }`}
-                    >
-                      {vis.label}
-                    </button>
-                  ))}
+                  ].map((vis) => {
+                    const selected = tempVisibilityFilter === vis.id;
+                    return (
+                      <button
+                        key={vis.id}
+                        type="button"
+                        onClick={() => setTempVisibilityFilter(vis.id as any)}
+                        className={`p-2 rounded-xl text-[11px] font-bold transition text-center border flex items-center justify-center gap-1 cursor-pointer ${
+                          selected
+                            ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-2xs'
+                            : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                        }`}
+                      >
+                        <span className="truncate">{vis.label}</span>
+                        {selected && <Check className="w-3 h-3 text-[#B7F229] shrink-0 stroke-[2.5]" />}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
 
             {/* Acciones Claras: Limpiar filtros & Aplicar filtros */}
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs transition cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#132A45] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#1A314D] font-bold text-xs transition cursor-pointer"
               >
                 Limpiar filtros
               </button>
@@ -1495,7 +1472,7 @@ export const AdminMatches: React.FC = () => {
               <button
                 type="button"
                 onClick={handleApplyFilters}
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition cursor-pointer active:scale-95"
+                className="px-5 py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs shadow-sm transition cursor-pointer active:scale-95"
               >
                 Aplicar filtros
               </button>
@@ -1580,12 +1557,12 @@ export const AdminMatches: React.FC = () => {
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     {isFull ? (
-                      <span className="inline-flex items-center gap-1 bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-[#B7F229]/50 shadow-2xs whitespace-nowrap shrink-0">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0"></span>
+                      <span className="inline-flex items-center gap-1 bg-[#B7F229]/22 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-[#B7F229]/55 whitespace-nowrap shrink-0">
+                        <Check className="w-3 h-3 stroke-[2.5] shrink-0" />
                         <span>Completa</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-slate-200 dark:border-slate-700 whitespace-nowrap shrink-0">
+                      <span className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-slate-200 dark:border-slate-700 whitespace-nowrap shrink-0 tabular-nums">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0"></span>
                         <span>{openSlots} {openSlots === 1 ? 'libre' : 'libres'}</span>
                       </span>
@@ -1600,7 +1577,7 @@ export const AdminMatches: React.FC = () => {
                 {/* 2. Pista y Organizador */}
                 <div className="space-y-1 min-w-0">
                   <h2
-                    className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white tracking-tight line-clamp-2 break-words group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition"
+                    className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white tracking-tight line-clamp-2 break-words group-hover:text-[#0B1A2D]/80 dark:group-hover:text-[#B7F229] transition"
                     title={m.courtName}
                   >
                     {m.courtName}
@@ -1625,7 +1602,7 @@ export const AdminMatches: React.FC = () => {
                 <div className="flex items-center justify-between gap-2 px-3.5 sm:px-4 py-3 bg-slate-50 dark:bg-slate-950/70 rounded-xl text-xs sm:text-sm border border-slate-100 dark:border-slate-800/80 min-w-0">
                   <div className="font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5 min-w-0">
                     <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold whitespace-nowrap">Nivel:</span>
-                    <span className="text-[#0B1A2D] dark:text-white font-bold bg-white dark:bg-slate-900 px-2 py-0.5 rounded-md border border-slate-200/60 dark:border-slate-800 shadow-2xs font-mono text-xs sm:text-[13px] whitespace-nowrap">
+                    <span className="text-[#0B1A2D] dark:text-white font-bold bg-white dark:bg-slate-900 px-2 py-0.5 rounded-md border border-slate-200/60 dark:border-slate-800 shadow-2xs text-xs sm:text-[13px] whitespace-nowrap tabular-nums">
                       {m.minLevel.toFixed(2)} – {m.maxLevel.toFixed(2)}
                     </span>
                   </div>
@@ -1633,13 +1610,13 @@ export const AdminMatches: React.FC = () => {
                   <div className="text-right flex flex-col items-end leading-tight space-y-0.5 shrink-0">
                     <div className="flex items-baseline gap-1 whitespace-nowrap">
                       <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Socio:</span>
-                      <span className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
+                      <span className="text-sm sm:text-base font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
                         {formatEuro(socioPrice)}
                       </span>
                     </div>
                     <div className="flex items-baseline gap-1 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">No socio:</span>
-                      <span className="font-semibold text-slate-700 dark:text-slate-200 font-mono tabular-nums">
+                      <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                         {formatEuro(noSocioPrice)}
                       </span>
                     </div>
@@ -1709,8 +1686,9 @@ export const AdminMatches: React.FC = () => {
                   <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400 dark:text-slate-500">
                     <span>D Drive · R Revés · A Ambas</span>
                     {pendingReqsCount > 0 && (
-                      <span className="font-bold text-amber-600 dark:text-amber-400">
-                        {pendingReqsCount} solicitud{pendingReqsCount > 1 ? 'es' : ''} pendiente{pendingReqsCount > 1 ? 's' : ''}
+                      <span className="inline-flex items-center gap-1 font-bold text-[#6D28D9] dark:text-[#C4B5FD] tabular-nums">
+                        <Clock className="w-3 h-3 shrink-0" />
+                        <span>{pendingReqsCount} solicitud{pendingReqsCount > 1 ? 'es' : ''} pendiente{pendingReqsCount > 1 ? 's' : ''}</span>
                       </span>
                     )}
                   </div>
@@ -1810,7 +1788,7 @@ export const AdminMatches: React.FC = () => {
                     <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0B1A2D] dark:text-white leading-tight truncate">
                       {selectedMatchForDetail.courtName}
                     </h2>
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#0E2239] text-[11px] font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#0E2239] text-[11px] font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
                       {selectedMatchForDetail.players.length}/4
                     </span>
                   </div>
@@ -1836,8 +1814,8 @@ export const AdminMatches: React.FC = () => {
                   <section className="pb-4 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 truncate">
+                        <Clock className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#6D28D9] dark:text-[#C4B5FD] truncate tabular-nums">
                           Solicitudes pendientes ({pendingRequests.length})
                         </span>
                       </div>
@@ -1852,7 +1830,7 @@ export const AdminMatches: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="divide-y divide-amber-200/60 dark:divide-amber-900/40 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/20 overflow-hidden">
+                    <div className="divide-y divide-[#8B5CF6]/20 rounded-2xl border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/15 overflow-hidden">
                       {pendingRequests.map((req) => (
                         <div
                           key={req.id}
@@ -1876,7 +1854,7 @@ export const AdminMatches: React.FC = () => {
                               >
                                 {req.playerName}
                               </button>
-                              <div className="text-[11px] text-slate-600 dark:text-slate-300 font-mono tabular-nums truncate">
+                              <div className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums truncate">
                                 Nivel {req.playerLevel.toFixed(2)} · {req.position === 'reves' ? 'Revés' : req.position === 'both' ? 'Ambas' : 'Drive'} · {req.requestedAt}
                               </div>
                             </div>
@@ -1936,25 +1914,25 @@ export const AdminMatches: React.FC = () => {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
                     <div>
                       <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Plazas</span>
-                      <span className="text-base font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
+                      <span className="text-base tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
                         {selectedMatchForDetail.players.length} / 4
                       </span>
                     </div>
                     <div>
                       <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Nivel ELO</span>
-                      <span className="text-base font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
+                      <span className="text-base tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
                         {selectedMatchForDetail.minLevel.toFixed(2)} – {selectedMatchForDetail.maxLevel.toFixed(2)}
                       </span>
                     </div>
                     <div>
                       <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Precio Socio</span>
-                      <span className="text-base font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 block">
+                      <span className="text-base tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 block">
                         {formatEuro(matchDetailSocioPrice)}
                       </span>
                     </div>
                     <div>
                       <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Precio No socio</span>
-                      <span className="text-base font-mono tabular-nums font-extrabold text-slate-700 dark:text-slate-200 mt-0.5 block">
+                      <span className="text-base tabular-nums font-extrabold text-slate-700 dark:text-slate-200 mt-0.5 block">
                         {formatEuro(selectedMatchForDetail.pricePerPlayer)}
                       </span>
                     </div>
@@ -2002,7 +1980,7 @@ export const AdminMatches: React.FC = () => {
                             <div className="font-bold text-sm text-[#0B1A2D] dark:text-white group-hover:underline line-clamp-2 break-words" title={p.name}>
                               {p.name}
                             </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">
                               Nivel {p.level.toFixed(2)} · {p.position === 'reves' ? 'Revés' : p.position === 'drive' ? 'Drive' : 'Ambas'}
                               {p.customPrice ? ` · ${formatEuro(p.customPrice)}` : ''}
                             </div>
@@ -2011,8 +1989,8 @@ export const AdminMatches: React.FC = () => {
 
                         <div className="flex items-center gap-1.5 shrink-0">
                           {p.paid ? (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F0FCCF]/80 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/40 flex items-center gap-1">
-                              <Check className="w-3 h-3" />
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#B7F229]/22 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/55 flex items-center gap-1">
+                              <Check className="w-3 h-3 stroke-[2.5]" />
                               <span>Pagado</span>
                             </span>
                           ) : (
@@ -2070,7 +2048,7 @@ export const AdminMatches: React.FC = () => {
                         className="py-3 flex items-center justify-between gap-3 text-xs"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center font-mono tabular-nums text-[11px] text-slate-400 shrink-0">
+                          <div className="w-9 h-9 rounded-full border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center tabular-nums text-[11px] text-slate-400 shrink-0">
                             {selectedMatchForDetail.players.length + emptyIdx + 1}
                           </div>
                           <span className="font-medium text-slate-500 dark:text-slate-400">
@@ -2123,13 +2101,14 @@ export const AdminMatches: React.FC = () => {
                             <div key={req.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                               <div className="min-w-0">
                                 <span className="font-semibold text-[#0B1A2D] dark:text-white line-clamp-2 break-words block" title={req.playerName}>{req.playerName}</span>
-                                <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+                                <span className="text-[11px] text-slate-400 tabular-nums">
                                   Nivel {req.playerLevel.toFixed(2)} · {req.position === 'reves' ? 'Revés' : req.position === 'both' ? 'Ambas' : 'Drive'}
                                 </span>
                               </div>
                               {req.status === 'accepted' ? (
-                                <span className="px-2 py-0.5 rounded-md bg-[#F0FCCF]/80 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold">
-                                  Aceptada
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold">
+                                  <Check className="w-3 h-3 stroke-[2.5]" />
+                                  <span>Aceptada</span>
                                 </span>
                               ) : (
                                 <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#0E2239] text-slate-500 text-[11px] font-bold">
@@ -2163,7 +2142,7 @@ export const AdminMatches: React.FC = () => {
                     }}
                     className="flex-1 min-w-0 min-h-[44px] h-12 px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.98]"
                   >
-                    <MessageCircle className="w-4 h-4 text-[#0B1A2D] shrink-0" />
+                    <WhatsAppMark className="w-4 h-4 shrink-0" />
                     <span className="truncate">Compartir por WhatsApp</span>
                   </button>
 
@@ -2292,13 +2271,13 @@ export const AdminMatches: React.FC = () => {
             </div>
 
             {/* Pestañas de modo de inscripción */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#071220] text-[11px] font-bold">
               <button
                 type="button"
                 onClick={() => setInviteTab('registered')}
                 className={`py-1.5 rounded-lg transition cursor-pointer ${
                   inviteTab === 'registered'
-                    ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-2xs'
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#132A45] dark:text-[#B7F229] shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
@@ -2309,7 +2288,7 @@ export const AdminMatches: React.FC = () => {
                 onClick={() => setInviteTab('external')}
                 className={`py-1.5 rounded-lg transition cursor-pointer ${
                   inviteTab === 'external'
-                    ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-2xs'
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#132A45] dark:text-[#B7F229] shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
@@ -2320,7 +2299,7 @@ export const AdminMatches: React.FC = () => {
                 onClick={() => setInviteTab('guest')}
                 className={`py-1.5 rounded-lg transition cursor-pointer ${
                   inviteTab === 'guest'
-                    ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-2xs'
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#132A45] dark:text-[#B7F229] shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
@@ -2342,7 +2321,7 @@ export const AdminMatches: React.FC = () => {
                       const found = registeredClubMembers.find((m) => m.name === e.target.value);
                       if (found) setGuestLevel(found.level);
                     }}
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white font-bold focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white font-bold focus:outline-none focus:border-[#8B5CF6]"
                   >
                     {registeredClubMembers.map((m) => (
                       <option key={m.name} value={m.name}>
@@ -2365,7 +2344,7 @@ export const AdminMatches: React.FC = () => {
                       value={externalPlayerName}
                       onChange={(e) => setExternalPlayerName(e.target.value)}
                       placeholder="Ej. Lucas Rey"
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
                       required
                     />
                   </div>
@@ -2376,24 +2355,26 @@ export const AdminMatches: React.FC = () => {
                       onClick={() => setExternalChannel('whatsapp')}
                       className={`p-2 rounded-xl border text-center transition cursor-pointer font-bold flex items-center justify-center gap-1.5 ${
                         externalChannel === 'whatsapp'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-800 dark:text-emerald-300 shadow-2xs'
-                          : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600'
+                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-2xs'
+                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
                       }`}
                     >
-                      <MessageCircle className="w-3.5 h-3.5 text-emerald-500" />
+                      <WhatsAppMark className="w-3.5 h-3.5 shrink-0" />
                       <span>WhatsApp</span>
+                      {externalChannel === 'whatsapp' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
                     </button>
                     <button
                       type="button"
                       onClick={() => setExternalChannel('email')}
                       className={`p-2 rounded-xl border text-center transition cursor-pointer font-bold flex items-center justify-center gap-1.5 ${
                         externalChannel === 'email'
-                          ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-500 text-indigo-800 dark:text-indigo-300 shadow-2xs'
-                          : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600'
+                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-2xs'
+                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
                       }`}
                     >
-                      <Mail className="w-3.5 h-3.5 text-indigo-500" />
+                      <Mail className="w-3.5 h-3.5 shrink-0" />
                       <span>Correo Electrónico</span>
+                      {externalChannel === 'email' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
                     </button>
                   </div>
 
@@ -2406,7 +2387,7 @@ export const AdminMatches: React.FC = () => {
                       value={externalContact}
                       onChange={(e) => setExternalContact(e.target.value)}
                       placeholder={externalChannel === 'whatsapp' ? '+34 600 000 000' : 'jugador@email.com'}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
                       required
                     />
                   </div>
@@ -2424,7 +2405,7 @@ export const AdminMatches: React.FC = () => {
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder="Ej. Lucas Rey Domínguez"
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white font-bold"
+                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white font-bold focus:outline-none focus:border-[#8B5CF6]"
                     required
                   />
                 </div>
@@ -2443,7 +2424,7 @@ export const AdminMatches: React.FC = () => {
                     max="7.0"
                     value={guestLevel}
                     onChange={(e) => setGuestLevel(parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono font-bold text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#8B5CF6]"
                     required
                   />
                 </div>
@@ -2454,7 +2435,7 @@ export const AdminMatches: React.FC = () => {
                   <select
                     value={guestPosition}
                     onChange={(e) => setGuestPosition(e.target.value as any)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
                   >
                     <option value="both">Indiferente / Ambas</option>
                     <option value="drive">Drive (Derecha)</option>
@@ -2476,7 +2457,7 @@ export const AdminMatches: React.FC = () => {
                     placeholder={`Por defecto (${formatEuro(selectedMatchForAdd.pricePerPlayer)})`}
                     value={customPlayerFee}
                     onChange={(e) => setCustomPlayerFee(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#8B5CF6]"
                   />
                   <span className="text-xs text-slate-400 font-bold shrink-0">€</span>
                 </div>
@@ -2486,13 +2467,13 @@ export const AdminMatches: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedMatchForAdd(null)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#1A314D] font-bold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                 >
                   {t('matches.cancelBtn', 'Cancelar')}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition cursor-pointer active:scale-95"
+                  className="px-5 py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs shadow-sm transition cursor-pointer active:scale-95"
                 >
                   {inviteTab === 'external' ? 'Enviar Invitación' : 'Confirmar Jugador'}
                 </button>
@@ -2553,7 +2534,7 @@ export const AdminMatches: React.FC = () => {
                     required
                     value={reqPlayerLevel}
                     onChange={(e) => setReqPlayerLevel(parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-mono font-bold text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl font-bold text-[#0B1A2D] dark:text-white tabular-nums"
                   />
                 </div>
 
@@ -2562,7 +2543,7 @@ export const AdminMatches: React.FC = () => {
                   <select
                     value={reqPlayerPosition}
                     onChange={(e) => setReqPlayerPosition(e.target.value as any)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-bold text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl font-bold text-[#0B1A2D] dark:text-white"
                   >
                     <option value="drive">Drive</option>
                     <option value="reves">Revés</option>
@@ -2577,7 +2558,7 @@ export const AdminMatches: React.FC = () => {
                   type="tel"
                   value={reqPlayerPhone}
                   onChange={(e) => setReqPlayerPhone(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white"
                 />
               </div>
 
@@ -2585,13 +2566,13 @@ export const AdminMatches: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSlotRequestTargetMatch(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold shadow-md"
+                  className="px-5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold shadow-sm cursor-pointer active:scale-95"
                 >
                   Enviar Solicitud
                 </button>
@@ -2606,17 +2587,17 @@ export const AdminMatches: React.FC = () => {
           ====================================================================== */}
       {editingMatch && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-7 space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] shadow-2xl p-6 sm:p-7 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400">
+                <div className="p-2 rounded-xl bg-slate-100 dark:bg-[#132A45] text-[#0B1A2D] dark:text-[#B7F229]">
                   <Edit3 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">
+                  <h3 className="text-base font-black text-[#0B1A2D] dark:text-white">
                     Editar Datos de la Partida
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Modifica pista, horario, nivel ELO y tarifas de la convocatoria
                   </p>
                 </div>
@@ -2624,7 +2605,7 @@ export const AdminMatches: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEditingMatch(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2638,7 +2619,7 @@ export const AdminMatches: React.FC = () => {
                 <select
                   value={editFormData.courtId}
                   onChange={(e) => setEditFormData({ ...editFormData, courtId: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-bold text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl font-bold text-[#0B1A2D] dark:text-white"
                 >
                   {courts.map((court) => (
                     <option key={court.id} value={court.id}>
@@ -2658,7 +2639,7 @@ export const AdminMatches: React.FC = () => {
                     required
                     value={editFormData.date}
                     onChange={(e) => setEditFormData({ ...editFormData, date: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white font-mono"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white tabular-nums"
                   />
                 </div>
                 <div>
@@ -2670,7 +2651,7 @@ export const AdminMatches: React.FC = () => {
                     required
                     value={editFormData.time}
                     onChange={(e) => setEditFormData({ ...editFormData, time: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white font-mono"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white tabular-nums"
                   />
                 </div>
               </div>
@@ -2683,7 +2664,7 @@ export const AdminMatches: React.FC = () => {
                   <select
                     value={editFormData.durationMinutes}
                     onChange={(e) => setEditFormData({ ...editFormData, durationMinutes: parseInt(e.target.value) })}
-                    className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-bold text-slate-900 dark:text-white"
+                    className="w-full px-2.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl font-bold text-[#0B1A2D] dark:text-white"
                   >
                     <option value={60}>60 min</option>
                     <option value={90}>90 min</option>
@@ -2702,7 +2683,7 @@ export const AdminMatches: React.FC = () => {
                     max="7.0"
                     value={editFormData.minLevel}
                     onChange={(e) => setEditFormData({ ...editFormData, minLevel: parseFloat(e.target.value) })}
-                    className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-mono font-bold text-slate-900 dark:text-white"
+                    className="w-full px-2.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl font-bold text-[#0B1A2D] dark:text-white tabular-nums"
                   />
                 </div>
 
@@ -2717,7 +2698,7 @@ export const AdminMatches: React.FC = () => {
                     max="7.0"
                     value={editFormData.maxLevel}
                     onChange={(e) => setEditFormData({ ...editFormData, maxLevel: parseFloat(e.target.value) })}
-                    className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-mono font-bold text-slate-900 dark:text-white"
+                    className="w-full px-2.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl font-bold text-[#0B1A2D] dark:text-white tabular-nums"
                   />
                 </div>
               </div>
@@ -2733,7 +2714,7 @@ export const AdminMatches: React.FC = () => {
                     min="0"
                     value={editFormData.pricePerPlayer}
                     onChange={(e) => setEditFormData({ ...editFormData, pricePerPlayer: parseFloat(e.target.value) })}
-                    className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-mono font-bold text-slate-900 dark:text-white"
+                    className="w-full px-2.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl font-bold text-[#0B1A2D] dark:text-white tabular-nums"
                   />
                 </div>
 
@@ -2744,7 +2725,7 @@ export const AdminMatches: React.FC = () => {
                   <select
                     value={editFormData.gender}
                     onChange={(e) => setEditFormData({ ...editFormData, gender: e.target.value as any })}
-                    className="w-full px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-bold text-slate-900 dark:text-white"
+                    className="w-full px-2 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl font-bold text-[#0B1A2D] dark:text-white"
                   >
                     <option value="male">Masculina</option>
                     <option value="female">Femenina</option>
@@ -2759,7 +2740,7 @@ export const AdminMatches: React.FC = () => {
                   <select
                     value={editFormData.mode}
                     onChange={(e) => setEditFormData({ ...editFormData, mode: e.target.value as any })}
-                    className="w-full px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-bold text-slate-900 dark:text-white"
+                    className="w-full px-2 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl font-bold text-[#0B1A2D] dark:text-white"
                   >
                     <option value="competitive">Competitivo</option>
                     <option value="friendly">Amistoso</option>
@@ -2767,17 +2748,17 @@ export const AdminMatches: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+              <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditingMatch(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-md cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold shadow-sm cursor-pointer active:scale-95"
                 >
                   Guardar Cambios
                 </button>
@@ -2846,14 +2827,14 @@ export const AdminMatches: React.FC = () => {
           ====================================================================== */}
       {notifyGroupMatch && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-7 space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] shadow-2xl p-6 sm:p-7 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-emerald-500 text-white shadow-xs">
+                <div className="p-2 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] shadow-xs">
                   <Megaphone className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">
+                  <h3 className="text-base font-black text-[#0B1A2D] dark:text-white">
                     Notificar a Grupo de Jugadores
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -2864,27 +2845,27 @@ export const AdminMatches: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setNotifyGroupMatch(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Ficha Resumen de la Partida */}
-            <div className="p-3.5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-500/20 text-xs space-y-2">
-              <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-2">
+              <div className="flex items-center justify-between font-bold text-[#0B1A2D] dark:text-white">
                 <span className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-emerald-500" />
+                  <Clock className="w-3.5 h-3.5 text-[#8B5CF6]" />
                   <span>{notifyGroupMatch.courtName} · {notifyGroupMatch.startTime.replace('T', ' ')}</span>
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 font-bold text-[10px]">
+                <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] font-bold text-[10px] tabular-nums">
                   {4 - notifyGroupMatch.players.length} plazas libres
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 pt-1 border-t border-emerald-500/20">
-                <span>Rango requerido: <strong>{notifyGroupMatch.minLevel.toFixed(2)} - {notifyGroupMatch.maxLevel.toFixed(2)}</strong></span>
-                <span className="font-mono font-bold text-slate-900 dark:text-white">
+              <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-200/80 dark:border-[#1A314D]">
+                <span>Rango requerido: <strong className="tabular-nums">{notifyGroupMatch.minLevel.toFixed(2)} - {notifyGroupMatch.maxLevel.toFixed(2)}</strong></span>
+                <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
                   {formatEuro(notifyGroupMatch.pricePerPlayer)}/jugador
                 </span>
               </div>
@@ -2892,18 +2873,18 @@ export const AdminMatches: React.FC = () => {
 
             <form onSubmit={handleSendMatchConvocatoria} className="space-y-4 text-xs">
               {/* Selección de Audiencia: Separación Visual entre Grupos y Equipos */}
-              <div className="space-y-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div className="space-y-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D]">
                 <div className="flex items-center justify-between">
-                  <label className="block font-bold text-slate-800 dark:text-slate-200 text-xs">
+                  <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 text-xs">
                     Audiencia Destinataria de la Convocatoria *
                   </label>
-                  <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/22 border border-[#B7F229]/55 px-2 py-0.5 rounded">
                     Sustituto Oficial WhatsApp
                   </span>
                 </div>
 
                 {/* Tabs de Selección Visual */}
-                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D]">
                   <button
                     type="button"
                     onClick={() => {
@@ -2912,12 +2893,12 @@ export const AdminMatches: React.FC = () => {
                     }}
                     className={`py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       convocatoriaAudienceCategory === 'groups'
-                        ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-xs'
+                        ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white dark:text-[#B7F229] shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <Users className="w-4 h-4 text-emerald-500" />
-                    <span>👥 Grupos de Jugadores ({playerGroups.length})</span>
+                    <Users className="w-4 h-4 shrink-0" />
+                    <span className="truncate">Grupos ({playerGroups.length})</span>
                   </button>
 
                   <button
@@ -2928,52 +2909,52 @@ export const AdminMatches: React.FC = () => {
                     }}
                     className={`py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       convocatoriaAudienceCategory === 'teams'
-                        ? 'bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 shadow-xs'
+                        ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white dark:text-[#B7F229] shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <Trophy className="w-4 h-4 text-amber-500" />
-                    <span>🏆 Equipos de Competición (4)</span>
+                    <Trophy className="w-4 h-4 shrink-0" />
+                    <span className="truncate">Equipos (4)</span>
                   </button>
                 </div>
 
                 {convocatoriaAudienceCategory === 'groups' ? (
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                    <label className="block text-[11px] font-bold text-[#0B1A2D] dark:text-slate-300">
                       Grupos Sociales y de Nivel del Club:
                     </label>
                     <select
                       value={selectedGroupIdForNotification}
                       onChange={(e) => setSelectedGroupIdForNotification(e.target.value)}
-                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-bold"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6] font-bold"
                     >
                       {playerGroups.map((g) => (
                         <option key={g.id} value={g.id}>
-                          👥 {g.name} ({g.memberCount} socios · {g.category.toUpperCase()})
+                          {g.name} ({g.memberCount} socios · {g.category.toUpperCase()})
                         </option>
                       ))}
                     </select>
                   </div>
                 ) : (
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                    <label className="block text-[11px] font-bold text-[#0B1A2D] dark:text-slate-300">
                       Equipos Federados e Interclubs:
                     </label>
                     <select
                       value={selectedGroupIdForNotification}
                       onChange={(e) => setSelectedGroupIdForNotification(e.target.value)}
-                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-bold"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6] font-bold"
                     >
-                      <option value="team-masc-1">🏆 Equipo A Masculino (1ª Categoría Federada · 12 jug.)</option>
-                      <option value="team-fem-2">🏆 Equipo B Femenino (2ª Categoría Federada · 10 jug.)</option>
-                      <option value="team-vet-45">🏆 Equipo Veteranos +45 (Liga Autonómica Social · 14 jug.)</option>
-                      <option value="team-promesas">🏆 Equipo Menores / Júnior Promesas (8 jug.)</option>
+                      <option value="team-masc-1">Equipo A Masculino (1ª Categoría Federada · 12 jug.)</option>
+                      <option value="team-fem-2">Equipo B Femenino (2ª Categoría Federada · 10 jug.)</option>
+                      <option value="team-vet-45">Equipo Veteranos +45 (Liga Autonómica Social · 14 jug.)</option>
+                      <option value="team-promesas">Equipo Menores / Júnior Promesas (8 jug.)</option>
                     </select>
                   </div>
                 )}
 
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0" />
                   <span>
                     Convocatoria oficial con enlace directo para que los jugadores acepten plaza y paguen su 1/4 parte.
                   </span>
@@ -2989,7 +2970,7 @@ export const AdminMatches: React.FC = () => {
                   required
                   value={convocatoriaCustomSubject}
                   onChange={(e) => setConvocatoriaCustomSubject(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
@@ -3002,7 +2983,7 @@ export const AdminMatches: React.FC = () => {
                   required
                   value={convocatoriaCustomMessage}
                   onChange={(e) => setConvocatoriaCustomMessage(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
@@ -3014,7 +2995,7 @@ export const AdminMatches: React.FC = () => {
                   type="text"
                   readOnly
                   value={`https://${clubHostname}/partida/${notifyGroupMatch.id}`}
-                  className="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono text-[#0B1A2D] dark:text-[#B7F229] select-all"
+                  className="w-full px-3 py-2 bg-slate-100 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-[#B7F229] select-all tabular-nums"
                 />
               </div>
 
@@ -3024,7 +3005,7 @@ export const AdminMatches: React.FC = () => {
                   Canales de Envío Simultáneos
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2">
                     <input
                       type="checkbox"
                       checked={convocatoriaChannels.includes('push')}
@@ -3032,12 +3013,12 @@ export const AdminMatches: React.FC = () => {
                         if (e.target.checked) setConvocatoriaChannels([...convocatoriaChannels, 'push']);
                         else setConvocatoriaChannels(convocatoriaChannels.filter((c) => c !== 'push'));
                       }}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
+                      className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                     />
                     <span className="text-[11px] font-bold">App Push</span>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2">
                     <input
                       type="checkbox"
                       checked={convocatoriaChannels.includes('email')}
@@ -3045,12 +3026,12 @@ export const AdminMatches: React.FC = () => {
                         if (e.target.checked) setConvocatoriaChannels([...convocatoriaChannels, 'email']);
                         else setConvocatoriaChannels(convocatoriaChannels.filter((c) => c !== 'email'));
                       }}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
+                      className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                     />
                     <span className="text-[11px] font-bold">Email Club</span>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2">
                     <input
                       type="checkbox"
                       checked={convocatoriaChannels.includes('whatsapp')}
@@ -3058,7 +3039,7 @@ export const AdminMatches: React.FC = () => {
                         if (e.target.checked) setConvocatoriaChannels([...convocatoriaChannels, 'whatsapp']);
                         else setConvocatoriaChannels(convocatoriaChannels.filter((c) => c !== 'whatsapp'));
                       }}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
+                      className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                     />
                     <span className="text-[11px] font-bold">WhatsApp</span>
                   </div>
@@ -3066,9 +3047,9 @@ export const AdminMatches: React.FC = () => {
               </div>
 
               {/* Botón WhatsApp opcional */}
-              <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
-                  <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[#0B1A2D] dark:text-slate-200">
+                  <WhatsAppMark className="w-4 h-4 shrink-0" />
                   <span className="text-[11px] font-bold">
                     ¿Quieres compartirlo también en WhatsApp Web?
                   </span>
@@ -3076,23 +3057,23 @@ export const AdminMatches: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleMatchWhatsAppShare}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition shrink-0 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#0B1A2D] hover:bg-[#132A45] text-white font-bold text-[11px] transition shrink-0 cursor-pointer"
                 >
                   Abrir WhatsApp
                 </button>
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-[#1A314D]">
                 <button
                   type="button"
                   onClick={() => setNotifyGroupMatch(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
+                  className="px-5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
                 >
                   <Send className="w-4 h-4" />
                   <span>Lanzar Convocatoria a Grupo</span>
@@ -3150,7 +3131,7 @@ export const AdminMatches: React.FC = () => {
                     <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span>{formatModalDateEs(shareNotifyMatch.startTime, { compact: true })}</span>
                     <span className="text-slate-300 dark:text-slate-700">·</span>
-                    <span className="font-mono tabular-nums">
+                    <span className="tabular-nums">
                       {formatMatchTimeWithDuration(shareNotifyMatch.startTime, shareNotifyMatch.durationMinutes)}
                     </span>
                   </span>
@@ -3161,9 +3142,9 @@ export const AdminMatches: React.FC = () => {
 
                 <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/70 dark:border-[#1A314D]">
                   <span className="tabular-nums">
-                    Nivel <strong className="font-mono text-[#0B1A2D] dark:text-white">{shareNotifyMatch.minLevel.toFixed(2)} - {shareNotifyMatch.maxLevel.toFixed(2)}</strong>
+                    Nivel <strong className="text-[#0B1A2D] dark:text-white">{shareNotifyMatch.minLevel.toFixed(2)} - {shareNotifyMatch.maxLevel.toFixed(2)}</strong>
                   </span>
-                  <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                  <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                     {formatEuro(shareNotifyMatch.pricePerPlayer)}/jugador
                   </span>
                 </div>
@@ -3187,7 +3168,7 @@ export const AdminMatches: React.FC = () => {
                         {shareNotifyMatch.players.map((p) => p.name.split(' ')[0]).join(', ')}
                       </span>
                     </div>
-                    <span className="text-[10px] font-mono tabular-nums text-slate-400 shrink-0">
+                    <span className="text-[10px] tabular-nums text-slate-400 shrink-0">
                       {shareNotifyMatch.players.length}/4 inscritos
                     </span>
                   </div>
@@ -3196,7 +3177,7 @@ export const AdminMatches: React.FC = () => {
 
               {/* Enlace Directo Copiable */}
               <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E2239]/40 border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between gap-2">
-                <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate select-all px-1">
+                <span className="text-[11px] text-slate-600 dark:text-slate-300 truncate select-all px-1">
                   https://{clubHostname}/partida/{shareNotifyMatch.id}
                 </span>
                 <button
@@ -3221,11 +3202,11 @@ export const AdminMatches: React.FC = () => {
                       onClick={() => setShareChannel('whatsapp')}
                       className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer ${
                         shareChannel === 'whatsapp'
-                          ? 'bg-[#F0FCCF]/70 dark:bg-[#B7F229]/15 border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]'
+                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white'
                           : 'bg-white dark:bg-[#0E2239]/30 border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[#0E2239]/60'
                       }`}
                     >
-                      <MessageCircle className="w-4 h-4" />
+                      <WhatsAppMark className="w-4 h-4" />
                       <span>WhatsApp</span>
                     </button>
 
@@ -3234,7 +3215,7 @@ export const AdminMatches: React.FC = () => {
                       onClick={() => setShareChannel('email')}
                       className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer ${
                         shareChannel === 'email'
-                          ? 'bg-[#F0FCCF]/70 dark:bg-[#B7F229]/15 border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]'
+                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white'
                           : 'bg-white dark:bg-[#0E2239]/30 border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[#0E2239]/60'
                       }`}
                     >
@@ -3247,7 +3228,7 @@ export const AdminMatches: React.FC = () => {
                       onClick={() => setShareChannel('push')}
                       className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer ${
                         shareChannel === 'push'
-                          ? 'bg-[#F0FCCF]/70 dark:bg-[#B7F229]/15 border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]'
+                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white'
                           : 'bg-white dark:bg-[#0E2239]/30 border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[#0E2239]/60'
                       }`}
                     >
@@ -3313,7 +3294,7 @@ export const AdminMatches: React.FC = () => {
                     <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#0E2239]/40 border border-slate-200/80 dark:border-[#1A314D] space-y-1">
                       <span className="font-bold text-[#0B1A2D] dark:text-white flex items-center justify-between">
                         <span>Rango ELO seleccionado</span>
-                        <span className="font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
+                        <span className="tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
                           {shareNotifyMatch.minLevel.toFixed(2)} - {shareNotifyMatch.maxLevel.toFixed(2)}
                         </span>
                       </span>

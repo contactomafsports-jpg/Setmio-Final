@@ -9,9 +9,7 @@ import {
   Users,
   Shield,
   UserCheck,
-  Building2,
-  Calendar,
-  Clock,
+  Check,
 } from 'lucide-react';
 
 export interface NewMatchModalProps {
@@ -204,35 +202,29 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
             title="Volver a Partidas"
             aria-label="Volver a Partidas"
           >
             <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
           </button>
           <div className="min-w-0 flex-1">
-            <span className="text-[12.5px] sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 block">
-              {currentTenant?.name || 'Centro de Pádel San Mateo'}
-            </span>
-            <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            <h1 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
               Nueva partida
             </h1>
           </div>
         </header>
       ) : (
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1A314D] pb-3.5">
-          <div>
-            <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 block">
-              {currentTenant?.name || 'Centro de Pádel San Mateo'}
-            </span>
-            <h2 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
               Nueva partida
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#0E2239] inline-flex items-center justify-center transition cursor-pointer shrink-0"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#0E2239] inline-flex items-center justify-center transition cursor-pointer shrink-0"
             title="Cerrar"
             aria-label="Cerrar"
           >
@@ -244,86 +236,97 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
       <form
         id="new-match-form"
         onSubmit={handleSubmit}
-        className={`space-y-5 text-xs text-slate-900 dark:text-slate-100 ${isPage ? 'pb-40 sm:pb-36' : 'pb-4'}`}
+        className={`space-y-5 text-slate-900 dark:text-slate-100 ${isPage ? 'pb-40 sm:pb-36' : 'pb-4'}`}
       >
-          {/* Modalidad de Apertura: Creado por Club vs Socio */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220]/70 border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-extrabold text-[#0B1A2D] dark:text-slate-200 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                <Shield className="w-4 h-4 text-[#8B5CF6]" />
-                <span>Organizador Oficial</span>
+        {/* 1. Modalidad de Apertura: Creado por Club vs Socio */}
+        <section className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight flex items-center gap-2">
+              <Shield className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+              <span>Organizador</span>
+            </h2>
+            <label className="flex items-center gap-2 cursor-pointer select-none min-h-[40px]">
+              <input
+                type="checkbox"
+                checked={isClubCreator}
+                onChange={(e) => setIsClubCreator(e.target.checked)}
+                className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229] cursor-pointer accent-[#0B1A2D] dark:accent-[#B7F229]"
+              />
+              <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                Creado por el club
               </span>
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={isClubCreator}
-                  onChange={(e) => setIsClubCreator(e.target.checked)}
-                  className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#8B5CF6] cursor-pointer accent-[#0B1A2D] dark:accent-[#B7F229]"
-                />
-                <span className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                  Creado por el Club
-                </span>
-              </label>
+            </label>
+          </div>
+
+          {isClubCreator ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setAdminCreationMode('empty')}
+                className={`min-h-[56px] p-3.5 rounded-xl border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
+                  adminCreationMode === 'empty'
+                    ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
+                    : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[14px] font-bold">
+                    <Users className={`w-4 h-4 shrink-0 ${adminCreationMode === 'empty' ? 'text-[#B7F229]' : 'text-[#8B5CF6]'}`} />
+                    <span>Partida abierta (0/4)</span>
+                  </div>
+                  <div className={`text-[12.5px] mt-0.5 ${adminCreationMode === 'empty' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
+                    4 plazas libres para jugadores
+                  </div>
+                </div>
+                {adminCreationMode === 'empty' && <Check className="w-4 h-4 text-[#B7F229] shrink-0 stroke-[2.5]" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setAdminCreationMode('assign_titular')}
+                className={`min-h-[56px] p-3.5 rounded-xl border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
+                  adminCreationMode === 'assign_titular'
+                    ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
+                    : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[14px] font-bold">
+                    <UserCheck className={`w-4 h-4 shrink-0 ${adminCreationMode === 'assign_titular' ? 'text-[#B7F229]' : 'text-[#8B5CF6]'}`} />
+                    <span>Con titular (1/4)</span>
+                  </div>
+                  <div className={`text-[12.5px] mt-0.5 ${adminCreationMode === 'assign_titular' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
+                    Asigna capitán inicial con reserva
+                  </div>
+                </div>
+                {adminCreationMode === 'assign_titular' && <Check className="w-4 h-4 text-[#B7F229] shrink-0 stroke-[2.5]" />}
+              </button>
             </div>
+          ) : (
+            <div>
+              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Nombre del socio u organizador
+              </label>
+              <input
+                type="text"
+                value={creatorName}
+                onChange={(e) => setCreatorName(e.target.value)}
+                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                placeholder="Ej. Carlos Méndez"
+              />
+            </div>
+          )}
 
-            {isClubCreator ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setAdminCreationMode('empty')}
-                  className={`p-3 rounded-xl border text-left transition cursor-pointer ${
-                    adminCreationMode === 'empty'
-                      ? 'bg-white dark:bg-[#0E2239] border-[#8B5CF6] text-[#0B1A2D] dark:text-white font-bold shadow-xs'
-                      : 'border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 text-xs font-bold">
-                    <Users className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                    <span>Partida Abierta (0/4)</span>
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-1">4 plazas libres para la comunidad</div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setAdminCreationMode('assign_titular')}
-                  className={`p-3 rounded-xl border text-left transition cursor-pointer ${
-                    adminCreationMode === 'assign_titular'
-                      ? 'bg-white dark:bg-[#0E2239] border-[#8B5CF6] text-[#0B1A2D] dark:text-white font-bold shadow-xs'
-                      : 'border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 text-xs font-bold">
-                    <UserCheck className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                    <span>Con Titular Asignado (1/4)</span>
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-1">Asigna capitán inicial con reserva</div>
-                </button>
-              </div>
-            ) : (
+          {isClubCreator && adminCreationMode === 'assign_titular' && (
+            <div className="pt-3 border-t border-slate-200/80 dark:border-[#1A314D] space-y-2.5">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
-                  Nombre del Socio / Organizador
-                </label>
-                <input
-                  type="text"
-                  value={creatorName}
-                  onChange={(e) => setCreatorName(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229]"
-                  placeholder="Ej. Carlos Méndez"
-                />
-              </div>
-            )}
-
-            {isClubCreator && adminCreationMode === 'assign_titular' && (
-              <div className="pt-2 border-t border-slate-200/70 dark:border-[#1A314D] space-y-2">
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                  Seleccionar Socio Titular:
+                <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  Socio titular inicial
                 </label>
                 <select
                   value={titularCustomerId}
                   onChange={(e) => setTitularCustomerId(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white"
+                  className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
                 >
                   {customers.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -332,20 +335,49 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                   ))}
                 </select>
               </div>
-            )}
-          </div>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { id: 'split' as const, label: 'Paga su plaza (1/4)' },
+                  { id: 'full' as const, label: 'Paga pista completa' },
+                ].map((opt) => {
+                  const active = titularPaymentChoice === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setTitularPaymentChoice(opt.id)}
+                      className={`min-h-[44px] px-3 rounded-xl border text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                        active
+                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white'
+                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                      <span className="truncate">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
 
-          {/* Sede y Pista */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* 2. Sede, Pista, Fecha, Hora y Duración */}
+        <section className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
+          <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            Pista y horario
+          </h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {isMultiVenue && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
                   Sede
                 </label>
                 <select
                   value={modalVenueId}
                   onChange={(e) => setModalVenueId(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white"
+                  className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
                 >
                   {venues
                     .filter((v) => v.id !== 'all')
@@ -359,13 +391,13 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
             )}
 
             <div className={isMultiVenue ? '' : 'sm:col-span-2'}>
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Pista
+              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Pista asignada
               </label>
               <select
                 value={selectedCourtId}
                 onChange={(e) => setSelectedCourtId(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white"
+                className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               >
                 {availableCourts.map((c) => {
                   const cv = activeVenues.find((v) => v.id === (c.venueId || modalVenueId));
@@ -380,123 +412,135 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
             </div>
           </div>
 
-          {/* Fecha, Hora y Duración */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
                 Fecha
               </label>
               <input
                 type="date"
                 value={matchDate}
                 onChange={(e) => setMatchDate(e.target.value)}
-                className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white"
+                className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Hora de Inicio
+              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Hora de inicio
               </label>
               <input
                 type="time"
                 value={matchTime}
                 onChange={(e) => setMatchTime(e.target.value)}
-                className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white"
+                className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
                 Duración
               </label>
-              <div className="grid grid-cols-3 gap-1">
-                {([60, 90, 120] as const).map((dur) => (
-                  <button
-                    key={dur}
-                    type="button"
-                    onClick={() => setMatchDuration(dur)}
-                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                      matchDuration === dur
-                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-                        : 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    {dur}'
-                  </button>
-                ))}
+              <div className="grid grid-cols-3 gap-1.5">
+                {([60, 90, 120] as const).map((dur) => {
+                  const active = matchDuration === dur;
+                  return (
+                    <button
+                      key={dur}
+                      type="button"
+                      onClick={() => setMatchDuration(dur)}
+                      className={`min-h-[48px] rounded-xl text-[13.5px] font-bold tabular-nums transition cursor-pointer inline-flex items-center justify-center gap-1 border ${
+                        active
+                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
+                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                      <span>{dur}&apos;</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
+        </section>
 
-          {/* Modo de Juego & Visibilidad */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* 3. Modo, Visibilidad, Nivel y Tarifas */}
+        <section className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
+          <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            Nivel, formato y tarifas
+          </h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Modo de Juego
+              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Modo de juego
               </label>
               <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-[#071220] rounded-xl border border-slate-200/80 dark:border-[#1A314D]">
                 <button
                   type="button"
                   onClick={() => setMatchMode('competitive')}
-                  className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
+                  className={`min-h-[44px] rounded-lg text-[13.5px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     matchMode === 'competitive'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                      ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
                       : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
-                  Competitiva
+                  {matchMode === 'competitive' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                  <span>Competitiva</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setMatchMode('friendly')}
-                  className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
+                  className={`min-h-[44px] rounded-lg text-[13.5px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     matchMode === 'friendly'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                      ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
                       : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
-                  Amistosa
+                  {matchMode === 'friendly' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                  <span>Amistosa</span>
                 </button>
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
                 Visibilidad
               </label>
               <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-[#071220] rounded-xl border border-slate-200/80 dark:border-[#1A314D]">
                 <button
                   type="button"
                   onClick={() => setVisibility('public')}
-                  className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
+                  className={`min-h-[44px] rounded-lg text-[13.5px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     visibility === 'public'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                      ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
                       : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
-                  Pública
+                  {visibility === 'public' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                  <span>Pública</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setVisibility('group')}
-                  className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
+                  className={`min-h-[44px] rounded-lg text-[13.5px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     visibility === 'group'
                       ? 'bg-[#8B5CF6] text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
-                  Privada / Grupo
+                  {visibility === 'group' && <Check className="w-3.5 h-3.5 text-white shrink-0" />}
+                  <span>Privada / Grupo</span>
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Rango de Nivel y Género */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Rango de Nivel (Min - Max)
+              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Rango de nivel (Mín – Máx)
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -506,9 +550,9 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                   max="7"
                   value={minLevel}
                   onChange={(e) => setMinLevel(parseFloat(e.target.value) || 1)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold font-mono text-[#0B1A2D] dark:text-white"
+                  className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
                 />
-                <span className="text-slate-400 font-bold">-</span>
+                <span className="text-slate-400 font-bold">–</span>
                 <input
                   type="number"
                   step="0.25"
@@ -516,38 +560,41 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                   max="7"
                   value={maxLevel}
                   onChange={(e) => setMaxLevel(parseFloat(e.target.value) || 7)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold font-mono text-[#0B1A2D] dark:text-white"
+                  className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Modalidad y Género
+              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Modalidad y género
               </label>
-              <div className="grid grid-cols-3 gap-1">
-                {(['mixed', 'male', 'female'] as const).map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => setGender(g)}
-                    className={`py-2 rounded-xl text-xs font-bold capitalize transition cursor-pointer ${
-                      gender === g
-                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-                        : 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    {g === 'mixed' ? 'Mixta' : g === 'male' ? 'Masc' : 'Fem'}
-                  </button>
-                ))}
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['mixed', 'male', 'female'] as const).map((g) => {
+                  const active = gender === g;
+                  return (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => setGender(g)}
+                      className={`min-h-[48px] rounded-xl text-[13.5px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1 border ${
+                        active
+                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
+                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {active && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
+                      <span>{g === 'mixed' ? 'Mixta' : g === 'male' ? 'Masc' : 'Fem'}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
 
-          {/* Precio por jugador */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
                 Precio / Plaza (€)
               </label>
               <input
@@ -555,22 +602,23 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 step="0.50"
                 value={pricePerPlayer}
                 onChange={(e) => setPricePerPlayer(parseFloat(e.target.value) || 0)}
-                className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold text-[#0B1A2D] dark:text-white"
+                className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Precio Socio (€)
+              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Precio socio (€)
               </label>
               <input
                 type="number"
                 step="0.50"
                 value={memberPricePerPlayer}
                 onChange={(e) => setMemberPricePerPlayer(parseFloat(e.target.value) || 0)}
-                className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold text-[#0B1A2D] dark:text-white"
+                className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               />
             </div>
           </div>
+        </section>
       </form>
 
       {/* Sticky Bottom Summary & Confirm Bar */}
@@ -586,7 +634,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
             <span className="font-medium text-[#64748B] dark:text-slate-300 truncate">
               {venueLabel} · {courtLabel} · {formatDateDdMmYyyy(matchDate)} · {matchTime} ({matchDuration}&apos;)
             </span>
-            <span className="font-mono font-extrabold text-[16px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
+            <span className="font-extrabold text-[16px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
               {formatEuro(pricePerPlayer)} / plaza
             </span>
           </div>
@@ -595,14 +643,14 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-full min-h-[48px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] inline-flex items-center justify-center"
+              className="w-full min-h-[52px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] inline-flex items-center justify-center"
             >
               Cancelar
             </button>
             <button
               type="submit"
               form="new-match-form"
-              className="w-full min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[14.5px] border border-transparent shadow-sm transition active:scale-[0.99] cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+              className="w-full min-h-[52px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[14.5px] border border-transparent shadow-sm transition active:scale-[0.99] cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
             >
               Publicar partida
             </button>

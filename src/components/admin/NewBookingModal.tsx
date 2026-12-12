@@ -17,7 +17,7 @@ import {
   Mail,
   AlertTriangle,
   Info,
-  CheckCircle2,
+  Check,
   Calendar,
   Clock,
 } from 'lucide-react';
@@ -584,41 +584,35 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
   const formContent = (
     <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100">
-      {/* Level-2 Page Header (sin theme toggle ni truncate) */}
+      {/* Level-3 Page Header (40px atrás, 24px una línea, sin theme toggle) */}
       {isPage ? (
         <header className="flex items-center gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
             title="Volver"
             aria-label="Volver"
           >
             <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
           </button>
           <div className="min-w-0 flex-1">
-            <span className="text-[12.5px] sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 block">
-              {currentTenant?.name || 'Centro de Pádel San Mateo'}
-            </span>
-            <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            <h1 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
               {isEditing ? 'Editar reserva' : 'Nueva reserva'}
             </h1>
           </div>
         </header>
       ) : (
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1A314D] pb-3.5">
-          <div>
-            <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 block">
-              {currentTenant?.name || 'Centro de Pádel San Mateo'}
-            </span>
-            <h2 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
               {isEditing ? 'Editar reserva' : 'Nueva reserva'}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#0E2239] inline-flex items-center justify-center transition cursor-pointer shrink-0"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#0E2239] inline-flex items-center justify-center transition cursor-pointer shrink-0"
             title="Cerrar"
             aria-label="Cerrar"
           >
@@ -719,10 +713,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
           </section>
         ) : (
         <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
-          <div className="space-y-2">
-            <span className="block text-[13px] font-bold text-[#64748B] dark:text-slate-400 uppercase tracking-wider">
+          <div className="space-y-2.5">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
               Tipo de operación
-            </span>
+            </h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 bg-slate-100 dark:bg-[#071220] rounded-2xl border border-slate-200/80 dark:border-[#1A314D]">
               {[
                 { id: 'existing' as const, label: 'Socio Club' },
@@ -739,15 +733,18 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                       setClientType(opt.id);
                       setFormErrors({});
                     }}
-                    className={`min-h-[44px] px-3 rounded-xl font-bold text-[13.5px] transition cursor-pointer text-center ${
+                    className={`min-h-[48px] px-3 rounded-xl font-bold text-[13.5px] transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                       isActive
                         ? opt.id === 'club'
                           ? 'bg-[#8B5CF6] text-white shadow-xs'
-                          : 'bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] shadow-xs'
+                          : 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
                         : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-[#132A45]'
                     }`}
                   >
-                    {opt.label}
+                    {isActive && opt.id !== 'club' && (
+                      <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />
+                    )}
+                    <span className="truncate">{opt.label}</span>
                   </button>
                 );
               })}
@@ -991,10 +988,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
         {/* 3. Fecha, Hora, Duración y Pista (con comprobación real de disponibilidad) */}
         <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[16px] sm:text-[17px] font-bold text-[#0B1A2D] dark:text-white">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
               Fecha, horario y pista
             </h2>
-            <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD] bg-[#EDE9FE] dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 px-2.5 py-0.5 rounded-full font-mono tabular-nums">
+            <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD] bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 px-2.5 py-0.5 rounded-full tabular-nums">
               <Clock className="w-3.5 h-3.5 text-[#8B5CF6]" />
               <span>{formTime}–{formatMinsToHm(selectedEndMins)}</span>
             </span>
@@ -1072,7 +1069,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   setFormTime(e.target.value);
                   setFormErrors((prev) => ({ ...prev, time: '', court: '' }));
                 }}
-                className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-xl px-3.5 py-2.5 text-[15px] font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition ${
+                className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-xl px-3.5 py-2.5 text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition ${
                   isSlotInPast || formErrors.time
                     ? 'border-rose-500'
                     : 'border-slate-200/90 dark:border-[#1A314D]'
@@ -1094,7 +1091,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 </p>
               )}
               {noSlotsLeftToday && (
-                <p className="text-[12.5px] font-medium text-amber-700 dark:text-amber-300 mt-1">
+                <p className="text-[12.5px] font-medium text-[#6D28D9] dark:text-[#C4B5FD] mt-1">
                   No quedan franjas futuras disponibles hoy. Selecciona mañana u otra fecha.
                 </p>
               )}
@@ -1160,14 +1157,14 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               )}
             </div>
           ) : (
-            <div className="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/30 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span>
+            <div className="p-3 rounded-xl bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 dark:border-[#B7F229]/40 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[13px] font-bold text-[#0B1A2D] dark:text-[#B7F229] min-w-0">
+                <Check className="w-4 h-4 shrink-0 text-[#0B1A2D] dark:text-[#B7F229] stroke-[2.5]" />
+                <span className="truncate">
                   {courtLabel} disponible · {formatDateDdMmYyyy(formDate)} · {formTime}–{formatMinsToHm(selectedEndMins)}
                 </span>
               </div>
-              <span className="text-[12.5px] font-bold text-emerald-800 dark:text-emerald-300 font-mono tabular-nums whitespace-nowrap">
+              <span className="text-[12.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums whitespace-nowrap shrink-0">
                 {freeCourtsForSlot.length}/{availableCourts.length} libres
               </span>
             </div>
@@ -1218,7 +1215,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   min="0"
                   value={editPrice}
                   onChange={(e) => setEditPrice(e.target.value)}
-                  className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                  className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
                 />
               </div>
             </div>
@@ -1318,20 +1315,23 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => setPaymentConfig(opt.id)}
-                      className={`min-h-[54px] p-3 rounded-xl border text-left transition cursor-pointer ${
+                      className={`min-h-[56px] p-3 rounded-xl border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
                         active
-                          ? 'bg-[#0B1A2D] dark:bg-white border-[#0B1A2D] dark:border-white text-white dark:text-[#0B1A2D] shadow-xs'
+                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
                           : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
-                      <div className="text-[14px] font-bold">{opt.title}</div>
-                      <div
-                        className={`text-[12.5px] ${
-                          active ? 'text-slate-200 dark:text-slate-600' : 'text-[#64748B] dark:text-slate-400'
-                        }`}
-                      >
-                        {opt.sub}
+                      <div className="min-w-0">
+                        <div className="text-[14px] font-bold">{opt.title}</div>
+                        <div
+                          className={`text-[12.5px] ${
+                            active ? 'text-slate-200 dark:text-slate-300' : 'text-[#64748B] dark:text-slate-400'
+                          }`}
+                        >
+                          {opt.sub}
+                        </div>
                       </div>
+                      {active && <Check className="w-4 h-4 text-[#B7F229] shrink-0 stroke-[2.5]" />}
                     </button>
                   );
                 })}
@@ -1356,7 +1356,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             <span className="font-medium text-[#64748B] dark:text-slate-300 truncate">
               {venueLabel} · {courtLabel} · {formatDateDdMmYyyy(formDate)} · {formTime}
             </span>
-            <span className="font-mono font-extrabold text-[17px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
+            <span className="font-extrabold text-[17px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
               {formatEuro(calculatedPrice)}
             </span>
           </div>
@@ -1365,14 +1365,14 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-full min-h-[48px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] inline-flex items-center justify-center"
+              className="w-full min-h-[52px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] inline-flex items-center justify-center"
             >
               Cancelar
             </button>
             <button
               type="submit"
               form="new-booking-form"
-              className="w-full min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[14.5px] border border-transparent shadow-sm transition active:scale-[0.99] cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+              className="w-full min-h-[52px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[14.5px] border border-transparent shadow-sm transition active:scale-[0.99] cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
             >
               {isEditing
                 ? 'Guardar cambios'

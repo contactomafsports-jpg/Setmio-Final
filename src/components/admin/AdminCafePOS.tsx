@@ -1134,7 +1134,13 @@ export const AdminCafePOS: React.FC = () => {
   });
 
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+    <div
+      className={`max-w-7xl mx-auto ${
+        posCart.length > 0 && !isCatalogManagementOpen && !transactionsModalOpen
+          ? 'pb-44 lg:pb-16'
+          : 'pb-24 sm:pb-16'
+      } space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased`}
+    >
       {/* ======================================================================
           1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE UNIFICADO
           (Oculta cuando se abre una subpágina de Nivel 2 para evitar sangrado inferior)
@@ -1146,56 +1152,52 @@ export const AdminCafePOS: React.FC = () => {
             onVenueSelect={(venueId) => setPosVenueFilter(venueId)}
           />
 
-          {/* Componente Superior de Resumen (Total Turno, Cobros, Ticket Medio, Estado) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4">
-          <div className="p-4 sm:p-6 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between space-y-1.5 min-w-0">
-            <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">Total Turno</span>
-            <div>
-              <span className="text-2xl sm:text-3xl font-extrabold font-mono text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap">
+          {/* Componente Superior Compacto (3 columnas: Total turno, Cobros, Ticket medio) */}
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+            <div className="p-3 sm:p-4 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between min-h-[80px] min-w-0">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
+                Total turno
+              </span>
+              <span className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight tabular-nums truncate">
                 {formatEuro(sessionSalesTotal)}
               </span>
-            </div>
-            <span className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium truncate whitespace-nowrap">Facturación acumulada</span>
-          </div>
-
-          <div className="p-4 sm:p-6 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between space-y-1.5 min-w-0">
-            <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">Cobros Registrados</span>
-            <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-              <span className="text-2xl sm:text-3xl font-extrabold font-mono text-[#0B1A2D] dark:text-white tracking-tight">
-                {activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length}
+              <span className="text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate whitespace-nowrap">
+                {isConsolidatedView ? 'Todas' : selectedVenue.shortName || selectedVenue.name}
               </span>
-              <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium">tickets</span>
             </div>
-            <span className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium truncate whitespace-nowrap">En sesión de caja</span>
-          </div>
 
-          <div className="p-4 sm:p-6 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between space-y-1.5 min-w-0">
-            <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">Ticket Medio</span>
-            <div>
-              <span className="text-2xl sm:text-3xl font-extrabold font-mono text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap">
+            <div className="p-3 sm:p-4 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between min-h-[80px] min-w-0">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
+                Cobros
+              </span>
+              <div className="flex items-baseline gap-1 whitespace-nowrap">
+                <span className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight tabular-nums">
+                  {activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length}
+                </span>
+                <span className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium">tickets</span>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[10.5px] sm:text-xs text-[#0B1A2D] dark:text-[#B7F229] font-semibold truncate whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0" />
+                <span>Abierta</span>
+              </span>
+            </div>
+
+            <div className="p-3 sm:p-4 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between min-h-[80px] min-w-0">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
+                Ticket medio
+              </span>
+              <span className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight tabular-nums truncate">
                 {formatEuro(
                   activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length > 0
                     ? sessionSalesTotal / activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length
                     : 0
                 )}
               </span>
-            </div>
-            <span className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium truncate whitespace-nowrap">Promedio por venta</span>
-          </div>
-
-          <div className="p-4 sm:p-6 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between space-y-1.5 min-w-0">
-            <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">Estado Mostrador</span>
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#82b805] animate-pulse shrink-0"></span>
-              <span className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white truncate whitespace-nowrap">
-                Caja Operativa
+              <span className="text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate whitespace-nowrap">
+                Promedio
               </span>
             </div>
-            <span className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium truncate whitespace-nowrap">
-              {isConsolidatedView ? 'Todas las Sedes' : selectedVenue.shortName || selectedVenue.name}
-            </span>
           </div>
-        </div>
 
         {/* Retícula Simétrica 2x2 de Acciones Principales */}
         <div className="grid grid-cols-2 gap-3 w-full pt-1">
@@ -1227,7 +1229,7 @@ export const AdminCafePOS: React.FC = () => {
             <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white truncate whitespace-nowrap">
               Pagos
             </span>
-            <span className="ml-auto font-mono text-xs px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#152e4d] text-slate-600 dark:text-slate-300 font-bold shrink-0 whitespace-nowrap">
+            <span className="ml-auto text-xs px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#152e4d] text-slate-600 dark:text-slate-300 font-bold tabular-nums shrink-0 whitespace-nowrap">
               {filteredGlobalPayments.length}
             </span>
           </button>
@@ -1278,17 +1280,17 @@ export const AdminCafePOS: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsCatalogManagementOpen(false)}
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+                  className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
                   title="Volver al mostrador TPV"
                   aria-label="Volver al mostrador TPV"
                 >
                   <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
                 </button>
                 <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="text-[30px] leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                  <h1 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
                     Productos
                   </h1>
-                  <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-slate-700 dark:text-[#B7F229] font-mono text-xs font-bold shrink-0">
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-slate-700 dark:text-[#B7F229] text-xs font-bold tabular-nums shrink-0">
                     {filteredCatalogProducts.length}
                   </span>
                 </div>
@@ -1297,11 +1299,11 @@ export const AdminCafePOS: React.FC = () => {
               <button
                 type="button"
                 onClick={openNewProductModal}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                 title="Nuevo Producto"
                 aria-label="Nuevo Producto"
               >
-                <Plus className="w-[22px] h-[22px] stroke-[2.5]" />
+                <Plus className="w-5 h-5 stroke-[2.5]" />
               </button>
             </div>
 
@@ -1309,28 +1311,28 @@ export const AdminCafePOS: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Artículos</span>
-                <div className="text-xl font-black font-mono text-[#0B1A2D] dark:text-white mt-0.5">
+                <div className="text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
                   {cafeProducts.length}
                 </div>
                 <span className="text-[10px] text-slate-400 font-medium">En catálogo oficial</span>
               </div>
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Destacados TPV</span>
-                <div className="text-xl font-black font-mono text-[#8B5CF6] dark:text-[#C4B5FD] mt-0.5">
+                <div className="text-xl font-black text-[#8B5CF6] dark:text-[#C4B5FD] tabular-nums mt-0.5">
                   {cafeProducts.filter((p) => p.isFeatured !== false).length}
                 </div>
                 <span className="text-[10px] text-slate-400 font-medium">Visibles en mostrador</span>
               </div>
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Existencias Totales</span>
-                <div className="text-xl font-black font-mono text-[#0B1A2D] dark:text-white mt-0.5">
+                <div className="text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
                   {cafeProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} uds
                 </div>
                 <span className="text-[10px] text-slate-400 font-medium">Unidades en stock</span>
               </div>
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Valor Inventario</span>
-                <div className="text-xl font-black font-mono text-[#82b805] dark:text-[#B7F229] mt-0.5">
+                <div className="text-xl font-black text-[#0B1A2D] dark:text-[#B7F229] tabular-nums mt-0.5">
                   {formatEuro(cafeProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0))}
                 </div>
                 <span className="text-[10px] text-slate-400 font-medium">PVP acumulado</span>
@@ -1438,11 +1440,11 @@ export const AdminCafePOS: React.FC = () => {
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229]">
+                            <span className="font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                               {formatEuro(prod.price)}
                             </span>
                             <span className="text-[11px] text-slate-400 font-medium">
-                              · Stock actual: <strong className="font-mono text-slate-700 dark:text-slate-200">{prod.stock} uds</strong>
+                              · Stock actual: <strong className="text-slate-700 dark:text-slate-200 tabular-nums">{prod.stock} uds</strong>
                             </span>
                           </div>
                         </div>
@@ -1460,7 +1462,7 @@ export const AdminCafePOS: React.FC = () => {
                           >
                             -
                           </button>
-                          <span className="w-8 text-center font-mono font-bold text-xs text-[#0B1A2D] dark:text-white">
+                          <span className="w-8 text-center font-bold text-xs text-[#0B1A2D] dark:text-white tabular-nums">
                             {prod.stock}
                           </span>
                           <button
@@ -1479,12 +1481,16 @@ export const AdminCafePOS: React.FC = () => {
                           onClick={() => toggleProductFeatured(prod)}
                           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer select-none ${
                             isFeatured
-                              ? 'bg-[#F0FCCF] dark:bg-[#B7F229]/20 border-[#B7F229]/60 text-[#0B1A2D] dark:text-[#B7F229]'
+                              ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
                               : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'
                           }`}
                           title={isFeatured ? 'Artículo visible en mostrador' : 'Hacer clic para destacar en mostrador'}
                         >
-                          <span className={`w-2 h-2 rounded-full ${isFeatured ? 'bg-[#82b805] dark:bg-[#B7F229]' : 'bg-slate-400'}`} />
+                          {isFeatured ? (
+                            <Check className="w-3 h-3 stroke-[2.5] shrink-0" />
+                          ) : (
+                            <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" />
+                          )}
                           <span>Destacado</span>
                         </button>
 
@@ -1562,8 +1568,8 @@ export const AdminCafePOS: React.FC = () => {
             </div>
           </div>
 
-          {/* Touch item cards con Imagen de Vista Previa Arriba y Badge de Categoría Superpuesto */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-4">
+          {/* Touch item cards con Imagen de Vista Previa Arriba (3 columnas en móvil y desktop) */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3.5">
             {filteredProducts.map((prod) => (
               <div
                 key={prod.id}
@@ -1576,10 +1582,10 @@ export const AdminCafePOS: React.FC = () => {
                     addItemToPOS(prod);
                   }
                 }}
-                className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 hover:border-[#8B5CF6]/50 text-left transition flex flex-col group shadow-xs hover:shadow-md hover:scale-[1.01] active:scale-[0.98] cursor-pointer overflow-hidden select-none"
+                className="p-2 sm:p-3.5 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 hover:border-[#8B5CF6]/50 text-left transition flex flex-col group shadow-xs hover:shadow-md hover:scale-[1.01] active:scale-[0.98] cursor-pointer overflow-hidden select-none min-w-0"
               >
                 {/* 1. Imagen Superior con Badges Superpuestos */}
-                <div className="relative w-full h-28 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-700/50 shrink-0">
+                <div className="relative w-full h-20 sm:h-28 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-700/50 shrink-0">
                   <img
                     src={prod.imageUrl || getFallbackProductImage(prod.category)}
                     alt={prod.name}
@@ -1598,38 +1604,38 @@ export const AdminCafePOS: React.FC = () => {
                       e.stopPropagation();
                       setSelectedProductDetail(prod);
                     }}
-                    className="absolute bottom-1.5 right-1.5 p-1.5 rounded-lg bg-[#0B1A2D]/80 hover:bg-[#0B1A2D] text-white transition z-10"
+                    className="absolute bottom-1 right-1 sm:bottom-1.5 sm:right-1.5 p-1 sm:p-1.5 rounded-lg bg-[#0B1A2D]/80 hover:bg-[#0B1A2D] text-white transition z-10"
                     title="Ver detalle del producto"
                   >
-                    <Info className="w-3.5 h-3.5" />
+                    <Info className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                   </button>
 
-                  {/* Badge de Categoría Superpuesto en esquina superior izquierda */}
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-xs text-[10px] font-bold text-white uppercase tracking-wider shadow-xs truncate max-w-[60%] whitespace-nowrap">
+                  {/* Badge de Categoría Superpuesto en esquina superior izquierda (solo tablet+) */}
+                  <span className="hidden sm:inline-block absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-xs text-[10px] font-bold text-white uppercase tracking-wider shadow-xs truncate max-w-[60%] whitespace-nowrap">
                     {prod.category}
                   </span>
 
                   {/* Badge de Stock en esquina superior derecha */}
-                  <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs text-[10px] font-mono font-bold text-slate-800 dark:text-slate-200 shadow-xs whitespace-nowrap">
+                  <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 px-1.5 sm:px-2 py-0.5 rounded-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs text-[9.5px] sm:text-[10px] font-bold text-slate-800 dark:text-slate-200 shadow-xs whitespace-nowrap tabular-nums">
                     {prod.stock} ud.
                   </span>
                 </div>
 
                 {/* 2. Información Inferior: Título y Precio/Botón en estructura vertical */}
-                <div className="flex flex-col flex-1 justify-between pt-3 space-y-2 min-w-0">
+                <div className="flex flex-col flex-1 justify-between pt-2 sm:pt-3 space-y-1.5 sm:space-y-2 min-w-0">
                   <div
-                    className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition line-clamp-2 break-words leading-snug"
+                    className="font-bold text-[11.5px] sm:text-sm text-slate-900 dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition line-clamp-2 break-words leading-snug"
                     title={prod.name}
                   >
                     {prod.name}
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-700/60 gap-2">
-                    <span className="font-mono font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                  <div className="flex items-center justify-between pt-1.5 sm:pt-2 border-t border-slate-100 dark:border-slate-700/60 gap-1 sm:gap-2">
+                    <span className="font-extrabold text-[12.5px] sm:text-base text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap tabular-nums">
                       {formatEuro(prod.price)}
                     </span>
-                    <span className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-[#0B1A2D] dark:text-slate-200 group-hover:bg-[#B7F229] group-hover:text-[#0B1A2D] transition-colors shrink-0">
-                      <Plus className="w-4 h-4 stroke-[2.5]" />
+                    <span className="p-1 sm:p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-[#0B1A2D] dark:text-slate-200 group-hover:bg-[#B7F229] group-hover:text-[#0B1A2D] transition-colors shrink-0">
+                      <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
                     </span>
                   </div>
                 </div>
@@ -1640,16 +1646,19 @@ export const AdminCafePOS: React.FC = () => {
 
         {/* Ticket / POS Cart Register & Últimos Pagos */}
         <div className="lg:col-span-5 space-y-7 min-w-0">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5 min-w-0 overflow-hidden">
+          <div
+            id="pos-ticket-section"
+            className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5 min-w-0 overflow-hidden"
+          >
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3.5 min-w-0">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="p-2 rounded-lg bg-[#8B5CF6]/10 text-[#8B5CF6] shrink-0">
                   <ShoppingCart className="w-4 h-4 text-[#8B5CF6]" />
                 </div>
-                <h2 className="font-semibold text-base sm:text-xl text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
+                <h2 className="font-bold text-lg sm:text-[20px] text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
                   Ticket en Curso
                 </h2>
-                <span className="font-mono font-bold text-xs px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0">
+                <span className="font-bold text-xs px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 whitespace-nowrap tabular-nums shrink-0">
                   {formatQuantity(posCart.reduce((acc, i) => acc + i.qty, 0), 'art.', 'arts.')}
                 </span>
               </div>
@@ -1684,7 +1693,7 @@ export const AdminCafePOS: React.FC = () => {
                       >
                         {product.name}
                       </div>
-                      <div className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 line-clamp-2 break-words">
+                      <div className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 line-clamp-2 break-words tabular-nums">
                         {meta?.bookingId
                           ? 'Reserva vinculada'
                           : meta?.isWalletTopup
@@ -1703,7 +1712,7 @@ export const AdminCafePOS: React.FC = () => {
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="px-2.5 font-mono font-bold text-sm">{qty}</span>
+                        <span className="px-2.5 font-bold text-sm tabular-nums">{qty}</span>
                         <button
                           type="button"
                           onClick={() => updateQty(product.id, 1)}
@@ -1713,7 +1722,7 @@ export const AdminCafePOS: React.FC = () => {
                         </button>
                       </div>
 
-                      <span className="font-mono font-black text-sm w-16 text-right text-[#0B1A2D] dark:text-white whitespace-nowrap">
+                      <span className="font-black text-sm w-16 text-right text-[#0B1A2D] dark:text-white whitespace-nowrap tabular-nums">
                         {formatEuro(product.price * qty)}
                       </span>
                     </div>
@@ -1738,12 +1747,13 @@ export const AdminCafePOS: React.FC = () => {
                       onClick={() => setPaymentMethod(m.id)}
                       className={`p-2.5 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 min-w-0 whitespace-nowrap ${
                         isSelected
-                          ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] border border-[#0B1A2D] dark:border-white shadow-xs ring-2 ring-[#0B1A2D]/10 dark:ring-white/20'
+                          ? 'bg-[#0B1A2D] text-white dark:bg-[#132A45] border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
                           : 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80'
                       }`}
                     >
                       <IconComponent className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                       <span className="truncate">{m.label}</span>
+                      {isSelected && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
                     </button>
                   );
                 })}
@@ -1754,7 +1764,7 @@ export const AdminCafePOS: React.FC = () => {
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4">
               <div className="flex items-center justify-between gap-2 text-xs sm:text-sm min-w-0">
                 <span className="text-slate-600 dark:text-slate-300 font-medium truncate whitespace-nowrap">{t('pos.selectedPaymentMethod', 'Método seleccionado:')}</span>
-                <span className="font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg bg-[#8B5CF6]/10 text-[#8B5CF6] border border-[#8B5CF6]/20 whitespace-nowrap shrink-0">
+                <span className="font-bold inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg bg-[#8B5CF6]/10 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/20 whitespace-nowrap shrink-0">
                   {activePaymentMethodObj && <activePaymentMethodObj.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#8B5CF6] shrink-0" />}
                   <span>{activePaymentMethodObj?.label}</span>
                 </span>
@@ -1762,7 +1772,7 @@ export const AdminCafePOS: React.FC = () => {
 
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">Total a Cobrar:</span>
-                <span className="text-2xl sm:text-3xl font-black font-mono text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap">
+                <span className="text-2xl sm:text-3xl font-black text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap tabular-nums">
                   {formatEuro(cartTotal)}
                 </span>
               </div>
@@ -1786,14 +1796,14 @@ export const AdminCafePOS: React.FC = () => {
           <div className="space-y-4 pt-1">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-lg sm:text-xl font-semibold text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap">
+                <h3 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap">
                   Últimos Pagos
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setTransactionsModalOpen(true)}
-                className="text-sm font-semibold text-[#8B5CF6] dark:text-purple-400 hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                className="text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 hover:underline cursor-pointer whitespace-nowrap shrink-0"
               >
                 ver todos
               </button>
@@ -1814,7 +1824,7 @@ export const AdminCafePOS: React.FC = () => {
                   >
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono font-bold text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">{tx.time}</span>
+                        <span className="font-bold text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap tabular-nums">{tx.time}</span>
                         <span className="font-bold text-slate-900 dark:text-white truncate whitespace-nowrap text-xs sm:text-sm group-hover:text-[#8B5CF6] transition-colors">{tx.concept}</span>
                       </div>
                       <div className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 flex items-center gap-1.5 min-w-0 truncate whitespace-nowrap">
@@ -1834,11 +1844,12 @@ export const AdminCafePOS: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-right shrink-0 space-y-1">
-                      <div className="font-mono font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                      <div className="font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap tabular-nums">
                         +{formatEuro(tx.amount)}
                       </div>
-                      <span className="inline-block text-[11px] sm:text-xs font-bold text-[#0B1A2D] bg-[#B7F229] px-2 py-0.5 rounded shadow-2xs whitespace-nowrap">
-                        Cobrado
+                      <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/22 border border-[#B7F229]/55 px-2 py-0.5 rounded whitespace-nowrap">
+                        <Check className="w-3 h-3 stroke-[2.5]" />
+                        <span>Cobrado</span>
                       </span>
                     </div>
                   </div>
@@ -1848,6 +1859,52 @@ export const AdminCafePOS: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
+
+      {/* Barra flotante sticky de resumen del ticket en móvil (encima del dock) */}
+      {!isCatalogManagementOpen && !transactionsModalOpen && posCart.length > 0 && (
+        <div className="fixed bottom-[calc(88px+env(safe-area-inset-bottom))] inset-x-3 lg:hidden z-30">
+          <div className="bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#1A314D] text-white rounded-2xl p-2.5 pl-3.5 shadow-[0_12px_30px_rgba(11,26,45,0.28)] flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                document.getElementById('pos-ticket-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+            >
+              <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                <ShoppingCart className="w-4 h-4 text-[#B7F229]" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] text-slate-300 font-semibold truncate tabular-nums">
+                  {formatQuantity(posCart.reduce((acc, i) => acc + i.qty, 0), 'artículo', 'artículos')} · {activePaymentMethodObj?.label || 'TPV'}
+                </div>
+                <div className="text-base font-extrabold text-white tabular-nums leading-tight">
+                  {formatEuro(cartTotal)}
+                </div>
+              </div>
+            </button>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  document.getElementById('pos-ticket-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="h-10 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs transition cursor-pointer"
+              >
+                Ticket
+              </button>
+              <button
+                type="button"
+                onClick={handleChargeSale}
+                className="h-10 px-3.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs transition cursor-pointer active:scale-95"
+              >
+                Cobrar
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* ======================================================================
@@ -1864,17 +1921,17 @@ export const AdminCafePOS: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTransactionsModalOpen(false)}
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+                  className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
                   title="Volver al mostrador TPV"
                   aria-label="Volver al mostrador TPV"
                 >
                   <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
                 </button>
                 <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="text-[30px] leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                  <h1 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
                     Pagos
                   </h1>
-                  <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-slate-700 dark:text-[#B7F229] font-mono text-xs font-bold shrink-0">
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-slate-700 dark:text-[#B7F229] text-xs font-bold tabular-nums shrink-0">
                     {filteredGlobalPayments.length}
                   </span>
                 </div>
@@ -1895,14 +1952,14 @@ export const AdminCafePOS: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Cobrado</span>
-                <span className="text-xl font-black font-mono text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 block">
+                <span className="text-xl font-black text-[#0B1A2D] dark:text-[#B7F229] tabular-nums mt-0.5 block">
                   {formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
                 </span>
                 <span className="text-[10px] text-slate-400 font-medium">Todos los turnos</span>
               </div>
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Datáfono</span>
-                <span className="text-xl font-black font-mono text-[#8B5CF6] dark:text-[#C4B5FD] mt-0.5 block">
+                <span className="text-xl font-black text-[#8B5CF6] dark:text-[#C4B5FD] tabular-nums mt-0.5 block">
                   {formatEuro(
                     filteredGlobalPayments
                       .filter((t) => {
@@ -1916,7 +1973,7 @@ export const AdminCafePOS: React.FC = () => {
               </div>
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Efectivo</span>
-                <span className="text-xl font-black font-mono text-[#0B1A2D] dark:text-white mt-0.5 block">
+                <span className="text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums mt-0.5 block">
                   {formatEuro(
                     filteredGlobalPayments
                       .filter((t) => t.paymentMethod.toLowerCase().includes('efectivo'))
@@ -1927,7 +1984,7 @@ export const AdminCafePOS: React.FC = () => {
               </div>
               <div className="p-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Monedero / App</span>
-                <span className="text-xl font-black font-mono text-[#0B1A2D] dark:text-white mt-0.5 block">
+                <span className="text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums mt-0.5 block">
                   {formatEuro(
                     filteredGlobalPayments
                       .filter((t) => {
@@ -2020,10 +2077,10 @@ export const AdminCafePOS: React.FC = () => {
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono font-bold text-slate-400 text-[11px] shrink-0">
+                        <span className="font-bold text-slate-400 text-[11px] tabular-nums shrink-0">
                           {tx.date || 'Hoy'} · {tx.time}
                         </span>
-                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold shrink-0">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold tabular-nums shrink-0">
                           #{tx.id}
                         </span>
                         {tx.shift && (
@@ -2061,11 +2118,12 @@ export const AdminCafePOS: React.FC = () => {
 
                     <div className="text-right shrink-0 flex items-center gap-3">
                       <div>
-                        <div className="font-mono font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229]">
+                        <div className="font-black text-sm sm:text-base text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                           +{formatEuro(tx.amount)}
                         </div>
-                        <span className="text-[9px] font-black text-[#0B1A2D] bg-[#B7F229] px-1.5 py-0.5 rounded shadow-2xs">
-                          Cobrado
+                        <span className="inline-flex items-center gap-1 text-[9px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/22 border border-[#B7F229]/55 px-1.5 py-0.5 rounded">
+                          <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                          <span>Cobrado</span>
                         </span>
                       </div>
                       <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[#8B5CF6] group-hover:translate-x-0.5 transition-transform" />
@@ -2080,7 +2138,7 @@ export const AdminCafePOS: React.FC = () => {
                   <span className="text-slate-500 font-semibold">
                     Mostrando {filteredGlobalPayments.length} de {posTransactions.length} pagos registrados:
                   </span>
-                  <span className="font-mono font-black text-base sm:text-lg text-[#0B1A2D] dark:text-white">
+                  <span className="font-black text-base sm:text-lg text-[#0B1A2D] dark:text-white tabular-nums">
                     {formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
                   </span>
                 </div>
@@ -2103,11 +2161,12 @@ export const AdminCafePOS: React.FC = () => {
                   <h3 className="text-sm sm:text-base font-black text-[#0B1A2D] dark:text-white truncate">
                     Detalle del Pago #{selectedPaymentDetail.id}
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50 font-black text-[9px] uppercase tracking-wider shrink-0">
-                    Completado
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/55 font-bold text-[9px] uppercase tracking-wider shrink-0">
+                    <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                    <span>Completado</span>
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                <p className="text-[11px] text-slate-400 truncate mt-0.5 tabular-nums">
                   {selectedPaymentDetail.date || 'Hoy'} · {selectedPaymentDetail.time}
                 </p>
               </div>
@@ -2129,7 +2188,7 @@ export const AdminCafePOS: React.FC = () => {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">
                     Importe Cobrado
                   </span>
-                  <div className="text-2xl sm:text-3xl font-black font-mono text-[#B7F229] mt-0.5">
+                  <div className="text-2xl sm:text-3xl font-black text-[#B7F229] tabular-nums mt-0.5">
                     {formatEuro(selectedPaymentDetail.amount)}
                   </div>
                 </div>
@@ -2200,7 +2259,7 @@ export const AdminCafePOS: React.FC = () => {
                             {item.qty} ud. x {formatEuro(item.unitPrice)}
                           </div>
                         </div>
-                        <div className="font-mono font-bold text-[#0B1A2D] dark:text-white">
+                        <div className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
                           {formatEuro(item.qty * item.unitPrice)}
                         </div>
                       </div>
@@ -2210,7 +2269,7 @@ export const AdminCafePOS: React.FC = () => {
                       <span className="font-bold text-[#0B1A2D] dark:text-white">
                         {selectedPaymentDetail.concept}
                       </span>
-                      <span className="font-mono font-bold text-[#0B1A2D] dark:text-white">
+                      <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
                         {formatEuro(selectedPaymentDetail.amount)}
                       </span>
                     </div>
@@ -2222,17 +2281,17 @@ export const AdminCafePOS: React.FC = () => {
               <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-slate-800/40 text-xs space-y-1.5">
                 <div className="flex justify-between text-slate-500">
                   <span>Base Imponible:</span>
-                  <span className="font-mono">{formatEuro(selectedPaymentDetail.amount / 1.1)}</span>
+                  <span className="tabular-nums">{formatEuro(selectedPaymentDetail.amount / 1.1)}</span>
                 </div>
                 <div className="flex justify-between text-slate-500">
                   <span>IVA Incluido (10% / 21%):</span>
-                  <span className="font-mono">
+                  <span className="tabular-nums">
                     {formatEuro(selectedPaymentDetail.amount - selectedPaymentDetail.amount / 1.1)}
                   </span>
                 </div>
                 <div className="flex justify-between font-black text-[#0B1A2D] dark:text-white pt-1 border-t border-slate-200/80 dark:border-slate-700">
                   <span>Total Cobrado:</span>
-                  <span className="font-mono text-sm">{formatEuro(selectedPaymentDetail.amount)}</span>
+                  <span className="text-sm tabular-nums">{formatEuro(selectedPaymentDetail.amount)}</span>
                 </div>
               </div>
             </div>
@@ -2338,8 +2397,8 @@ export const AdminCafePOS: React.FC = () => {
                   </div>
 
                   {/* Badge Dinámico de Apertura / Resumen Multisede */}
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/20 border border-[#B7F229]/50 transition-all select-none shrink-0">
-                    <span className="w-2 h-2 rounded-full bg-[#82b805] dark:bg-[#B7F229]" />
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border border-[#B7F229]/55 transition-all select-none shrink-0">
+                    <Check className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] stroke-[2.5]" />
                     <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                       {arqueoVenueFilter === 'all'
                         ? `${venues.filter((v) => v.id !== 'all').length} Sedes Activas`
@@ -2364,7 +2423,7 @@ export const AdminCafePOS: React.FC = () => {
                         }}
                         className={`w-full flex items-center justify-between p-2 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
                           arqueoVenueFilter === 'all'
-                            ? 'bg-[#B7F229]/20 text-[#0B1A2D] dark:text-white'
+                            ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white'
                             : 'hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300'
                         }`}
                       >
@@ -2372,7 +2431,7 @@ export const AdminCafePOS: React.FC = () => {
                           <Layers className="w-3.5 h-3.5 text-[#8B5CF6]" />
                           <span>Todas las Sedes</span>
                         </span>
-                        {arqueoVenueFilter === 'all' && <CheckCircle2 className="w-3.5 h-3.5 text-[#82b805]" />}
+                        {arqueoVenueFilter === 'all' && <Check className="w-3.5 h-3.5 text-[#B7F229] stroke-[2.5]" />}
                       </button>
                     )}
 
@@ -2390,7 +2449,7 @@ export const AdminCafePOS: React.FC = () => {
                             }}
                             className={`w-full flex items-center justify-between p-2 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
                               isSelected
-                                ? 'bg-[#B7F229]/20 text-[#0B1A2D] dark:text-white'
+                                ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white'
                                 : 'hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300'
                             }`}
                           >
@@ -2398,7 +2457,7 @@ export const AdminCafePOS: React.FC = () => {
                               <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               <span className="truncate">{venue.name}</span>
                             </div>
-                            {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-[#82b805] shrink-0" />}
+                            {isSelected && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
                           </button>
                         );
                       })}
@@ -2416,12 +2475,12 @@ export const AdminCafePOS: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex items-baseline justify-between">
-                  <div className="text-3xl sm:text-4xl font-black font-mono text-[#B7F229] tracking-tight">
+                  <div className="text-3xl sm:text-4xl font-black text-[#B7F229] tracking-tight tabular-nums">
                     {formatEuro(arqueoSalesTotal)}
                   </div>
                   <div className="text-right text-[11px] text-slate-300 space-y-0.5">
                     <div>{new Date().toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</div>
-                    <div className="font-mono text-slate-300">Apertura: 08:30 h</div>
+                    <div className="text-slate-300 tabular-nums">Apertura: 08:30 h</div>
                   </div>
                 </div>
                 <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between text-[11px] text-slate-300 gap-2">
@@ -2453,10 +2512,10 @@ export const AdminCafePOS: React.FC = () => {
                         <span>Datáfono</span>
                       </span>
                     </div>
-                    <div className="text-lg sm:text-xl font-mono font-black text-[#0B1A2D] dark:text-white">
+                    <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
                       {formatEuro(arqueoCardTotal)}
                     </div>
-                    <div className="text-[11px] font-medium text-slate-400">
+                    <div className="text-[11px] font-medium text-slate-400 tabular-nums">
                       {arqueoSalesTotal > 0 ? ((arqueoCardTotal / arqueoSalesTotal) * 100).toFixed(0) : 0}% de operaciones
                     </div>
                   </div>
@@ -2468,7 +2527,7 @@ export const AdminCafePOS: React.FC = () => {
                         <span>Efectivo</span>
                       </span>
                     </div>
-                    <div className="text-lg sm:text-xl font-mono font-black text-[#0B1A2D] dark:text-white">
+                    <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
                       {formatEuro(arqueoCashTotal)}
                     </div>
                     <div className="text-[11px] font-medium text-slate-400">
@@ -2483,7 +2542,7 @@ export const AdminCafePOS: React.FC = () => {
                         <span>Monedero</span>
                       </span>
                     </div>
-                    <div className="text-lg sm:text-xl font-mono font-black text-[#0B1A2D] dark:text-white">
+                    <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
                       {formatEuro(arqueoWalletTotal)}
                     </div>
                     <div className="text-[11px] font-medium text-slate-400">
@@ -2501,21 +2560,21 @@ export const AdminCafePOS: React.FC = () => {
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2 text-xs">
                   <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
                     <span className="text-slate-700 dark:text-slate-300 font-medium">Bebidas & Snacks</span>
-                    <span className="font-mono font-bold">{formatEuro(arqueoSalesTotal * 0.32)}</span>
+                    <span className="font-bold tabular-nums">{formatEuro(arqueoSalesTotal * 0.32)}</span>
                   </div>
                   <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
                     <span className="text-slate-700 dark:text-slate-300 font-medium">Cafetería & Desayunos</span>
-                    <span className="font-mono font-bold">{formatEuro(arqueoSalesTotal * 0.16)}</span>
+                    <span className="font-bold tabular-nums">{formatEuro(arqueoSalesTotal * 0.16)}</span>
                   </div>
                   <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
                     <span className="text-slate-700 dark:text-slate-300 font-medium">Reservas de Pistas Cobradas</span>
-                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                    <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                       {formatEuro(arqueoSalesTotal * 0.38)}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-slate-700 dark:text-slate-300 font-medium">Recargas de Saldo y Material</span>
-                    <span className="font-mono font-bold">{formatEuro(arqueoSalesTotal * 0.14)}</span>
+                    <span className="font-bold tabular-nums">{formatEuro(arqueoSalesTotal * 0.14)}</span>
                   </div>
                 </div>
               </div>
@@ -2626,13 +2685,13 @@ export const AdminCafePOS: React.FC = () => {
                         {p.name}
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {p.category} · Stock: <strong className="font-mono text-slate-700 dark:text-slate-300">{p.stock} uds</strong>
+                        {p.category} · Stock: <strong className="text-slate-700 dark:text-slate-300 tabular-nums">{p.stock} uds</strong>
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <span className="font-mono font-black text-sm text-[#0B1A2D] dark:text-white mr-1">
+                    <span className="font-black text-sm text-[#0B1A2D] dark:text-white mr-1 tabular-nums">
                       {formatEuro(p.price)}
                     </span>
 
@@ -2780,7 +2839,7 @@ export const AdminCafePOS: React.FC = () => {
                     required
                     value={productFormData.price}
                     onChange={(e) => setProductFormData({ ...productFormData, price: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
                   />
                 </div>
 
@@ -2792,7 +2851,7 @@ export const AdminCafePOS: React.FC = () => {
                     type="number"
                     value={productFormData.stock}
                     onChange={(e) => setProductFormData({ ...productFormData, stock: parseInt(e.target.value) || 0 })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
                   />
                 </div>
               </div>
@@ -2936,7 +2995,7 @@ export const AdminCafePOS: React.FC = () => {
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D]">
                   {selectedProductDetail.category}
                 </span>
-                <span className="text-xs font-mono text-slate-400">
+                <span className="text-xs text-slate-400 tabular-nums">
                   ID: #{selectedProductDetail.id}
                 </span>
               </div>
@@ -2960,10 +3019,10 @@ export const AdminCafePOS: React.FC = () => {
                 }}
                 className="w-full h-full object-cover"
               />
-              <span className="absolute bottom-2.5 left-2.5 px-3 py-1 rounded-xl bg-[#0B1A2D]/85 backdrop-blur-xs text-xs font-mono font-black text-white">
+              <span className="absolute bottom-2.5 left-2.5 px-3 py-1 rounded-xl bg-[#0B1A2D]/85 backdrop-blur-xs text-xs font-black text-white tabular-nums">
                 {formatEuro(selectedProductDetail.price)}
               </span>
-              <span className="absolute bottom-2.5 right-2.5 px-3 py-1 rounded-xl bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-xs text-xs font-mono font-bold text-slate-800 dark:text-slate-200">
+              <span className="absolute bottom-2.5 right-2.5 px-3 py-1 rounded-xl bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-xs text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">
                 Stock: {selectedProductDetail.stock} unidades
               </span>
             </div>
@@ -2981,13 +3040,13 @@ export const AdminCafePOS: React.FC = () => {
             <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
                 <span className="text-[10px] text-slate-400 font-bold uppercase block">Precio Venta</span>
-                <span className="text-base font-black font-mono text-[#0B1A2D] dark:text-[#B7F229]">
+                <span className="text-base font-black text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                   {formatEuro(selectedProductDetail.price)}
                 </span>
               </div>
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
                 <span className="text-[10px] text-slate-400 font-bold uppercase block">Existencias</span>
-                <span className="text-base font-black font-mono text-[#0B1A2D] dark:text-white">
+                <span className="text-base font-black text-[#0B1A2D] dark:text-white tabular-nums">
                   {selectedProductDetail.stock} uds
                 </span>
               </div>
@@ -3198,7 +3257,7 @@ export const AdminCafePOS: React.FC = () => {
                                       <span className="font-medium text-slate-800 dark:text-slate-200 truncate mr-2">
                                         {p.name}
                                       </span>
-                                      <span className="font-bold text-[#8B5CF6] dark:text-[#B7F229] shrink-0 font-mono">
+                                      <span className="font-bold text-[#8B5CF6] dark:text-[#B7F229] shrink-0 tabular-nums">
                                         +{formatEuro(p.amount || b.totalPrice / 4)}
                                       </span>
                                     </button>
@@ -3263,7 +3322,7 @@ export const AdminCafePOS: React.FC = () => {
                             key={amt}
                             type="button"
                             onClick={() => { setWalletAmount(amt); setCustomWalletInput(''); }}
-                            className={`px-3 py-1.5 rounded-xl font-mono font-bold text-xs transition cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-xl font-bold text-xs tabular-nums transition cursor-pointer ${
                               walletAmount === amt && !customWalletInput
                                 ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                                 : 'bg-white dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#1A314D]'
@@ -3278,7 +3337,7 @@ export const AdminCafePOS: React.FC = () => {
                           placeholder="Importe libre..."
                           value={customWalletInput}
                           onChange={(e) => setCustomWalletInput(e.target.value)}
-                          className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] font-mono text-xs w-32 focus:outline-none focus:border-[#8B5CF6]"
+                          className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs w-32 tabular-nums focus:outline-none focus:border-[#8B5CF6]"
                         />
                       </div>
 
@@ -3415,7 +3474,7 @@ export const AdminCafePOS: React.FC = () => {
                               <span className="text-xs font-bold text-[#0B1A2D] dark:text-white truncate">
                                 {cat}
                               </span>
-                              <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono font-bold shrink-0">
+                              <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold tabular-nums shrink-0">
                                 {catProducts.length} {catProducts.length === 1 ? 'artículo' : 'artículos'}
                               </span>
                             </div>
@@ -3432,7 +3491,7 @@ export const AdminCafePOS: React.FC = () => {
                                     setCatProductForm({ name: '', price: 2.5, stock: 50, imageUrl: '' });
                                   }
                                 }}
-                                className="px-2 py-1 rounded-lg bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50 hover:scale-102 text-[10px] font-black flex items-center gap-1 transition cursor-pointer"
+                                className="px-2 py-1 rounded-lg bg-[#B7F229]/22 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/55 hover:scale-102 text-[10px] font-black flex items-center gap-1 transition cursor-pointer"
                                 title="Añadir producto directamente a esta categoría"
                               >
                                 <Plus className="w-3 h-3 stroke-[2.5]" />
@@ -3498,14 +3557,14 @@ export const AdminCafePOS: React.FC = () => {
                                 placeholder="Precio €"
                                 value={catProductForm.price}
                                 onChange={(e) => setCatProductForm({ ...catProductForm, price: parseFloat(e.target.value) || 0 })}
-                                className="w-1/2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-mono font-bold"
+                                className="w-1/2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold tabular-nums"
                               />
                               <input
                                 type="number"
                                 placeholder="Stock"
                                 value={catProductForm.stock}
                                 onChange={(e) => setCatProductForm({ ...catProductForm, stock: parseInt(e.target.value) || 0 })}
-                                className="w-1/2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-mono font-bold"
+                                className="w-1/2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold tabular-nums"
                               />
                             </div>
                             <input
@@ -3552,7 +3611,7 @@ export const AdminCafePOS: React.FC = () => {
                               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-[10px] text-slate-700 dark:text-slate-300"
                             >
                               <span className="font-semibold">{p.name}</span>
-                              <span className="font-mono text-slate-400">({formatEuro(p.price)})</span>
+                              <span className="text-slate-400 tabular-nums">({formatEuro(p.price)})</span>
                             </span>
                           ))}
                         </div>

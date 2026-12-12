@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Building2, CheckCircle2, ChevronDown, Layers } from 'lucide-react';
+import { ArrowLeft, Building2, Check, ChevronDown, Layers } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
 
@@ -10,7 +10,7 @@ export interface AdminSectionHeaderProps {
   rightSlot?: React.ReactNode;
   onVenueSelect?: (venueId: string) => void;
   onBack?: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'greeting';
   compact?: boolean;
 }
 
@@ -44,8 +44,9 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   const activeVenuesCount = venues.filter((v) => v.id !== 'all').length;
 
   const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
+  const isGreeting = variant === 'greeting';
   const isPrimary =
-    variant === 'primary'
+    variant === 'primary' || isGreeting
       ? true
       : variant === 'secondary'
         ? false
@@ -89,7 +90,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
       <button
         type="button"
         onClick={handleDefaultBack}
-        className="w-11 h-11 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
+        className="w-10 h-10 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
         title="Volver"
         aria-label="Volver"
       >
@@ -99,20 +100,22 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
   return (
     <section className="space-y-3" data-purpose="header-section">
-      {/* Cabecera superior unificada: Atrás (en secundarias) + Eyebrow club + Título H1 sin truncar + Acción derecha */}
-      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
-        <div className="flex items-start sm:items-center gap-3 min-w-[170px] flex-1">
+      {/* Cabecera superior unificada: Atrás 40px (en secundarias) + Título + Acción derecha */}
+      <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           {effectiveLeftSlot && <div className="shrink-0">{effectiveLeftSlot}</div>}
           <div className="min-w-0 flex-1">
-            <span className="text-[12.5px] sm:text-[13px] font-medium text-slate-500 dark:text-slate-400 tracking-wide block mb-0.5 truncate">
+            <span className="text-[12.5px] font-medium text-slate-500 dark:text-slate-400 tracking-wide block mb-0.5 truncate">
               {currentTenant?.name || 'Centro de Pádel San Mateo'}
             </span>
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
               <h1
                 className={
-                  isPrimary
-                    ? 'text-[34px] leading-[40px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight'
-                    : 'text-[30px] leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight'
+                  isGreeting
+                    ? 'text-[26px] leading-[32px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate'
+                    : isPrimary
+                      ? 'text-[28px] leading-[34px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate'
+                      : 'text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap'
                 }
               >
                 {title}
@@ -138,12 +141,12 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             title="Cambiar sede activa o ver red consolidada"
             aria-expanded={isVenueSelectorOpen}
           >
-            <div className="w-9 h-9 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-100 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 shrink-0">
               <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-white" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-[14px] sm:text-[15px] font-bold text-[#0B1A2D] dark:text-white truncate whitespace-nowrap">
+                <span className="text-[14px] sm:text-[15px] font-bold text-[#0B1A2D] dark:text-white truncate whitespace-nowrap tabular-nums">
                   {isConsolidatedView
                     ? `Todas las sedes · ${activeVenuesCount}`
                     : selectedVenue?.shortName || selectedVenue?.name || 'Sede'}
@@ -167,16 +170,16 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             <button
               type="button"
               onClick={toggleClubOpenState}
-              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border transition-all duration-200 motion-reduce:transition-none cursor-pointer shrink-0 select-none whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border transition-all duration-200 motion-reduce:transition-none cursor-pointer shrink-0 select-none whitespace-nowrap tabular-nums ${
                 isClubOpen
-                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
-                  : 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
+                  ? 'bg-[#B7F229]/22 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
+                  : 'bg-rose-600/12 border-rose-500/35 text-rose-700 dark:text-rose-300'
               }`}
               title="Haz clic para conmutar estado de apertura de la sede"
             >
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
-                  isClubOpen ? 'bg-emerald-500' : 'bg-rose-500'
+                  isClubOpen ? 'bg-[#B7F229]' : 'bg-rose-500'
                 }`}
               />
               <span className="text-[12px] font-bold whitespace-nowrap">
@@ -188,7 +191,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
         {/* Menú Desplegable de Sedes */}
         {isVenueSelectorOpen && (
-          <div className="absolute top-full left-0 right-0 mt-1.5 z-50 p-2 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200 dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150">
+          <div className="absolute top-full left-0 right-0 mt-1.5 z-50 p-2 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200 dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150 motion-reduce:animate-none">
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-2.5 py-1">
               Red Deportiva · Seleccionar Sede
             </div>
@@ -199,7 +202,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
                 onClick={() => handleSelectVenue('all')}
                 className={`w-full flex items-center justify-between p-2 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
                   isConsolidatedView
-                    ? 'bg-[#B7F229]/20 text-[#0B1A2D] dark:text-white'
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229]/20 dark:text-white'
                     : 'hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300'
                 }`}
               >
@@ -208,7 +211,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
                   <span>Todas las Sedes (Consolidado)</span>
                 </span>
                 {isConsolidatedView && (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#82b805] shrink-0" />
+                  <Check className="w-4 h-4 text-[#B7F229] shrink-0" />
                 )}
               </button>
             )}
@@ -224,7 +227,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
                     onClick={() => handleSelectVenue(venue.id)}
                     className={`w-full flex items-center justify-between p-2 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
                       isSelected
-                        ? 'bg-[#B7F229]/20 text-[#0B1A2D] dark:text-white'
+                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229]/20 dark:text-white'
                         : 'hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300'
                     }`}
                   >
@@ -233,7 +236,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
                       <span className="truncate">{venue.name}</span>
                     </span>
                     {isSelected && (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#82b805] shrink-0" />
+                      <Check className="w-4 h-4 text-[#B7F229] shrink-0" />
                     )}
                   </button>
                 );

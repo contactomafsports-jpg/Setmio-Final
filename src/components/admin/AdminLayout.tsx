@@ -2,13 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { useApp, AdminTab } from '../../context/AppContext';
 import {
   LogOut,
-  ChevronRight,
   X,
   User,
+  CalendarPlus,
+  Trophy,
+  CreditCard,
+  Award,
+  GraduationCap,
 } from 'lucide-react';
 import { AdminHeader } from './AdminHeader';
 import { PrivateMobileNav } from '../common/PrivateMobileNav';
-import { getAdminNavConfig } from '../../lib/adminNavigation';
+import { getAdminNavConfig, AdminNavItem } from '../../lib/adminNavigation';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 
@@ -103,8 +107,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   return (
     <div
       data-admin-shell
-      className={`min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 flex flex-col md:flex-row ${
-        !isPrimaryTab ? 'pb-0' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0'
+      className={`min-h-screen bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-100 flex flex-col md:flex-row ${
+        !isPrimaryTab ? 'pb-0' : 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-0'
       } transition-colors duration-200 w-full max-w-full overflow-x-clip font-sans`}
     >
       {/* ======================================================================
@@ -129,7 +133,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                   {currentTenant.name}
                 </div>
                 <div className="text-[10px] text-slate-500 dark:text-[#B7F229] font-extrabold uppercase tracking-wider flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#82b805] dark:bg-[#B7F229]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229]" />
                   Recepción · Personal del Club
                 </div>
               </div>
@@ -143,7 +147,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                   {roleTitle}
                 </div>
                 <div className="text-[10px] text-[#8B5CF6] font-extrabold uppercase tracking-wider flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#87F229] animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229]" />
                   {roleSubtitle}
                 </div>
               </div>
@@ -257,7 +261,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                       </div>
                       {tab.badge && (
                         <span
-                          className={`text-[9px] uppercase px-1.5 py-0.5 rounded font-mono font-bold shrink-0 ${
+                          className={`text-[9px] uppercase px-1.5 py-0.5 rounded font-bold tabular-nums shrink-0 ${
                             isActive
                               ? 'bg-white/20 text-white'
                               : 'bg-slate-100 dark:bg-slate-800 text-[#8B5CF6]'
@@ -299,7 +303,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             </div>
             <div className="min-w-0">
               <div className="font-bold text-[#0B1A2D] dark:text-white truncate text-[11px]">{currentUser.name}</div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono font-bold truncate">
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold truncate">
                 {isReception ? 'Personal del Club' : roleSubtitle}
               </div>
             </div>
@@ -347,108 +351,193 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       )}
 
       {/* ======================================================================
-          VISTA A PANTALLA COMPLETA "PANEL DE CONTROL"
+          SHEET FLOTANTE: "CREAR" + "TODO EL CLUB" (MÓDULOS AGRUPADOS EN REJILLA 3)
           ====================================================================== */}
-      {isAdminPanelOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Panel de Control"
-          className="fixed inset-0 z-50 flex flex-col min-h-dvh h-dvh w-screen bg-slate-50 dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200"
-        >
-          {/* Cabecera Minimalista: Solo Título y Botón de Cierre */}
-          <header className="px-5 sm:px-8 pt-[max(1.75rem,env(safe-area-inset-top))] pb-4 shrink-0">
-            <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
-              <h2 className="text-[30px] leading-[36px] font-bold tracking-tight text-[#0B1A2D] dark:text-white">
-                Panel de Control
-              </h2>
-              <button
-                type="button"
-                onClick={() => setIsAdminPanelOpen(false)}
-                className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
-                aria-label="Cerrar panel de control"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </header>
+      {isAdminPanelOpen && (() => {
+        const createActions: Array<{
+          id: AdminTab;
+          label: string;
+          icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+          primary?: boolean;
+        }> = [
+          { id: 'new_booking', label: 'Nueva reserva', icon: CalendarPlus, primary: true },
+          { id: 'new_match', label: 'Nueva partida', icon: Trophy },
+          { id: 'pos_cafe', label: 'Cobro', icon: CreditCard },
+          { id: 'tournaments', label: 'Torneo', icon: Award },
+          { id: 'academy', label: 'Clase', icon: GraduationCap },
+        ];
 
-          {/* Contenedor Único Maestro con Lista Continua */}
-          <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-8 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))]">
-            <div className="max-w-2xl mx-auto bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs overflow-hidden divide-y divide-slate-100 dark:divide-white/5">
-              {secondaryItems.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = adminTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setIsAdminPanelOpen(false);
-                      handleSelectTab(tab.id);
-                    }}
-                    className={`w-full h-14 px-4 sm:px-5 flex items-center justify-between gap-3 text-left transition-colors duration-150 cursor-pointer group active:bg-slate-100/80 dark:active:bg-white/10 min-w-0 ${
-                      isActive
-                        ? 'bg-slate-50 dark:bg-white/[0.06]'
-                        : 'hover:bg-slate-50/80 dark:hover:bg-white/[0.03]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                      <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                          isActive
-                            ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                            : 'bg-slate-100/90 dark:bg-[#071220] text-[#0B1A2D] dark:text-[#B7F229] group-hover:bg-[#F0FCCF] dark:group-hover:bg-[#132A45]'
-                        }`}
-                      >
-                        <Icon className="w-4.5 h-4.5" strokeWidth={2} />
-                      </div>
-                      <span
-                        className={`text-[15px] tracking-tight truncate ${
-                          isActive
-                            ? 'font-bold text-[#0B1A2D] dark:text-[#B7F229]'
-                            : 'font-semibold text-[#0B1A2D] dark:text-slate-100'
-                        }`}
-                      >
-                        {tab.label}
-                      </span>
-                    </div>
+        const groupDefinitions: Array<{ title: string; ids: AdminTab[] }> = [
+          {
+            title: 'Operación y finanzas',
+            ids: ['courts_management', 'customers', 'staff', 'invoicing'],
+          },
+          {
+            title: 'Deporte y tienda',
+            ids: ['tournaments', 'academy', 'teams', 'shop'],
+          },
+          {
+            title: 'Web y sistema',
+            ids: ['web_editor', 'domains', 'subscription', 'ai_agent', 'settings', 'dashboard'],
+          },
+        ];
 
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      {tab.badge && (
-                        <span
-                          className={`text-[11px] px-2 py-0.5 rounded-md font-semibold tracking-tight whitespace-nowrap ${
-                            isActive
-                              ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                              : 'bg-[#F0FCCF] dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/40'
+        const assignedIds = new Set<AdminTab>();
+        const groupedSections: Array<{ title: string; items: AdminNavItem[] }> = [];
+
+        groupDefinitions.forEach((grp) => {
+          const items = grp.ids
+            .map((id) => secondaryItems.find((s) => s.id === id))
+            .filter((item): item is AdminNavItem => Boolean(item));
+          if (items.length > 0) {
+            items.forEach((i) => assignedIds.add(i.id));
+            groupedSections.push({ title: grp.title, items });
+          }
+        });
+
+        const ungrouped = secondaryItems.filter((item) => !assignedIds.has(item.id));
+        if (ungrouped.length > 0) {
+          groupedSections.push({ title: 'Otros módulos', items: ungrouped });
+        }
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Crear y todo el club"
+            className="fixed inset-0 z-30 flex items-end justify-center px-3 pb-[calc(94px+env(safe-area-inset-bottom))] md:items-center md:p-6"
+          >
+            {/* Backdrop */}
+            <div
+              className="fixed inset-0 bg-[#071220]/65 backdrop-blur-xs animate-in fade-in duration-[280ms] motion-reduce:animate-none"
+              onClick={() => setIsAdminPanelOpen(false)}
+            />
+
+            {/* Contenedor Sheet */}
+            <div className="relative z-10 w-full max-w-lg max-h-[calc(100dvh-118px)] md:max-h-[85dvh] flex flex-col rounded-[26px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-[0_24px_48px_rgba(7,18,32,0.42)] overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-[280ms] ease-out motion-reduce:animate-none">
+              {/* Tirador y cierre */}
+              <div className="px-4 pt-3 pb-2.5 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" />
+                  <h2 className="text-[18px] leading-[22px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+                    Acciones y club
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAdminPanelOpen(false)}
+                  className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#132A45] transition cursor-pointer shrink-0"
+                  aria-label="Cerrar acciones"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-5">
+                {/* Bloque 1: Crear */}
+                <section className="space-y-2.5">
+                  <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-0.5">
+                    Crear
+                  </h3>
+                  <div className="grid grid-cols-3 gap-2">
+                    {createActions.map((action) => {
+                      const Icon = action.icon;
+                      return (
+                        <button
+                          key={action.id}
+                          type="button"
+                          onClick={() => handleSelectTab(action.id)}
+                          className={`rounded-2xl p-3 flex flex-col items-center justify-center text-center gap-1.5 min-h-[82px] transition active:scale-[0.97] cursor-pointer border ${
+                            action.primary
+                              ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229] font-extrabold shadow-xs hover:bg-[#a9e41d]'
+                              : 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#071220] dark:border-[#1A314D] hover:bg-[#132A45]'
                           }`}
                         >
-                          {tab.badge}
-                        </span>
-                      )}
-                      <ChevronRight
-                        className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 ${
-                          isActive
-                            ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-                            : 'text-slate-400 dark:text-slate-500 group-hover:text-[#0B1A2D] dark:group-hover:text-white'
-                        }`}
-                      />
+                          <div
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                              action.primary
+                                ? 'bg-[#0B1A2D] text-[#B7F229]'
+                                : 'bg-white/10 text-[#B7F229]'
+                            }`}
+                          >
+                            <Icon className="w-4.5 h-4.5" strokeWidth={2.2} />
+                          </div>
+                          <span className="text-[12px] leading-[15px] font-bold tracking-tight line-clamp-2">
+                            {action.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Bloque 2: Todo el club (módulos agrupados en rejilla de 3) */}
+                <section className="space-y-4">
+                  <div className="flex items-center justify-between px-0.5">
+                    <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Todo el club
+                    </h3>
+                  </div>
+
+                  {groupedSections.map((group) => (
+                    <div key={group.title} className="space-y-2">
+                      <p className="text-[12px] font-bold text-[#0B1A2D] dark:text-slate-300 px-0.5">
+                        {group.title}
+                      </p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {group.items.map((tab) => {
+                          const Icon = tab.icon;
+                          const isActive = adminTab === tab.id;
+                          const isAi = tab.id === 'ai_agent';
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => handleSelectTab(tab.id)}
+                              className={`relative rounded-2xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[82px] transition active:scale-[0.97] cursor-pointer border ${
+                                isActive
+                                  ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/20 dark:border-[#B7F229]/60'
+                                  : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-100 border-slate-200/75 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45]'
+                              }`}
+                            >
+                              <div
+                                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                  isActive
+                                    ? 'bg-[#B7F229] text-[#0B1A2D]'
+                                    : isAi
+                                      ? 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                                      : 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white border border-slate-200/70 dark:border-[#1A314D]'
+                                }`}
+                              >
+                                <Icon className="w-4.5 h-4.5" strokeWidth={2} />
+                              </div>
+                              <span
+                                className={`text-[11.5px] leading-[14px] font-bold tracking-tight line-clamp-2 ${
+                                  isActive ? 'text-white' : 'text-[#0B1A2D] dark:text-slate-100'
+                                }`}
+                              >
+                                {tab.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </button>
-                );
-              })}
+                  ))}
+                </section>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Modal de Perfil de Usuario */}
       {isProfileModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-5 text-slate-900 dark:text-white">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] shadow-2xl p-6 space-y-5 text-[#0B1A2D] dark:text-white">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1A314D]">
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-slate-100 dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229]">
+                <div className="p-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-[#B7F229]">
                   <User className="w-5 h-5" />
                 </div>
                 <div>
@@ -461,14 +550,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => setIsProfileModalOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
+                className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-[#132A45] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Ficha del Usuario */}
-            <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800">
+            <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
               {currentUser.avatarUrl ? (
                 <img
                   src={currentUser.avatarUrl}
@@ -485,8 +574,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   {currentUser.email || (isReception ? `recepcion@${currentTenant.slug}.es` : `direccion@${currentTenant.slug}.es`)}
                 </div>
-                <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#82b805] dark:bg-[#B7F229]" />
+                <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229]" />
                   {isReception ? 'Recepción · Mostrador' : roleSubtitle}
                 </div>
               </div>

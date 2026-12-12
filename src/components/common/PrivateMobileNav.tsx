@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutGrid } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useApp, AdminTab } from '../../context/AppContext';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
 
@@ -21,45 +21,53 @@ export const PrivateMobileNav: React.FC<PrivateMobileNavProps> = ({
   const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
   const primaryNavItems = navConfig.primaryItems;
 
+  const isItemActive = (tabId: AdminTab) =>
+    !moreOpen &&
+    (currentTab === tabId || (tabId === 'agenda' && currentTab === 'bookings'));
+
+  const getShortLabel = (id: AdminTab, fallback: string) => {
+    if (id === 'pos_cafe') return 'TPV';
+    return fallback;
+  };
+
+  // Mapeo de columnas en la rejilla de 5 espacios [0, 1, +, 3, 4]
+  let activeSlotIndex = -1;
+  primaryNavItems.slice(0, 4).forEach((item, idx) => {
+    if (isItemActive(item.id)) {
+      activeSlotIndex = idx < 2 ? idx : idx + 1;
+    }
+  });
+  const showActivePill = !moreOpen && activeSlotIndex >= 0;
+
   const renderPrimaryItem = (item: (typeof primaryNavItems)[number]) => {
     const Icon = item.icon;
-    const isActive =
-      !moreOpen &&
-      (currentTab === item.id ||
-        (item.id === 'agenda' && currentTab === 'bookings'));
+    const isActive = isItemActive(item.id);
+    const label = getShortLabel(item.id, item.label);
 
     return (
       <button
         key={item.id}
         type="button"
         onClick={() => onSelectTab(item.id)}
-        className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-2xl transition-colors duration-150 active:scale-95 cursor-pointer min-w-0 ${
+        className={`relative z-10 flex flex-col items-center justify-center gap-1 h-[56px] px-1 rounded-[14px] transition-colors duration-200 motion-reduce:transition-none active:scale-95 cursor-pointer min-w-0 ${
           isActive
-            ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-            : 'text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+            ? 'text-white'
+            : 'text-slate-300/80 hover:text-white'
         }`}
         aria-current={isActive ? 'page' : undefined}
       >
-        <div
-          className={`px-3 py-1 rounded-full transition-colors ${
-            isActive
-              ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20'
-              : 'bg-transparent'
+        <Icon
+          className={`w-6 h-6 transition-colors duration-200 motion-reduce:transition-none ${
+            isActive ? 'text-[#B7F229]' : 'text-slate-300/85'
           }`}
-        >
-          <Icon
-            className={`w-5 h-5 transition-colors ${
-              isActive ? 'text-[#0B1A2D] dark:text-[#B7F229]' : ''
-            }`}
-            strokeWidth={isActive ? 2.4 : 1.75}
-          />
-        </div>
+          strokeWidth={isActive ? 2.25 : 1.75}
+        />
         <span
-          className={`text-[11px] leading-tight tracking-tight truncate max-w-full ${
-            isActive ? 'font-bold' : 'font-medium'
+          className={`text-[11px] leading-[13px] tracking-tight truncate max-w-full ${
+            isActive ? 'font-bold text-white' : 'font-medium text-slate-300/85'
           }`}
         >
-          {item.label}
+          {label}
         </span>
       </button>
     );
@@ -68,45 +76,44 @@ export const PrivateMobileNav: React.FC<PrivateMobileNavProps> = ({
   return (
     <nav
       aria-label="Navegación principal de club"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-white/10 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgba(11,26,45,0.06)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.4)]"
+      className="md:hidden fixed bottom-[max(12px,env(safe-area-inset-bottom))] inset-x-[12px] z-40 rounded-[26px] bg-[#0B1A2D] dark:bg-[#071220] border border-white/10 dark:border-[#1A314D] shadow-[0_14px_34px_rgba(11,26,45,0.34)] dark:shadow-[0_16px_38px_rgba(0,0,0,0.55)]"
     >
-      <div className="h-16 max-w-lg mx-auto px-2 grid grid-cols-5 items-center gap-1">
-        {primaryNavItems.slice(0, 2).map(renderPrimaryItem)}
-
-        {/* 3ª pestaña plana: Panel */}
-        <button
-          type="button"
-          onClick={onMore}
-          className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-2xl transition-colors duration-150 active:scale-95 cursor-pointer min-w-0 ${
-            moreOpen
-              ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-              : 'text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-          }`}
-          aria-label="Abrir Panel de Control"
-          aria-expanded={moreOpen}
+      <div className="relative h-[68px] max-w-lg mx-auto px-1.5 grid grid-cols-5 items-center">
+        {/* Indicador deslizante de pestaña activa (píldora blanca al 14%, radio 14px, 240ms) */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-1.5 inset-y-1.5 pointer-events-none"
         >
           <div
-            className={`px-3 py-1 rounded-full transition-colors ${
-              moreOpen
-                ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20'
-                : 'bg-transparent'
-            }`}
+            className="w-1/5 h-full px-0.5 transition-all duration-[240ms] ease-out motion-reduce:transition-none"
+            style={{
+              transform: `translateX(${Math.max(activeSlotIndex, 0) * 100}%)`,
+              opacity: showActivePill ? 1 : 0,
+            }}
           >
-            <LayoutGrid
-              className={`w-5 h-5 transition-colors ${
-                moreOpen ? 'text-[#0B1A2D] dark:text-[#B7F229]' : ''
-              }`}
-              strokeWidth={moreOpen ? 2.4 : 1.75}
-            />
+            <div className="w-full h-full rounded-[14px] bg-white/[0.14]" />
           </div>
-          <span
-            className={`text-[11px] leading-tight tracking-tight truncate max-w-full ${
-              moreOpen ? 'font-bold' : 'font-medium'
-            }`}
+        </div>
+
+        {primaryNavItems.slice(0, 2).map(renderPrimaryItem)}
+
+        {/* Botón central elevado 56px: acción Crear y acceso a Todo el club */}
+        <div className="relative z-10 flex items-center justify-center">
+          <button
+            type="button"
+            onClick={onMore}
+            aria-label={moreOpen ? 'Cerrar menú Crear' : 'Crear'}
+            aria-expanded={moreOpen}
+            className="w-14 h-14 -mt-5 rounded-full bg-[#B7F229] text-[#0B1A2D] shadow-[0_10px_24px_rgba(183,242,41,0.35)] ring-4 ring-[#0B1A2D] dark:ring-[#071220] flex items-center justify-center transition-transform duration-[240ms] ease-out motion-reduce:transition-none active:scale-95 cursor-pointer"
           >
-            Panel
-          </span>
-        </button>
+            <Plus
+              className={`w-6 h-6 transition-transform duration-[240ms] ease-out motion-reduce:transition-none ${
+                moreOpen ? 'rotate-45' : 'rotate-0'
+              }`}
+              strokeWidth={2.5}
+            />
+          </button>
+        </div>
 
         {primaryNavItems.slice(2, 4).map(renderPrimaryItem)}
       </div>

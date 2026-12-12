@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Calendar } from 'lucide-react';
+import { Clock, Calendar, Check } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Booking } from '../../types/database';
 import { formatDateDdMmYyyy, formatEuro } from '../../lib/format';
@@ -177,6 +177,16 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
   const displayVenue = isConsolidatedView || showVenue;
   const sublineLocation = displayVenue ? `${courtLabel} · ${venueLabel}` : courtLabel;
 
+  const showOperationalStatusBadge =
+    bookingStatus.code === 'in_progress' ||
+    bookingStatus.code === 'completed' ||
+    bookingStatus.code === 'canceled' ||
+    bookingStatus.code === 'no_show';
+
+  const isPendingPayment =
+    bookingStatus.code !== 'canceled' &&
+    (paymentStatus.code === 'pending' || paymentStatus.code === 'partially_paid');
+
   return (
     <article
       role="button"
@@ -194,27 +204,27 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
     >
       <div className="flex items-start justify-between gap-3 min-w-0">
         <div className="min-w-0 flex-1 space-y-1.5">
-          {/* Línea 1: Pastilla violeta horario + duración + fecha opcional */}
+          {/* Línea 1: Hora + duración (tabular sin monospace) + fecha opcional */}
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EDE9FE] dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#6D28D9] dark:text-[#C4B5FD] text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap font-mono tabular-nums">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-[#C4B5FD] text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap tabular-nums">
               <Clock className="w-3 h-3 text-[#8B5CF6] shrink-0" />
               <span>{`${timeText} · ${durationMins} min`}</span>
             </span>
 
             {showDate && dateIso && (
-              <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#64748B] dark:text-slate-300 shrink-0 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#64748B] dark:text-slate-300 shrink-0 whitespace-nowrap tabular-nums">
                 <Calendar className="w-3 h-3 shrink-0" />
                 <span>{formatDateDdMmYyyy(dateIso)}</span>
               </span>
             )}
           </div>
 
-          {/* Línea 2: Titular primero */}
+          {/* Línea 2: Cliente */}
           <h4 className="text-[15.5px] sm:text-[16px] font-bold text-[#0B1A2D] dark:text-white truncate leading-snug">
             {booking.creatorName}
           </h4>
 
-          {/* Línea 3: Pista · Sede limpia sin punto inicial ni punto verde */}
+          {/* Línea 3: Pista · Sede */}
           <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 truncate leading-snug">
             {variant === 'detailed' && typeText
               ? `${sublineLocation} · ${typeText}`
@@ -222,23 +232,49 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
           </p>
         </div>
 
-        {/* Columna derecha: Importe + Estados unificados */}
+        {/* Columna derecha: Precio + Estados semánticos limpios */}
         <div className="flex flex-col items-end justify-between gap-2 shrink-0">
-          <span className="text-[15px] sm:text-[16px] font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums whitespace-nowrap">
+          <span className="text-[15px] sm:text-[16px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums whitespace-nowrap">
             {displayPrice}
           </span>
+
           <div className="flex flex-wrap items-center justify-end gap-1.5">
-            <span
-              className={`inline-flex items-center gap-1 text-[11.5px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${bookingStatus.badgeClass}`}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${bookingStatus.dotClass}`} />
-              <span>{bookingStatus.label}</span>
-            </span>
-            <span
-              className={`inline-flex items-center text-[11.5px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${paymentStatus.badgeClass}`}
-            >
-              {paymentStatus.label}
-            </span>
+            {showOperationalStatusBadge && (
+              <span
+                className={`inline-flex items-center gap-1 text-[11.5px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${bookingStatus.badgeClass}`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${bookingStatus.dotClass}`} />
+                <span>{bookingStatus.label}</span>
+              </span>
+            )}
+
+            {bookingStatus.code !== 'canceled' && (
+              paymentStatus.code === 'paid' ? (
+                <span
+                  className={`inline-flex items-center gap-1 text-[11.5px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${paymentStatus.badgeClass}`}
+                >
+                  <Check className="w-3 h-3 shrink-0" strokeWidth={2.5} />
+                  <span>Pagado</span>
+                </span>
+              ) : isPendingPayment ? (
+                <span
+                  className={`inline-flex items-center gap-1 text-[11.5px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap tabular-nums ${paymentStatus.badgeClass}`}
+                >
+                  <Clock className="w-3 h-3 text-[#8B5CF6] shrink-0" />
+                  <span>
+                    {paymentStatus.pendingAmount > 0
+                      ? `Pendiente · ${formatEuro(paymentStatus.pendingAmount)}`
+                      : 'Pendiente'}
+                  </span>
+                </span>
+              ) : (
+                <span
+                  className={`inline-flex items-center text-[11.5px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${paymentStatus.badgeClass}`}
+                >
+                  {paymentStatus.label}
+                </span>
+              )
+            )}
           </div>
         </div>
       </div>

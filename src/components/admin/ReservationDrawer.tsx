@@ -6,9 +6,7 @@ import {
   Calendar,
   Zap,
   CreditCard,
-  MessageCircle,
   AlertTriangle,
-  CheckCircle2,
   RefreshCw,
   Copy,
   Check,
@@ -106,6 +104,19 @@ const getPositionCode = (pos?: string): 'D' | 'R' | 'A' => {
   if (lower.includes('rev') || lower === 'r') return 'R';
   return 'A';
 };
+
+const WhatsAppMark: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <path
+      d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75 0 1.725.448 3.346 1.233 4.752L2.25 21.75l5.158-1.202A9.708 9.708 0 0 0 12 21.75c5.385 0 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25Z"
+      fill="#25D366"
+    />
+    <path
+      d="M16.59 14.37c-.25-.125-1.477-.728-1.706-.811-.23-.084-.396-.126-.563.125-.167.25-.646.811-.792.978-.146.167-.292.188-.542.063-.25-.125-1.055-.389-2.01-1.241-.743-.663-1.245-1.481-1.391-1.732-.146-.25-.016-.385.11-.51.112-.112.25-.292.375-.438.125-.146.167-.25.25-.417.084-.167.042-.313-.021-.438-.062-.125-.563-1.356-.771-1.857-.203-.488-.409-.422-.563-.43l-.48-.008c-.167 0-.438.062-.667.313-.229.25-.875.855-.875 2.086s.896 2.42 1.021 2.587c.125.167 1.764 2.694 4.273 3.777.597.258 1.063.412 1.426.527.599.19 1.144.163 1.575.099.48-.072 1.477-.604 1.685-1.188.209-.584.209-1.084.146-1.188-.062-.105-.229-.167-.479-.292Z"
+      fill="#FFFFFF"
+    />
+  </svg>
+);
 
 export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   isOpen,
@@ -555,545 +566,623 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const courtShort = cleanCourtDisplayName(reservation.courtName);
   const venueShort = cleanVenueShortName(venueDisplayName, reservation.venueId);
 
-  const detailSections = (
-    <>
-      {/* 1. RESUMEN */}
-      <section className="py-4 space-y-2.5">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-          Resumen
-        </span>
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0 space-y-1">
-                <div className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">
-                  {reservation.title || 'Reserva de Pista'}
-                </div>
-                <div className="text-[13px] text-slate-500 dark:text-slate-400">
-                  {sportType} · {reservation.courtType || 'Indoor Cristal Pro'}
-                </div>
-              </div>
-              <div className="text-right shrink-0">
-                <span className="text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
-                  {formatEuro(totalCourtPrice)}
-                </span>
-                {participants.length > 1 && (
-                  <span className="block text-[11.5px] font-mono tabular-nums text-slate-400">
-                    {formatEuro(pricePerPlayer)} / jugador
-                  </span>
-                )}
-              </div>
-            </div>
-            {reservation.notes && (
-              <p className="text-[12.5px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] rounded-xl px-3 py-2">
-                {reservation.notes}
-              </p>
-            )}
-          </section>
+  const showOperationalStatusBadge =
+    unifiedBookingStatus.code === 'in_progress' ||
+    unifiedBookingStatus.code === 'completed' ||
+    unifiedBookingStatus.code === 'canceled' ||
+    unifiedBookingStatus.code === 'no_show';
 
-          {/* Panel inline de Reasignar pista si se activa desde ··· */}
-          {isReassigning && (
-            <section className="py-4 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Reasignar pista
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIsReassigning(false)}
-                  className="text-xs font-semibold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
-                >
-                  Cancelar
-                </button>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <select
-                  value={selectedNewCourt}
-                  onChange={(e) => setSelectedNewCourt(e.target.value)}
-                  className="flex-1 min-h-[44px] px-3 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs font-semibold text-[#0B1A2D] dark:text-white"
-                >
-                  {courts.map((c) => (
-                    <option key={c.id} value={c.name}>
-                      {c.name} ({formatEuro(c.hourlyRate)}/h)
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={handleConfirmReassign}
-                  className="min-h-[44px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer shrink-0"
-                >
-                  Confirmar traslado
-                </button>
-              </div>
-            </section>
+  const heroSummaryCard = (
+    <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 text-white shadow-[0_12px_30px_rgba(11,26,45,0.18)] space-y-4">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 space-y-1">
+          <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#B7F229]">
+            <Building2 className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{venueShort}</span>
+          </div>
+          <h2 className="text-[20px] leading-[26px] font-bold text-white truncate">
+            {courtShort}
+          </h2>
+          <p className="text-[12.5px] text-slate-300 truncate">
+            {reservation.title || 'Reserva de pista'} · {reservation.courtType || 'Indoor Cristal Pro'}
+          </p>
+        </div>
+
+        <div className="text-right shrink-0">
+          <div className="text-[26px] leading-tight font-extrabold tabular-nums text-white">
+            {formatEuro(totalCourtPrice)}
+          </div>
+          {participants.length > 1 && (
+            <div className="text-[11.5px] font-medium tabular-nums text-slate-300 mt-0.5">
+              {formatEuro(pricePerPlayer)} / jug.
+            </div>
           )}
+        </div>
+      </div>
 
-          {/* 2. CLIENTE Y JUGADORES */}
-          <section className="py-4 space-y-3">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-              Cliente / jugadores ({participants.length})
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[12px] font-bold text-white tabular-nums">
+            <Clock className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
+            <span>{`${startClean}–${endRangeDisplay} · ${durationMins} min`}</span>
+          </span>
+          <span className="text-[12px] font-medium text-slate-300 inline-flex items-center gap-1">
+            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span>{formattedExplicitDate}</span>
+          </span>
+        </div>
+
+        {!isCanceled && (
+          isPaid ? (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11.5px] font-extrabold whitespace-nowrap">
+              <Check className="w-3 h-3 shrink-0" strokeWidth={2.8} />
+              <span>Pagado</span>
             </span>
-
-            <div className="flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => handlePlayerClick(reservation.creatorName)}
-                className="flex items-center gap-3 min-w-0 flex-1 text-left group cursor-pointer"
-              >
-                <PlayerAvatar
-                  name={reservation.creatorName}
-                  customers={customers}
-                  currentUser={currentUser}
-                  size="md"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="font-bold text-[14px] text-[#0B1A2D] dark:text-white truncate flex items-center gap-1 group-hover:underline">
-                    <span className="truncate">{reservation.creatorName}</span>
-                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                  </div>
-                  <div className="text-[12px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
-                    {creatorMemberLabel} · {creatorPhone}
-                  </div>
-                </div>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <a
-                href={`tel:${creatorPhoneClean}`}
-                className="min-h-[44px] px-3 rounded-xl border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#0E2239] text-[#0B1A2D] dark:text-white font-bold text-xs flex items-center justify-center gap-2 transition"
-              >
-                <Phone className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                <span>Llamar</span>
-              </a>
-              <button
-                type="button"
-                onClick={handleWhatsAppContact}
-                className="min-h-[44px] px-3 rounded-xl border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#0E2239] text-[#0B1A2D] dark:text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
-              >
-                <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>WhatsApp</span>
-              </button>
-            </div>
-
-            <div className="pt-1 divide-y divide-slate-100 dark:divide-[#1A314D]">
-              <div className="pb-1.5 flex items-center justify-between text-[11px] text-slate-400 font-medium">
-                <span>Participantes</span>
-                <span>D Drive · R Revés · A Ambas</span>
-              </div>
-              {participants.map((p, idx) => {
-                const posCode = getPositionCode(p.position);
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => handlePlayerClick(p.name)}
-                    className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-[#0E2239]/40 transition cursor-pointer rounded-lg px-1 -mx-1"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <PlayerAvatar
-                        name={p.name}
-                        avatar={p.avatar}
-                        customers={customers}
-                        currentUser={currentUser}
-                        size="sm"
-                      />
-                      <div className="min-w-0">
-                        <div className="font-bold text-[13px] text-[#0B1A2D] dark:text-white truncate">
-                          {p.name}
-                        </div>
-                        <div className="text-[11.5px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
-                          Nivel {(p.level ?? 4.0).toFixed(2)} · Pos. {posCode}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <div className="text-[13px] font-bold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
-                        {formatEuro(p.amount ?? pricePerPlayer)}
-                      </div>
-                      <div
-                        className={`text-[11px] font-semibold ${
-                          p.paid ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'
-                        }`}
-                      >
-                        {p.paid ? 'Pagado' : 'Pendiente de cobro'}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* 3. PAGO */}
-          <section className="py-4 space-y-3">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-              Pago
+          ) : (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#8B5CF6]/25 border border-[#8B5CF6]/50 text-white text-[11.5px] font-bold whitespace-nowrap tabular-nums">
+              <Clock className="w-3 h-3 text-[#C4B5FD] shrink-0" />
+              <span>Pendiente · {formatEuro(remainingToCharge)}</span>
             </span>
+          )
+        )}
+      </div>
+    </section>
+  );
 
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0 space-y-1">
-                <span
-                  className={`inline-flex items-center gap-1.5 text-[12px] font-bold px-2.5 py-0.5 rounded-full border ${unifiedPaymentStatus.badgeClass}`}
-                >
-                  {isPaid ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-                  <span>{unifiedPaymentStatus.label}</span>
-                </span>
-                <div className="text-[12.5px] text-slate-500 dark:text-slate-400">
-                  Canal: {primaryPaymentMethod}
-                </div>
-              </div>
+  const detailSections = (
+    <div className="space-y-3">
+      {isPage && heroSummaryCard}
 
-              <div className="text-right shrink-0 space-y-0.5 font-mono tabular-nums text-[12.5px]">
-                <div className="text-emerald-700 dark:text-emerald-300 font-bold">
-                  Cobrado: {formatEuro(unifiedPaymentStatus.paidAmount)}
-                </div>
-                {unifiedPaymentStatus.pendingAmount > 0 && (
-                  <div className="text-amber-700 dark:text-amber-300 font-bold">
-                    Pendiente: {formatEuro(unifiedPaymentStatus.pendingAmount)}
-                  </div>
-                )}
-              </div>
-            </div>
+      {reservation.notes && (
+        <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-1.5">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+            Notas
+          </span>
+          <p className="text-[13px] text-[#0B1A2D] dark:text-slate-200 leading-relaxed">
+            {reservation.notes}
+          </p>
+        </section>
+      )}
 
-            {matchMode === 'competitive' && (
-              <div className="pt-2 space-y-2 border-t border-slate-100 dark:border-[#1A314D]">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11.5px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                    <Trophy className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Resultado competitivo (ELO)</span>
-                  </span>
-                  {isScoreSaved && (
-                    <span className="text-[11.5px] text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" />
-                      Guardado
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    placeholder="Ej. 6-4, 3-6, 7-6"
-                    value={matchScoreInput}
-                    onChange={(e) => setMatchScoreInput(e.target.value)}
-                    className="flex-1 min-h-[44px] px-3 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] rounded-xl font-mono text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D]"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveScore}
-                    className="min-h-[44px] px-4 rounded-xl bg-[#0B1A2D] dark:bg-[#0E2239] hover:bg-[#132A45] text-white border border-slate-200/20 dark:border-[#1A314D] font-bold text-xs transition shrink-0 cursor-pointer"
-                  >
-                    Guardar
-                  </button>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* 4. ACCESO (ÚNICO LUGAR DONDE SE MUESTRA EL PIN) */}
-          <section className="py-4 space-y-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-              Acceso a pista
+      {/* Panel inline de Reasignar pista si se activa desde ··· */}
+      {isReassigning && (
+        <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#8B5CF6]/40 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-bold uppercase tracking-wider text-[#8B5CF6]">
+              Reasignar pista
             </span>
-            {isPast || isCanceled ? (
-              <p className="text-[13px] text-slate-500 dark:text-slate-400">
-                {isCanceled
-                  ? 'Reserva cancelada · Código de acceso desactivado.'
-                  : 'Franja finalizada · Código de acceso expirado.'}
-              </p>
-            ) : (
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <span className="font-mono tabular-nums text-lg font-extrabold text-[#0B1A2D] dark:text-white tracking-wider">
-                      {showPin ? pinCode : '••••'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowPin((prev) => !prev)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#0E2239] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[12px] font-bold text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
-                      aria-label={showPin ? 'Ocultar PIN' : 'Mostrar PIN'}
-                    >
-                      {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      <span>{showPin ? 'Ocultar' : 'Mostrar'}</span>
-                    </button>
-                    <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-600 dark:text-slate-300">
-                      <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                      {reservation.lightsStatus === 'on' ? 'Luces encendidas' : 'Luces programadas'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleCopyPin}
-                    className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
-                    aria-label="Copiar PIN"
-                  >
-                    {copiedPin ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4 text-slate-400" />}
-                    <span className="hidden sm:inline">{copiedPin ? 'Copiado' : 'Copiar'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleWhatsAppPin}
-                    className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
-                    aria-label="Enviar PIN por WhatsApp"
-                  >
-                    <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    <span className="hidden sm:inline">Enviar PIN</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* 5. HISTORIAL (PLEGADO POR DEFECTO) */}
-          <section className="py-3.5">
             <button
               type="button"
-              onClick={() => setIsHistoryExpanded((prev) => !prev)}
-              aria-expanded={isHistoryExpanded}
-              className="w-full min-h-[36px] flex items-center justify-between gap-2 text-left cursor-pointer group"
+              onClick={() => setIsReassigning(false)}
+              className="text-xs font-semibold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
             >
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-slate-200 transition-colors">
-                Historial ({timelineEvents.length})
-              </span>
-              <ChevronRight
-                className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                  isHistoryExpanded ? 'rotate-90 text-[#0B1A2D] dark:text-white' : ''
-                }`}
-              />
+              Cancelar
             </button>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <select
+              value={selectedNewCourt}
+              onChange={(e) => setSelectedNewCourt(e.target.value)}
+              className="flex-1 min-h-[48px] px-3 bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[13.5px] font-semibold text-[#0B1A2D] dark:text-white"
+            >
+              {courts.map((c) => (
+                <option key={c.id} value={c.name}>
+                  {c.name} ({formatEuro(c.hourlyRate)}/h)
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={handleConfirmReassign}
+              className="min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer shrink-0"
+            >
+              Confirmar traslado
+            </button>
+          </div>
+        </section>
+      )}
 
-            {isHistoryExpanded && (
-              <ul className="mt-2.5 space-y-1.5 pb-1 animate-in fade-in duration-150">
-                {timelineEvents.map((ev, i) => (
-                  <li key={i} className="flex items-baseline justify-between gap-3 text-[12.5px]">
-                    <span className="font-semibold text-[#0B1A2D] dark:text-slate-200 shrink-0">
-                      {ev.label}
-                    </span>
-                    <span className="text-slate-500 dark:text-slate-400 text-right truncate">
-                      {ev.detail}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+      {/* 2. CLIENTE Y JUGADORES */}
+      <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Cliente y jugadores ({participants.length})
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => handlePlayerClick(reservation.creatorName)}
+          className="w-full flex items-center gap-3 min-w-0 text-left group cursor-pointer"
+        >
+          <PlayerAvatar
+            name={reservation.creatorName}
+            customers={customers}
+            currentUser={currentUser}
+            size="md"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="font-bold text-[15px] text-[#0B1A2D] dark:text-white truncate flex items-center gap-1 group-hover:underline">
+              <span className="truncate">{reservation.creatorName}</span>
+              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </div>
+            <div className="text-[12.5px] text-[#64748B] dark:text-slate-400 tabular-nums truncate">
+              {creatorMemberLabel} · {creatorPhone}
+            </div>
+          </div>
+        </button>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <a
+            href={`tel:${creatorPhoneClean}`}
+            className="min-h-[48px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-bold text-[13px] flex items-center justify-center gap-2 transition"
+          >
+            <Phone className="w-4 h-4 text-[#0B1A2D] dark:text-slate-300" />
+            <span>Llamar</span>
+          </a>
+          <button
+            type="button"
+            onClick={handleWhatsAppContact}
+            className="min-h-[48px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-bold text-[13px] flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <WhatsAppMark className="w-4.5 h-4.5 shrink-0" />
+            <span>WhatsApp</span>
+          </button>
+        </div>
+
+        <div className="pt-1 divide-y divide-slate-100 dark:divide-[#1A314D]">
+          <div className="pb-1.5 flex items-center justify-between text-[11px] text-slate-400 font-medium">
+            <span>Participantes</span>
+            <span>D Drive · R Revés · A Ambas</span>
+          </div>
+          {participants.map((p, idx) => {
+            const posCode = getPositionCode(p.position);
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => handlePlayerClick(p.name)}
+                className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer rounded-lg px-1 -mx-1"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <PlayerAvatar
+                    name={p.name}
+                    avatar={p.avatar}
+                    customers={customers}
+                    currentUser={currentUser}
+                    size="sm"
+                  />
+                  <div className="min-w-0">
+                    <div className="font-bold text-[13.5px] text-[#0B1A2D] dark:text-white truncate">
+                      {p.name}
+                    </div>
+                    <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 tabular-nums truncate">
+                      Nivel {(p.level ?? 4.0).toFixed(2)} · Pos. {posCode}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0 space-y-0.5">
+                  <div className="text-[13.5px] font-bold tabular-nums text-[#0B1A2D] dark:text-white">
+                    {formatEuro(p.amount ?? pricePerPlayer)}
+                  </div>
+                  <div
+                    className={`inline-flex items-center gap-1 text-[11px] font-bold ${
+                      p.paid ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#8B5CF6]'
+                    }`}
+                  >
+                    {p.paid ? (
+                      <>
+                        <Check className="w-3 h-3 shrink-0" strokeWidth={2.6} />
+                        <span>Pagado</span>
+                      </>
+                    ) : (
+                      <>
+                        <Clock className="w-3 h-3 shrink-0" />
+                        <span>Pendiente</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. PAGO Y RESULTADO */}
+      <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+          Pago
+        </span>
+
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0 space-y-1">
+            <span
+              className={`inline-flex items-center gap-1.5 text-[12px] font-bold px-2.5 py-0.5 rounded-full border ${unifiedPaymentStatus.badgeClass}`}
+            >
+              {isPaid ? (
+                <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+              ) : (
+                <Clock className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+              )}
+              <span>{unifiedPaymentStatus.label}</span>
+            </span>
+            <div className="text-[12.5px] text-[#64748B] dark:text-slate-400">
+              Canal: {primaryPaymentMethod}
+            </div>
+          </div>
+
+          <div className="text-right shrink-0 space-y-0.5 tabular-nums text-[12.5px]">
+            <div className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">
+              Cobrado: {formatEuro(unifiedPaymentStatus.paidAmount)}
+            </div>
+            {unifiedPaymentStatus.pendingAmount > 0 && (
+              <div className="text-[#8B5CF6] font-bold">
+                Pendiente: {formatEuro(unifiedPaymentStatus.pendingAmount)}
+              </div>
             )}
-          </section>
-        </>
+          </div>
+        </div>
+
+        {matchMode === 'competitive' && (
+          <div className="pt-3 space-y-2 border-t border-slate-100 dark:border-[#1A314D]">
+            <div className="flex items-center justify-between">
+              <span className="text-[11.5px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <Trophy className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <span>Resultado competitivo (ELO)</span>
+              </span>
+              {isScoreSaved && (
+                <span className="text-[11.5px] text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" />
+                  Guardado
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                placeholder="Ej. 6-4, 3-6, 7-6"
+                value={matchScoreInput}
+                onChange={(e) => setMatchScoreInput(e.target.value)}
+                className="flex-1 min-h-[48px] px-3 bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[13.5px] font-semibold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+              />
+              <button
+                type="button"
+                onClick={handleSaveScore}
+                className="min-h-[48px] px-4 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] hover:bg-[#132A45] text-white font-bold text-xs transition shrink-0 cursor-pointer"
+              >
+                Guardar
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 4. ACCESO A PISTA */}
+      <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-2.5">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+          Acceso a pista
+        </span>
+        {isPast || isCanceled ? (
+          <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+            {isCanceled
+              ? 'Reserva cancelada · Código de acceso desactivado.'
+              : 'Franja finalizada · Código de acceso expirado.'}
+          </p>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="tabular-nums text-[19px] font-extrabold text-[#0B1A2D] dark:text-white tracking-[0.18em]">
+                  {showPin ? pinCode : '••••'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowPin((prev) => !prev)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[12px] font-bold text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
+                  aria-label={showPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+                >
+                  {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{showPin ? 'Ocultar' : 'Mostrar'}</span>
+                </button>
+                <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#64748B] dark:text-slate-300">
+                  <Zap
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      reservation.lightsStatus === 'on'
+                        ? 'text-[#B7F229] fill-[#B7F229]'
+                        : 'text-[#8B5CF6]'
+                    }`}
+                  />
+                  {reservation.lightsStatus === 'on' ? 'Luces encendidas' : 'Luces programadas'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleCopyPin}
+                className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                aria-label="Copiar PIN"
+              >
+                {copiedPin ? (
+                  <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                ) : (
+                  <Copy className="w-4 h-4 text-slate-400" />
+                )}
+                <span className="hidden sm:inline">{copiedPin ? 'Copiado' : 'Copiar'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleWhatsAppPin}
+                className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                aria-label="Enviar PIN por WhatsApp"
+              >
+                <WhatsAppMark className="w-4 h-4 shrink-0" />
+                <span className="hidden sm:inline">Enviar PIN</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 5. HISTORIAL */}
+      <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] px-4 py-3">
+        <button
+          type="button"
+          onClick={() => setIsHistoryExpanded((prev) => !prev)}
+          aria-expanded={isHistoryExpanded}
+          className="w-full min-h-[36px] flex items-center justify-between gap-2 text-left cursor-pointer group"
+        >
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-slate-200 transition-colors tabular-nums">
+            Historial ({timelineEvents.length})
+          </span>
+          <ChevronRight
+            className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+              isHistoryExpanded ? 'rotate-90 text-[#0B1A2D] dark:text-white' : ''
+            }`}
+          />
+        </button>
+
+        {isHistoryExpanded && (
+          <ul className="mt-2.5 space-y-1.5 pb-1 animate-in fade-in duration-150 motion-reduce:animate-none">
+            {timelineEvents.map((ev, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 text-[12.5px]">
+                <span className="font-semibold text-[#0B1A2D] dark:text-slate-200 shrink-0">
+                  {ev.label}
+                </span>
+                <span className="text-[#64748B] dark:text-slate-400 text-right truncate">
+                  {ev.detail}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 
   const actionFooterBar = (
     <div className="relative">
-          {isPlayerRole ? (
-            <div className="flex items-center gap-2">
-              {!isPast ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setIsPlayerEditModalOpen(true)}
-                    className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Edit3 className="w-4 h-4 shrink-0" />
-                    <span className="truncate">Editar mi plaza</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsCancelConfirmModalOpen(true)}
-                    className="min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-[#1A314D] text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer shrink-0"
-                  >
-                    <AlertTriangle className="w-4 h-4 shrink-0" />
-                    <span>Cancelar</span>
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm cursor-pointer transition"
-                >
-                  Cerrar
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              {/* Único botón principal según estado financiero */}
-              {!isPaid ? (
-                <button
-                  type="button"
-                  onClick={handleGoToTPV}
-                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <CreditCard className="w-4 h-4 shrink-0" />
-                  <span className="truncate">Cobrar</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setTicketModalOpen(true)}
-                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Receipt className="w-4 h-4 shrink-0" />
-                  <span className="truncate">Ver ticket</span>
-                </button>
-              )}
-
+      {isPlayerRole ? (
+        <div className="flex items-center gap-2">
+          {!isPast ? (
+            <>
               <button
                 type="button"
-                onClick={handleOpenEditModal}
-                className="min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                onClick={() => setIsPlayerEditModalOpen(true)}
+                className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Edit3 className="w-4 h-4 text-slate-500" />
-                <span>Editar</span>
+                <Edit3 className="w-4 h-4 shrink-0" />
+                <span className="truncate">Editar mi plaza</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setIsCancelConfirmModalOpen(true)}
+                className="min-h-[48px] px-4 rounded-xl border border-rose-500/35 text-rose-700 dark:text-rose-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>Cancelar</span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm cursor-pointer transition"
+            >
+              Cerrar
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="flex items-center gap-2">
+          {!isPaid ? (
+            <button
+              type="button"
+              onClick={handleGoToTPV}
+              className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <CreditCard className="w-4 h-4 shrink-0" />
+              <span className="truncate">Cobrar</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setTicketModalOpen(true)}
+              className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Receipt className="w-4 h-4 shrink-0" />
+              <span className="truncate">Ver ticket</span>
+            </button>
+          )}
 
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setShowMoreActions((v) => !v)}
-                  className={`min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center transition cursor-pointer ${
-                    showMoreActions
-                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D]'
-                      : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#0E2239] dark:hover:bg-[#132A45] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
-                  }`}
-                  aria-label="Más acciones"
-                >
-                  <MoreHorizontal className="w-5 h-5" />
-                </button>
+          <button
+            type="button"
+            onClick={handleWhatsAppContact}
+            className="min-h-[48px] min-w-[48px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
+            title="Enviar WhatsApp"
+            aria-label="WhatsApp"
+          >
+            <WhatsAppMark className="w-4.5 h-4.5 shrink-0" />
+          </button>
 
-                {showMoreActions && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setShowMoreActions(false)} />
-                    <div className="absolute bottom-full right-0 mb-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 space-y-0.5 z-50 text-xs">
-                      {!isPast && !isCanceled && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowMoreActions(false);
-                              handleCopyPin();
-                            }}
-                            className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
-                          >
-                            <Copy className="w-4 h-4 text-slate-400" />
-                            <span>Copiar PIN</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowMoreActions(false);
-                              setIsReassigning(true);
-                            }}
-                            className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
-                          >
-                            <RefreshCw className="w-4 h-4 text-slate-400" />
-                            <span>Reasignar pista</span>
-                          </button>
-                        </>
-                      )}
-                      {isPaid && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowMoreActions(false);
-                            handleGoToTPV();
-                          }}
-                          className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
-                        >
-                          <CreditCard className="w-4 h-4 text-slate-400" />
-                          <span>Añadir consumo en TPV</span>
-                        </button>
-                      )}
+          <button
+            type="button"
+            onClick={handleOpenEditModal}
+            className="min-h-[48px] px-3.5 rounded-xl bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+          >
+            <Edit3 className="w-4 h-4 text-slate-500" />
+            <span>Editar</span>
+          </button>
+
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowMoreActions((v) => !v)}
+              className={`min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center transition cursor-pointer ${
+                showMoreActions
+                  ? 'bg-[#0B1A2D] text-white border-[#0B1A2D]'
+                  : 'bg-[#F5F7F8] hover:bg-slate-100 dark:bg-[#0E2239] dark:hover:bg-[#132A45] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
+              }`}
+              aria-label="Más acciones"
+            >
+              <MoreHorizontal className="w-5 h-5" />
+            </button>
+
+            {showMoreActions && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setShowMoreActions(false)} />
+                <div className="absolute bottom-full right-0 mb-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 space-y-0.5 z-50 text-xs">
+                  {!isPast && !isCanceled && (
+                    <>
                       <button
                         type="button"
                         onClick={() => {
                           setShowMoreActions(false);
-                          setIsCancelConfirmModalOpen(true);
+                          handleCopyPin();
                         }}
                         className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
                       >
-                        <AlertTriangle className="w-4 h-4 text-amber-500" />
-                        <span>Cancelar reserva</span>
+                        <Copy className="w-4 h-4 text-slate-400" />
+                        <span>Copiar PIN</span>
                       </button>
-                      <div className="h-px bg-slate-100 dark:bg-[#1A314D] my-1" />
                       <button
                         type="button"
                         onClick={() => {
                           setShowMoreActions(false);
-                          setIsDeleteConfirmOpen(true);
+                          setIsReassigning(true);
                         }}
-                        className="w-full min-h-[44px] px-3 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-left font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 cursor-pointer"
+                        className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
                       >
-                        <Trash2 className="w-4 h-4 text-rose-500" />
-                        <span>Eliminar reserva</span>
+                        <RefreshCw className="w-4 h-4 text-slate-400" />
+                        <span>Reasignar pista</span>
                       </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
+                    </>
+                  )}
+                  {isPaid && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMoreActions(false);
+                        handleGoToTPV();
+                      }}
+                      className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <CreditCard className="w-4 h-4 text-slate-400" />
+                      <span>Añadir consumo en TPV</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMoreActions(false);
+                      setIsCancelConfirmModalOpen(true);
+                    }}
+                    className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <AlertTriangle className="w-4 h-4 text-rose-500" />
+                    <span>Cancelar reserva</span>
+                  </button>
+                  <div className="h-px bg-slate-100 dark:bg-[#1A314D] my-1" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMoreActions(false);
+                      setIsDeleteConfirmOpen(true);
+                    }}
+                    className="w-full min-h-[44px] px-3 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-left font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4 text-rose-500" />
+                    <span>Eliminar reserva</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 
   const overlaysContent = (
     <>
-
-        {/* SUBMODAL VER TICKET */}
-        {ticketModalOpen && (
-          <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-slate-950/75 p-0 sm:p-4 backdrop-blur-sm">
-            <div className="w-full sm:max-w-md bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
-              <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">Ticket de Reserva</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">#{reservation.id.slice(-6).toUpperCase()}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setTicketModalOpen(false)}
-                  className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
-                  aria-label="Cerrar ticket"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+      {/* SUBMODAL VER TICKET */}
+      {ticketModalOpen && (
+        <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-slate-950/75 p-0 sm:p-4 backdrop-blur-sm">
+          <div className="w-full sm:max-w-md bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">Ticket de Reserva</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                  #{reservation.id.slice(-6).toUpperCase()}
+                </p>
               </div>
-              <div className="px-5 py-4 space-y-3 text-xs divide-y divide-slate-100 dark:divide-[#1A314D]">
-                <div className="space-y-1 pb-2">
-                  <div className="font-bold text-[#0B1A2D] dark:text-white">{venueDisplayName}</div>
-                  <div className="text-slate-500 dark:text-slate-400">
-                    {reservation.courtName} · {formattedExplicitDate} · {cleanTimeSlot}
+              <button
+                type="button"
+                onClick={() => setTicketModalOpen(false)}
+                className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
+                aria-label="Cerrar ticket"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="px-5 py-4 space-y-3 text-xs divide-y divide-slate-100 dark:divide-[#1A314D]">
+              <div className="space-y-1 pb-2">
+                <div className="font-bold text-[#0B1A2D] dark:text-white">{venueDisplayName}</div>
+                <div className="text-slate-500 dark:text-slate-400">
+                  {reservation.courtName} · {formattedExplicitDate} · {cleanTimeSlot}
+                </div>
+              </div>
+              <div className="pt-2 space-y-1.5">
+                {participants.map((p, idx) => (
+                  <div key={idx} className="flex justify-between">
+                    <span className="text-slate-600 dark:text-slate-300">{p.name}</span>
+                    <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                      {formatEuro(p.amount ?? pricePerPlayer)}
+                    </span>
                   </div>
-                </div>
-                <div className="pt-2 space-y-1.5">
-                  {participants.map((p, idx) => (
-                    <div key={idx} className="flex justify-between">
-                      <span className="text-slate-600 dark:text-slate-300">{p.name}</span>
-                      <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                        {formatEuro(p.amount ?? pricePerPlayer)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <div className="pt-3 flex items-baseline justify-between font-bold text-sm">
-                  <span>Total abonado</span>
-                  <span className="font-mono tabular-nums text-lg">{formatEuro(totalCourtPrice)}</span>
-                </div>
+                ))}
               </div>
-              <div className="px-5 py-3.5 border-t border-slate-100 dark:border-[#1A314D]">
-                <button
-                  type="button"
-                  onClick={() => setTicketModalOpen(false)}
-                  className="w-full min-h-[44px] rounded-xl bg-[#0B1A2D] text-white font-bold text-xs cursor-pointer"
-                >
-                  Cerrar ticket
-                </button>
+              <div className="pt-3 flex items-baseline justify-between font-bold text-sm">
+                <span>Total abonado</span>
+                <span className="tabular-nums text-lg">{formatEuro(totalCourtPrice)}</span>
               </div>
             </div>
+            <div className="px-5 py-3.5 border-t border-slate-100 dark:border-[#1A314D]">
+              <button
+                type="button"
+                onClick={() => setTicketModalOpen(false)}
+                className="w-full min-h-[48px] rounded-xl bg-[#0B1A2D] text-white font-bold text-xs cursor-pointer"
+              >
+                Cerrar ticket
+              </button>
+            </div>
           </div>
-        )}
+        </div>
+      )}
 
         {/* MODAL CONFIRMACIÓN DE ELIMINACIÓN */}
         {isDeleteConfirmOpen && (
@@ -1174,20 +1263,20 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     <p className="text-[11px]">Se anulará la reserva y se liberará la pista sin reembolso.</p>
                   </div>
                 ) : isFreeCancellationWindow ? (
-                  <div className="p-3 rounded-xl bg-[#F0FCCF]/60 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] space-y-1">
+                  <div className="p-3 rounded-xl bg-[#B7F229]/20 border border-[#B7F229]/50 text-[#0B1A2D] dark:text-[#B7F229] space-y-1">
                     <div className="font-bold flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <Check className="w-4 h-4 shrink-0" strokeWidth={2.5} />
                       <span>Cancelación gratuita ({hoursUntilMatch.toFixed(1)} h restantes)</span>
                     </div>
-                    <div className="font-mono font-bold">Reembolso al monedero: {formatEuro(refundAmount)}</div>
+                    <div className="font-bold tabular-nums">Reembolso al monedero: {formatEuro(refundAmount)}</div>
                   </div>
                 ) : (
-                  <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 space-y-1">
+                  <div className="p-3 rounded-xl bg-[#8B5CF6]/12 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white space-y-1">
                     <div className="font-bold flex items-center gap-1.5">
-                      <Info className="w-4 h-4 shrink-0" />
+                      <Info className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                       <span>Fuera de plazo ({cancellationPenaltyPercent}% retención)</span>
                     </div>
-                    <div className="flex justify-between font-mono text-xs pt-1">
+                    <div className="flex justify-between tabular-nums text-xs pt-1">
                       <span>Retención: {formatEuro(retentionAmount)}</span>
                       <span>Reembolso: {formatEuro(refundAmount)}</span>
                     </div>
@@ -1311,7 +1400,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       type="time"
                       value={editStartTime}
                       onChange={(e) => setEditStartTime(e.target.value)}
-                      className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-mono font-bold tabular-nums"
+                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-bold tabular-nums"
                     />
                   </div>
                 </div>
@@ -1322,7 +1411,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     <select
                       value={editMode}
                       onChange={(e) => setEditMode(e.target.value as any)}
-                      className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-semibold"
+                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-semibold"
                     >
                       <option value="competitive">Competitivo (ELO)</option>
                       <option value="friendly">Amistoso</option>
@@ -1333,7 +1422,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     <select
                       value={editGender}
                       onChange={(e) => setEditGender(e.target.value as any)}
-                      className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-semibold"
+                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-semibold"
                     >
                       <option value="male">Masculino</option>
                       <option value="female">Femenino</option>
@@ -1351,7 +1440,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       min="0"
                       value={editPrice}
                       onChange={(e) => setEditPrice(e.target.value)}
-                      className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-mono font-bold tabular-nums"
+                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-bold tabular-nums"
                     />
                   </div>
                   <div>
@@ -1359,7 +1448,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     <select
                       value={editStatus}
                       onChange={(e) => setEditStatus(e.target.value)}
-                      className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-semibold"
+                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-semibold"
                     >
                       <option value="confirmed">Confirmada</option>
                       <option value="completed">Finalizada</option>
@@ -1376,7 +1465,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     value={editNotes}
                     onChange={(e) => setEditNotes(e.target.value)}
                     placeholder="Observaciones de recepción..."
-                    className="w-full bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 py-2 text-xs resize-none"
+                    className="w-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 py-2 text-xs resize-none"
                   />
                 </div>
               </form>
@@ -1401,7 +1490,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           </div>
         )}
 
-        {/* MODAL SELECCIÓN TPV (PAGO TOTAL/RESTANTE VS DIVIDIDO) */}
+        {/* MODAL SELECCIÓN TPV */}
         {tpvChoiceModal && (
           <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-slate-950/70 p-0 sm:p-4 backdrop-blur-sm">
             <div className="w-full sm:max-w-md bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
@@ -1410,7 +1499,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   <h3 className="text-[22px] sm:text-[24px] leading-tight font-bold text-[#0B1A2D] dark:text-white">
                     Cobrar reserva
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                     {courtShort} · {venueShort} · {startClean}–{endRangeDisplay}
                   </p>
                 </div>
@@ -1425,23 +1514,22 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               </div>
 
               <div className="px-5 py-4 space-y-3.5 overflow-y-auto flex-1 text-xs">
-                {/* Desglose Total / Pagado / Restante */}
-                <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
+                <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
                   <div>
                     <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total</div>
-                    <div className="font-mono tabular-nums text-[14px] font-bold text-[#0B1A2D] dark:text-white">
+                    <div className="tabular-nums text-[14px] font-bold text-[#0B1A2D] dark:text-white">
                       {formatEuro(totalCourtPrice)}
                     </div>
                   </div>
                   <div>
                     <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Pagado</div>
-                    <div className="font-mono tabular-nums text-[14px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <div className="tabular-nums text-[14px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                       {formatEuro(unifiedPaymentStatus.paidAmount)}
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Restante</div>
-                    <div className="font-mono tabular-nums text-[14px] font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
+                    <div className="tabular-nums text-[14px] font-extrabold text-[#8B5CF6]">
                       {formatEuro(remainingToCharge)}
                     </div>
                   </div>
@@ -1450,7 +1538,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={chargeFullInTPV}
-                  className="w-full min-h-[52px] p-3.5 rounded-2xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-left flex items-center justify-between cursor-pointer shadow-xs transition"
+                  className="w-full min-h-[56px] p-3.5 rounded-2xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-left flex items-center justify-between cursor-pointer shadow-xs transition"
                 >
                   <div>
                     <div className="font-extrabold text-[14px] text-[#0B1A2D]">
@@ -1462,7 +1550,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                         : 'Carga el total pendiente en el ticket TPV'}
                     </div>
                   </div>
-                  <div className="text-base font-extrabold font-mono tabular-nums text-[#0B1A2D] shrink-0 pl-2">
+                  <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] shrink-0 pl-2">
                     {formatEuro(remainingToCharge)}
                   </div>
                 </button>
@@ -1497,8 +1585,8 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                             <div
                               className={`text-[11px] font-semibold ${
                                 p.paid
-                                  ? 'text-emerald-700 dark:text-emerald-300'
-                                  : 'text-amber-700 dark:text-amber-300'
+                                  ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                                  : 'text-[#8B5CF6]'
                               }`}
                             >
                               {p.paid ? 'Pagado' : 'Pendiente de cobro'}
@@ -1506,7 +1594,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                           </div>
                         </div>
                         <span
-                          className={`font-mono tabular-nums font-bold shrink-0 ${
+                          className={`tabular-nums font-bold shrink-0 ${
                             p.paid ? 'text-slate-400 line-through' : 'text-[#0B1A2D] dark:text-[#B7F229]'
                           }`}
                         >
@@ -1522,7 +1610,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setTpvChoiceModal(false)}
-                  className="w-full min-h-[44px] rounded-xl bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
+                  className="w-full min-h-[48px] rounded-xl bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -1535,45 +1623,42 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
   if (isPage) {
     const pageContent = (
-      <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 pb-28 sm:pb-24 space-y-5">
-        {/* Cabecera Secundaria Pantalla Completa */}
-        <header className="flex items-start gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0 mt-0.5"
-            title="Volver"
-            aria-label="Volver"
-          >
-            <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
-          </button>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold tracking-tight text-[#0B1A2D] dark:text-white">
+      <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 pb-28 sm:pb-24 space-y-4">
+        {/* Cabecera Secundaria: Atrás 40px + Título 24px 1 línea */}
+        <header className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-10 h-10 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+              title="Volver"
+              aria-label="Volver"
+            >
+              <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <span className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 block truncate">
+                Detalle de reserva
+              </span>
+              <h1 className="text-[24px] leading-[30px] font-bold tracking-tight text-[#0B1A2D] dark:text-white truncate whitespace-nowrap">
                 {reservation.creatorName}
               </h1>
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11.5px] font-bold ${unifiedBookingStatus.badgeClass}`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${unifiedBookingStatus.dotClass}`} />
-                <span>{unifiedBookingStatus.label}</span>
-              </span>
             </div>
-            <p className="text-[13px] font-semibold text-[#64748B] dark:text-slate-400 leading-snug">
-              {courtShort} · {venueShort} · {startClean}–{endRangeDisplay} · {durationMins} min
-            </p>
-            <p className="text-[12px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>{formattedExplicitDate}</span>
-            </p>
           </div>
+
+          {showOperationalStatusBadge && (
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11.5px] font-bold shrink-0 ${unifiedBookingStatus.badgeClass}`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${unifiedBookingStatus.dotClass}`} />
+              <span>{unifiedBookingStatus.label}</span>
+            </span>
+          )}
         </header>
 
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] px-5 sm:px-6 divide-y divide-slate-100 dark:divide-[#1A314D] shadow-2xs">
-          {detailSections}
-        </div>
+        {detailSections}
 
-        {/* Barra inferior fija de acciones */}
+        {/* Barra inferior fija de acciones (Sin barra principal) */}
         <footer className="fixed bottom-0 left-0 right-0 md:left-64 z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)]">
           <div className="max-w-3xl mx-auto">
             {actionFooterBar}
@@ -1596,24 +1681,25 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-xl max-h-[92dvh] sm:max-h-[90vh] bg-white dark:bg-[#071220] border-t sm:border border-slate-200/90 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-slate-100"
+        className="w-full sm:max-w-xl max-h-[92dvh] sm:max-h-[90vh] bg-[#F5F7F8] dark:bg-[#071220] border-t sm:border border-slate-200/90 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-2.5 mb-0.5 sm:hidden shrink-0" />
 
-        {/* CABECERA MODAL (PlayerPortal / compatibilidad) */}
-        <header className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0">
+        <header className="px-5 sm:px-6 py-4 bg-white dark:bg-[#0E2239] border-b border-slate-100 dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0B1A2D] dark:text-white">
                 {courtShort}
               </h2>
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11.5px] font-bold ${unifiedBookingStatus.badgeClass}`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${unifiedBookingStatus.dotClass}`} />
-                <span>{unifiedBookingStatus.label}</span>
-              </span>
+              {showOperationalStatusBadge && (
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11.5px] font-bold ${unifiedBookingStatus.badgeClass}`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${unifiedBookingStatus.dotClass}`} />
+                  <span>{unifiedBookingStatus.label}</span>
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-slate-400 flex-wrap">
@@ -1629,7 +1715,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 {formattedExplicitDate}
               </span>
               <span className="text-slate-300 dark:text-slate-700">·</span>
-              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+              <span className="inline-flex items-center gap-1 tabular-nums">
                 <Clock className="w-3.5 h-3.5 text-[#8B5CF6]" />
                 {cleanTimeSlot}
               </span>
@@ -1639,14 +1725,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-2xl bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer shrink-0"
             aria-label="Cerrar detalles de reserva"
           >
             <X className="w-5 h-5" />
           </button>
         </header>
 
-        <div className="px-5 sm:px-6 overflow-y-auto overscroll-contain flex-1 divide-y divide-slate-100 dark:divide-[#1A314D]">
+        <div className="p-4 sm:p-5 overflow-y-auto overscroll-contain flex-1">
           {detailSections}
         </div>
 

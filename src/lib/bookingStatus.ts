@@ -31,7 +31,7 @@ export interface ResolvedPaymentStatus {
 
 export const BOOKING_STATUS_FILTER_OPTIONS: { value: 'all' | UnifiedBookingStatusCode; label: string }[] = [
   { value: 'all', label: 'Todos los estados' },
-  { value: 'confirmed', label: 'Confirmada' },
+  { value: 'confirmed', label: 'Activa' },
   { value: 'in_progress', label: 'En curso' },
   { value: 'completed', label: 'Finalizada' },
   { value: 'canceled', label: 'Cancelada' },
@@ -41,7 +41,7 @@ export const BOOKING_STATUS_FILTER_OPTIONS: { value: 'all' | UnifiedBookingStatu
 export const PAYMENT_STATUS_FILTER_OPTIONS: { value: 'all' | UnifiedPaymentStatusCode; label: string }[] = [
   { value: 'all', label: 'Todos los pagos' },
   { value: 'paid', label: 'Pagado' },
-  { value: 'pending', label: 'Pendiente de cobro' },
+  { value: 'pending', label: 'Pendiente' },
   { value: 'partially_paid', label: 'Pago parcial' },
   { value: 'refunded', label: 'Reembolsado' },
 ];
@@ -65,8 +65,8 @@ export function resolveBookingStatus(
       code: 'no_show',
       label: 'No presentada',
       badgeClass:
-        'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
-      dotClass: 'bg-amber-500',
+        'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
+      dotClass: 'bg-rose-500',
     };
   }
 
@@ -85,8 +85,8 @@ export function resolveBookingStatus(
       code: 'completed',
       label: 'Finalizada',
       badgeClass:
-        'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-      dotClass: 'bg-slate-400',
+        'bg-[#F5F7F8] text-[#64748B] border-slate-200 dark:bg-[#0E2239] dark:text-slate-300 dark:border-[#1A314D]',
+      dotClass: 'bg-[#64748B]',
     };
   }
 
@@ -102,17 +102,17 @@ export function resolveBookingStatus(
       code: 'in_progress',
       label: 'En curso',
       badgeClass:
-        'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30',
-      dotClass: 'bg-sky-500',
+        'bg-[#8B5CF6]/15 text-[#8B5CF6] border-[#8B5CF6]/35 dark:bg-[#8B5CF6]/20 dark:text-white dark:border-[#8B5CF6]/45',
+      dotClass: 'bg-[#8B5CF6]',
     };
   }
 
   return {
     code: 'confirmed',
-    label: 'Confirmada',
+    label: 'Programada',
     badgeClass:
-      'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
-    dotClass: 'bg-emerald-500',
+      'bg-[#F5F7F8] text-[#0B1A2D] border-slate-200 dark:bg-[#0E2239] dark:text-white dark:border-[#1A314D]',
+    dotClass: 'bg-[#B7F229]',
   };
 }
 
@@ -131,8 +131,8 @@ export function resolvePaymentStatus(
       code: 'refunded',
       label: 'Reembolsado',
       badgeClass:
-        'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-      dotClass: 'bg-slate-400',
+        'bg-[#F5F7F8] text-[#64748B] border-slate-200 dark:bg-[#0E2239] dark:text-slate-300 dark:border-[#1A314D]',
+      dotClass: 'bg-[#64748B]',
       paidAmount: 0,
       pendingAmount: 0,
     };
@@ -143,8 +143,8 @@ export function resolvePaymentStatus(
       code: 'pending',
       label: 'Sin cobro',
       badgeClass:
-        'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
-      dotClass: 'bg-slate-400',
+        'bg-[#F5F7F8] text-[#64748B] border-slate-200 dark:bg-[#0E2239] dark:text-slate-400 dark:border-[#1A314D]',
+      dotClass: 'bg-[#64748B]',
       paidAmount: 0,
       pendingAmount: 0,
     };
@@ -155,8 +155,8 @@ export function resolvePaymentStatus(
       code: 'paid',
       label: 'Pagado',
       badgeClass:
-        'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
-      dotClass: 'bg-emerald-500',
+        'bg-[#B7F229]/22 text-[#0B1A2D] border-[#B7F229]/55 dark:bg-[#B7F229]/15 dark:text-[#B7F229] dark:border-[#B7F229]/35',
+      dotClass: 'bg-[#B7F229]',
       paidAmount: total,
       pendingAmount: 0,
     };
@@ -183,10 +183,10 @@ export function resolvePaymentStatus(
 
     return {
       code: 'partially_paid',
-      label: 'Pago parcial',
+      label: 'Pendiente',
       badgeClass:
-        'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
-      dotClass: 'bg-amber-500',
+        'bg-[#8B5CF6]/12 text-[#0B1A2D] border-[#8B5CF6]/30 dark:bg-[#8B5CF6]/20 dark:text-white dark:border-[#8B5CF6]/40',
+      dotClass: 'bg-[#8B5CF6]',
       paidAmount,
       pendingAmount,
     };
@@ -194,10 +194,10 @@ export function resolvePaymentStatus(
 
   return {
     code: 'pending',
-    label: 'Pendiente de cobro',
+    label: 'Pendiente',
     badgeClass:
-      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
-    dotClass: 'bg-amber-500',
+      'bg-[#8B5CF6]/12 text-[#0B1A2D] border-[#8B5CF6]/30 dark:bg-[#8B5CF6]/20 dark:text-white dark:border-[#8B5CF6]/40',
+    dotClass: 'bg-[#8B5CF6]',
     paidAmount: 0,
     pendingAmount: total,
   };

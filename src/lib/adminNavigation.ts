@@ -621,16 +621,9 @@ export function getAdminNavConfig(
       },
       {
         id: 'web_editor',
-        label: 'Web del club',
-        icon: Palette,
-        desc: 'Logo, colores oficiales y web pública del club',
-        isPrimary: false,
-      },
-      {
-        id: 'domains',
-        label: 'Mi web y dominio',
+        label: 'Web y dominio',
         icon: Globe,
-        desc: 'Tu propio dominio .com con certificado SSL',
+        desc: 'Web pública, diseño y dominio con SSL',
         isPrimary: false,
       },
       {

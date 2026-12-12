@@ -8,9 +8,6 @@ import {
   ArrowLeft,
   Plus,
   ChevronDown,
-  CreditCard,
-  CheckCircle2,
-  Clock,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
@@ -45,6 +42,23 @@ const addDaysIso = (baseIso: string, deltaDays: number): string => {
   return `${y}-${m}-${day}`;
 };
 
+const formatDayGroupHeader = (iso: string, todayStr: string, tomorrowStr: string): string => {
+  try {
+    const parts = iso.split('-').map(Number);
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    const weekday = d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '');
+    const month = d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
+    const capWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+    const capMonth = month.charAt(0).toUpperCase() + month.slice(1);
+    const formatted = `${capWeekday} ${d.getDate()} ${capMonth}`;
+    if (iso === todayStr) return `Hoy · ${formatted}`;
+    if (iso === tomorrowStr) return `Mañana · ${formatted}`;
+    return formatted;
+  } catch {
+    return formatDateDdMmYyyy(iso);
+  }
+};
+
 export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   onBackToQuadrant,
 }) => {
@@ -63,7 +77,6 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     agendaDate,
   } = useApp();
 
-  // Scroll to top on mount
   useEffect(() => {
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -74,7 +87,6 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   const tomorrowStr = useMemo(() => addDaysIso(todayStr, 1), [todayStr]);
   const weekEndStr = useMemo(() => addDaysIso(todayStr, 6), [todayStr]);
 
-  // Filter & Search state
   const [searchTerm, setSearchTerm] = useState('');
   const [courtFilter, setCourtFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | UnifiedBookingStatusCode>('all');
@@ -84,7 +96,6 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   );
   const [customDate, setCustomDate] = useState<string>(agendaDate || todayStr);
 
-  // Filters bottom-sheet state
   const [isFiltersSheetOpen, setIsFiltersSheetOpen] = useState(false);
   const [draftVenueId, setDraftVenueId] = useState<string>(selectedVenueId);
   const [draftCourtFilter, setDraftCourtFilter] = useState<string>('all');
@@ -98,7 +109,6 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     [venues]
   );
 
-  // Dynamic Courts Filter synced with active venue inside bottom-sheet
   const draftAvailableCourts = useMemo(() => {
     const ordered = [...courts].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
     if (draftVenueId === 'all') return ordered;
@@ -117,7 +127,6 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     );
   }, [courts, selectedVenueId, isConsolidatedView]);
 
-  // Reset court filter if selected court doesn't belong to active venue
   useEffect(() => {
     if (courtFilter !== 'all' && !availableCourts.some((c) => c.id === courtFilter)) {
       setCourtFilter('all');
@@ -248,7 +257,6 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     };
   };
 
-  // Filtered bookings (NO accessPin matching!)
   const filteredBookings = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
 
@@ -305,7 +313,21 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     courts,
   ]);
 
-  // Coherent KPIs synchronized strictly with filteredBookings
+  const groupedByDay = useMemo(() => {
+    const map = new Map<string, Booking[]>();
+    for (const b of filteredBookings) {
+      const dayIso = b.startTime?.slice(0, 10) || todayStr;
+      const list = map.get(dayIso) || [];
+      list.push(b);
+      map.set(dayIso, list);
+    }
+    return Array.from(map.entries()).map(([dayIso, items]) => ({
+      dayIso,
+      label: formatDayGroupHeader(dayIso, todayStr, tomorrowStr),
+      items,
+    }));
+  }, [filteredBookings, todayStr, tomorrowStr]);
+
   const metrics = useMemo(() => {
     let activeCount = 0;
     let collectedSum = 0;
@@ -387,16 +409,16 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   };
 
   return (
-    <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-16 font-sans antialiased">
+    <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-12 font-sans antialiased">
       {/* ======================================================================
-          1. CABECERA SECUNDARIA (Atrás 44 + H1 30px sin truncar + CTA + 44, sin tema)
+          1. CABECERA SECUNDARIA (Atrás 40px + H1 24px una línea + CTA + 44px)
           ====================================================================== */}
-      <header className="flex items-start sm:items-center justify-between gap-3">
-        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+      <header className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
             type="button"
             onClick={handleGoToAgenda}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+            className="w-10 h-10 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
             title="Volver a Reservas"
             aria-label="Volver a Reservas"
           >
@@ -404,10 +426,10 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           </button>
 
           <div className="min-w-0 flex-1">
-            <span className="text-[12.5px] sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 block truncate">
+            <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 block truncate">
               {currentTenant?.name || 'Centro de Pádel San Mateo'}
             </span>
-            <h1 className="text-[30px] leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            <h1 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
               Todas las reservas
             </h1>
           </div>
@@ -416,7 +438,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         <button
           type="button"
           onClick={handleOpenNewBooking}
-          className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer active:scale-95"
+          className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer active:scale-95"
           title="Nueva reserva"
           aria-label="Nueva reserva"
         >
@@ -425,169 +447,137 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       </header>
 
       {/* ======================================================================
-          2. KPIS COHERENTES (Compactos y sin textos pegados)
+          2. TIRA KPI COMPACTA DE 3 COLUMNAS (SIN PASTEL, TABULAR SIN MONO)
           ====================================================================== */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" data-purpose="bento-metrics">
-        {/* KPI 1: Total */}
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 leading-snug">
-              Total reservas
-            </p>
-            <span className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#071220] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 shrink-0">
-              <Calendar className="w-4 h-4" />
-            </span>
-          </div>
-          <span className="text-[28px] leading-[32px] font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
-            {metrics.totalCount}
+      <section className="grid grid-cols-3 gap-2.5" data-purpose="bento-metrics">
+        <div className="min-h-[80px] bg-white dark:bg-[#0E2239] rounded-2xl p-3 border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between min-w-0">
+          <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+            Reservas
           </span>
-          <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
-            {`${venueScopeLabel} · ${periodLabel}`}
-          </p>
+          <div>
+            <div className="text-[19px] sm:text-[21px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              {metrics.totalCount}
+            </div>
+            <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums truncate mt-0.5">
+              {metrics.activeCount} activas
+            </div>
+          </div>
         </div>
 
-        {/* KPI 2: Activas / Confirmadas */}
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 leading-snug">
-              Activas ahora
-            </p>
-            <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
-              <CheckCircle2 className="w-4 h-4" />
-            </span>
-          </div>
-          <span className="text-[28px] leading-[32px] font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
-            {metrics.activeCount}
+        <div className="min-h-[80px] bg-white dark:bg-[#0E2239] rounded-2xl p-3 border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between min-w-0">
+          <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+            Cobrado
           </span>
-          <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
-            {metrics.totalCount > 0
-              ? `${Math.round((metrics.activeCount / metrics.totalCount) * 100)}% confirmadas o en curso`
-              : 'Sin reservas en este filtro'}
-          </p>
+          <div>
+            <div className="text-[19px] sm:text-[21px] leading-tight font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums truncate">
+              {formatEuro(metrics.collectedSum)}
+            </div>
+            <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums truncate mt-0.5">
+              {metrics.paidCount} pagadas
+            </div>
+          </div>
         </div>
 
-        {/* KPI 3: Cobrado */}
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 leading-snug">
-              Cobrado
-            </p>
-            <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
-              <CreditCard className="w-4 h-4" />
-            </span>
-          </div>
-          <span className="text-[26px] sm:text-[28px] leading-[32px] font-extrabold text-emerald-700 dark:text-emerald-300 font-mono tabular-nums">
-            {formatEuro(metrics.collectedSum)}
+        <div className="min-h-[80px] bg-white dark:bg-[#0E2239] rounded-2xl p-3 border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between min-w-0">
+          <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+            Pendiente
           </span>
-          <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
-            {`${metrics.paidCount} pagadas · ${metrics.partialCount} parciales`}
-          </p>
-        </div>
-
-        {/* KPI 4: Pendiente de cobro */}
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 leading-snug">
-              Pendiente de cobro
-            </p>
-            <span className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-500/15 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0">
-              <Clock className="w-4 h-4" />
-            </span>
+          <div>
+            <div className="text-[19px] sm:text-[21px] leading-tight font-extrabold text-[#8B5CF6] tabular-nums truncate">
+              {formatEuro(metrics.pendingSum)}
+            </div>
+            <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums truncate mt-0.5">
+              {metrics.pendingCount > 0 ? `${metrics.pendingCount} cobros` : 'Al día'}
+            </div>
           </div>
-          <span className="text-[26px] sm:text-[28px] leading-[32px] font-extrabold text-amber-700 dark:text-amber-300 font-mono tabular-nums">
-            {formatEuro(metrics.pendingSum)}
-          </span>
-          <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
-            {metrics.pendingCount > 0
-              ? `${metrics.pendingCount} ${metrics.pendingCount === 1 ? 'reserva por cobrar' : 'reservas por cobrar'}`
-              : 'Todo cobrado'}
-          </p>
         </div>
       </section>
 
       {/* ======================================================================
-          3. BARRA STICKY COMPACTA (Solo Buscador + Presets Fecha + Botón Filtros)
+          3. BARRA STICKY COMPACTA: BUSCADOR + BOTÓN FILTROS EN MISMA FILA + FECHAS
           ====================================================================== */}
       <section
         aria-label="Buscador y filtros rápidos de reservas"
-        className="sticky top-2 z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-[#1A314D] p-3 sm:p-3.5 shadow-sm space-y-2.5"
+        className="sticky top-2 z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-[#1A314D] p-3 shadow-sm space-y-2.5"
       >
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar por titular, pista o concepto..."
-            className="w-full min-h-[48px] pl-10 pr-10 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[15px] text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition"
-          />
-          {searchTerm && (
-            <button
-              type="button"
-              onClick={() => setSearchTerm('')}
-              aria-label="Limpiar búsqueda"
-              className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center justify-between gap-2 overflow-x-auto pb-0.5 scrollbar-none">
-          <div className="flex items-center gap-1.5 shrink-0">
-            {[
-              { id: 'today' as const, label: 'Hoy' },
-              { id: 'tomorrow' as const, label: 'Mañana' },
-              { id: 'week' as const, label: 'Esta semana' },
-              { id: 'all' as const, label: 'Todas' },
-            ].map((preset) => {
-              const active = datePreset === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => {
-                    setDatePreset(preset.id);
-                    if (preset.id === 'today') setCustomDate(todayStr);
-                    else if (preset.id === 'tomorrow') setCustomDate(tomorrowStr);
-                  }}
-                  className={`min-h-[40px] px-3.5 rounded-full text-[13px] font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-white dark:text-[#0B1A2D] dark:border-white'
-                      : 'bg-slate-50 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-600'
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              );
-            })}
+        {/* Fila 1: Buscador + Botón Filtros en la misma fila */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Buscar titular o pista..."
+              className="w-full min-h-[46px] pl-10 pr-9 bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[14.5px] text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                aria-label="Limpiar búsqueda"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           <button
             type="button"
             onClick={openFiltersSheet}
-            className={`min-h-[40px] px-3.5 rounded-full text-[13px] font-bold border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition ${
+            className={`min-h-[46px] px-3.5 rounded-xl text-[13px] font-bold border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition tabular-nums ${
               sheetFiltersActiveCount > 0
-                ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]'
-                : 'bg-slate-50 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300'
+                ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
+                : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300'
             }`}
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+            <SlidersHorizontal className="w-4 h-4 shrink-0" />
             <span>
               {sheetFiltersActiveCount > 0 ? `Filtros (${sheetFiltersActiveCount})` : 'Filtros'}
             </span>
           </button>
         </div>
+
+        {/* Fila 2: Presets de fecha */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+          {[
+            { id: 'today' as const, label: 'Hoy' },
+            { id: 'tomorrow' as const, label: 'Mañana' },
+            { id: 'week' as const, label: 'Esta semana' },
+            { id: 'all' as const, label: 'Todas' },
+          ].map((preset) => {
+            const active = datePreset === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  setDatePreset(preset.id);
+                  if (preset.id === 'today') setCustomDate(todayStr);
+                  else if (preset.id === 'tomorrow') setCustomDate(tomorrowStr);
+                }}
+                className={`min-h-[38px] px-3.5 rounded-full text-[12.5px] font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-600'
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* ======================================================================
-          4. LISTADO DE RESERVAS (Tarjetas detalladas que navegan a Detalle)
+          4. LISTADO AGRUPADO POR DÍA
           ====================================================================== */}
-      <section className="space-y-3 pt-1">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#64748B] dark:text-slate-300 px-1">
+      <section className="space-y-4 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#64748B] dark:text-slate-300 px-1 tabular-nums">
           <span className="font-bold text-[#0B1A2D] dark:text-white">
             {`${filteredBookings.length} ${
-              filteredBookings.length === 1 ? 'reserva encontrada' : 'reservas encontradas'
+              filteredBookings.length === 1 ? 'reserva' : 'reservas'
             }`}
           </span>
           <div className="flex items-center gap-2">
@@ -598,7 +588,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+                className="font-bold text-[#8B5CF6] hover:underline cursor-pointer"
               >
                 Limpiar
               </button>
@@ -619,37 +609,49 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="min-h-[44px] px-5 py-2.5 bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] rounded-full text-[13.5px] font-bold transition hover:opacity-90 active:scale-95 cursor-pointer"
+                className="min-h-[44px] px-5 py-2.5 bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] rounded-full text-[13.5px] font-bold transition hover:opacity-90 active:scale-95 cursor-pointer"
               >
                 Limpiar filtros
               </button>
             </div>
           </div>
         ) : (
-          <div className="space-y-3">
-            {filteredBookings.map((b) => {
-              const itemData = mapBookingToItemData(b);
-              return (
-                <BookingListItem
-                  key={b.id}
-                  booking={itemData}
-                  variant="detailed"
-                  showDate={true}
-                  showVenue={true}
-                  onClick={() => openBookingDetail(b.id, 'all_bookings')}
-                />
-              );
-            })}
+          <div className="space-y-5">
+            {groupedByDay.map((group) => (
+              <div key={group.dayIso} className="space-y-2.5">
+                <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-200/75 dark:border-[#1A314D]">
+                  <h2 className="text-[14px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                    {group.label}
+                  </h2>
+                  <span className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                    {group.items.length} {group.items.length === 1 ? 'reserva' : 'reservas'}
+                  </span>
+                </div>
+
+                <div className="space-y-2.5">
+                  {group.items.map((b) => (
+                    <BookingListItem
+                      key={b.id}
+                      booking={mapBookingToItemData(b)}
+                      variant="detailed"
+                      showDate={false}
+                      showVenue={true}
+                      onClick={() => openBookingDetail(b.id, 'all_bookings')}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </section>
 
       {/* ======================================================================
-          BOTTOM-SHEET DE FILTROS AVANZADOS (Título 22-24px + X 44x44)
+          BOTTOM-SHEET DE FILTROS AVANZADOS
           ====================================================================== */}
       {isFiltersSheetOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#071220]/65 backdrop-blur-xs animate-in fade-in duration-150 motion-reduce:animate-none"
           role="dialog"
           aria-modal="true"
           aria-labelledby="all-bookings-filters-title"
@@ -657,7 +659,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#0B1A2D] border-t sm:border border-slate-200 dark:border-[#1A314D] shadow-2xl overflow-hidden flex flex-col max-h-[85dvh] animate-in slide-in-from-bottom-4 duration-150"
+            className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#0B1A2D] border-t sm:border border-slate-200 dark:border-[#1A314D] shadow-2xl overflow-hidden flex flex-col max-h-[85dvh] animate-in slide-in-from-bottom-4 duration-150 motion-reduce:animate-none"
           >
             <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0">
               <h2
@@ -669,7 +671,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFiltersSheetOpen(false)}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-slate-100 dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
                 aria-label="Cerrar filtros"
               >
                 <X className="w-5 h-5" />
@@ -690,7 +692,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                       id="sheet-filter-venue"
                       value={draftVenueId}
                       onChange={(e) => setDraftVenueId(e.target.value)}
-                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-slate-50 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                     >
                       <option value="all">{`Todas las sedes · ${activeVenuesCount}`}</option>
                       {availableVenues.map((v) => (
@@ -716,7 +718,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                     id="sheet-filter-court"
                     value={draftCourtFilter}
                     onChange={(e) => setDraftCourtFilter(e.target.value)}
-                    className="w-full min-h-[48px] pl-3.5 pr-10 bg-slate-50 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                    className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                   >
                     <option value="all">Todas las pistas</option>
                     {draftAvailableCourts.map((court) => {
@@ -746,7 +748,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                       id="sheet-filter-status"
                       value={draftStatusFilter}
                       onChange={(e) => setDraftStatusFilter(e.target.value as 'all' | UnifiedBookingStatusCode)}
-                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-slate-50 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                     >
                       {BOOKING_STATUS_FILTER_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -770,7 +772,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                       id="sheet-filter-payment"
                       value={draftPaymentFilter}
                       onChange={(e) => setDraftPaymentFilter(e.target.value as 'all' | UnifiedPaymentStatusCode)}
-                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-slate-50 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                     >
                       {PAYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -811,7 +813,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                       setDraftDatePreset('custom');
                     }
                   }}
-                  className="w-full min-h-[48px] px-3.5 bg-slate-50 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer"
+                  className="w-full min-h-[48px] px-3.5 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer tabular-nums"
                 />
               </div>
             </div>
@@ -820,7 +822,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               <button
                 type="button"
                 onClick={handleClearSheetFilters}
-                className="flex-1 min-h-[48px] px-4 rounded-full bg-slate-100 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] hover:bg-slate-200 dark:hover:bg-[#132A45] transition cursor-pointer"
+                className="flex-1 min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] hover:bg-slate-200 dark:hover:bg-[#132A45] transition cursor-pointer"
               >
                 Limpiar
               </button>
