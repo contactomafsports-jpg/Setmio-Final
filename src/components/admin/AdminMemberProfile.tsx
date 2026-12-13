@@ -266,7 +266,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[44px] inline-flex items-center gap-2 px-3 py-2 -ml-2 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
+          className="min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2 -ml-2 rounded-full text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#0E2239] transition cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
           <span>Volver a Clientes</span>
@@ -315,7 +315,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
           <a
             href={`tel:${cleanPhoneHref}`}
-            className="min-h-[44px] flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
+            className="min-h-[48px] flex-1 sm:flex-none px-5 py-2.5 rounded-full border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
           >
             <Phone className="w-4 h-4 shrink-0" />
             <span>Llamar</span>
@@ -325,7 +325,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[44px] flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
+            className="min-h-[48px] flex-1 sm:flex-none px-5 py-2.5 rounded-full border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
           >
             <MessageCircle className="w-4 h-4 shrink-0 text-emerald-600 dark:text-[#B7F229]" />
             <span>WhatsApp</span>
@@ -334,7 +334,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           <button
             type="button"
             onClick={handleCreateBookingForMember}
-            className="min-h-[44px] w-full sm:w-auto sm:ml-auto px-5 py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-sm font-extrabold inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer shadow-xs"
+            className="min-h-[48px] w-full sm:w-auto sm:ml-auto px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-sm font-extrabold inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
             <span>Nueva reserva</span>
@@ -441,7 +441,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   <button
                     type="button"
                     onClick={handleCreateBookingForMember}
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer"
+                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer"
                   >
                     Crear primera reserva
                   </button>
@@ -578,7 +578,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                     key={amt}
                     type="button"
                     onClick={() => handleWalletTopUp(amt)}
-                    className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] font-mono font-bold text-xs sm:text-sm transition cursor-pointer active:scale-95"
+                    className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] font-mono font-bold text-xs sm:text-sm transition cursor-pointer active:scale-95"
                   >
                     +{amt} €
                   </button>
@@ -608,7 +608,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                     key={opt.id}
                     type="button"
                     onClick={() => handleUpdatePaymentPermission(opt.id)}
-                    className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold border transition cursor-pointer ${
                       paymentPermission === opt.id
                         ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                         : 'bg-white dark:bg-[#0E2239] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
@@ -709,11 +709,11 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   value={customTagInput}
                   onChange={(e) => setCustomTagInput(e.target.value)}
                   placeholder="Añadir etiqueta personalizada..."
-                  className="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="flex-1 min-h-[44px] px-3.5 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
                 <button
                   type="submit"
-                  className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer"
+                  className="min-h-[44px] px-5 rounded-full bg-slate-100 dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer"
                 >
                   Añadir
                 </button>
@@ -734,12 +734,12 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 value={notesDraft}
                 onChange={(e) => setNotesDraft(e.target.value)}
                 placeholder="Preferencias de horario, pista habitual, incidencias o comentarios de recepción..."
-                className="w-full p-3.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] leading-relaxed"
+                className="w-full p-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] leading-relaxed"
               />
               <button
                 type="button"
                 onClick={handleSaveNotes}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer active:scale-[0.98] transition"
+                className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer active:scale-[0.98] transition"
               >
                 <Check className="w-4 h-4 stroke-[2.5]" />
                 <span>Guardar notas</span>
@@ -761,7 +761,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -774,7 +774,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   required
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -787,7 +787,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   required
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -804,7 +804,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   onChange={(e) =>
                     setFormData({ ...formData, level: parseFloat(e.target.value) || 3.5 })
                   }
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -815,7 +815,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 <select
                   value={formData.position}
                   onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 >
                   <option value="Drive">Drive</option>
                   <option value="Revés">Revés</option>
@@ -830,7 +830,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 <select
                   value={formData.hand}
                   onChange={(e) => setFormData({ ...formData, hand: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 >
                   <option value="Diestro">Diestro</option>
                   <option value="Zurdo">Zurdo</option>
@@ -846,7 +846,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   onChange={(e) =>
                     setFormData({ ...formData, isMember: e.target.value === 'member' })
                   }
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 >
                   <option value="member">Socio</option>
                   <option value="non_member">No socio</option>
@@ -862,7 +862,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   disabled={!formData.isMember}
                   value={formData.isMember ? formData.memberNum : 'No socio'}
                   onChange={(e) => setFormData({ ...formData, memberNum: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm font-mono text-[#0B1A2D] dark:text-white disabled:opacity-50 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm font-mono text-[#0B1A2D] dark:text-white disabled:opacity-50 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
             </div>
@@ -909,7 +909,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
 
             <button
               type="submit"
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer active:scale-[0.98] transition"
+              className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer active:scale-[0.98] transition"
             >
               <Check className="w-4 h-4 stroke-[2.5]" />
               <span>Guardar datos</span>

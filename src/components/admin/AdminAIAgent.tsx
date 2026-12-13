@@ -552,7 +552,7 @@ export function AdminAIAgent() {
       <AdminSectionHeader
         title="Agente IA"
         titleBadge={
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-[11px] font-semibold text-slate-600 dark:text-slate-300">
             Demo · Canales sin conectar
           </span>
         }
@@ -561,7 +561,7 @@ export function AdminAIAgent() {
       {/* Navegación interna minimalista */}
       <nav
         aria-label="Secciones de Agente IA"
-        className="flex items-center gap-1.5 border-b border-slate-200/80 dark:border-[#1A314D] overflow-x-auto no-scrollbar"
+        className="flex items-center gap-1.5 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] overflow-x-auto no-scrollbar"
       >
         {subTabs.map((tab) => {
           const isActive = activeSubTab === tab.id;
@@ -570,15 +570,15 @@ export function AdminAIAgent() {
               key={tab.id}
               type="button"
               onClick={() => setActiveSubTab(tab.id)}
-              className={`px-3.5 py-2.5 text-xs sm:text-[13px] font-bold whitespace-nowrap border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+              className={`min-h-[38px] px-4 py-2 rounded-full text-xs sm:text-[13px] font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
                 isActive
-                  ? 'border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-white'
-                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#0E2239]'
               }`}
             >
               <span>{tab.label}</span>
               {typeof tab.count === 'number' && tab.count > 0 && (
-                <span className="px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-bold tabular-nums">
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-bold tabular-nums">
                   {tab.count}
                 </span>
               )}

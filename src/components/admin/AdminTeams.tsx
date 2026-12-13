@@ -824,7 +824,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               setSelectedTeam(null);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer shadow-2xs active:scale-95 self-start"
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer shadow-2xs active:scale-95 self-start"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Volver a Equipos</span>
@@ -886,7 +886,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
               {selectedTeam.tacticalStyle && (
                 <div className="pt-1">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[14px] bg-white/5 border border-white/10 text-xs text-slate-300">
                     <Target className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
                     <span>
                       <strong className="text-white">Estilo Táctico:</strong> {selectedTeam.tacticalStyle}
@@ -898,7 +898,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
             {/* Quick Metrics Bar */}
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-3 shrink-0">
-              <div className="p-3.5 rounded-2xl bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
+              <div className="p-3.5 rounded-[20px] bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
                 <div className="text-[10px] text-slate-400 uppercase font-bold">Plantilla</div>
                 <div className="text-2xl font-extrabold font-mono text-[#B7F229] mt-0.5">
                   {totalPlayers}
@@ -906,7 +906,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <div className="text-[10px] text-slate-400">fichas activas</div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
+              <div className="p-3.5 rounded-[20px] bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
                 <div className="text-[10px] text-slate-400 uppercase font-bold">Puesto Liga</div>
                 <div className="text-2xl font-extrabold font-mono text-amber-400 mt-0.5">
                   #{currentPos}
@@ -914,7 +914,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <div className="text-[10px] text-slate-400">{currentPoints} pts clasif.</div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
+              <div className="p-3.5 rounded-[20px] bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
                 <div className="text-[10px] text-slate-400 uppercase font-bold">Convocados</div>
                 <div className="text-2xl font-extrabold font-mono text-white mt-0.5">
                   {upcomingCallout
@@ -924,7 +924,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <div className="text-[10px] text-slate-400">para próx. partido</div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
+              <div className="p-3.5 rounded-[20px] bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
                 <div className="text-[10px] text-slate-400 uppercase font-bold">Entrenamientos</div>
                 <div className="text-2xl font-extrabold font-mono text-[#8B5CF6] mt-0.5">
                   {selectedTeam.trainings.length}
@@ -984,7 +984,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <button
                 type="button"
                 onClick={() => setIsAddPlayerModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Añadir Jugador</span>
@@ -998,7 +998,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 return (
                   <div
                     key={p.id}
-                    className={`p-4 rounded-2xl border transition shadow-2xs flex flex-col justify-between group ${
+                    className={`p-4 rounded-[22px] border transition shadow-2xs flex flex-col justify-between group ${
                       isCap
                         ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800'
                         : 'bg-white dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/40'
@@ -1041,11 +1041,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-100 dark:border-[#1A314D]">
-                        <div className="p-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D]">
+                        <div className="p-2.5 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D]">
                           <span className="text-[10px] text-slate-400 block font-bold">Lado de Pista</span>
                           <span className="font-bold text-[#0B1A2D] dark:text-slate-200">{p.position}</span>
                         </div>
-                        <div className="p-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D]">
+                        <div className="p-2.5 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D]">
                           <span className="text-[10px] text-slate-400 block font-bold">Teléfono</span>
                           <span className="font-bold text-[#0B1A2D] dark:text-slate-200 truncate block">
                             {p.phone || 'Sin registrar'}
@@ -1058,7 +1058,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       <button
                         type="button"
                         onClick={() => navigateToPlayerProfile(p.name, 'teams')}
-                        className="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="flex-1 min-h-[40px] py-2 px-3 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <UserCheck className="w-3.5 h-3.5" />
                         <span>Ver Perfil</span>
@@ -1068,10 +1068,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         <button
                           type="button"
                           onClick={() => handleSetCaptain(p)}
-                          className="py-2 px-2.5 rounded-xl border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-950 text-amber-800 dark:text-amber-300 text-xs font-bold transition cursor-pointer"
+                          className="min-h-[40px] py-2 px-3.5 rounded-full border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-950 text-amber-800 dark:text-amber-300 text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1"
                           title="Nombrar como Capitán del equipo"
                         >
-                          <Crown className="w-3.5 h-3.5 inline mr-1" />
+                          <Crown className="w-3.5 h-3.5 shrink-0" />
                           <span>Capitán</span>
                         </button>
                       )}
@@ -1099,12 +1099,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 </p>
               </div>
 
-              <span className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs border border-slate-200 dark:border-[#1A314D] self-start sm:self-auto">
+              <span className="px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs border border-slate-200 dark:border-[#1A314D] self-start sm:self-auto">
                 Fase Regular · 1ª Vuelta
               </span>
             </div>
 
-            <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden shadow-2xs">
+            <div className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-[#071220] border-b border-slate-200 dark:border-[#1A314D] text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -1206,7 +1206,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <button
                 type="button"
                 onClick={() => setIsNewCalloutModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Programar Partido</span>
@@ -1220,7 +1220,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 return (
                   <div
                     key={match.id}
-                    className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs"
+                    className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-[#1A314D] pb-3">
                       <div className="flex flex-wrap items-center gap-2">
@@ -1231,7 +1231,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                           {match.date} · {match.time}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                             match.isHome
                               ? 'bg-[#0B1A2D]/10 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                               : 'bg-[#8B5CF6]/15 text-[#6d28d9] dark:text-[#c4b5fd]'
@@ -1243,11 +1243,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                       <div className="flex items-center gap-2">
                         {isPlayed ? (
-                          <span className="px-3 py-1 rounded-xl bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs">
+                          <span className="px-3 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs">
                             Resultado: {match.result}
                           </span>
                         ) : (
-                          <span className="px-3 py-1 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-xs">
+                          <span className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-xs">
                             Programado
                           </span>
                         )}
@@ -1262,7 +1262,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         </div>
                       </div>
 
-                      <div className="md:col-span-2 text-center py-2 px-3 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D]">
+                      <div className="md:col-span-2 text-center py-2 px-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D]">
                         <span className="text-xs font-mono font-bold text-slate-400 block">VS</span>
                         <span className="text-lg font-extrabold font-mono text-[#0B1A2D] dark:text-[#B7F229]">
                           {match.result || 'Próximo'}
@@ -1277,7 +1277,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                         <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
                         <span>
@@ -1352,7 +1352,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <button
                 type="button"
                 onClick={() => setIsNewCalloutModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Convocar Encuentro</span>
@@ -1360,7 +1360,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </div>
 
             {selectedTeam.callouts.length === 0 ? (
-              <div className="p-12 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-center space-y-2 mb-8">
+              <div className="p-12 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-center space-y-2 mb-8">
                 <Navigation className="w-10 h-10 mx-auto text-slate-400 opacity-60" />
                 <div className="font-bold text-sm">No hay convocatorias activas para este equipo</div>
                 <p className="text-xs text-slate-400 max-w-md mx-auto">
@@ -1377,7 +1377,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   return (
                     <div
                       key={call.id}
-                      className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5 shadow-2xs"
+                      className="p-6 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5 shadow-2xs"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-[#1A314D] pb-4">
                         <div>
@@ -1400,14 +1400,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             setWhatsAppCallout(call);
                             setIsWhatsAppModalOpen(true);
                           }}
-                          className="px-4 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-2 shadow-2xs transition active:scale-95 cursor-pointer self-start sm:self-auto"
+                          className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-2 shadow-2xs transition active:scale-95 cursor-pointer self-start sm:self-auto"
                         >
                           <Share2 className="w-4 h-4" />
                           <span>Compartir por WhatsApp</span>
                         </button>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
+                      <div className="p-4 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="flex items-start gap-2.5">
                             <MapPin className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
@@ -1425,14 +1425,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(call.address)}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition shrink-0"
+                            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition shrink-0"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                             <span>Abrir en Google Maps</span>
                           </a>
                         </div>
 
-                        <div className="relative h-44 rounded-xl overflow-hidden bg-slate-200 dark:bg-[#0B1A2D] border border-slate-200 dark:border-[#1A314D]">
+                        <div className="relative h-44 rounded-[16px] overflow-hidden bg-slate-200 dark:bg-[#0B1A2D] border border-slate-200 dark:border-[#1A314D]">
                           <iframe
                             title={`Mapa ${call.rivalClub}`}
                             width="100%"
@@ -1475,7 +1475,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                                 key={att.playerId}
                                 type="button"
                                 onClick={() => handleToggleAttendance(call.id, att.playerId, att.status)}
-                                className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 text-left transition cursor-pointer active:scale-95 ${
+                                className={`min-h-[44px] p-2.5 rounded-[15px] border flex items-center justify-between gap-2 text-left transition cursor-pointer active:scale-95 ${
                                   isConfirmed
                                     ? 'bg-[#B7F229]/15 dark:bg-[#B7F229]/10 border-[#B7F229]/60 text-[#0B1A2D] dark:text-[#B7F229]'
                                     : isDoubt
@@ -1484,7 +1484,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                                 }`}
                               >
                                 <span className="font-bold text-xs truncate">{att.playerName}</span>
-                                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md bg-white/80 dark:bg-[#071220] shrink-0">
+                                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-white/80 dark:bg-[#071220] shrink-0">
                                   {isConfirmed ? 'Disponible' : isDoubt ? 'En Duda' : 'Baja'}
                                 </span>
                               </button>
@@ -1519,7 +1519,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <button
                 type="button"
                 onClick={() => setIsNewTrainingModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-1.5 transition shadow-2xs self-start sm:self-auto cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Añadir Sesión</span>
@@ -1530,7 +1530,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               {selectedTeam.trainings.map((tr) => (
                 <div
                   key={tr.id}
-                  className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3 shadow-2xs"
+                  className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3 shadow-2xs"
                 >
                   <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-2.5 gap-2 flex-wrap">
                     <div className="flex items-center gap-2">
@@ -1591,14 +1591,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
               {/* Entrenador Principal */}
-              <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs">
+              <div className="p-6 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs">
                 <div className="flex items-start gap-4">
                   <div className="w-16 h-16 rounded-2xl bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] font-extrabold text-xl flex items-center justify-center shrink-0">
                     {selectedTeam.coachName.slice(0, 2).toUpperCase()}
                   </div>
 
                   <div className="space-y-1">
-                    <span className="px-2 py-0.5 rounded-md bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase">
+                    <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase">
                       Entrenador Jefe
                     </span>
                     <h3 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white">
@@ -1621,7 +1621,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D] text-xs space-y-1">
+                <div className="p-3.5 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D] text-xs space-y-1">
                   <span className="font-bold text-[#0B1A2D] dark:text-white block">Filosofía de Juego:</span>
                   <p className="text-slate-600 dark:text-slate-400 text-[11px]">
                     {selectedTeam.tacticalStyle || 'Presión en la red y control de ritmos en puntos largos.'}
@@ -1630,14 +1630,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               </div>
 
               {/* Capitán Designado */}
-              <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs">
+              <div className="p-6 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs">
                 <div className="flex items-start gap-4">
                   <div className="w-16 h-16 rounded-2xl bg-amber-500 text-[#0B1A2D] font-extrabold text-xl flex items-center justify-center shrink-0">
                     <Crown className="w-8 h-8" />
                   </div>
 
                   <div className="space-y-1">
-                    <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-[10px] uppercase">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-[10px] uppercase">
                       Capitán Oficial
                     </span>
                     <h3 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white">
@@ -1663,7 +1663,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <button
                   type="button"
                   onClick={() => navigateToPlayerProfile(selectedTeam.captainName, 'teams')}
-                  className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-[#0B1A2D] hover:text-white dark:bg-[#071220] dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2"
                 >
                   <UserCheck className="w-4 h-4" />
                   <span>Ver Ficha del Capitán</span>
@@ -1687,7 +1687,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <button
                   type="button"
                   onClick={() => setIsAddPlayerModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                  className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1704,7 +1704,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     placeholder="Ej: Rodrigo Valenzuela"
                     value={newPlayerForm.name}
                     onChange={(e) => setNewPlayerForm({ ...newPlayerForm, name: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
 
@@ -1720,7 +1720,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       max="7.0"
                       value={newPlayerForm.level}
                       onChange={(e) => setNewPlayerForm({ ...newPlayerForm, level: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono"
                     />
                   </div>
 
@@ -1731,7 +1731,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     <select
                       value={newPlayerForm.position}
                       onChange={(e) => setNewPlayerForm({ ...newPlayerForm, position: e.target.value as any })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     >
                       <option value="Revés">Revés</option>
                       <option value="Drive">Drive</option>
@@ -1750,7 +1750,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       placeholder="+34 600..."
                       value={newPlayerForm.phone}
                       onChange={(e) => setNewPlayerForm({ ...newPlayerForm, phone: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     />
                   </div>
 
@@ -1763,7 +1763,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       placeholder="GA-9912-M"
                       value={newPlayerForm.federationLicense}
                       onChange={(e) => setNewPlayerForm({ ...newPlayerForm, federationLicense: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono"
                     />
                   </div>
                 </div>
@@ -1784,13 +1784,13 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   <button
                     type="button"
                     onClick={() => setIsAddPlayerModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
+                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
                   >
                     Añadir Jugador
                   </button>
@@ -1814,7 +1814,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <button
                   type="button"
                   onClick={() => setIsNewCalloutModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                  className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1830,7 +1830,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     required
                     value={newCalloutForm.competition}
                     onChange={(e) => setNewCalloutForm({ ...newCalloutForm, competition: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
 
@@ -1845,7 +1845,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       placeholder="Ej: Club Pádel Coruña"
                       value={newCalloutForm.rivalClub}
                       onChange={(e) => setNewCalloutForm({ ...newCalloutForm, rivalClub: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     />
                   </div>
 
@@ -1859,7 +1859,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       placeholder="Ej: Coruña Pro A"
                       value={newCalloutForm.rivalTeam}
                       onChange={(e) => setNewCalloutForm({ ...newCalloutForm, rivalTeam: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     />
                   </div>
                 </div>
@@ -1875,7 +1875,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       placeholder="Ej: Domingo 19 Octubre 2026"
                       value={newCalloutForm.date}
                       onChange={(e) => setNewCalloutForm({ ...newCalloutForm, date: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     />
                   </div>
 
@@ -1889,7 +1889,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       placeholder="11:00"
                       value={newCalloutForm.time}
                       onChange={(e) => setNewCalloutForm({ ...newCalloutForm, time: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono"
                     />
                   </div>
                 </div>
@@ -1904,7 +1904,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     placeholder="Calle, número, código postal y ciudad..."
                     value={newCalloutForm.address}
                     onChange={(e) => setNewCalloutForm({ ...newCalloutForm, address: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
 
@@ -1912,13 +1912,13 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   <button
                     type="button"
                     onClick={() => setIsNewCalloutModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
+                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
                   >
                     Lanzar Convocatoria
                   </button>
@@ -1942,7 +1942,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <button
                   type="button"
                   onClick={() => setIsWhatsAppModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                  className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1953,7 +1953,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   Mensaje formateado listo para enviar al grupo de WhatsApp del equipo con las confirmaciones actuales y el enlace de Google Maps:
                 </p>
 
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono text-[11px] leading-relaxed whitespace-pre-wrap max-h-60 overflow-y-auto text-[#0B1A2D] dark:text-slate-200">
+                <div className="p-4 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono text-[11px] leading-relaxed whitespace-pre-wrap max-h-60 overflow-y-auto text-[#0B1A2D] dark:text-slate-200">
                   {getWhatsAppMessage(whatsAppCallout, selectedTeam)}
                 </div>
 
@@ -1964,7 +1964,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       navigator.clipboard.writeText(getWhatsAppMessage(whatsAppCallout, selectedTeam));
                       triggerDemoToast('Mensaje Copiado', 'Texto de la convocatoria copiado al portapapeles.', 'success');
                     }}
-                    className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+                    className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold transition flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Copy className="w-4 h-4" />
                     <span>Copiar Texto</span>
@@ -1974,7 +1974,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     href={`https://wa.me/?text=${encodeURIComponent(getWhatsAppMessage(whatsAppCallout, selectedTeam))}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex-1 py-2.5 px-4 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs text-center"
+                    className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs text-center"
                   >
                     <Share2 className="w-4 h-4" />
                     <span>Abrir WhatsApp Web</span>
@@ -1999,7 +1999,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <button
                   type="button"
                   onClick={() => setIsNewTrainingModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                  className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2014,7 +2014,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     <select
                       value={newTrainingForm.day}
                       onChange={(e) => setNewTrainingForm({ ...newTrainingForm, day: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     >
                       {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((d) => (
                         <option key={d} value={d}>
@@ -2034,7 +2034,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       placeholder="20:00 - 21:30"
                       value={newTrainingForm.time}
                       onChange={(e) => setNewTrainingForm({ ...newTrainingForm, time: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono"
+                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono"
                     />
                   </div>
                 </div>
@@ -2046,7 +2046,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   <select
                     value={newTrainingForm.courtName}
                     onChange={(e) => setNewTrainingForm({ ...newTrainingForm, courtName: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white font-bold focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-bold focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   >
                     {(courts || []).map((c: any) => (
                       <option key={c.id} value={c.name}>
@@ -2065,18 +2065,18 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     required
                     value={newTrainingForm.focus}
                     onChange={(e) => setNewTrainingForm({ ...newTrainingForm, focus: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2.5">
+                <div className="p-3.5 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2.5">
                   <div className="flex items-center justify-between">
                     <label className="font-bold text-[#0B1A2D] dark:text-slate-200 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                       <Target className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                       <span>Sistema de Posiciones y Parejas</span>
                     </label>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
                         newTrainingForm.positionMode === 'fixed'
                           ? 'bg-[#8B5CF6]/15 text-[#6d28d9] dark:text-[#c4b5fd]'
                           : 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
@@ -2090,7 +2090,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     <button
                       type="button"
                       onClick={() => setNewTrainingForm({ ...newTrainingForm, positionMode: 'recommended' })}
-                      className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                      className={`p-3 rounded-[18px] border text-left transition cursor-pointer ${
                         newTrainingForm.positionMode === 'recommended'
                           ? 'bg-white dark:bg-[#0E2239] border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-white font-bold shadow-2xs'
                           : 'bg-slate-100 dark:bg-[#0E2239]/50 border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
@@ -2105,7 +2105,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     <button
                       type="button"
                       onClick={() => setNewTrainingForm({ ...newTrainingForm, positionMode: 'fixed' })}
-                      className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                      className={`p-3 rounded-[18px] border text-left transition cursor-pointer ${
                         newTrainingForm.positionMode === 'fixed'
                           ? 'bg-white dark:bg-[#0E2239] border-[#8B5CF6] text-[#0B1A2D] dark:text-white font-bold shadow-2xs'
                           : 'bg-slate-100 dark:bg-[#0E2239]/50 border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
@@ -2126,13 +2126,13 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   <button
                     type="button"
                     onClick={() => setIsNewTrainingModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
+                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
                   >
                     Guardar Sesión
                   </button>
@@ -2167,14 +2167,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </button>
 
             {isActionMenuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-48 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl py-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
                 <button
                   type="button"
                   onClick={() => {
                     setIsActionMenuOpen(false);
                     setIsNewTeamModalOpen(true);
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                  className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                 >
                   <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>Nuevo Equipo</span>
@@ -2195,14 +2195,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               placeholder="Buscar equipo, categoría o capitán..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
+              className="w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Limpiar búsqueda"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -2214,7 +2214,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             onClick={() => setIsFilterModalOpen(true)}
             aria-label="Filtros de equipos"
             title="Filtros"
-            className={`shrink-0 h-[40px] sm:h-[42px] px-3 sm:px-3.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border shadow-2xs active:scale-95 ${
+            className={`shrink-0 min-h-[44px] px-4 rounded-full text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border shadow-2xs active:scale-95 ${
               activeFiltersCount > 0
                 ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                 : 'bg-white dark:bg-[#0E2239] border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45]'
@@ -2297,7 +2297,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               setFilterAge('all');
               setFilterVenue('all');
             }}
-            className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer hover:bg-slate-200 dark:hover:bg-[#132A45] transition"
+            className="min-h-[44px] px-5 py-2 rounded-full bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer hover:bg-slate-200 dark:hover:bg-[#132A45] transition"
           >
             Restablecer filtros
           </button>
@@ -2369,7 +2369,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   </div>
 
                   {team.callouts.length > 0 && (
-                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2">
+                    <div className="p-2.5 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 truncate">
                         <Navigation className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
                         <span className="truncate">Próximo encuentro</span>
@@ -2389,7 +2389,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       setActiveTeamTab('players');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="w-full py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#c8fa48] dark:text-[#0B1A2D] font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
+                    className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#c8fa48] dark:text-[#0B1A2D] font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
                   >
                     <span>Ver Equipo</span>
                     <ChevronRight className="w-4 h-4" />
@@ -2417,7 +2417,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <button
                 type="button"
                 onClick={() => setIsFilterModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2434,7 +2434,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     <button
                       type="button"
                       onClick={() => setFilterVenue('all')}
-                      className={`p-2.5 rounded-xl border text-left font-bold transition cursor-pointer ${
+                      className={`min-h-[40px] px-3.5 py-2 rounded-full border text-left font-bold transition cursor-pointer ${
                         filterVenue === 'all'
                           ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                           : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-slate-300'
@@ -2447,7 +2447,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         key={v.id}
                         type="button"
                         onClick={() => setFilterVenue(v.id)}
-                        className={`p-2.5 rounded-xl border text-left font-bold transition cursor-pointer truncate ${
+                        className={`min-h-[40px] px-3.5 py-2 rounded-full border text-left font-bold transition cursor-pointer truncate ${
                           filterVenue === v.id
                             ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                             : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-slate-300'
@@ -2470,7 +2470,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       key={g}
                       type="button"
                       onClick={() => setFilterGender(g)}
-                      className={`py-2 px-3 rounded-xl border text-center font-bold capitalize transition cursor-pointer ${
+                      className={`min-h-[40px] py-2 px-3 rounded-full border text-center font-bold capitalize transition cursor-pointer ${
                         filterGender === g
                           ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] shadow-2xs'
                           : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-slate-300'
@@ -2492,7 +2492,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       key={a}
                       type="button"
                       onClick={() => setFilterAge(a)}
-                      className={`py-2 px-3 rounded-xl border text-center font-bold capitalize transition cursor-pointer ${
+                      className={`min-h-[40px] py-2 px-3 rounded-full border text-center font-bold capitalize transition cursor-pointer ${
                         filterAge === a
                           ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] shadow-2xs'
                           : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-slate-300'
@@ -2513,7 +2513,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   setFilterAge('all');
                   setFilterVenue('all');
                 }}
-                className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white font-bold text-xs cursor-pointer"
+                className="min-h-[48px] px-5 py-2.5 rounded-full text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white font-bold text-xs cursor-pointer"
               >
                 Limpiar Todo
               </button>
@@ -2521,7 +2521,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <button
                 type="button"
                 onClick={() => setIsFilterModalOpen(false)}
-                className="px-5 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs transition shadow-2xs cursor-pointer active:scale-95"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs transition shadow-2xs cursor-pointer active:scale-95"
               >
                 Aplicar Filtros
               </button>
@@ -2546,7 +2546,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <button
                 type="button"
                 onClick={() => setIsNewTeamModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2563,7 +2563,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   placeholder="Ej: Pádel San Mateo — 2ª División Absoluta B"
                   value={newTeamForm.name}
                   onChange={(e) => setNewTeamForm({ ...newTeamForm, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -2577,7 +2577,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   placeholder="Ej: Liga Gallega FGP · 1ª Categoría"
                   value={newTeamForm.category}
                   onChange={(e) => setNewTeamForm({ ...newTeamForm, category: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -2594,7 +2594,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         gender: e.target.value as 'masculino' | 'femenino' | 'mixto',
                       })
                     }
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   >
                     <option value="masculino">Masculino</option>
                     <option value="femenino">Femenino</option>
@@ -2614,7 +2614,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         ageGroup: e.target.value as 'absoluto' | 'veteranos' | 'menores',
                       })
                     }
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   >
                     <option value="absoluto">Absoluto</option>
                     <option value="veteranos">Veteranos (+35/+40/+45)</option>
@@ -2633,7 +2633,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     placeholder="Nombre del capitán"
                     value={newTeamForm.captainName}
                     onChange={(e) => setNewTeamForm({ ...newTeamForm, captainName: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
 
@@ -2645,7 +2645,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     type="text"
                     value={newTeamForm.coachName}
                     onChange={(e) => setNewTeamForm({ ...newTeamForm, coachName: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
               </div>
@@ -2659,7 +2659,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   <select
                     value={newTeamForm.venueId}
                     onChange={(e) => setNewTeamForm({ ...newTeamForm, venueId: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   >
                     {venues.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -2679,7 +2679,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   placeholder="https://images.unsplash.com/photo-..."
                   value={newTeamForm.photoUrl}
                   onChange={(e) => setNewTeamForm({ ...newTeamForm, photoUrl: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono text-[11px]"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono text-[11px]"
                 />
               </div>
 
@@ -2692,7 +2692,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   placeholder={'Carlos Méndez\nDiego Soto\nMateo Varela'}
                   value={newTeamForm.initialPlayersText}
                   onChange={(e) => setNewTeamForm({ ...newTeamForm, initialPlayersText: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -2700,13 +2700,13 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <button
                   type="button"
                   onClick={() => setIsNewTeamModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
                 >
                   Crear Equipo
                 </button>

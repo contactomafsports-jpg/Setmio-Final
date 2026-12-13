@@ -37,7 +37,7 @@ const DEFAULT_WEEKLY_SCHEDULE: DaySchedule[] = [
 ];
 
 const INPUT_CLASS =
-  'w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-sm sm:text-xs text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition';
+  'w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-sm sm:text-xs text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition';
 
 const LABEL_CLASS =
   'block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2';
@@ -587,7 +587,7 @@ export const AdminSettings: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveSection(tab.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
+                className={`min-h-[38px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   active
                     ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#0E2239]'
@@ -731,7 +731,7 @@ export const AdminSettings: React.FC = () => {
                     key={id}
                     type="button"
                     onClick={() => setTheme(id)}
-                    className={`p-4 rounded-xl border text-left flex items-center gap-3 transition cursor-pointer ${
+                    className={`p-4 rounded-[18px] border text-left flex items-center gap-3 transition cursor-pointer ${
                       selected
                         ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239]'
                         : 'border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-600'
@@ -801,7 +801,7 @@ export const AdminSettings: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSplitPayment(!splitPayment)}
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold transition text-left flex items-center justify-between cursor-pointer ${
+                  className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] border text-xs font-bold transition text-left flex items-center justify-between cursor-pointer ${
                     splitPayment
                       ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white'
                       : 'border-slate-200/90 dark:border-[#1A314D] text-slate-500 dark:text-slate-400'
@@ -828,7 +828,7 @@ export const AdminSettings: React.FC = () => {
                 </p>
               </div>
 
-              <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] self-start sm:self-auto shrink-0">
+              <div className="inline-flex p-1 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] self-start sm:self-auto shrink-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -840,7 +840,7 @@ export const AdminSettings: React.FC = () => {
                     }
                     triggerDemoToast('Duración actualizada', 'Solo turnos estándar de 90 min.', 'info');
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                  className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                     !allowPlayerCustomDurations
                       ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -859,7 +859,7 @@ export const AdminSettings: React.FC = () => {
                     }
                     triggerDemoToast('Duración actualizada', 'Turnos de 60, 90 y 120 min activos.', 'success');
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                  className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                     allowPlayerCustomDurations
                       ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -896,7 +896,7 @@ export const AdminSettings: React.FC = () => {
                     'info'
                   );
                 }}
-                className="px-3.5 py-2 rounded-xl border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition self-start sm:self-auto cursor-pointer whitespace-nowrap"
+                className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition self-start sm:self-auto cursor-pointer whitespace-nowrap"
               >
                 Copiar lunes a toda la semana
               </button>
@@ -919,7 +919,7 @@ export const AdminSettings: React.FC = () => {
                         updated[idx] = { ...updated[idx], isOpen: !updated[idx].isOpen };
                         setWeeklySchedule(updated);
                       }}
-                      className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+                      className={`min-h-[34px] text-[11px] font-bold px-3 py-1 rounded-full border transition cursor-pointer ${
                         item.isOpen
                           ? 'border-[#0B1A2D]/20 dark:border-[#B7F229]/40 text-[#0B1A2D] dark:text-[#B7F229]'
                           : 'border-slate-200 dark:border-[#1A314D] text-slate-400'
@@ -942,7 +942,7 @@ export const AdminSettings: React.FC = () => {
                             updated[idx] = { ...updated[idx], openTime: e.target.value };
                             setWeeklySchedule(updated);
                           }}
-                          className="w-full sm:w-28 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                          className="w-full sm:w-28 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         />
                       </div>
                       <div className="flex items-center gap-2">
@@ -956,7 +956,7 @@ export const AdminSettings: React.FC = () => {
                             updated[idx] = { ...updated[idx], closeTime: e.target.value };
                             setWeeklySchedule(updated);
                           }}
-                          className="w-full sm:w-28 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                          className="w-full sm:w-28 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         />
                       </div>
                     </div>
@@ -983,7 +983,7 @@ export const AdminSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsLockoutModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap"
+                className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Programar bloqueo</span>
@@ -1018,7 +1018,7 @@ export const AdminSettings: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleRemoveCourtBlock(blk.id)}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200/90 dark:border-[#1A314D] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 transition self-start sm:self-auto cursor-pointer flex items-center gap-1.5 shrink-0"
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 transition self-start sm:self-auto cursor-pointer flex items-center gap-1.5 shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Desbloquear</span>
@@ -1064,7 +1064,7 @@ export const AdminSettings: React.FC = () => {
           <div className="pt-6 pb-2 mb-8 flex justify-end">
             <button
               type="submit"
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               <Save className="w-4 h-4" />
               <span>Guardar Cambios</span>
@@ -1113,7 +1113,7 @@ export const AdminSettings: React.FC = () => {
                     key={opt.id}
                     type="button"
                     onClick={() => setGlobalPaymentOption(opt.id)}
-                    className={`p-4 rounded-xl border text-left transition cursor-pointer ${
+                    className={`p-4 rounded-[18px] border text-left transition cursor-pointer ${
                       selected
                         ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239]'
                         : 'border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300'
@@ -1209,7 +1209,7 @@ export const AdminSettings: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleTogglePaymentMethod(m.key, !m.checked)}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer shrink-0 ${
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer shrink-0 ${
                       m.checked
                         ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                         : 'border-slate-200 dark:border-[#1A314D] text-slate-500 dark:text-slate-400'
@@ -1241,7 +1241,7 @@ export const AdminSettings: React.FC = () => {
                   type="button"
                   onClick={handlePairTerminal}
                   disabled={isPairingTerminal}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="min-h-[44px] px-4 py-2.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isPairingTerminal ? 'animate-spin' : ''}`} />
                   <span>{isPairingTerminal ? 'Sincronizando...' : 'Vincular Lector'}</span>
@@ -1367,7 +1367,7 @@ export const AdminSettings: React.FC = () => {
           <div className="pt-6 pb-2 mb-8 flex justify-end">
             <button
               type="submit"
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               <Save className="w-4 h-4" />
               <span>Guardar Cambios</span>
@@ -1394,7 +1394,7 @@ export const AdminSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowAddCouponModal(true)}
-                className="px-3.5 py-2 rounded-xl border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Nuevo Cupón</span>
@@ -1470,7 +1470,7 @@ export const AdminSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowAddVoucherModal(true)}
-                className="px-3.5 py-2 rounded-xl border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Nuevo Bono</span>
@@ -1579,7 +1579,7 @@ export const AdminSettings: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowApiKey(!showApiKey)}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                    className="w-9 h-9 rounded-full inline-flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                     aria-label="Mostrar u ocultar clave"
                   >
                     {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -1610,7 +1610,7 @@ export const AdminSettings: React.FC = () => {
                   key={ch.label}
                   type="button"
                   onClick={ch.toggle}
-                  className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                  className={`p-3.5 rounded-[16px] border text-left transition cursor-pointer ${
                     ch.active
                       ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239]'
                       : 'border-slate-200/80 dark:border-[#1A314D] opacity-65'
@@ -1647,7 +1647,7 @@ export const AdminSettings: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAiMultiLanguage(!aiMultiLanguage)}
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold text-left transition cursor-pointer ${
+                  className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] border text-xs font-bold text-left transition cursor-pointer ${
                     aiMultiLanguage
                       ? 'border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-white'
                       : 'border-slate-200/90 dark:border-[#1A314D] text-slate-500'
@@ -1687,7 +1687,7 @@ export const AdminSettings: React.FC = () => {
               {testResponses.map((r, i) => (
                 <div
                   key={i}
-                  className={`px-3.5 py-2.5 rounded-xl text-xs max-w-[85%] ${
+                  className={`px-3.5 py-2.5 rounded-[18px] text-xs max-w-[85%] ${
                     r.sender === 'user'
                       ? 'ml-auto bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-medium'
                       : 'bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
@@ -1714,7 +1714,7 @@ export const AdminSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={handleTestSend}
-                className="px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="min-h-[44px] px-5 py-2.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Enviar</span>
@@ -1725,7 +1725,7 @@ export const AdminSettings: React.FC = () => {
           <div className="pt-6 pb-2 mb-8 flex justify-end">
             <button
               type="submit"
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               <Save className="w-4 h-4" />
               <span>Guardar Cambios</span>
@@ -1761,7 +1761,7 @@ export const AdminSettings: React.FC = () => {
                     key={m.id}
                     type="button"
                     onClick={() => setShippingConfig({ ...shippingConfig, mode: m.id })}
-                    className={`p-4 rounded-xl border text-left transition cursor-pointer ${
+                    className={`p-4 rounded-[18px] border text-left transition cursor-pointer ${
                       selected
                         ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239]'
                         : 'border-slate-200/80 dark:border-[#1A314D]'
@@ -1832,7 +1832,7 @@ export const AdminSettings: React.FC = () => {
                           );
                           setShippingConfig({ ...shippingConfig, rates: updated });
                         }}
-                        className="w-24 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-right font-mono tabular-nums text-xs text-[#0B1A2D] dark:text-white"
+                        className="w-24 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-right font-mono tabular-nums text-xs text-[#0B1A2D] dark:text-white"
                       />
                       <span className="text-slate-400 font-bold">€</span>
                     </div>
@@ -1907,7 +1907,7 @@ export const AdminSettings: React.FC = () => {
           <div className="pt-6 pb-2 mb-8 flex justify-end">
             <button
               type="submit"
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               <Save className="w-4 h-4" />
               <span>Guardar Cambios</span>
@@ -1930,7 +1930,7 @@ export const AdminSettings: React.FC = () => {
           ===================================================================== */}
       {isLockoutModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-2xl p-6 shadow-2xl space-y-4">
+          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
               <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
                 Programar Bloqueo de Pistas
@@ -1938,7 +1938,7 @@ export const AdminSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsLockoutModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                 aria-label="Cerrar"
               >
                 <X className="w-5 h-5" />
@@ -2023,13 +2023,13 @@ export const AdminSettings: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsLockoutModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold cursor-pointer"
                 >
                   Confirmar Bloqueo
                 </button>
@@ -2044,7 +2044,7 @@ export const AdminSettings: React.FC = () => {
           ===================================================================== */}
       {showAddCouponModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-2xl p-6 shadow-2xl space-y-4">
+          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
               <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
                 Nuevo Cupón de Descuento
@@ -2052,7 +2052,7 @@ export const AdminSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowAddCouponModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                 aria-label="Cerrar"
               >
                 <X className="w-5 h-5" />
@@ -2124,13 +2124,13 @@ export const AdminSettings: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddCouponModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold cursor-pointer"
                 >
                   Crear Cupón
                 </button>
@@ -2145,7 +2145,7 @@ export const AdminSettings: React.FC = () => {
           ===================================================================== */}
       {showAddVoucherModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-2xl p-6 shadow-2xl space-y-4">
+          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
               <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
                 Nuevo Bono de Clases
@@ -2153,7 +2153,7 @@ export const AdminSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowAddVoucherModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                 aria-label="Cerrar"
               >
                 <X className="w-5 h-5" />
@@ -2226,13 +2226,13 @@ export const AdminSettings: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddVoucherModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold cursor-pointer"
                 >
                   Crear Bono
                 </button>

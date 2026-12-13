@@ -102,7 +102,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
     <div className="space-y-5">
       {/* Aviso superior si hay conversaciones esperando a una persona */}
       {waitingCount > 0 && (
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-amber-300/80 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-4 sm:p-5 border border-amber-300/80 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
               <AlertCircle className="w-5 h-5" />
@@ -122,7 +122,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
           <button
             type="button"
             onClick={onOpenWaitingInbox}
-            className="px-4 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 self-start sm:self-auto"
+            className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 self-start sm:self-auto"
           >
             <span>Atender ahora</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -132,7 +132,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
 
       {/* Barra de periodo + filtro activo */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center p-1 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D]">
+        <div className="inline-flex items-center p-1 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D]">
           {periodOptions.map((opt) => {
             const active = period === opt.id;
             return (
@@ -140,7 +140,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
                 key={opt.id}
                 type="button"
                 onClick={() => onChangePeriod(opt.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
                   active
                     ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                     : 'text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -156,7 +156,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
           <button
             type="button"
             onClick={() => onSelectChannel('all')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
+            className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
           >
             <span>Filtro canal: {CHANNEL_META[selectedChannel].shortLabel}</span>
             <X className="w-3.5 h-3.5 text-slate-400" />
@@ -166,7 +166,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
 
       {/* Rejilla limpia de 6 métricas */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 tabular-nums">
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Conversaciones</span>
             <MessageSquare className="w-4 h-4 text-slate-400" />
@@ -179,7 +179,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Resueltas por la IA</span>
             <Bot className="w-4 h-4 text-[#8B5CF6]" />
@@ -192,7 +192,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Pasadas a una persona</span>
             <UserCheck className="w-4 h-4 text-amber-500" />
@@ -205,7 +205,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Reservas conseguidas</span>
             <CalendarCheck className="w-4 h-4 text-emerald-600 dark:text-[#B7F229]" />
@@ -218,7 +218,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Tiempo medio de respuesta</span>
             <Clock className="w-4 h-4 text-slate-400" />
@@ -231,7 +231,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Valoración</span>
             <Star className="w-4 h-4 text-amber-500" />
@@ -246,7 +246,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
       </div>
 
       {/* Distribución por canal (una fila por canal con barra de proporción; pulsar filtra todo) */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+      <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">

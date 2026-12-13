@@ -93,29 +93,29 @@ export const ContextualDashboard: React.FC = () => {
 
           <button
             onClick={() => triggerDemoToast('Nueva Clase Particular', 'Horario reservado para clase particular en demo.', 'success')}
-            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold text-white text-xs shadow-lg transition"
+            className="min-h-[48px] px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 font-bold text-white text-xs shadow-lg transition cursor-pointer"
           >
             Añadir Clase a la Agenda
           </button>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
             <span className="text-xs text-slate-400">Alumnos Activos</span>
             <div className="text-3xl font-black text-blue-400 font-mono">{coachStats.activeStudents}</div>
             <span className="text-[11px] text-emerald-400 font-semibold">+4 nuevos este mes</span>
           </div>
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
             <span className="text-xs text-slate-400">Horas Semanales</span>
             <div className="text-3xl font-black text-white font-mono">{coachStats.weeklyLessons} h</div>
             <span className="text-[11px] text-slate-400">Capacidad al 92%</span>
           </div>
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
             <span className="text-xs text-slate-400">Honorarios Directos (Mes)</span>
             <div className="text-3xl font-black text-emerald-400 font-mono">2.150 €</div>
             <span className="text-[11px] text-emerald-400 font-semibold">100% ingreso directo</span>
           </div>
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
             <span className="text-xs text-slate-400">Valoración Alumnos</span>
             <div className="text-3xl font-black text-amber-400 font-mono">{coachStats.rating} / 5.0</div>
             <span className="text-[11px] text-amber-400 font-semibold">Excelente · 48 reseñas</span>
@@ -216,29 +216,29 @@ export const ContextualDashboard: React.FC = () => {
 
           <button
             onClick={() => setAdminTab('shop')}
-            className="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 font-bold text-slate-950 text-xs shadow-lg transition"
+            className="min-h-[48px] px-5 py-2.5 rounded-full bg-orange-500 hover:bg-orange-400 font-bold text-slate-950 text-xs shadow-lg transition cursor-pointer"
           >
             Gestionar Catálogo de Palas
           </button>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
             <span className="text-xs text-slate-400">Ventas este Mes (GMV)</span>
             <div className="text-3xl font-black text-orange-400 font-mono">18.490 €</div>
             <span className="text-[11px] text-emerald-400 font-semibold">+18% ventas</span>
           </div>
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
             <span className="text-xs text-slate-400">Pedidos Enviados</span>
             <div className="text-3xl font-black text-white font-mono">112</div>
             <span className="text-[11px] text-slate-400">Ticket medio: 165 €</span>
           </div>
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
             <span className="text-xs text-slate-400">Pendientes de Envío</span>
             <div className="text-3xl font-black text-cyan-400 font-mono">6 pedidos</div>
             <span className="text-[11px] text-cyan-400">Recogida GLS 17:00</span>
           </div>
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
             <span className="text-xs text-slate-400">Alertas de Bajo Stock</span>
             <div className="text-3xl font-black text-rose-400 font-mono">2 modelos</div>
             <span className="text-[11px] text-rose-400">Bullpadel Vertex 04</span>
@@ -266,13 +266,13 @@ export const ContextualDashboard: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setAdminTab('tournaments')}
-              className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 font-bold text-white text-xs shadow-lg transition"
+              className="min-h-[48px] px-5 py-2.5 rounded-full bg-purple-600 hover:bg-purple-500 font-bold text-white text-xs shadow-lg transition cursor-pointer"
             >
               Gestionar Competiciones
             </button>
             <button
               onClick={() => setAdminTab('matches')}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-slate-200 text-xs transition"
+              className="min-h-[48px] px-4 py-2.5 rounded-full bg-slate-800 hover:bg-slate-700 font-bold text-slate-200 text-xs transition cursor-pointer"
             >
               Ligas & Cuadros
             </button>
@@ -280,22 +280,22 @@ export const ContextualDashboard: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
             <span className="text-xs text-slate-400">Torneos en Calendario</span>
             <div className="text-3xl font-black text-purple-400 font-mono">14 Pruebas</div>
             <span className="text-[11px] text-slate-400">Circuito Anual 2026</span>
           </div>
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
             <span className="text-xs text-slate-400">Parejas Inscritas Total</span>
             <div className="text-3xl font-black text-white font-mono">380 parejas</div>
             <span className="text-[11px] text-emerald-400 font-semibold">+45 esta semana</span>
           </div>
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
             <span className="text-xs text-slate-400">Bolsa de Premios Anual</span>
             <div className="text-3xl font-black text-emerald-400 font-mono">25.000 €</div>
             <span className="text-[11px] text-slate-400">Repartidos en premios</span>
           </div>
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
             <span className="text-xs text-slate-400">Sedes Vinculadas</span>
             <div className="text-3xl font-black text-cyan-400 font-mono">6 Clubes</div>
             <span className="text-[11px] text-cyan-400">Instalaciones oficiales</span>
@@ -306,9 +306,9 @@ export const ContextualDashboard: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <button
             onClick={() => setAdminTab('tournaments')}
-            className="p-5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-purple-500 text-left transition space-y-2 group"
+            className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 hover:border-purple-500 text-left transition space-y-2 group cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-xl bg-purple-950 text-purple-400 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-purple-950 text-purple-400 flex items-center justify-center">
               <Trophy className="w-5 h-5" />
             </div>
             <div className="font-extrabold text-sm text-white group-hover:text-purple-400 transition">Competiciones</div>
@@ -317,9 +317,9 @@ export const ContextualDashboard: React.FC = () => {
 
           <button
             onClick={() => setAdminTab('matches')}
-            className="p-5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-indigo-500 text-left transition space-y-2 group"
+            className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 hover:border-indigo-500 text-left transition space-y-2 group cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-xl bg-indigo-950 text-indigo-400 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-indigo-950 text-indigo-400 flex items-center justify-center">
               <TrendingUp className="w-5 h-5" />
             </div>
             <div className="font-extrabold text-sm text-white group-hover:text-indigo-400 transition">Ligas & Cuadros</div>
@@ -328,9 +328,9 @@ export const ContextualDashboard: React.FC = () => {
 
           <button
             onClick={() => setAdminTab('customers')}
-            className="p-5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500 text-left transition space-y-2 group"
+            className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 hover:border-emerald-500 text-left transition space-y-2 group cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-xl bg-emerald-950 text-emerald-400 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-emerald-950 text-emerald-400 flex items-center justify-center">
               <Users className="w-5 h-5" />
             </div>
             <div className="font-extrabold text-sm text-white group-hover:text-emerald-400 transition">Patrocinadores</div>
@@ -339,9 +339,9 @@ export const ContextualDashboard: React.FC = () => {
 
           <button
             onClick={() => setAdminTab('courts_management')}
-            className="p-5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-cyan-500 text-left transition space-y-2 group"
+            className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 hover:border-cyan-500 text-left transition space-y-2 group cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-xl bg-cyan-950 text-cyan-400 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-cyan-950 text-cyan-400 flex items-center justify-center">
               <Zap className="w-5 h-5" />
             </div>
             <div className="font-extrabold text-sm text-white group-hover:text-cyan-400 transition">Sedes de Evento</div>

@@ -137,11 +137,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
           {/* Selector Rápido de Roles Anidados (Demo Club) */}
           {activeDemoAccount === 'club' && (
-            <div className="hidden xl:flex items-center ml-2 bg-slate-100 dark:bg-[#0E2239] p-0.5 rounded-xl border border-slate-200 dark:border-[#1A314D]">
+            <div className="hidden xl:flex items-center ml-2 bg-slate-100 dark:bg-[#0E2239] p-1 rounded-full border border-slate-200 dark:border-[#1A314D]">
               <button
                 type="button"
                 onClick={() => switchDemoAccount('club', 'admin')}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ${
+                className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
                   currentUser.role === 'TENANT_OWNER'
                     ? 'bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-[#B7F229] shadow-xs'
                     : 'text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -152,21 +152,21 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               <button
                 type="button"
                 onClick={() => switchDemoAccount('club', 'player')}
-                className="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
+                className="px-3 py-1 rounded-full text-[11px] font-bold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
               >
                 Jugador Club [MB]
               </button>
               <button
                 type="button"
                 onClick={() => switchDemoAccount('club', 'coach')}
-                className="px-2 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
+                className="px-3 py-1 rounded-full text-[11px] font-bold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
               >
                 Profesor [MB]
               </button>
               <button
                 type="button"
                 onClick={() => switchDemoAccount('club', 'reception')}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ${
+                className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
                   isReception
                     ? 'bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-[#B7F229] shadow-xs'
                     : 'text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -184,7 +184,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => setVenueDropdownOpen(!venueDropdownOpen)}
-                  className="px-2.5 py-1.5 rounded-xl border border-[#B7F229]/55 bg-[#B7F229]/18 hover:bg-[#B7F229]/28 text-[#0B1A2D] dark:text-[#B7F229] transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+                  className="min-h-[38px] px-3 py-1.5 rounded-full border border-[#B7F229]/55 bg-[#B7F229]/18 hover:bg-[#B7F229]/28 text-[#0B1A2D] dark:text-[#B7F229] transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                   title="Cambiar sede asignada"
                 >
                   <Building2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
@@ -195,7 +195,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 </button>
 
                 {venueDropdownOpen && (
-                  <div className="absolute top-full left-0 mt-2 w-64 bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-2xl shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+                  <div className="absolute top-full left-0 mt-2 w-64 bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[22px] shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
                     <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between">
                       <span>Sedes Asignadas</span>
                       <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[9px] bg-[#B7F229]/22 px-1.5 py-0.5 rounded">
@@ -242,7 +242,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             <button
               type="button"
               onClick={() => viewEntityWeb(currentTenant.slug)}
-              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-[#1A314D] transition cursor-pointer shadow-xs"
+              className="hidden md:inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-[#1A314D] transition cursor-pointer shadow-xs"
               title={`Ver Web Oficial de Marca Blanca de ${currentTenant.name}`}
             >
               <Globe className="w-3.5 h-3.5 text-[#8B5CF6]" />
@@ -256,7 +256,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             <button
               type="button"
               onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-              className="px-2 py-1.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+              className="min-h-[38px] px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
               title="Cambiar idioma de la plataforma"
               aria-label="Seleccionar idioma"
             >
@@ -268,7 +268,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             </button>
 
             {langDropdownOpen && (
-              <div className="absolute top-full right-0 mt-2 w-56 max-h-80 overflow-y-auto bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-2xl shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute top-full right-0 mt-2 w-56 max-h-80 overflow-y-auto bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[22px] shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
                 <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-[#1A314D]">
                   Idiomas Soportados
                 </div>
@@ -302,14 +302,14 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           <button
             type="button"
             onClick={toggleTheme}
-            className="hidden md:inline-flex p-2 rounded-xl text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer"
+            className="hidden md:inline-flex w-11 h-11 rounded-full items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer shrink-0"
             title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
             aria-label="Cambiar tema"
           >
             {theme === 'dark' ? (
-              <Sun className="w-4 h-4 text-[#B7F229]" />
+              <Sun className="w-[18px] h-[18px] text-[#B7F229]" />
             ) : (
-              <Moon className="w-4 h-4 text-[#0B1A2D]" />
+              <Moon className="w-[18px] h-[18px] text-[#0B1A2D]" />
             )}
           </button>
 
@@ -331,7 +331,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                   setAdminTab('ai_agent');
                 }
               }}
-              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer relative ${
+              className={`w-11 h-11 rounded-full flex items-center justify-center transition-all cursor-pointer relative shrink-0 ${
                 adminTab === 'ai_agent'
                   ? 'bg-[#B7F229] text-[#0B1A2D] shadow-sm ring-2 ring-[#B7F229]/30'
                   : 'text-[#8B5CF6] hover:bg-[#8B5CF6]/12'
@@ -340,7 +340,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               aria-label="Abrir Agente IA"
               aria-current={adminTab === 'ai_agent' ? 'page' : undefined}
             >
-              <Sparkles className="w-4 h-4" />
+              <Sparkles className="w-[18px] h-[18px]" />
             </button>
 
             {/* 3. Avatar del Usuario con Menú Desplegable Unificado */}

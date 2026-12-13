@@ -178,7 +178,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
 
       {/* MENÚ DESPLEGABLE DE PERFIL MINIMALISTA (ESTILO LINEAR / STRIPE) */}
       {isOpen && (
-        <div className="absolute right-0 mt-2.5 w-[310px] sm:w-[340px] rounded-2xl bg-white dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] shadow-2xl p-4 sm:p-5 z-50 animate-in fade-in-50 zoom-in-95 duration-150 text-[#0B1A2D] dark:text-slate-100">
+        <div className={`absolute right-0 mt-2.5 w-[310px] sm:w-[340px] ${variant === 'admin' ? 'rounded-[22px]' : 'rounded-2xl'} bg-white dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] shadow-2xl p-4 sm:p-5 z-50 animate-in fade-in-50 zoom-in-95 duration-150 text-[#0B1A2D] dark:text-slate-100`}>
           {/* 1. CABECERA SIMPLIFICADA: Solo Avatar + Nombre Completo + Correo */}
           <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100 dark:border-[#1A314D]">
             <div
@@ -229,10 +229,10 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 </span>
               </div>
 
-              <div className="relative flex items-center bg-slate-100 dark:bg-[#071220] p-1 rounded-xl text-xs font-semibold border border-slate-200/70 dark:border-[#1A314D] w-36 shrink-0">
+              <div className={`relative flex items-center bg-slate-100 dark:bg-[#071220] p-1 ${variant === 'admin' ? 'rounded-full' : 'rounded-xl'} text-xs font-semibold border border-slate-200/70 dark:border-[#1A314D] w-36 shrink-0`}>
                 <span
                   aria-hidden="true"
-                  className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-transform duration-200 ease-out pointer-events-none ${
+                  className={`absolute top-1 bottom-1 w-[calc(50%-4px)] ${variant === 'admin' ? 'rounded-full' : 'rounded-lg'} transition-transform duration-200 ease-out pointer-events-none ${
                     isDark
                       ? 'left-1 translate-x-full bg-[#132A45] border border-[#1E3B5C] shadow-xs'
                       : 'left-1 translate-x-0 bg-white border border-slate-200/80 shadow-xs'
@@ -241,7 +241,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 <button
                   type="button"
                   onClick={() => applyThemeMode('light')}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer select-none whitespace-nowrap ${
+                  className={`relative z-10 flex-1 py-1.5 ${variant === 'admin' ? 'rounded-full' : 'rounded-lg'} flex items-center justify-center gap-1 transition-colors cursor-pointer select-none whitespace-nowrap ${
                     !isDark
                       ? 'text-[#0B1A2D] font-bold'
                       : 'text-slate-400 hover:text-slate-200'
@@ -254,7 +254,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 <button
                   type="button"
                   onClick={() => applyThemeMode('dark')}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer select-none whitespace-nowrap ${
+                  className={`relative z-10 flex-1 py-1.5 ${variant === 'admin' ? 'rounded-full' : 'rounded-lg'} flex items-center justify-center gap-1 transition-colors cursor-pointer select-none whitespace-nowrap ${
                     isDark
                       ? 'text-[#B7F229] font-bold'
                       : 'text-slate-500 hover:text-[#0B1A2D]'
@@ -279,7 +279,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsLanguageExpanded((prev) => !prev)}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-100 hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/40 cursor-pointer transition whitespace-nowrap"
+                  className={`flex items-center gap-2 px-3 py-1.5 ${variant === 'admin' ? 'min-h-[38px] rounded-full' : 'rounded-xl'} bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-100 hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/40 cursor-pointer transition whitespace-nowrap`}
                   title="Cambiar idioma de la plataforma"
                 >
                   <OfficialFlag code={language} />

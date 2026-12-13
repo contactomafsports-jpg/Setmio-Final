@@ -310,7 +310,7 @@ export const ProAthleteDashboard: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               onClick={() => viewEntityWeb(currentTenant.slug)}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+              className="min-h-[48px] px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition flex items-center gap-1.5 shadow-sm cursor-pointer"
               title="Previsualizar web pública del jugador"
             >
               <Eye className="w-4 h-4 text-red-400" />
@@ -319,7 +319,7 @@ export const ProAthleteDashboard: React.FC = () => {
             </button>
             <button
               onClick={handleDownloadMediaKit}
-              className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-lg transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+              className="min-h-[48px] px-5 py-2.5 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-lg transition flex items-center gap-1.5 cursor-pointer active:scale-95"
             >
               <Download className="w-4 h-4" />
               <span>Descargar Media Kit 2026</span>
@@ -340,7 +340,7 @@ export const ProAthleteDashboard: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              className={`px-3.5 py-1.5 rounded-xl transition cursor-pointer ${
+              className={`min-h-[38px] px-4 py-1.5 rounded-full transition cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-red-600 text-white shadow-md'
                   : 'bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white'
@@ -354,7 +354,7 @@ export const ProAthleteDashboard: React.FC = () => {
 
       {/* 2. TOP METRICS & KPIS */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
+        <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold">
             <span>FIP World Ranking</span>
             <Trophy className="w-4 h-4 text-red-500" />
@@ -365,7 +365,7 @@ export const ProAthleteDashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
+        <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold">
             <span>Puntos Oficiales 2026</span>
             <Award className="w-4 h-4 text-amber-500" />
@@ -374,7 +374,7 @@ export const ProAthleteDashboard: React.FC = () => {
           <div className="text-[11px] text-slate-500">Circuito Premier Padel FIP</div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
+        <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold">
             <span>Patrocinios Activos</span>
             <Briefcase className="w-4 h-4 text-blue-500" />
@@ -383,7 +383,7 @@ export const ProAthleteDashboard: React.FC = () => {
           <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">110.000 € / año contratado</div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
+        <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold">
             <span>Exhibiciones & Citas</span>
             <Calendar className="w-4 h-4 text-cyan-500" />
@@ -408,7 +408,7 @@ export const ProAthleteDashboard: React.FC = () => {
             </div>
             <button
               onClick={handleDownloadMediaKit}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
+              className="min-h-[40px] px-4 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Exportar PDF Media Kit</span>
@@ -417,7 +417,7 @@ export const ProAthleteDashboard: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Palmarés deportivo */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+            <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Palmarés & Perfil</span>
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
@@ -444,10 +444,10 @@ export const ProAthleteDashboard: React.FC = () => {
             </div>
 
             {/* Audiencia digital */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+            <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Audiencia & Redes Digitales</span>
               <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-between p-2.5 rounded-[16px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-amber-500 to-purple-600 text-white flex items-center justify-center">
                       <Instagram className="w-4 h-4" />
@@ -463,7 +463,7 @@ export const ProAthleteDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-between p-2.5 rounded-[16px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-black text-white flex items-center justify-center font-black text-xs">
                       TT
@@ -482,7 +482,7 @@ export const ProAthleteDashboard: React.FC = () => {
             </div>
 
             {/* Web Marca Blanca */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3 flex flex-col justify-between">
+            <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3 flex flex-col justify-between">
               <div>
                 <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Web Marca Blanca del Atleta</span>
                 <h3 className="text-sm font-black text-slate-900 dark:text-white mt-1">martinsanchez.com</h3>
@@ -494,14 +494,14 @@ export const ProAthleteDashboard: React.FC = () => {
               <div className="space-y-2">
                 <button
                   onClick={() => viewEntityWeb(currentTenant.slug)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="w-full min-h-[48px] px-4 py-2.5 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <Eye className="w-4 h-4" />
                   <span>Ver Portal Web Público</span>
                 </button>
                 <button
                   onClick={() => setAdminTab('web_editor')}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="w-full min-h-[48px] px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <span>Personalizar Diseño & Colores</span>
                 </button>
@@ -526,7 +526,7 @@ export const ProAthleteDashboard: React.FC = () => {
             </div>
             <button
               onClick={handleNewExhibition}
-              className="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
             >
               <Plus className="w-4 h-4" />
               <span>Proponer Exhibición</span>
@@ -537,7 +537,7 @@ export const ProAthleteDashboard: React.FC = () => {
             {exhibitionsList.map((ex) => (
               <div
                 key={ex.id}
-                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between space-y-3"
+                className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between space-y-3"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -570,14 +570,14 @@ export const ProAthleteDashboard: React.FC = () => {
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-950 p-2.5 rounded-[14px] border border-slate-100 dark:border-slate-800">
                     {ex.format}
                   </p>
                 </div>
 
                 <button
                   onClick={() => triggerDemoToast('Exhibición Seleccionada', `Detalles y contrato de ${ex.title} consultados en demo.`, 'info')}
-                  className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
+                  className="w-full min-h-[44px] py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
                 >
                   Gestionar Detalles & Logística
                 </button>
@@ -602,7 +602,7 @@ export const ProAthleteDashboard: React.FC = () => {
             </div>
             <button
               onClick={handleAddSponsor}
-              className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
             >
               <Plus className="w-4 h-4" />
               <span>Añadir Patrocinador</span>
@@ -613,7 +613,7 @@ export const ProAthleteDashboard: React.FC = () => {
             {sponsorsList.map((sponsor) => (
               <div
                 key={sponsor.id}
-                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4"
+                className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -676,14 +676,14 @@ export const ProAthleteDashboard: React.FC = () => {
             </div>
             <button
               onClick={handleAddAgendaEvent}
-              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
             >
               <Plus className="w-4 h-4" />
               <span>Añadir a la Agenda</span>
             </button>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 shadow-xs overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 shadow-xs overflow-hidden">
             {agendaEvents.map((evt) => (
               <div
                 key={evt.id}
@@ -713,7 +713,7 @@ export const ProAthleteDashboard: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
                     {evt.travelStatus}
                   </span>
                 </div>
@@ -738,7 +738,7 @@ export const ProAthleteDashboard: React.FC = () => {
             </div>
             <button
               onClick={handleAddService}
-              className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
             >
               <Plus className="w-4 h-4" />
               <span>Añadir Servicio</span>
@@ -749,7 +749,7 @@ export const ProAthleteDashboard: React.FC = () => {
             {servicesList.map((srv) => (
               <div
                 key={srv.id}
-                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between space-y-3"
+                className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between space-y-3"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">

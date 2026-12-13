@@ -550,11 +550,11 @@ export const AdminWebEditor: React.FC = () => {
         }
         rightSlot={
           <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-            <div className="hidden sm:flex items-center bg-slate-100 dark:bg-[#071220] p-1 rounded-xl border border-slate-200/80 dark:border-[#1A314D]">
+            <div className="hidden sm:flex items-center bg-slate-100 dark:bg-[#071220] p-1 rounded-full border border-slate-200/80 dark:border-[#1A314D]">
               <button
                 type="button"
                 onClick={() => setPreviewDevice('desktop')}
-                className={`p-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`w-9 h-9 rounded-full inline-flex items-center justify-center text-xs font-bold transition cursor-pointer ${
                   previewDevice === 'desktop'
                     ? 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229] shadow-2xs'
                     : 'text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white'
@@ -567,7 +567,7 @@ export const AdminWebEditor: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setPreviewDevice('mobile')}
-                className={`p-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`w-9 h-9 rounded-full inline-flex items-center justify-center text-xs font-bold transition cursor-pointer ${
                   previewDevice === 'mobile'
                     ? 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229] shadow-2xs'
                     : 'text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white'
@@ -582,7 +582,7 @@ export const AdminWebEditor: React.FC = () => {
             <button
               type="button"
               onClick={handleSaveDraft}
-              className="min-h-[40px] px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-[#1A314D] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs whitespace-nowrap"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-[#1A314D] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs whitespace-nowrap"
               title="Guardar borrador"
             >
               <Save className="w-3.5 h-3.5 shrink-0" />
@@ -592,7 +592,7 @@ export const AdminWebEditor: React.FC = () => {
             <button
               type="button"
               onClick={handlePublishLive}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-2xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-2xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>Publicar</span>
@@ -604,11 +604,11 @@ export const AdminWebEditor: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start mb-8">
         {/* Columna Izquierda: Configuración */}
         <div className="lg:col-span-6 space-y-5">
-          <div className="p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl grid grid-cols-3 gap-1 w-full text-xs select-none shadow-2xs">
+          <div className="p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full grid grid-cols-3 gap-1 w-full text-xs select-none shadow-2xs">
             <button
               type="button"
               onClick={() => setActiveTab('branding')}
-              className={`py-2.5 px-2 text-center rounded-xl font-bold transition cursor-pointer truncate ${
+              className={`min-h-[40px] py-2 px-3 text-center rounded-full font-bold transition cursor-pointer truncate ${
                 activeTab === 'branding'
                   ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -619,7 +619,7 @@ export const AdminWebEditor: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('pages')}
-              className={`py-2.5 px-2 text-center rounded-xl font-bold transition cursor-pointer truncate ${
+              className={`min-h-[40px] py-2 px-3 text-center rounded-full font-bold transition cursor-pointer truncate ${
                 activeTab === 'pages'
                   ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -630,7 +630,7 @@ export const AdminWebEditor: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('blocks')}
-              className={`py-2.5 px-2 text-center rounded-xl font-bold transition cursor-pointer truncate ${
+              className={`min-h-[40px] py-2 px-3 text-center rounded-full font-bold transition cursor-pointer truncate ${
                 activeTab === 'blocks'
                   ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -643,7 +643,7 @@ export const AdminWebEditor: React.FC = () => {
           {activeTab === 'branding' && (
             <div className="space-y-4">
               {/* Tarjeta 1: Logotipo + Favicon */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-5">
+              <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
@@ -688,7 +688,7 @@ export const AdminWebEditor: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => logoInputRef.current?.click()}
-                        className="px-3.5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                        className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         <span>Subir logotipo</span>
@@ -701,7 +701,7 @@ export const AdminWebEditor: React.FC = () => {
                             setLogoUrl('');
                             setPublishStatus('draft_pending');
                           }}
-                          className="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer"
+                          className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer"
                           title="Quitar logotipo"
                           aria-label="Quitar logotipo"
                         >
@@ -718,7 +718,7 @@ export const AdminWebEditor: React.FC = () => {
                         setPublishStatus('draft_pending');
                       }}
                       placeholder="https://tuclub.com/logo.svg"
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-mono text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-mono text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition"
                     />
                   </div>
                 </div>
@@ -752,7 +752,7 @@ export const AdminWebEditor: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => faviconInputRef.current?.click()}
-                      className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                      className="min-h-[40px] px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       <span>Favicon 64×64</span>
@@ -764,7 +764,7 @@ export const AdminWebEditor: React.FC = () => {
                           setFaviconUrl('');
                           setPublishStatus('draft_pending');
                         }}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 transition cursor-pointer"
+                        className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer"
                         aria-label="Restablecer favicon"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -778,14 +778,14 @@ export const AdminWebEditor: React.FC = () => {
                         setPublishStatus('draft_pending');
                       }}
                       placeholder="URL del favicon"
-                      className="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-mono text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none"
+                      className="flex-1 min-w-[160px] min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-mono text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Tarjeta 2: Colores, Paletas, Tipografía & Tema */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
+              <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Palette className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
@@ -829,7 +829,7 @@ export const AdminWebEditor: React.FC = () => {
                           setPublishStatus('draft_pending');
                         }}
                         placeholder="#0B1A2D"
-                        className="w-24 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-mono text-xs uppercase font-bold"
+                        className="w-24 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-mono text-xs uppercase font-bold"
                       />
                     </div>
                   </div>
@@ -866,7 +866,7 @@ export const AdminWebEditor: React.FC = () => {
                           setPublishStatus('draft_pending');
                         }}
                         placeholder="#B7F229"
-                        className="w-24 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-mono text-xs uppercase font-bold"
+                        className="w-24 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-mono text-xs uppercase font-bold"
                       />
                     </div>
                   </div>
@@ -891,7 +891,7 @@ export const AdminWebEditor: React.FC = () => {
                             setAccentColor(pal.accent);
                             setPublishStatus('draft_pending');
                           }}
-                          className={`p-3 rounded-xl border text-left transition flex items-center justify-between gap-2 cursor-pointer ${
+                          className={`p-3 rounded-[16px] border text-left transition flex items-center justify-between gap-2 cursor-pointer ${
                             isSelected
                               ? 'bg-[#0B1A2D]/5 dark:bg-[#B7F229]/10 border-[#0B1A2D] dark:border-[#B7F229]'
                               : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-600'
@@ -934,7 +934,7 @@ export const AdminWebEditor: React.FC = () => {
                         setFontFamily(e.target.value as NonNullable<TenantBranding['fontFamily']>);
                         setPublishStatus('draft_pending');
                       }}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white"
                     >
                       {FONT_OPTIONS.map((f) => (
                         <option key={f.id} value={f.id}>
@@ -949,7 +949,7 @@ export const AdminWebEditor: React.FC = () => {
                       {isPreviewDark ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
                       <span>Modo por Defecto Web Pública</span>
                     </label>
-                    <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D]">
+                    <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D]">
                       {[
                         { id: 'light', label: 'Claro' },
                         { id: 'dark', label: 'Oscuro' },
@@ -964,7 +964,7 @@ export const AdminWebEditor: React.FC = () => {
                             applyThemePreference(next);
                             setPublishStatus('draft_pending');
                           }}
-                          className={`py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                          className={`min-h-[34px] py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
                             publicThemeMode === m.id
                               ? 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229] shadow-2xs'
                               : 'text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400'
@@ -979,7 +979,7 @@ export const AdminWebEditor: React.FC = () => {
               </div>
 
               {/* Tarjeta 3: Textos Principales del Hero & Botones CTA */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3.5 text-xs">
+              <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <ImageIcon className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
@@ -998,7 +998,7 @@ export const AdminWebEditor: React.FC = () => {
                       type="text"
                       value={heroTitle}
                       onChange={(e) => handleHeroFieldChange('heroTitle', e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
                     />
                   </div>
 
@@ -1010,7 +1010,7 @@ export const AdminWebEditor: React.FC = () => {
                       rows={2}
                       value={heroSubtitle}
                       onChange={(e) => handleHeroFieldChange('heroSubtitle', e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                      className="w-full px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
                     />
                   </div>
 
@@ -1022,7 +1022,7 @@ export const AdminWebEditor: React.FC = () => {
                       type="text"
                       value={badgeText}
                       onChange={(e) => handleHeroFieldChange('badgeText', e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono uppercase text-[#0B1A2D] dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono uppercase text-[#0B1A2D] dark:text-white"
                     />
                   </div>
 
@@ -1033,7 +1033,7 @@ export const AdminWebEditor: React.FC = () => {
                     <select
                       value={heroImageUrl}
                       onChange={(e) => handleHeroFieldChange('heroImageUrl', e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
                     >
                       {PRESET_SPORTS_IMAGES.map((img) => (
                         <option key={img.url} value={img.url}>
@@ -1054,7 +1054,7 @@ export const AdminWebEditor: React.FC = () => {
                       type="text"
                       value={heroPrimaryCta}
                       onChange={(e) => handleHeroFieldChange('heroPrimaryCta', e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
                     />
                   </div>
 
@@ -1066,14 +1066,14 @@ export const AdminWebEditor: React.FC = () => {
                       type="text"
                       value={heroSecondaryCta}
                       onChange={(e) => handleHeroFieldChange('heroSecondaryCta', e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-semibold text-[#0B1A2D] dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-semibold text-[#0B1A2D] dark:text-white"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Tarjeta 4: Tarifas Rápidas de Pistas */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3.5 text-xs">
+              <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Tag className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
@@ -1090,7 +1090,7 @@ export const AdminWebEditor: React.FC = () => {
                   {sanMateoCourts.map((court) => (
                     <div
                       key={court.id}
-                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]"
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]"
                     >
                       <div className="min-w-0">
                         <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
@@ -1110,7 +1110,7 @@ export const AdminWebEditor: React.FC = () => {
                             setDraftRates((prev) => ({ ...prev, [court.id]: e.target.value }));
                             setPublishStatus('draft_pending');
                           }}
-                          className="w-16 px-2 py-1 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-right font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white"
+                          className="w-16 min-h-[38px] px-2 py-1 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-right font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white"
                         />
                         <span className="text-[10px] text-slate-400">€</span>
                       </div>
@@ -1120,7 +1120,7 @@ export const AdminWebEditor: React.FC = () => {
               </div>
 
               {/* Tarjeta 5: Pie de Página, Socio/Normas & SEO */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3.5 text-xs">
+              <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3.5 text-xs">
                 <div className="flex items-center gap-2">
                   <Search className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
@@ -1139,7 +1139,7 @@ export const AdminWebEditor: React.FC = () => {
                       setFooterDescription(e.target.value);
                       setPublishStatus('draft_pending');
                     }}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                    className="w-full px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
                   />
                 </div>
 
@@ -1155,7 +1155,7 @@ export const AdminWebEditor: React.FC = () => {
                         setMemberFeeNote(e.target.value);
                         setPublishStatus('draft_pending');
                       }}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                      className="w-full px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
                     />
                   </div>
                   <div>
@@ -1169,7 +1169,7 @@ export const AdminWebEditor: React.FC = () => {
                         setMemberRulesNote(e.target.value);
                         setPublishStatus('draft_pending');
                       }}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                      className="w-full px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
                     />
                   </div>
                 </div>
@@ -1186,7 +1186,7 @@ export const AdminWebEditor: React.FC = () => {
                         setSeoTitle(e.target.value);
                         setPublishStatus('draft_pending');
                       }}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
                     />
                   </div>
                   <div>
@@ -1200,7 +1200,7 @@ export const AdminWebEditor: React.FC = () => {
                         setSeoDescription(e.target.value);
                         setPublishStatus('draft_pending');
                       }}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
+                      className="w-full px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white"
                     />
                   </div>
                   <div>
@@ -1214,7 +1214,7 @@ export const AdminWebEditor: React.FC = () => {
                         setOgImageUrl(e.target.value);
                         setPublishStatus('draft_pending');
                       }}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono text-[11px] text-[#0B1A2D] dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono text-[11px] text-[#0B1A2D] dark:text-white"
                     />
                   </div>
                 </div>
@@ -1224,7 +1224,7 @@ export const AdminWebEditor: React.FC = () => {
 
           {/* TAB 2: PÁGINAS */}
           {activeTab === 'pages' && (
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs">
+            <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
@@ -1244,7 +1244,7 @@ export const AdminWebEditor: React.FC = () => {
                 {pagesList.map((page, idx) => (
                   <div
                     key={page.id}
-                    className={`p-4 rounded-2xl border transition space-y-3 ${
+                    className={`p-4 rounded-[20px] border transition space-y-3 ${
                       page.isVisible
                         ? 'bg-slate-50/80 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white'
                         : 'bg-slate-100/40 dark:bg-[#071220]/40 border-slate-200/50 dark:border-[#1A314D]/50 text-slate-400 opacity-75'
@@ -1273,7 +1273,7 @@ export const AdminWebEditor: React.FC = () => {
                           type="button"
                           onClick={() => movePage(idx, 'up')}
                           disabled={idx === 0}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white disabled:opacity-25 cursor-pointer"
+                          className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#132A45] disabled:opacity-25 cursor-pointer transition"
                           title="Subir página"
                         >
                           <ArrowUp className="w-4 h-4" />
@@ -1282,7 +1282,7 @@ export const AdminWebEditor: React.FC = () => {
                           type="button"
                           onClick={() => movePage(idx, 'down')}
                           disabled={idx === pagesList.length - 1}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white disabled:opacity-25 cursor-pointer"
+                          className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#132A45] disabled:opacity-25 cursor-pointer transition"
                           title="Bajar página"
                         >
                           <ArrowDown className="w-4 h-4" />
@@ -1290,7 +1290,7 @@ export const AdminWebEditor: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => togglePageVisibility(page.id)}
-                          className={`ml-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase transition cursor-pointer ${
+                          className={`ml-1 min-h-[30px] px-3 py-1 rounded-full text-[10px] font-bold uppercase transition cursor-pointer ${
                             page.isVisible
                               ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50'
                               : 'bg-slate-200 dark:bg-[#1A314D] text-slate-600 dark:text-slate-400'
@@ -1320,10 +1320,10 @@ export const AdminWebEditor: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setPreviewPageId(page.id)}
-                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
+                          className={`min-h-[36px] px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
                             previewPageId === page.id
                               ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                              : 'text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white'
+                              : 'text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#132A45]'
                           }`}
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -1333,7 +1333,7 @@ export const AdminWebEditor: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setEditingPageId(page.id)}
-                          className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-95"
+                          className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-95"
                         >
                           <Edit3 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                           <span>Editar</span>
@@ -1348,7 +1348,7 @@ export const AdminWebEditor: React.FC = () => {
 
           {/* TAB 3: BLOQUES DE INICIO */}
           {activeTab === 'blocks' && (
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs">
+            <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs">
               <div>
                 <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                   <Layers className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
@@ -1365,7 +1365,7 @@ export const AdminWebEditor: React.FC = () => {
                   return (
                     <div
                       key={block.id}
-                      className={`p-3.5 rounded-2xl border transition space-y-2.5 ${
+                      className={`p-3.5 rounded-[20px] border transition space-y-2.5 ${
                         block.isVisible
                           ? 'bg-slate-50/80 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white'
                           : 'bg-slate-100/50 dark:bg-[#071220]/40 border-slate-200/50 dark:border-[#1A314D]/40 text-slate-400'
@@ -1388,7 +1388,7 @@ export const AdminWebEditor: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setExpandedBlockId(isExpanded ? null : block.id)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                            className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#132A45] transition cursor-pointer"
                             title="Editar textos del bloque"
                           >
                             {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -1397,7 +1397,7 @@ export const AdminWebEditor: React.FC = () => {
                             type="button"
                             onClick={() => moveBlock(idx, 'up')}
                             disabled={idx === 0}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white disabled:opacity-30 cursor-pointer"
+                            className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#132A45] disabled:opacity-30 transition cursor-pointer"
                             title="Subir bloque"
                           >
                             <ArrowUp className="w-4 h-4" />
@@ -1406,7 +1406,7 @@ export const AdminWebEditor: React.FC = () => {
                             type="button"
                             onClick={() => moveBlock(idx, 'down')}
                             disabled={idx === pageBlocks.length - 1}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white disabled:opacity-30 cursor-pointer"
+                            className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#132A45] disabled:opacity-30 transition cursor-pointer"
                             title="Bajar bloque"
                           >
                             <ArrowDown className="w-4 h-4" />
@@ -1414,7 +1414,7 @@ export const AdminWebEditor: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => toggleBlockVisibility(block.id)}
-                            className={`ml-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase transition cursor-pointer ${
+                            className={`ml-1 min-h-[30px] px-3 py-1 rounded-full text-[10px] font-bold uppercase transition cursor-pointer ${
                               block.isVisible
                                 ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50'
                                 : 'bg-slate-200 dark:bg-[#1A314D] text-slate-600 dark:text-slate-400'
@@ -1435,7 +1435,7 @@ export const AdminWebEditor: React.FC = () => {
                               type="text"
                               value={block.title}
                               onChange={(e) => updateBlockCopy(block.id, 'title', e.target.value)}
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] font-semibold"
+                              className="w-full min-h-[40px] px-3 py-1.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] font-semibold"
                             />
                           </div>
                           <div>
@@ -1446,7 +1446,7 @@ export const AdminWebEditor: React.FC = () => {
                               type="text"
                               value={block.subtitle || ''}
                               onChange={(e) => updateBlockCopy(block.id, 'subtitle', e.target.value)}
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D]"
+                              className="w-full min-h-[40px] px-3 py-1.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D]"
                             />
                           </div>
                           {block.ctaText !== undefined && (
@@ -1458,7 +1458,7 @@ export const AdminWebEditor: React.FC = () => {
                                 type="text"
                                 value={block.ctaText || ''}
                                 onChange={(e) => updateBlockCopy(block.id, 'ctaText', e.target.value)}
-                                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D]"
+                                className="w-full min-h-[40px] px-3 py-1.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D]"
                               />
                             </div>
                           )}
@@ -1492,7 +1492,7 @@ export const AdminWebEditor: React.FC = () => {
                 key={p.id}
                 type="button"
                 onClick={() => setPreviewPageId(p.id)}
-                className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition cursor-pointer ${
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition cursor-pointer ${
                   previewPageId === p.id
                     ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
                     : 'bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1686,7 +1686,7 @@ export const AdminWebEditor: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEditingPageId(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1702,7 +1702,7 @@ export const AdminWebEditor: React.FC = () => {
                   required
                   value={editingPage.title}
                   onChange={(e) => handleUpdatePageField(editingPage.id, 'title', e.target.value)}
-                  className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white font-bold"
+                  className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-bold"
                 />
               </div>
 
@@ -1714,7 +1714,7 @@ export const AdminWebEditor: React.FC = () => {
                   rows={2}
                   value={editingPage.subtitle}
                   onChange={(e) => handleUpdatePageField(editingPage.id, 'subtitle', e.target.value)}
-                  className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white text-xs"
+                  className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white text-xs"
                 />
               </div>
 
@@ -1727,7 +1727,7 @@ export const AdminWebEditor: React.FC = () => {
                     type="text"
                     value={editingPage.badge}
                     onChange={(e) => handleUpdatePageField(editingPage.id, 'badge', e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white font-mono text-xs uppercase"
+                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-mono text-xs uppercase"
                   />
                 </div>
                 <div>
@@ -1738,7 +1738,7 @@ export const AdminWebEditor: React.FC = () => {
                     type="text"
                     value={editingPage.ctaText}
                     onChange={(e) => handleUpdatePageField(editingPage.id, 'ctaText', e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white text-xs font-bold"
+                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white text-xs font-bold"
                   />
                 </div>
               </div>
@@ -1760,7 +1760,7 @@ export const AdminWebEditor: React.FC = () => {
                     type="url"
                     value={editingPage.heroImage}
                     onChange={(e) => handleUpdatePageField(editingPage.id, 'heroImage', e.target.value)}
-                    className="flex-1 px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white font-mono text-[11px]"
+                    className="flex-1 min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-mono text-[11px]"
                   />
                 </div>
 
@@ -1774,7 +1774,7 @@ export const AdminWebEditor: React.FC = () => {
                         key={img.name}
                         type="button"
                         onClick={() => handleUpdatePageField(editingPage.id, 'heroImage', img.url)}
-                        className={`p-1.5 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
+                        className={`p-1.5 rounded-[16px] border text-left flex items-center gap-2 transition cursor-pointer ${
                           editingPage.heroImage === img.url
                             ? 'bg-[#0B1A2D]/5 dark:bg-[#B7F229]/10 border-[#0B1A2D] dark:border-[#B7F229]'
                             : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D]'
@@ -1801,7 +1801,7 @@ export const AdminWebEditor: React.FC = () => {
                   setPreviewPageId(editingPage.id);
                   setEditingPageId(null);
                 }}
-                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <Eye className="w-3.5 h-3.5" />
                 <span>Previsualizar</span>
@@ -1813,7 +1813,7 @@ export const AdminWebEditor: React.FC = () => {
                   setEditingPageId(null);
                   triggerDemoToast('Sección actualizada', `Cambios aplicados a "${editingPage.name}".`, 'success');
                 }}
-                className="px-5 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold text-xs shadow-2xs transition cursor-pointer"
+                className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold text-xs shadow-2xs transition cursor-pointer"
               >
                 Listo
               </button>

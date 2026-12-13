@@ -683,7 +683,7 @@ export const AdminStaff: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedStaffDetailId(null)}
-                  className="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer shadow-2xs"
+                  className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer shadow-2xs"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Volver a Personal</span>
@@ -693,7 +693,7 @@ export const AdminStaff: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleOpenAssignModal(selectedStaffDetail)}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer flex items-center gap-1.5"
+                    className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer flex items-center gap-1.5"
                   >
                     <GraduationCap className="w-4 h-4 text-slate-500 dark:text-[#B7F229]" />
                     <span>Asignar Grupos</span>
@@ -702,7 +702,7 @@ export const AdminStaff: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleOpenCreateShiftModal(selectedStaffDetail.id)}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                    className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Nuevo Turno</span>
@@ -754,7 +754,7 @@ export const AdminStaff: React.FC = () => {
                 </div>
 
                 {/* Selector rápido de estado operativo */}
-                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl self-start sm:self-center shrink-0">
+                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full self-start sm:self-center shrink-0">
                   {[
                     { id: 'active', label: 'En Turno' },
                     { id: 'break', label: 'Descanso' },
@@ -766,7 +766,7 @@ export const AdminStaff: React.FC = () => {
                         key={st.id}
                         type="button"
                         onClick={() => handleToggleStaffStatus(selectedStaffDetail, st.id as StaffMember['status'])}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                        className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                           isCurrent
                             ? st.id === 'active'
                               ? 'bg-[#B7F229] text-[#0B1A2D] shadow-xs'
@@ -930,7 +930,7 @@ export const AdminStaff: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEditShiftModal(shift)}
-                                  className="p-2 rounded-lg text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                                  className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                                   title="Editar turno"
                                   aria-label="Editar turno"
                                 >
@@ -939,7 +939,7 @@ export const AdminStaff: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setShiftToDelete(shift)}
-                                  className="p-2 rounded-lg text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                                  className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
                                   title="Eliminar turno"
                                   aria-label="Eliminar turno"
                                 >
@@ -977,7 +977,7 @@ export const AdminStaff: React.FC = () => {
                 </button>
 
                 {isActionMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-48 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl py-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
                     <button
                       type="button"
                       onClick={() => {
@@ -991,7 +991,7 @@ export const AdminStaff: React.FC = () => {
                           );
                         }
                       }}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                      className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
                       <span>Añadir Personal</span>
                     </button>
@@ -1001,7 +1001,7 @@ export const AdminStaff: React.FC = () => {
                         setIsActionMenuOpen(false);
                         handleOpenCreateShiftModal();
                       }}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                      className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
                       <span>Nuevo Turno</span>
                     </button>
@@ -1015,7 +1015,7 @@ export const AdminStaff: React.FC = () => {
               2. KPIS DE PERSONAL Y AUDITORÍA
               ====================================================================== */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
                 Plantilla Total
               </span>
@@ -1028,7 +1028,7 @@ export const AdminStaff: React.FC = () => {
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
                 Profesores
               </span>
@@ -1040,7 +1040,7 @@ export const AdminStaff: React.FC = () => {
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
                 Turnos Hoy
               </span>
@@ -1052,7 +1052,7 @@ export const AdminStaff: React.FC = () => {
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
                 Auditoría
               </span>
@@ -1069,11 +1069,11 @@ export const AdminStaff: React.FC = () => {
           {/* ======================================================================
               3. NAVEGACIÓN POR PESTAÑAS DEL MÓDULO (DESLIZABLE TÁCTIL)
               ====================================================================== */}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#071220] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] overflow-x-auto no-scrollbar shadow-2xs touch-pan-x snap-x">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#071220] rounded-full border border-slate-200/80 dark:border-[#1A314D] overflow-x-auto no-scrollbar shadow-2xs touch-pan-x snap-x">
             <button
               type="button"
               onClick={() => setActiveTab('directorio')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 snap-start ${
+              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 snap-start ${
                 activeTab === 'directorio'
                   ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1086,7 +1086,7 @@ export const AdminStaff: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('turnos')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 snap-start ${
+              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 snap-start ${
                 activeTab === 'turnos'
                   ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1099,7 +1099,7 @@ export const AdminStaff: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('asignaciones')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 snap-start ${
+              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 snap-start ${
                 activeTab === 'asignaciones'
                   ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1112,7 +1112,7 @@ export const AdminStaff: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('auditoria')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 snap-start ${
+              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 snap-start ${
                 activeTab === 'auditoria'
                   ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1137,13 +1137,13 @@ export const AdminStaff: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar por nombre, cargo, email..."
-                className="w-full pl-9 pr-8 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
+                className="w-full min-h-[44px] pl-10 pr-10 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   ✕
                 </button>
@@ -1154,7 +1154,7 @@ export const AdminStaff: React.FC = () => {
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="w-full sm:w-auto px-3.5 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl text-xs font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
+                className="w-full sm:w-auto min-h-[44px] px-3.5 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
               >
                 <option value="all">Todos los Roles</option>
                 <option value="HEAD_COACH">Director Deportivo</option>
@@ -1248,7 +1248,7 @@ export const AdminStaff: React.FC = () => {
               <select
                 value={selectedCoachForCalendar}
                 onChange={(e) => setSelectedCoachForCalendar(e.target.value)}
-                className="px-3 py-1.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-slate-200"
+                className="min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-slate-200"
               >
                 <option value="all">Todo el Personal</option>
                 {staffList.map((s) => (
@@ -1261,7 +1261,7 @@ export const AdminStaff: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleOpenCreateShiftModal()}
-                className="px-3 py-1.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1 shadow-2xs whitespace-nowrap"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D]" />
                 <span>Planificar Turno</span>
@@ -1337,7 +1337,7 @@ export const AdminStaff: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenEditShiftModal(shift)}
-                              className="p-2 rounded-lg text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                              className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                               title="Editar turno"
                               aria-label="Editar turno"
                             >
@@ -1346,7 +1346,7 @@ export const AdminStaff: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setShiftToDelete(shift)}
-                              className="p-2 rounded-lg text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                              className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
                               title="Eliminar turno"
                               aria-label="Eliminar turno"
                             >
@@ -1370,21 +1370,21 @@ export const AdminStaff: React.FC = () => {
       {activeTab === 'auditoria' && (
         <div className="space-y-4 mb-8">
           {/* Barra de Filtros de Auditoría */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
                 value={auditSearchQuery}
                 onChange={(e) => setAuditSearchQuery(e.target.value)}
                 placeholder="Buscar por usuario, acción, target o detalle..."
-                className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className="w-full min-h-[44px] pl-10 pr-10 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
               />
               {auditSearchQuery && (
                 <button
                   type="button"
                   onClick={() => setAuditSearchQuery('')}
-                  className="absolute right-2.5 top-2.5 text-xs text-slate-400 hover:text-slate-600"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   ✕
                 </button>
@@ -1395,7 +1395,7 @@ export const AdminStaff: React.FC = () => {
               <select
                 value={auditActionFilter}
                 onChange={(e) => setAuditActionFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className="min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
               >
                 <option value="all">Todas las Acciones</option>
                 <option value="Tarifas">Tarifas y Precios</option>
@@ -1415,7 +1415,7 @@ export const AdminStaff: React.FC = () => {
                   });
                   triggerDemoToast('Entrada de Auditoría Registrada', 'Nueva traza de auditoría generada.', 'info');
                 }}
-                className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-slate-100 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
               >
                 <Shield className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>Traza Test</span>
@@ -1424,7 +1424,7 @@ export const AdminStaff: React.FC = () => {
           </div>
 
           {/* Tabla de Logs de Auditoría */}
-          <div className="bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl overflow-hidden shadow-2xs">
+          <div className="bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[20px] overflow-hidden shadow-2xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
@@ -1485,7 +1485,7 @@ export const AdminStaff: React.FC = () => {
           ====================================================================== */}
       {activeTab === 'asignaciones' && (
         <div className="space-y-4 mb-8">
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+          <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
             <div>
               <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
                 Distribución de Alumnos y Cursos de Escuela
@@ -1497,7 +1497,7 @@ export const AdminStaff: React.FC = () => {
             <button
               type="button"
               onClick={() => setAdminTab('academy')}
-              className="px-4 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer whitespace-nowrap shadow-2xs"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer whitespace-nowrap shadow-2xs"
             >
               Ir a Escuela
             </button>
@@ -1537,7 +1537,7 @@ export const AdminStaff: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleOpenAssignModal(coach)}
-                        className="px-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0"
+                        className="min-h-[40px] px-3.5 py-2 rounded-full bg-slate-100/80 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0"
                       >
                         Gestionar Asignaciones
                       </button>
@@ -1601,7 +1601,7 @@ export const AdminStaff: React.FC = () => {
                   setIsShiftModalOpen(false);
                   setEditingShiftId(null);
                 }}
-                className="p-1.5 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1615,7 +1615,7 @@ export const AdminStaff: React.FC = () => {
                 <select
                   value={shiftStaffId}
                   onChange={(e) => setShiftStaffId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white"
+                  className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white"
                 >
                   {staffList.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -1633,7 +1633,7 @@ export const AdminStaff: React.FC = () => {
                   <select
                     value={shiftVenueId}
                     onChange={(e) => setShiftVenueId(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white"
+                    className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white"
                   >
                     {venues
                       .filter((v) => v.id !== 'all')
@@ -1654,7 +1654,7 @@ export const AdminStaff: React.FC = () => {
                     required
                     value={shiftDate}
                     onChange={(e) => setShiftDate(e.target.value)}
-                    className="w-full px-2.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white"
+                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white"
                   />
                 </div>
                 <div>
@@ -1664,7 +1664,7 @@ export const AdminStaff: React.FC = () => {
                     required
                     value={shiftStartTime}
                     onChange={(e) => setShiftStartTime(e.target.value)}
-                    className="w-full px-2.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold text-[#0B1A2D] dark:text-white"
+                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-mono font-bold text-[#0B1A2D] dark:text-white"
                   />
                 </div>
                 <div>
@@ -1674,7 +1674,7 @@ export const AdminStaff: React.FC = () => {
                     required
                     value={shiftEndTime}
                     onChange={(e) => setShiftEndTime(e.target.value)}
-                    className="w-full px-2.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold text-[#0B1A2D] dark:text-white"
+                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-mono font-bold text-[#0B1A2D] dark:text-white"
                   />
                 </div>
               </div>
@@ -1694,7 +1694,7 @@ export const AdminStaff: React.FC = () => {
                       key={f.id}
                       type="button"
                       onClick={() => setShiftType(f.id as any)}
-                      className={`p-2.5 rounded-xl text-xs font-bold transition border text-left cursor-pointer ${
+                      className={`min-h-[44px] p-2.5 rounded-[15px] text-xs font-bold transition border text-left cursor-pointer ${
                         shiftType === f.id
                           ? 'bg-[#0B1A2D] dark:bg-[#B7F229] border-[#0B1A2D] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
                           : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
@@ -1714,7 +1714,7 @@ export const AdminStaff: React.FC = () => {
                   <select
                     value={shiftStatus}
                     onChange={(e) => setShiftStatus(e.target.value as StaffShift['status'])}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-white"
+                    className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white"
                   >
                     <option value="scheduled">Programado</option>
                     <option value="active">En Curso</option>
@@ -1732,7 +1732,7 @@ export const AdminStaff: React.FC = () => {
                   placeholder="Ej. Revisar luces pista 4 y arqueo de caja..."
                   value={shiftNotes}
                   onChange={(e) => setShiftNotes(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white"
+                  className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white"
                 />
               </div>
 
@@ -1743,13 +1743,13 @@ export const AdminStaff: React.FC = () => {
                     setIsShiftModalOpen(false);
                     setEditingShiftId(null);
                   }}
-                  className="px-4 py-2 rounded-xl text-slate-500 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full text-slate-500 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs"
                 >
                   {editingShiftId ? 'Actualizar Turno' : 'Guardar Turno'}
                 </button>
@@ -1772,7 +1772,7 @@ export const AdminStaff: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShiftToDelete(null)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1789,14 +1789,14 @@ export const AdminStaff: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShiftToDelete(null)}
-                className="px-4 py-2 rounded-xl text-slate-500 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer text-xs"
+                className="min-h-[48px] px-5 py-2.5 rounded-full text-slate-500 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer text-xs"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDeleteShift}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition cursor-pointer shadow-2xs text-xs"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold transition cursor-pointer shadow-2xs text-xs"
               >
                 Eliminar Turno
               </button>
@@ -1821,7 +1821,7 @@ export const AdminStaff: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedStaffForAssignment(null)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1877,14 +1877,14 @@ export const AdminStaff: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedStaffForAssignment(null)}
-                className="px-4 py-2 rounded-xl text-slate-500 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer text-xs"
+                className="min-h-[48px] px-5 py-2.5 rounded-full text-slate-500 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer text-xs"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleSaveAssignments}
-                className="px-4 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
               >
                 Guardar Asignaciones
               </button>
@@ -1909,7 +1909,7 @@ export const AdminStaff: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEditingVenuesStaff(null)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1965,14 +1965,14 @@ export const AdminStaff: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEditingVenuesStaff(null)}
-                className="min-h-[44px] px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer text-xs sm:text-sm"
+                className="min-h-[48px] px-5 py-2.5 rounded-full text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer text-xs sm:text-sm"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleSaveStaffVenues}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs sm:text-sm"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs sm:text-sm"
               >
                 Guardar sedes
               </button>
@@ -2107,7 +2107,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
         <button
           type="button"
           onClick={handleBack}
-          className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+          className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
           title="Volver a Personal"
           aria-label="Volver a Personal"
         >
@@ -2130,7 +2130,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
         className="space-y-5 pb-40 sm:pb-36"
       >
         {/* 1. Datos personales */}
-        <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
           <div>
             <label htmlFor="ns-name" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
               Nombre completo <span className="text-rose-600">*</span>
@@ -2145,7 +2145,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                 setNewStaffName(e.target.value);
                 setFormErrors((prev) => ({ ...prev, name: '' }));
               }}
-              className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] ${
+              className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-[15px] px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] ${
                 formErrors.name ? 'border-rose-500' : 'border-slate-200/90 dark:border-[#1A314D]'
               }`}
             />
@@ -2169,7 +2169,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                   setNewStaffEmail(e.target.value);
                   setFormErrors((prev) => ({ ...prev, email: '' }));
                 }}
-                className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-xl px-3.5 py-2.5 text-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] ${
+                className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-[15px] px-3.5 py-2.5 text-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] ${
                   formErrors.email ? 'border-rose-500' : 'border-slate-200/90 dark:border-[#1A314D]'
                 }`}
               />
@@ -2186,14 +2186,14 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                 type="tel"
                 value={newStaffPhone}
                 onChange={(e) => setNewStaffPhone(e.target.value)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-mono text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-mono text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               />
             </div>
           </div>
         </section>
 
         {/* 2. Rol y Sedes */}
-        <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="ns-role" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
@@ -2211,7 +2211,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                   else if (r === 'ACADEMY_MANAGER') setNewStaffRoleTitle('Coordinador Escuela');
                   else setNewStaffRoleTitle('Personal del Club');
                 }}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               >
                 <option value="COACH">Profesor / Monitor</option>
                 <option value="RECEPTION">Recepción y Caja</option>
@@ -2230,7 +2230,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                 required
                 value={newStaffRoleTitle}
                 onChange={(e) => setNewStaffRoleTitle(e.target.value)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               />
             </div>
           </div>
@@ -2240,7 +2240,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
               <span className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200">
                 Sedes asignadas (1, varias o todas)
               </span>
-              <div className="space-y-2 rounded-xl border border-slate-200/90 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] p-3">
+              <div className="space-y-2 rounded-[16px] border border-slate-200/90 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] p-3">
                 <label className="flex items-center gap-2.5 text-[14px] font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer py-1">
                   <input
                     type="checkbox"
@@ -2289,7 +2289,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
         </section>
 
         {/* 3. Condiciones */}
-        <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
               <label htmlFor="ns-rate" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
@@ -2301,7 +2301,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                 step="1"
                 value={newStaffHourlyRate}
                 onChange={(e) => setNewStaffHourlyRate(e.target.value)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               />
             </div>
             <div>
@@ -2312,7 +2312,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                 id="ns-contract"
                 value={newStaffContract}
                 onChange={(e) => setNewStaffContract(e.target.value as StaffMember['contractType'])}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               >
                 <option value="indefinido">Indefinido</option>
                 <option value="temporal">Temporal</option>
@@ -2329,7 +2329,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                 type="number"
                 value={newStaffWeeklyHours}
                 onChange={(e) => setNewStaffWeeklyHours(e.target.value)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl px-3.5 py-2.5 text-[15px] font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               />
             </div>
           </div>
@@ -2352,14 +2352,14 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
             <button
               type="button"
               onClick={handleBack}
-              className="w-full min-h-[48px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] inline-flex items-center justify-center"
+              className="w-full min-h-[48px] px-5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] inline-flex items-center justify-center"
             >
               Cancelar
             </button>
             <button
               type="submit"
               form="new-staff-form"
-              className="w-full min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[14.5px] border border-transparent shadow-sm transition active:scale-[0.99] cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+              className="w-full min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[14.5px] border border-transparent shadow-sm transition active:scale-[0.99] cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
             >
               Confirmar empleado
             </button>

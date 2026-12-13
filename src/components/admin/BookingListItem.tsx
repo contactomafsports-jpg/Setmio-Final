@@ -198,7 +198,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
           onClick?.();
         }
       }}
-      className={`w-full min-w-0 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs cursor-pointer transition hover:border-[#0B1A2D]/35 dark:hover:border-white/30 group text-left active:scale-[0.99] ${
+      className={`w-full min-w-0 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs cursor-pointer transition hover:border-[#0B1A2D]/35 dark:hover:border-white/30 group text-left active:scale-[0.99] ${
         variant === 'compact' ? 'px-4 py-3.5 sm:px-5 sm:py-4' : 'px-4 py-4 sm:px-5 sm:py-4'
       } ${className}`}
     >

@@ -211,7 +211,7 @@ export const AdminNotificationSettings: React.FC = () => {
         <button
           type="button"
           onClick={handleSaveAll}
-          className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition flex items-center gap-2 cursor-pointer active:scale-95 shrink-0"
+          className="min-h-[48px] px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition flex items-center gap-2 cursor-pointer active:scale-95 shrink-0"
         >
           <Save className="w-4 h-4" />
           <span>Guardar Cambios</span>
@@ -227,7 +227,7 @@ export const AdminNotificationSettings: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Canal Push */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
+          <div className="p-4 rounded-[22px] bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400">
@@ -268,7 +268,7 @@ export const AdminNotificationSettings: React.FC = () => {
           </div>
 
           {/* Canal WhatsApp */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
+          <div className="p-4 rounded-[22px] bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400">
@@ -309,7 +309,7 @@ export const AdminNotificationSettings: React.FC = () => {
           </div>
 
           {/* Canal Email */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
+          <div className="p-4 rounded-[22px] bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400">
@@ -369,7 +369,7 @@ export const AdminNotificationSettings: React.FC = () => {
                   key={tpl.id}
                   type="button"
                   onClick={() => setSelectedTemplateId(tpl.id)}
-                  className={`w-full text-left p-3.5 rounded-2xl border transition cursor-pointer flex flex-col gap-1.5 ${
+                  className={`w-full text-left p-3.5 rounded-[22px] border transition cursor-pointer flex flex-col gap-1.5 ${
                     isSelected
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 shadow-xs'
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
@@ -447,7 +447,7 @@ export const AdminNotificationSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleToggleChannelInTemplate(activeTemplate.id, 'push')}
-                className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                className={`min-h-[44px] p-2.5 rounded-[16px] border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   activeTemplate.channels.push
                     ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300'
                     : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-400'
@@ -460,7 +460,7 @@ export const AdminNotificationSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleToggleChannelInTemplate(activeTemplate.id, 'whatsapp')}
-                className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                className={`min-h-[44px] p-2.5 rounded-[16px] border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   activeTemplate.channels.whatsapp
                     ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300'
                     : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-400'
@@ -473,7 +473,7 @@ export const AdminNotificationSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleToggleChannelInTemplate(activeTemplate.id, 'email')}
-                className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                className={`min-h-[44px] p-2.5 rounded-[16px] border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   activeTemplate.channels.email
                     ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300'
                     : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-400'
@@ -496,7 +496,7 @@ export const AdminNotificationSettings: React.FC = () => {
               onChange={(e) =>
                 handleUpdateTemplateField(activeTemplate.id, 'subject', e.target.value)
               }
-              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+              className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
             />
           </div>
 
@@ -524,7 +524,7 @@ export const AdminNotificationSettings: React.FC = () => {
                   key={variable}
                   type="button"
                   onClick={() => handleInsertVariable(variable)}
-                  className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 hover:text-emerald-700 dark:hover:bg-emerald-950 dark:hover:text-emerald-300 text-slate-600 dark:text-slate-400 font-mono text-[10px] font-bold transition cursor-pointer border border-slate-200/60 dark:border-slate-700/60"
+                  className="min-h-[32px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 hover:text-emerald-700 dark:hover:bg-emerald-950 dark:hover:text-emerald-300 text-slate-600 dark:text-slate-400 font-mono text-[10px] font-bold transition cursor-pointer border border-slate-200/60 dark:border-slate-700/60"
                 >
                   {variable}
                 </button>
@@ -543,12 +543,12 @@ export const AdminNotificationSettings: React.FC = () => {
               onChange={(e) =>
                 handleUpdateTemplateField(activeTemplate.id, 'message', e.target.value)
               }
-              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 leading-relaxed"
+              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 leading-relaxed"
             />
           </div>
 
           {/* Simulador de Envío de Prueba */}
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-950/50 p-3.5 rounded-2xl border border-slate-200/60 dark:border-slate-800/60">
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-950/50 p-3.5 rounded-[20px] border border-slate-200/60 dark:border-slate-800/60">
             <div className="w-full sm:w-auto flex-1">
               <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block">
                 Simular Envío de Prueba
@@ -558,7 +558,7 @@ export const AdminNotificationSettings: React.FC = () => {
                 placeholder="Teléfono WhatsApp o Email de prueba..."
                 value={testRecipient}
                 onChange={(e) => setTestRecipient(e.target.value)}
-                className="w-full mt-1 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-xs"
+                className="w-full min-h-[44px] mt-1 px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs"
               />
             </div>
 
@@ -566,7 +566,7 @@ export const AdminNotificationSettings: React.FC = () => {
               type="button"
               onClick={handleSendTest}
               disabled={isSendingTest}
-              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 shrink-0"
+              className="w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 shrink-0"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{isSendingTest ? 'Enviando...' : 'Lanzar Prueba'}</span>

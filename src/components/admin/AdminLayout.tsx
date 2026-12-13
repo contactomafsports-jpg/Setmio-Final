@@ -108,7 +108,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     <div
       data-admin-shell
       className={`min-h-screen bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-100 flex flex-col md:flex-row ${
-        !isPrimaryTab ? 'pb-0' : 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-0'
+        !isPrimaryTab ? 'pb-0' : 'pb-[calc(7.25rem+env(safe-area-inset-bottom))] md:pb-0'
       } transition-colors duration-200 w-full max-w-full overflow-x-clip font-sans`}
     >
       {/* ======================================================================
@@ -312,8 +312,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           <button
             type="button"
             onClick={logoutOrExitDemo}
-            className="p-1.5 text-rose-500 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition cursor-pointer"
+            className="w-11 h-11 flex items-center justify-center text-rose-500 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-full transition cursor-pointer shrink-0"
             title={t('club.nav.logout', 'Cerrar Sesión / Salir Demo')}
+            aria-label={t('club.nav.logout', 'Cerrar Sesión / Salir Demo')}
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -405,7 +406,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             role="dialog"
             aria-modal="true"
             aria-label="Crear y todo el club"
-            className="fixed inset-0 z-30 flex items-end justify-center px-3 pb-[calc(94px+env(safe-area-inset-bottom))] md:items-center md:p-6"
+            className="fixed inset-0 z-30 flex items-end justify-center px-3 pb-[calc(104px+env(safe-area-inset-bottom))] md:items-center md:p-6"
           >
             {/* Backdrop */}
             <div
@@ -414,7 +415,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             />
 
             {/* Contenedor Sheet */}
-            <div className="relative z-10 w-full max-w-lg max-h-[calc(100dvh-118px)] md:max-h-[85dvh] flex flex-col rounded-[26px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-[0_24px_48px_rgba(7,18,32,0.42)] overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-[280ms] ease-out motion-reduce:animate-none">
+            <div className="relative z-10 w-full max-w-lg max-h-[calc(100dvh-128px)] md:max-h-[85dvh] flex flex-col rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-[0_24px_48px_rgba(7,18,32,0.42)] overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-[280ms] ease-out motion-reduce:animate-none">
               {/* Tirador y cierre */}
               <div className="px-4 pt-3 pb-2.5 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
@@ -426,7 +427,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 <button
                   type="button"
                   onClick={() => setIsAdminPanelOpen(false)}
-                  className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#132A45] transition cursor-pointer shrink-0"
+                  className="w-11 h-11 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#132A45] transition cursor-pointer shrink-0"
                   aria-label="Cerrar acciones"
                 >
                   <X className="w-4 h-4" />
@@ -447,7 +448,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                           key={action.id}
                           type="button"
                           onClick={() => handleSelectTab(action.id)}
-                          className={`rounded-2xl p-3 flex flex-col items-center justify-center text-center gap-1.5 min-h-[82px] transition active:scale-[0.97] cursor-pointer border ${
+                          className={`rounded-[20px] p-3 flex flex-col items-center justify-center text-center gap-1.5 min-h-[82px] transition active:scale-[0.97] cursor-pointer border ${
                             action.primary
                               ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229] font-extrabold shadow-xs hover:bg-[#a9e41d]'
                               : 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#071220] dark:border-[#1A314D] hover:bg-[#132A45]'
@@ -494,7 +495,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                               key={tab.id}
                               type="button"
                               onClick={() => handleSelectTab(tab.id)}
-                              className={`relative rounded-2xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[82px] transition active:scale-[0.97] cursor-pointer border ${
+                              className={`relative rounded-[20px] p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[82px] transition active:scale-[0.97] cursor-pointer border ${
                                 isActive
                                   ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/20 dark:border-[#B7F229]/60'
                                   : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-100 border-slate-200/75 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45]'
@@ -550,14 +551,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => setIsProfileModalOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-[#132A45] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
+                className="w-11 h-11 rounded-full hover:bg-slate-100 dark:hover:bg-[#132A45] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center transition cursor-pointer shrink-0"
+                aria-label="Cerrar perfil"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Ficha del Usuario */}
-            <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
+            <div className="flex items-center gap-4 p-4 rounded-[22px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
               {currentUser.avatarUrl ? (
                 <img
                   src={currentUser.avatarUrl}
@@ -604,7 +606,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => setIsProfileModalOpen(false)}
-                className="px-5 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs shadow-md transition cursor-pointer"
+                className="min-h-[48px] px-6 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-sm shadow-md transition cursor-pointer"
               >
                 Cerrar
               </button>

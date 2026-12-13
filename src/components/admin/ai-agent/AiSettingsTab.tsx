@@ -132,7 +132,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
   return (
     <div className="space-y-6">
       {!canManageSettings && (
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-4 border border-amber-300/80 dark:border-amber-500/40 flex items-center gap-3 text-xs">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[16px] p-4 border border-amber-300/80 dark:border-amber-500/40 flex items-center gap-3 text-xs">
           <Lock className="w-4 h-4 text-amber-600 shrink-0" />
           <span className="text-slate-600 dark:text-slate-300">
             Modo solo lectura: necesitas permiso de Propietario o Administrador para modificar canales, reglas o conocimiento del agente.
@@ -141,7 +141,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
       )}
 
       {/* 1. Canales */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+      <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
@@ -227,7 +227,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                         setupGuideChannel === ch.canal ? null : ch.canal
                       )
                     }
-                    className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
+                    className="min-h-[38px] px-4 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
                   >
                     Conectar
                   </button>
@@ -255,7 +255,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               <button
                 type="button"
                 onClick={() => setSetupGuideChannel(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#132A45] transition cursor-pointer"
                 aria-label="Cerrar guía"
               >
                 <X className="w-4 h-4" />
@@ -266,7 +266,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               {guide.setupSteps.map((step) => (
                 <div
                   key={step.orden}
-                  className="flex items-start gap-3 text-xs bg-white dark:bg-[#0E2239] p-3.5 rounded-xl border border-slate-200/80 dark:border-[#1A314D]"
+                  className="flex items-start gap-3 text-xs bg-white dark:bg-[#0E2239] p-3.5 rounded-[16px] border border-slate-200/80 dark:border-[#1A314D]"
                 >
                   <span className="w-5 h-5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold text-[11px] flex items-center justify-center shrink-0">
                     {step.orden}
@@ -302,7 +302,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Horario y Capacidades */}
         <div className="space-y-4">
-          <section className="bg-white dark:bg-[#0E2239] rounded-2xl p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3">
+          <section className="bg-white dark:bg-[#0E2239] rounded-[22px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-[#8B5CF6]" />
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
@@ -335,7 +335,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                         `Cambió horario del agente a "${opt.title}"`
                       )
                     }
-                    className={`p-3.5 rounded-xl border text-left transition cursor-pointer disabled:opacity-60 ${
+                    className={`p-3.5 rounded-[18px] border text-left transition cursor-pointer disabled:opacity-60 ${
                       active
                         ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-slate-50 dark:bg-[#071220]'
                         : 'border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-50/70 dark:hover:bg-white/[0.02]'
@@ -358,7 +358,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             </div>
           </section>
 
-          <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+          <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/5 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[#8B5CF6]" />
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
@@ -440,7 +440,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
 
         {/* Cuándo pasar a una persona + Identidad / Marca blanca */}
         <div className="space-y-4">
-          <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+          <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/5 flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-amber-500" />
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
@@ -520,7 +520,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
           </section>
 
           {/* Identidad, saludo, idioma y marca blanca */}
-          <section className="bg-white dark:bg-[#0E2239] rounded-2xl p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3.5">
+          <section className="bg-white dark:bg-[#0E2239] rounded-[22px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3.5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                 Identidad y marca blanca
@@ -542,7 +542,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                   onChange={(e) =>
                     setIdentityDraft((prev) => ({ ...prev, nombre_agente: e.target.value }))
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none"
                 />
               </div>
 
@@ -559,7 +559,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                       idioma: e.target.value as AiAjustesAgente['idioma'],
                     }))
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none"
                 >
                   <option value="es">Español</option>
                   <option value="gl">Galego</option>
@@ -581,7 +581,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                 onChange={(e) =>
                   setIdentityDraft((prev) => ({ ...prev, saludo_inicial: e.target.value }))
                 }
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none resize-none"
+                className="w-full px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none resize-none"
               />
             </div>
 
@@ -598,7 +598,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                       'Actualizó nombre, idioma o saludo de marca blanca'
                     )
                   }
-                  className="px-3.5 py-1.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold transition cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold transition cursor-pointer"
                 >
                   Guardar identidad
                 </button>
@@ -609,7 +609,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
       </div>
 
       {/* 3. Conocimiento editable por el club */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+      <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-[#8B5CF6]" />
@@ -627,7 +627,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             <button
               type="button"
               onClick={openAddKnowledge}
-              className="px-3.5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer self-start sm:self-auto"
+              className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer self-start sm:self-auto"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Añadir dato</span>
@@ -640,10 +640,10 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
           <button
             type="button"
             onClick={() => setKnowledgeFilter('all')}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
+            className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition ${
               knowledgeFilter === 'all'
                 ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                : 'text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white'
+                : 'text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#132A45]'
             }`}
           >
             Todo ({conocimiento.length})
@@ -653,10 +653,10 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               key={cat.id}
               type="button"
               onClick={() => setKnowledgeFilter(cat.id)}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition ${
                 knowledgeFilter === cat.id
                   ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                  : 'text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white'
+                  : 'text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#132A45]'
               }`}
             >
               {cat.label}
@@ -678,7 +678,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                     categoria: e.target.value as AiKnowledgeCategory,
                   }))
                 }
-                className="px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white"
+                className="min-h-[44px] px-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white"
               >
                 {KNOWLEDGE_CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -691,7 +691,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                 value={kForm.titulo}
                 onChange={(e) => setKForm((p) => ({ ...p, titulo: e.target.value }))}
                 placeholder="Título o pregunta frecuente..."
-                className="sm:col-span-2 px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white"
+                className="sm:col-span-2 min-h-[44px] px-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white"
               />
             </div>
             <textarea
@@ -699,19 +699,19 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               value={kForm.contenido}
               onChange={(e) => setKForm((p) => ({ ...p, contenido: e.target.value }))}
               placeholder="Respuesta oficial que debe dar el agente del club..."
-              className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white resize-none"
+              className="w-full px-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white resize-none"
             />
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setNewKnowledgeOpen(false)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 rounded-xl bg-[#0B1A2D] text-white text-xs font-bold cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] text-white text-xs font-bold cursor-pointer"
               >
                 {editingKnowledgeId ? 'Actualizar dato' : 'Guardar en conocimiento'}
               </button>
@@ -751,14 +751,14 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => openEditKnowledge(item)}
-                      className="text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:underline cursor-pointer"
+                      className="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                     >
                       Editar
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeleteKnowledge(item.id)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 transition cursor-pointer"
+                      className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer"
                       aria-label="Eliminar conocimiento"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

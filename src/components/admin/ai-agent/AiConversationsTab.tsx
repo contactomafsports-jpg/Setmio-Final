@@ -123,7 +123,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
 
   if (!canViewConversations) {
     return (
-      <div className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-8 text-center space-y-3">
+      <div className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-8 text-center space-y-3">
         <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-500 mx-auto flex items-center justify-center">
           <Lock className="w-5 h-5" />
         </div>
@@ -167,13 +167,13 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
       {/* Barra de filtros limpia sin cajas pesadas */}
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar por nombre o teléfono..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
           />
         </div>
 
@@ -181,7 +181,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
           aria-label="Filtrar por canal"
           value={selectedChannelFilter}
           onChange={(e) => onChangeChannelFilter(e.target.value as AiChannelId | 'all')}
-          className="px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none"
+          className="min-h-[44px] px-3.5 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none"
         >
           <option value="all">Todos los canales</option>
           {AI_CHANNEL_ORDER.map((c) => (
@@ -197,7 +197,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
           onChange={(e) =>
             onChangeStatusFilter(e.target.value as AiConversationStatus | 'all')
           }
-          className="px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none"
+          className="min-h-[44px] px-3.5 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none"
         >
           <option value="all">Todos los estados</option>
           <option value="ia_atendiendo">IA atendiendo</option>
@@ -209,7 +209,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
           aria-label="Filtrar por sede"
           value={selectedVenueFilter}
           onChange={(e) => onChangeVenueFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none"
+          className="min-h-[44px] px-3.5 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none"
         >
           <option value="all">Todas las sedes</option>
           {venues
@@ -225,7 +225,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
           aria-label="Filtrar por fecha"
           value={selectedDateFilter}
           onChange={(e) => onChangeDateFilter(e.target.value as AiPeriodFilter | 'all')}
-          className="px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none"
+          className="min-h-[44px] px-3.5 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none"
         >
           <option value="all">Cualquier fecha</option>
           <option value="today">Hoy</option>
@@ -238,7 +238,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Lista de conversaciones */}
         <div
-          className={`lg:col-span-5 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] overflow-hidden ${
+          className={`lg:col-span-5 bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden ${
             activeConv ? 'hidden lg:block' : 'block'
           }`}
         >
@@ -306,7 +306,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
 
         {/* Hilo de conversación y acciones */}
         <div
-          className={`lg:col-span-7 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] overflow-hidden ${
+          className={`lg:col-span-7 bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden ${
             activeConv ? 'block' : 'hidden lg:block'
           }`}
         >
@@ -329,7 +329,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectConversation(null)}
-                      className="lg:hidden p-1.5 -ml-1.5 rounded-xl text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                      className="lg:hidden w-10 h-10 -ml-1.5 rounded-full inline-flex items-center justify-center shrink-0 text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                       aria-label="Volver a la lista"
                     >
                       <ArrowLeft className="w-4 h-4" />
@@ -364,7 +364,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onReturnToAi(activeConv.id)}
-                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <Bot className="w-3.5 h-3.5 text-[#8B5CF6]" />
                       <span>Devolver a la IA</span>
@@ -373,7 +373,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onTakeOver(activeConv.id)}
-                      className="px-3 py-1.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <UserCheck className="w-3.5 h-3.5 text-[#B7F229]" />
                       <span>Tomar la conversación</span>
@@ -384,7 +384,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onMarkResolved(activeConv.id)}
-                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                       <span>Marcar resuelta</span>
@@ -394,7 +394,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onCreateBookingFromConv(activeConv)}
-                    className="px-3 py-1.5 rounded-xl bg-[#F0FCCF] dark:bg-[#B7F229]/15 border border-[#B7F229]/60 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:brightness-95 inline-flex items-center gap-1.5 transition cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/15 border border-[#B7F229]/60 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:brightness-95 inline-flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <CalendarPlus className="w-3.5 h-3.5" />
                     <span>Crear reserva</span>
@@ -404,7 +404,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onViewCustomerProfile(activeConv.cliente!.id!)}
-                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <User className="w-3.5 h-3.5 text-[#8B5CF6]" />
                       <span>Ver ficha del cliente</span>
@@ -511,12 +511,12 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
                     placeholder="Escribe una respuesta como persona del club (Demo)..."
-                    className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                   <button
                     type="submit"
                     disabled={!replyText.trim()}
-                    className="px-4 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                    className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>Enviar</span>

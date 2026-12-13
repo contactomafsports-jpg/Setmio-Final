@@ -646,14 +646,14 @@ export const AdminShopOrders: React.FC = () => {
             </button>
 
             {isActionMenuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-48 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl py-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
                 <button
                   type="button"
                   onClick={() => {
                     setIsActionMenuOpen(false);
                     setIsNewProductModalOpen(true);
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                 >
                   <Package className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>Nuevo Producto</span>
@@ -665,7 +665,7 @@ export const AdminShopOrders: React.FC = () => {
                     resetNewOrder();
                     navigateTo('new_order', '/admin/tienda/pedidos/nuevo');
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                 >
                   <ShoppingBag className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                   <span>Nuevo Pedido</span>
@@ -684,7 +684,7 @@ export const AdminShopOrders: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateTo('tienda', '/admin/tienda')}
-            className="inline-flex items-center gap-2 min-h-[42px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer shadow-2xs"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Volver a Tienda</span>
@@ -694,11 +694,11 @@ export const AdminShopOrders: React.FC = () => {
           </span>
         </div>
       ) : (
-        <div className="p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl grid grid-cols-2 gap-1 w-full text-xs sm:text-sm select-none shadow-2xs">
+        <div className="p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full grid grid-cols-2 gap-1 w-full text-xs sm:text-sm select-none shadow-2xs">
           <button
             type="button"
             onClick={() => navigateTo('tienda', '/admin/tienda')}
-            className={`px-4 py-2.5 rounded-xl font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
               activeView === 'tienda'
                 ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -711,7 +711,7 @@ export const AdminShopOrders: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateTo('pedidos', '/admin/tienda/pedidos')}
-            className={`px-4 py-2.5 rounded-xl font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
               activeView === 'pedidos'
                 ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -731,7 +731,7 @@ export const AdminShopOrders: React.FC = () => {
         <div className="space-y-6 animate-in fade-in duration-150">
           {/* KPIs Financieros Compactos (Paleta Setmio) */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
                   Facturación Mes
@@ -747,7 +747,7 @@ export const AdminShopOrders: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
                   Ventas Hoy
@@ -762,7 +762,7 @@ export const AdminShopOrders: React.FC = () => {
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
                   Ticket Medio
@@ -777,7 +777,7 @@ export const AdminShopOrders: React.FC = () => {
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
                   Valor del Stock
@@ -807,11 +807,11 @@ export const AdminShopOrders: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-1 rounded-xl text-xs font-bold shrink-0">
+                <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-1 rounded-full text-xs font-bold shrink-0">
                   <button
                     type="button"
                     onClick={() => handleTimeRangeChange('month')}
-                    className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                    className={`min-h-[34px] px-3.5 py-1.5 rounded-full transition cursor-pointer ${
                       timeRange === 'month'
                         ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -822,7 +822,7 @@ export const AdminShopOrders: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleTimeRangeChange('day')}
-                    className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                    className={`min-h-[34px] px-3.5 py-1.5 rounded-full transition cursor-pointer ${
                       timeRange === 'day'
                         ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -835,7 +835,7 @@ export const AdminShopOrders: React.FC = () => {
 
               {/* Indicador Detallado del Periodo Seleccionado */}
               {activeChartPoint && (
-                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] text-xs">
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] text-xs">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="w-2 h-2 rounded-full bg-[#B7F229] ring-2 ring-[#0B1A2D]/15 dark:ring-[#B7F229]/25 shrink-0" />
                     <span className="font-bold text-[#0B1A2D] dark:text-white truncate">
@@ -969,13 +969,13 @@ export const AdminShopOrders: React.FC = () => {
                   placeholder="Buscar producto o marca..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full min-h-[40px] pl-10 pr-8 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
+                  className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
                 />
                 {search && (
                   <button
                     type="button"
                     onClick={() => setSearch('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                    className="w-8 h-8 rounded-full flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
                     aria-label="Limpiar búsqueda"
                   >
                     ✕
@@ -994,7 +994,7 @@ export const AdminShopOrders: React.FC = () => {
                     key={cat.id}
                     type="button"
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                       selectedCategory === cat.id
                         ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
                         : 'bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1007,7 +1007,7 @@ export const AdminShopOrders: React.FC = () => {
             </div>
 
             {filteredProducts.length === 0 ? (
-              <div className="p-10 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-center text-xs text-slate-400">
+              <div className="p-10 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-center text-xs text-slate-400">
                 No hay productos que coincidan con tu búsqueda.
               </div>
             ) : (
@@ -1019,7 +1019,7 @@ export const AdminShopOrders: React.FC = () => {
                   return (
                     <div
                       key={p.id}
-                      className="p-4 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/45 transition shadow-2xs flex flex-col justify-between gap-3 group"
+                      className="p-4 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/45 transition shadow-2xs flex flex-col justify-between gap-3 group"
                     >
                       <div className="space-y-3">
                         <div
@@ -1082,7 +1082,7 @@ export const AdminShopOrders: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setSelectedProductDetail(p)}
-                            className="w-full py-2 px-2 rounded-xl bg-slate-100 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1"
+                            className="w-full min-h-[40px] py-2 px-3 rounded-full bg-slate-100 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>Ficha</span>
@@ -1091,7 +1091,7 @@ export const AdminShopOrders: React.FC = () => {
                             type="button"
                             disabled={isOut}
                             onClick={() => handleStartSaleWithProduct(p)}
-                            className={`w-full py-2 px-2 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1 ${
+                            className={`w-full min-h-[40px] py-2 px-3 rounded-full font-bold text-xs transition flex items-center justify-center gap-1 ${
                               isOut
                                 ? 'bg-slate-200 dark:bg-[#071220] text-slate-400 cursor-not-allowed'
                                 : 'bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] cursor-pointer'
@@ -1118,7 +1118,7 @@ export const AdminShopOrders: React.FC = () => {
         <div className="space-y-6 animate-in fade-in duration-150 mb-8">
           {/* Métricas de Pedidos */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Pedidos</span>
               <div className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
                 {orders.length}
@@ -1126,7 +1126,7 @@ export const AdminShopOrders: React.FC = () => {
               <div className="text-[11px] text-slate-500 dark:text-slate-400">Tickets emitidos</div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Pendientes / Prep.</span>
               <div className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#8B5CF6]">
                 {pendingOrdersCount}
@@ -1134,7 +1134,7 @@ export const AdminShopOrders: React.FC = () => {
               <div className="text-[11px] text-slate-500 dark:text-slate-400">Por entregar en mano</div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Facturación Pedidos</span>
               <div className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
                 {formatEuro(orders.reduce((acc, o) => acc + o.totalAmount, 0))}
@@ -1142,7 +1142,7 @@ export const AdminShopOrders: React.FC = () => {
               <div className="text-[11px] text-[#82b805] dark:text-[#B7F229] font-semibold">100% cobrado</div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Ticket Medio</span>
               <div className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
                 {formatEuro(orders.reduce((acc, o) => acc + o.totalAmount, 0) / (orders.length || 1))}
@@ -1161,13 +1161,13 @@ export const AdminShopOrders: React.FC = () => {
                   placeholder="Buscar por Nº de pedido, cliente o producto..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full min-h-[40px] pl-10 pr-8 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
+                  className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
                 />
                 {search && (
                   <button
                     type="button"
                     onClick={() => setSearch('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                    className="w-8 h-8 rounded-full flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
                     aria-label="Limpiar búsqueda"
                   >
                     ✕
@@ -1179,7 +1179,7 @@ export const AdminShopOrders: React.FC = () => {
                 <select
                   value={orderVenueFilter}
                   onChange={(e) => setOrderVenueFilter(e.target.value)}
-                  className="min-h-[40px] px-3 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
+                  className="min-h-[44px] px-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
                 >
                   <option value="all">Todas las Sedes</option>
                   <option value="venue-san-mateo">Sede Central Narón</option>
@@ -1200,7 +1200,7 @@ export const AdminShopOrders: React.FC = () => {
                   key={st.id}
                   type="button"
                   onClick={() => setOrderStatusFilter(st.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                     orderStatusFilter === st.id
                       ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
                       : 'bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1213,7 +1213,7 @@ export const AdminShopOrders: React.FC = () => {
           </div>
 
           {/* Tabla de Pedidos */}
-          <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden shadow-2xs">
+          <div className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden shadow-2xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
@@ -1300,7 +1300,7 @@ export const AdminShopOrders: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setSelectedOrderDetail(o)}
-                            className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#071220] hover:bg-[#0B1A2D] hover:text-white dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 transition font-bold text-xs cursor-pointer"
+                            className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-[#071220] hover:bg-[#0B1A2D] hover:text-white dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 transition font-bold text-xs cursor-pointer"
                           >
                             Ver Ticket
                           </button>
@@ -1341,14 +1341,14 @@ export const AdminShopOrders: React.FC = () => {
                 <button
                   type="button"
                   onClick={resetNewOrder}
-                  className="px-5 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition shadow-2xs cursor-pointer"
+                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition shadow-2xs cursor-pointer"
                 >
                   Nuevo Pedido
                 </button>
                 <button
                   type="button"
                   onClick={() => navigateTo('pedidos', '/admin/tienda/pedidos')}
-                  className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
+                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
                 >
                   Ver Pedidos
                 </button>
@@ -1358,7 +1358,7 @@ export const AdminShopOrders: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Izquierda: Cliente, Artículos y Pago */}
               <div className="lg:col-span-7 space-y-5">
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
+                <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
                   <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                     <User className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                     <span>1. Identificación del Cliente</span>
@@ -1371,7 +1371,7 @@ export const AdminShopOrders: React.FC = () => {
                         setOrderCustomerType('walk_in');
                         setSelectedCustomer(null);
                       }}
-                      className={`p-3 rounded-xl border text-left font-bold transition cursor-pointer ${
+                      className={`p-3 rounded-[16px] border text-left font-bold transition cursor-pointer ${
                         orderCustomerType === 'walk_in'
                           ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/15 dark:border-[#B7F229] dark:text-[#B7F229]'
                           : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
@@ -1387,7 +1387,7 @@ export const AdminShopOrders: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setOrderCustomerType('member')}
-                      className={`p-3 rounded-xl border text-left font-bold transition cursor-pointer ${
+                      className={`p-3 rounded-[16px] border text-left font-bold transition cursor-pointer ${
                         orderCustomerType === 'member'
                           ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/15 dark:border-[#B7F229] dark:text-[#B7F229]'
                           : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
@@ -1408,7 +1408,7 @@ export const AdminShopOrders: React.FC = () => {
                         const found = shopCustomers.find((c) => c.id === e.target.value);
                         setSelectedCustomer(found || null);
                       }}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3 py-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     >
                       <option value="">-- Elige un socio del club --</option>
                       {shopCustomers.map((c) => (
@@ -1420,7 +1420,7 @@ export const AdminShopOrders: React.FC = () => {
                   )}
                 </div>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
+                <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                       <ShoppingBag className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
@@ -1469,7 +1469,7 @@ export const AdminShopOrders: React.FC = () => {
                                 setOrderCart((prev) => [...prev, { product, quantity: 1 }]);
                               }
                             }}
-                            className={`p-2 rounded-xl font-bold transition shrink-0 ${
+                            className={`w-10 h-10 rounded-full inline-flex items-center justify-center font-bold transition shrink-0 ${
                               isOutOfStock
                                 ? 'bg-slate-200 dark:bg-[#071220] text-slate-400 cursor-not-allowed'
                                 : 'bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] cursor-pointer'
@@ -1484,7 +1484,7 @@ export const AdminShopOrders: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
+                <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
                   <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                     <CreditCard className="w-4 h-4 text-[#8B5CF6]" />
                     <span>3. Método de Cobro</span>
@@ -1504,7 +1504,7 @@ export const AdminShopOrders: React.FC = () => {
                           key={m.id}
                           type="button"
                           onClick={() => setOrderPaymentMethod(m.id as ShopOrder['paymentMethod'])}
-                          className={`p-3 rounded-xl border text-center font-bold flex flex-col items-center gap-1.5 transition cursor-pointer ${
+                          className={`p-3 rounded-[16px] border text-center font-bold flex flex-col items-center gap-1.5 transition cursor-pointer ${
                             isSelected
                               ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/15 dark:border-[#B7F229] dark:text-[#B7F229]'
                               : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
@@ -1521,7 +1521,7 @@ export const AdminShopOrders: React.FC = () => {
                     <select
                       value={orderVenue}
                       onChange={(e) => setOrderVenue(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl text-xs font-medium text-[#0B1A2D] dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white"
                     >
                       <option value="venue-san-mateo">Sede Central Narón</option>
                       <option value="venue-coruna">Sede A Coruña</option>
@@ -1612,7 +1612,7 @@ export const AdminShopOrders: React.FC = () => {
                           min="0"
                           value={orderDiscount}
                           onChange={(e) => setOrderDiscount(Number(e.target.value))}
-                          className="w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono tabular-nums text-right"
+                          className="w-24 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono tabular-nums text-right"
                         />
                       </div>
 
@@ -1632,7 +1632,7 @@ export const AdminShopOrders: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleCompleteOrder}
-                      className="w-full py-3 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-sm transition shadow-2xs active:scale-95 cursor-pointer flex items-center justify-center gap-2"
+                      className="w-full min-h-[48px] py-3 px-5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-sm transition shadow-2xs active:scale-95 cursor-pointer flex items-center justify-center gap-2"
                     >
                       <Check className="w-4 h-4" />
                       <span>Cobrar y Emitir Ticket</span>
@@ -1661,7 +1661,7 @@ export const AdminShopOrders: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedProductDetail(null)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1761,7 +1761,7 @@ export const AdminShopOrders: React.FC = () => {
                   setStockModalProduct(selectedProductDetail);
                   setStockAdjustment(10);
                 }}
-                className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+                className="min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
               >
                 <Boxes className="w-4 h-4 text-[#8B5CF6]" />
                 <span>Ajustar Stock</span>
@@ -1771,7 +1771,7 @@ export const AdminShopOrders: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedProductDetail(null)}
-                  className="py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
+                  className="min-h-[48px] py-2.5 px-5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
                 >
                   Cerrar
                 </button>
@@ -1782,7 +1782,7 @@ export const AdminShopOrders: React.FC = () => {
                     setSelectedProductDetail(null);
                     handleStartSaleWithProduct(p);
                   }}
-                  className="py-2.5 px-5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-2"
+                  className="min-h-[48px] py-2.5 px-5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-2"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   <span>Vender</span>
@@ -1809,14 +1809,14 @@ export const AdminShopOrders: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedOrderDetail(null)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] space-y-2">
+              <div className="p-4 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Cliente:</span>
                   <strong className="text-[#0B1A2D] dark:text-white">{selectedOrderDetail.customerName}</strong>
@@ -1831,7 +1831,7 @@ export const AdminShopOrders: React.FC = () => {
                 </div>
               </div>
 
-              <div className="divide-y divide-slate-100 dark:divide-[#1A314D] rounded-2xl border border-slate-200/70 dark:border-[#1A314D] px-3.5">
+              <div className="divide-y divide-slate-100 dark:divide-[#1A314D] rounded-[18px] border border-slate-200/70 dark:border-[#1A314D] px-3.5">
                 {selectedOrderDetail.items.map((item, idx) => (
                   <div key={idx} className="py-2.5 flex items-center justify-between">
                     <div>
@@ -1863,7 +1863,7 @@ export const AdminShopOrders: React.FC = () => {
                     window.print();
                     triggerDemoToast('Imprimiendo Ticket', `Ticket ${selectedOrderDetail.id} enviado a la impresora.`, 'info');
                   }}
-                  className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   <span>Imprimir</span>
@@ -1873,7 +1873,7 @@ export const AdminShopOrders: React.FC = () => {
                   onClick={() => {
                     triggerDemoToast('Enviado por WhatsApp', `Copia del ticket enviada a ${selectedOrderDetail.customerName}.`, 'success');
                   }}
-                  className="flex-1 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Share2 className="w-4 h-4" />
                   <span>WhatsApp</span>
@@ -1900,7 +1900,7 @@ export const AdminShopOrders: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsNewProductModalOpen(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1917,7 +1917,7 @@ export const AdminShopOrders: React.FC = () => {
                   placeholder="Ej: Siux Diablo Revolution 3 Pro"
                   value={newProductForm.name}
                   onChange={(e) => setNewProductForm({ ...newProductForm, name: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -1929,7 +1929,7 @@ export const AdminShopOrders: React.FC = () => {
                     required
                     value={newProductForm.brand}
                     onChange={(e) => setNewProductForm({ ...newProductForm, brand: e.target.value })}
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
                 <div>
@@ -1937,7 +1937,7 @@ export const AdminShopOrders: React.FC = () => {
                   <select
                     value={newProductForm.category}
                     onChange={(e) => setNewProductForm({ ...newProductForm, category: e.target.value as Product['category'] })}
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   >
                     <option value="palas">Palas</option>
                     <option value="zapatillas">Calzado</option>
@@ -1956,7 +1956,7 @@ export const AdminShopOrders: React.FC = () => {
                     step="0.5"
                     value={newProductForm.price}
                     onChange={(e) => setNewProductForm({ ...newProductForm, price: Number(e.target.value) })}
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
                 <div>
@@ -1966,7 +1966,7 @@ export const AdminShopOrders: React.FC = () => {
                     step="0.5"
                     value={newProductForm.costPrice}
                     onChange={(e) => setNewProductForm({ ...newProductForm, costPrice: Number(e.target.value) })}
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
                 <div>
@@ -1976,7 +1976,7 @@ export const AdminShopOrders: React.FC = () => {
                     min="0"
                     value={newProductForm.stock}
                     onChange={(e) => setNewProductForm({ ...newProductForm, stock: Number(e.target.value) })}
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
               </div>
@@ -1987,7 +1987,7 @@ export const AdminShopOrders: React.FC = () => {
                   <select
                     value={newProductForm.targetVenue}
                     onChange={(e) => setNewProductForm({ ...newProductForm, targetVenue: e.target.value })}
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white"
+                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white"
                   >
                     <option value="venue-san-mateo">Sede Central Narón</option>
                     <option value="venue-coruna">Sede A Coruña</option>
@@ -2000,13 +2000,13 @@ export const AdminShopOrders: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsNewProductModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold transition cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold transition cursor-pointer"
                 >
                   Guardar Producto
                 </button>
@@ -2032,14 +2032,14 @@ export const AdminShopOrders: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStockModalProduct(null)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-between">
+              <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-between">
                 <span className="text-slate-500 truncate pr-2">{stockModalProduct.name}</span>
                 <span className="font-mono tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white shrink-0">
                   {stockModalProduct.stock} uds
@@ -2052,7 +2052,7 @@ export const AdminShopOrders: React.FC = () => {
                   <select
                     value={stockAdjustmentVenue}
                     onChange={(e) => setStockAdjustmentVenue(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[#0B1A2D] dark:text-white"
+                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white"
                   >
                     <option value="venue-san-mateo">Sede Central Narón</option>
                     <option value="venue-coruna">Sede A Coruña</option>
@@ -2070,7 +2070,7 @@ export const AdminShopOrders: React.FC = () => {
                     type="number"
                     value={stockAdjustment}
                     onChange={(e) => setStockAdjustment(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl font-mono tabular-nums text-[#0B1A2D] dark:text-white"
+                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] font-mono tabular-nums text-[#0B1A2D] dark:text-white"
                   />
                 </div>
                 <div>
@@ -2082,7 +2082,7 @@ export const AdminShopOrders: React.FC = () => {
                     min="1"
                     value={stockMinAlert}
                     onChange={(e) => setStockMinAlert(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl font-mono tabular-nums text-[#0B1A2D] dark:text-white"
+                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] font-mono tabular-nums text-[#0B1A2D] dark:text-white"
                   />
                 </div>
               </div>
@@ -2091,14 +2091,14 @@ export const AdminShopOrders: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStockModalProduct(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveStock}
-                  className="px-5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold transition cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold transition cursor-pointer"
                 >
                   Confirmar
                 </button>

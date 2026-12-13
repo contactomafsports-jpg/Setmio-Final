@@ -1238,7 +1238,7 @@ export const AdminSchool: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedGroupDetail(null)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs font-bold text-xs transition cursor-pointer active:scale-95 group self-start"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs font-bold text-xs transition cursor-pointer active:scale-95 group self-start"
             >
               <ArrowLeft className="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:-translate-x-0.5 transition-transform" />
               <span>{t('school.backToSchool', 'Volver a Escuela')}</span>
@@ -1253,7 +1253,7 @@ export const AdminSchool: React.FC = () => {
                   setAbsenceTargetSessionId(selectedGroupDetail.sessions?.[0]?.id || '');
                   setIsReportAbsenceModalOpen(true);
                 }}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200/70 dark:border-[#1A314D] transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+                className="min-h-[40px] px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200/70 dark:border-[#1A314D] transition flex items-center gap-1.5 cursor-pointer active:scale-95"
               >
                 <UserMinus className="w-3.5 h-3.5 text-amber-500" />
                 <span className="hidden sm:inline">Notificar Ausencia</span>
@@ -1267,7 +1267,7 @@ export const AdminSchool: React.FC = () => {
                   setClubNoticeMessage(`Recordatorio importante para los alumnos inscritos: `);
                   setIsClubNoticeModalOpen(true);
                 }}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200/70 dark:border-[#1A314D] transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+                className="min-h-[40px] px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200/70 dark:border-[#1A314D] transition flex items-center gap-1.5 cursor-pointer active:scale-95"
               >
                 <Send className="w-3.5 h-3.5 text-[#8B5CF6]" />
                 <span className="hidden sm:inline">Aviso Alumnos</span>
@@ -1296,7 +1296,7 @@ export const AdminSchool: React.FC = () => {
                   });
                   setIsNewGroupModalOpen(true);
                 }}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5 border border-slate-200/70 dark:border-[#1A314D]"
+                className="min-h-[40px] px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5 border border-slate-200/70 dark:border-[#1A314D]"
                 title="Editar datos del curso"
               >
                 <Edit2 className="w-3.5 h-3.5" />
@@ -1313,7 +1313,7 @@ export const AdminSchool: React.FC = () => {
                     'success'
                   )
                 }
-                className="px-4 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-black text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-black text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer active:scale-95"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{t('school.attendance', 'Pasar Lista')}</span>
@@ -1460,14 +1460,14 @@ export const AdminSchool: React.FC = () => {
           </div>
 
           {/* Sub-navegador de Pestañas del Grupo */}
-          <div className="flex border-b border-slate-200/80 dark:border-[#1A314D] space-x-2 text-xs font-bold">
+          <div className="inline-flex p-1 bg-slate-100 dark:bg-[#071220] rounded-full border border-slate-200/80 dark:border-[#1A314D] overflow-x-auto no-scrollbar shadow-2xs text-xs font-bold gap-1 max-w-full">
             <button
               type="button"
               onClick={() => setActiveGroupTab('sessions')}
-              className={`py-3 px-4 border-b-2 transition flex items-center gap-2 cursor-pointer ${
+              className={`min-h-[40px] py-2 px-4 rounded-full transition flex items-center gap-2 whitespace-nowrap cursor-pointer shrink-0 ${
                 activeGroupTab === 'sessions'
-                  ? 'border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229] bg-white dark:bg-[#0E2239] rounded-t-xl'
-                  : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <CalendarDays className="w-4 h-4" />
@@ -1476,10 +1476,10 @@ export const AdminSchool: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveGroupTab('students')}
-              className={`py-3 px-4 border-b-2 transition flex items-center gap-2 cursor-pointer ${
+              className={`min-h-[40px] py-2 px-4 rounded-full transition flex items-center gap-2 whitespace-nowrap cursor-pointer shrink-0 ${
                 activeGroupTab === 'students'
-                  ? 'border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229] bg-white dark:bg-[#0E2239] rounded-t-xl'
-                  : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Users className="w-4 h-4" />
@@ -1488,10 +1488,10 @@ export const AdminSchool: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveGroupTab('notices')}
-              className={`py-3 px-4 border-b-2 transition flex items-center gap-2 cursor-pointer ${
+              className={`min-h-[40px] py-2 px-4 rounded-full transition flex items-center gap-2 whitespace-nowrap cursor-pointer shrink-0 ${
                 activeGroupTab === 'notices'
-                  ? 'border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229] bg-white dark:bg-[#0E2239] rounded-t-xl'
-                  : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Bell className="w-4 h-4" />
@@ -1503,7 +1503,7 @@ export const AdminSchool: React.FC = () => {
           {activeGroupTab === 'sessions' && (
             <div className="space-y-4">
               {/* Barra de Gestión de Calendario y Frecuencia */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="p-4 rounded-[22px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
                     <Calendar className="w-4 h-4" />
@@ -1523,7 +1523,7 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleToggleGlobalHold}
-                    className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                    className={`min-h-[38px] px-3.5 py-2 rounded-full border text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer ${
                       selectedGroupDetail.holdClassAnywayGlobal
                         ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
                         : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
@@ -1537,7 +1537,7 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleRegenerateSessions}
-                    className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-2 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
                     <span>Regenerar Fechas</span>
@@ -1546,7 +1546,7 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsAddSessionModalOpen(true)}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>+ Añadir Clase Manual</span>
@@ -1686,7 +1686,7 @@ export const AdminSchool: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleToggleSessionHold(session.id)}
-                                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer border ${
+                                  className={`min-h-[36px] px-3 py-1 rounded-full text-[10px] font-bold transition cursor-pointer border ${
                                     session.holdClassAnyway
                                       ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
                                       : 'bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-300'
@@ -1704,7 +1704,7 @@ export const AdminSchool: React.FC = () => {
                                       'success'
                                     )
                                   }
-                                  className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 transition cursor-pointer"
+                                  className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 transition cursor-pointer"
                                   title="Pasar Lista en esta clase"
                                 >
                                   <Check className="w-3.5 h-3.5" />
@@ -1738,7 +1738,7 @@ export const AdminSchool: React.FC = () => {
                       setAbsenceStudentName(selectedGroupDetail.students[0] || '');
                       setIsReportAbsenceModalOpen(true);
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-500/20 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-500/20 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
                   >
                     <UserMinus className="w-3.5 h-3.5" />
                     <span>Registrar Ausencia de Alumno</span>
@@ -1752,7 +1752,7 @@ export const AdminSchool: React.FC = () => {
                         'success'
                       )
                     }
-                    className="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
                   >
                     {t('school.attendance', 'Pasar Lista')}
                   </button>
@@ -1804,14 +1804,14 @@ export const AdminSchool: React.FC = () => {
                             setAbsenceStudentName(studentName);
                             setIsReportAbsenceModalOpen(true);
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-[11px] font-bold border border-amber-500/20 hover:bg-amber-100 transition cursor-pointer"
+                          className="min-h-[36px] px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-[11px] font-bold border border-amber-500/20 hover:bg-amber-100 transition cursor-pointer"
                         >
                           Avisar Ausencia
                         </button>
                         <button
                           type="button"
                           onClick={() => navigateToPlayerProfile(studentName, 'academy')}
-                          className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950 text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer"
+                          className="min-h-[36px] px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950 text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer"
                         >
                           <span>Perfil</span>
                           <ChevronRight className="w-3.5 h-3.5" />
@@ -1871,7 +1871,7 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsClubNoticeModalOpen(true)}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Nuevo Aviso</span>
@@ -1906,11 +1906,11 @@ export const AdminSchool: React.FC = () => {
            DETALLE / PERFIL DEL PROFESOR (CON CALENDARIO Y CONTROL DE PAGOS)
            ===================================================================== */
         <div className="space-y-6 animate-in fade-in duration-150">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setSelectedCoachDetail(null)}
-              className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-xs font-bold text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs transition cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{t('school.backToCoaches', 'Ir a Profesores')}</span>
@@ -1919,7 +1919,7 @@ export const AdminSchool: React.FC = () => {
             <button
               type="button"
               onClick={() => handleOpenCoachPayment(selectedCoachDetail)}
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
             >
               <DollarSign className="w-4 h-4" />
               <span>Registrar Liquidación / Pago a Profesor</span>
@@ -2091,7 +2091,7 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleOpenCoachPayment(selectedCoachDetail)}
-                  className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
                 >
                   <DollarSign className="w-3.5 h-3.5" />
                   <span>Abonar Liquidación</span>
@@ -2149,7 +2149,7 @@ export const AdminSchool: React.FC = () => {
                 </button>
 
                 {isActionMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-48 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl py-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
                     <button
                       type="button"
                       onClick={() => {
@@ -2157,7 +2157,7 @@ export const AdminSchool: React.FC = () => {
                         setEditingGroup(null);
                         setIsNewGroupModalOpen(true);
                       }}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                      className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
                       <span>Nuevo Grupo</span>
                     </button>
@@ -2167,7 +2167,7 @@ export const AdminSchool: React.FC = () => {
                         setIsActionMenuOpen(false);
                         setIsNewClassModalOpen(true);
                       }}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                      className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
                       <span>Nueva Clase</span>
                     </button>
@@ -2177,7 +2177,7 @@ export const AdminSchool: React.FC = () => {
                         setIsActionMenuOpen(false);
                         setIsNewStudentModalOpen(true);
                       }}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                      className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
                       <span>Nuevo Alumno</span>
                     </button>
@@ -2187,7 +2187,7 @@ export const AdminSchool: React.FC = () => {
                         setIsActionMenuOpen(false);
                         setIsNewCoachModalOpen(true);
                       }}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                      className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
                       <span>Nuevo Profesor</span>
                     </button>
@@ -2200,22 +2200,22 @@ export const AdminSchool: React.FC = () => {
           {/* Buscador y Segmented Control Unificado */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Buscar por nombre, profesor o pista..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
+                className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
               />
             </div>
 
             {/* Conmutador de Pestañas (Segmented Control) */}
-            <div className="inline-flex p-1 bg-slate-100 dark:bg-[#071220] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] overflow-x-auto no-scrollbar shadow-2xs">
+            <div className="inline-flex p-1 bg-slate-100 dark:bg-[#071220] rounded-full border border-slate-200/80 dark:border-[#1A314D] overflow-x-auto no-scrollbar shadow-2xs gap-1">
               <button
                 type="button"
                 onClick={() => setActiveMainTab('courses')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                   activeMainTab === 'courses'
                     ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -2226,7 +2226,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveMainTab('classes')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                   activeMainTab === 'classes'
                     ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -2237,7 +2237,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveMainTab('students')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                   activeMainTab === 'students'
                     ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -2248,7 +2248,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveMainTab('coaches')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                   activeMainTab === 'coaches'
                     ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -2278,7 +2278,7 @@ export const AdminSchool: React.FC = () => {
                 return (
                   <div
                     key={group.id}
-                    className="rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-5 sm:p-6 shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 transition flex flex-col justify-between gap-4"
+                    className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-5 sm:p-6 shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 transition flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-4">
                       {/* Cabecera: Tipo de curso + Título a la izquierda | Precio limpio a la derecha */}
@@ -2362,7 +2362,7 @@ export const AdminSchool: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleOpenNotifyGroupForClass(group)}
-                            className="px-2.5 py-1.5 rounded-lg bg-slate-100/80 dark:bg-[#071220] hover:bg-slate-200/80 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-semibold text-[11px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                            className="min-h-[36px] px-3 py-1.5 rounded-full bg-slate-100/80 dark:bg-[#071220] hover:bg-slate-200/80 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-semibold text-[11px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                             title="Convocatoria instantánea a grupos de jugadores"
                           >
                             <Megaphone className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
@@ -2371,7 +2371,7 @@ export const AdminSchool: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setConfirmPublishClass(group)}
-                            className="px-2.5 py-1.5 rounded-lg bg-slate-100/80 dark:bg-[#071220] hover:bg-slate-200/80 dark:hover:bg-[#132A45] text-slate-600 dark:text-slate-300 font-semibold text-[11px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                            className="min-h-[36px] px-3 py-1.5 rounded-full bg-slate-100/80 dark:bg-[#071220] hover:bg-slate-200/80 dark:hover:bg-[#132A45] text-slate-600 dark:text-slate-300 font-semibold text-[11px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                             title="Ofertar hueco a jugadores externos"
                           >
                             <Bell className="w-3 h-3" />
@@ -2380,7 +2380,7 @@ export const AdminSchool: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setInviteModalGroup(group)}
-                            className="px-2.5 py-1.5 rounded-lg bg-slate-100/80 dark:bg-[#071220] hover:bg-slate-200/80 dark:hover:bg-[#132A45] text-slate-600 dark:text-slate-300 font-semibold text-[11px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                            className="min-h-[36px] px-3 py-1.5 rounded-full bg-slate-100/80 dark:bg-[#071220] hover:bg-slate-200/80 dark:hover:bg-[#132A45] text-slate-600 dark:text-slate-300 font-semibold text-[11px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                             title="Invitar a socios registrados"
                           >
                             <UserPlus className="w-3 h-3" />
@@ -2413,7 +2413,7 @@ export const AdminSchool: React.FC = () => {
                               });
                               setIsNewGroupModalOpen(true);
                             }}
-                            className="p-2 rounded-xl bg-slate-100/80 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-600 dark:text-slate-300 transition cursor-pointer"
+                            className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 bg-slate-100/80 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-600 dark:text-slate-300 transition cursor-pointer"
                             title="Editar"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -2421,7 +2421,7 @@ export const AdminSchool: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteGroup(group)}
-                            className="p-2 rounded-xl bg-slate-100/80 hover:bg-rose-50 dark:bg-[#071220] dark:hover:bg-rose-950/50 text-slate-600 dark:text-slate-300 hover:text-rose-600 transition cursor-pointer"
+                            className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 bg-slate-100/80 hover:bg-rose-50 dark:bg-[#071220] dark:hover:bg-rose-950/50 text-slate-600 dark:text-slate-300 hover:text-rose-600 transition cursor-pointer"
                             title="Eliminar"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -2431,7 +2431,7 @@ export const AdminSchool: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedGroupDetail(group)}
-                          className="px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] hover:bg-[#132A45] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
+                          className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] hover:bg-[#132A45] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
                           title={`Ver detalles de ${isSingleClass ? 'la clase suelta' : 'este curso'}`}
                         >
                           <span>{isSingleClass ? 'Ver Clase' : 'Ver Curso'}</span>
@@ -2455,7 +2455,7 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStudentFilter('all')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                     studentFilter === 'all'
                       ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                       : 'bg-white dark:bg-[#0E2239] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]'
@@ -2466,7 +2466,7 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStudentFilter('regular')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                     studentFilter === 'regular'
                       ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                       : 'bg-white dark:bg-[#0E2239] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]'
@@ -2477,7 +2477,7 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStudentFilter('single')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                     studentFilter === 'single'
                       ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                       : 'bg-white dark:bg-[#0E2239] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]'
@@ -2583,7 +2583,7 @@ export const AdminSchool: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => navigateToPlayerProfile(st.name, 'academy')}
-                                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer border border-slate-200/60 dark:border-slate-700"
+                                  className="min-h-[36px] px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer border border-slate-200/60 dark:border-slate-700"
                                   title="Ver Perfil de Usuario"
                                 >
                                   <span>Perfil</span>
@@ -2598,7 +2598,7 @@ export const AdminSchool: React.FC = () => {
                                       'info'
                                     )
                                   }
-                                  className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-500 transition cursor-pointer"
+                                  className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-emerald-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                                   title="Contactar"
                                 >
                                   <MessageCircle className="w-4 h-4" />
@@ -2621,12 +2621,12 @@ export const AdminSchool: React.FC = () => {
           {activeMainTab === 'coaches' && (
             <div className="space-y-4 mb-8 animate-in fade-in duration-150">
               {/* Barra superior con selector de vista (Tarjetas vs Calendario por Profesor) */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl text-xs shadow-2xs">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-1.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs shadow-2xs">
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                   <button
                     type="button"
                     onClick={() => setCoachCalendarView(false)}
-                    className={`px-3.5 py-2 rounded-xl font-bold transition cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition cursor-pointer whitespace-nowrap ${
                       !coachCalendarView
                         ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] shadow-2xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -2637,7 +2637,7 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setCoachCalendarView(true)}
-                    className={`px-3.5 py-2 rounded-xl font-bold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                       coachCalendarView
                         ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] shadow-2xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -2649,12 +2649,12 @@ export const AdminSchool: React.FC = () => {
                 </div>
 
                 {coachCalendarView && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 pr-1">
                     <span className="font-bold text-slate-500 dark:text-slate-400">Profesor:</span>
                     <select
                       value={selectedCoachFilter}
                       onChange={(e) => setSelectedCoachFilter(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
+                      className="min-h-[40px] px-3.5 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
                     >
                       <option value="all">Todos los Profesores</option>
                       {coachesList.map((c) => (
@@ -2672,7 +2672,7 @@ export const AdminSchool: React.FC = () => {
                   {coachesList.map((coach) => (
                     <div
                       key={coach.id}
-                      className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4 hover:border-slate-300 dark:hover:border-slate-600 transition flex flex-col justify-between"
+                      className="p-5 sm:p-6 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4 hover:border-slate-300 dark:hover:border-slate-600 transition flex flex-col justify-between"
                     >
                       <div className="space-y-3">
                         <div className="flex items-center gap-3.5">
@@ -2719,17 +2719,17 @@ export const AdminSchool: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedCoachDetail(coach)}
-                          className="flex-1 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer text-center whitespace-nowrap"
+                          className="flex-1 min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer text-center whitespace-nowrap"
                         >
                           {t('school.coachProfile', 'Ver Perfil y Cursos')}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleOpenCoachPayment(coach)}
-                          className="px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold transition cursor-pointer"
+                          className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 bg-slate-100/80 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold transition cursor-pointer"
                           title="Abonar liquidación"
                         >
-                          <DollarSign className="w-3.5 h-3.5" />
+                          <DollarSign className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
@@ -2792,7 +2792,7 @@ export const AdminSchool: React.FC = () => {
                                   onClick={() => {
                                     setSelectedGroupDetail(sess.groupItem);
                                   }}
-                                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950 text-slate-700 dark:text-slate-300 hover:text-emerald-600 text-[11px] font-bold transition cursor-pointer"
+                                  className="min-h-[36px] px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950 text-slate-700 dark:text-slate-300 hover:text-emerald-600 text-[11px] font-bold transition cursor-pointer"
                                 >
                                   Ver Grupo
                                 </button>
@@ -2834,7 +2834,7 @@ export const AdminSchool: React.FC = () => {
                   setIsNewGroupModalOpen(false);
                   setEditingGroup(null);
                 }}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2852,7 +2852,7 @@ export const AdminSchool: React.FC = () => {
                     placeholder="Ej: Iniciación Técnica Adultos Nivel 2.5"
                     value={groupFormData.name}
                     onChange={(e) => setGroupFormData({ ...groupFormData, name: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
                   />
                 </div>
 
@@ -2869,7 +2869,7 @@ export const AdminSchool: React.FC = () => {
                           periodicity: e.target.value as 'course_monthly' | 'course_quarterly',
                         })
                       }
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
                     >
                       <option value="course_monthly">Mensual (1 mes)</option>
                       <option value="course_quarterly">Trimestral (3 meses)</option>
@@ -2884,7 +2884,7 @@ export const AdminSchool: React.FC = () => {
                       type="text"
                       value={groupFormData.levelCategory}
                       onChange={(e) => setGroupFormData({ ...groupFormData, levelCategory: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
                     />
                   </div>
                 </div>
@@ -2897,7 +2897,7 @@ export const AdminSchool: React.FC = () => {
                     <select
                       value={groupFormData.coachName}
                       onChange={(e) => setGroupFormData({ ...groupFormData, coachName: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
                     >
                       {coachesList.map((c) => (
                         <option key={c.id} value={c.name}>
@@ -2914,7 +2914,7 @@ export const AdminSchool: React.FC = () => {
                     <select
                       value={groupFormData.courtName}
                       onChange={(e) => setGroupFormData({ ...groupFormData, courtName: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
                     >
                       {courts.map((court) => (
                         <option key={court.id} value={court.name}>
@@ -2935,7 +2935,7 @@ export const AdminSchool: React.FC = () => {
                       placeholder="19:00 - 20:00"
                       value={groupFormData.schedule}
                       onChange={(e) => setGroupFormData({ ...groupFormData, schedule: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
                     />
                   </div>
 
@@ -2949,13 +2949,13 @@ export const AdminSchool: React.FC = () => {
                       max="8"
                       value={groupFormData.maxStudents}
                       onChange={(e) => setGroupFormData({ ...groupFormData, maxStudents: Number(e.target.value) })}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-mono font-bold"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-mono font-bold"
                     />
                   </div>
                 </div>
 
                 {/* Matrícula y Cuotas */}
-                <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#071220]/70 border border-slate-200/60 dark:border-[#1A314D] space-y-2.5">
+                <div className="p-3.5 rounded-[18px] bg-slate-50/80 dark:bg-[#071220]/70 border border-slate-200/60 dark:border-[#1A314D] space-y-2.5">
                   <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
                     Matrícula y Cuotas Periódicas
                   </span>
@@ -2969,7 +2969,7 @@ export const AdminSchool: React.FC = () => {
                         step="1"
                         value={groupFormData.registrationFee}
                         onChange={(e) => setGroupFormData({ ...groupFormData, registrationFee: Number(e.target.value) })}
-                        className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] rounded-xl font-mono text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
+                        className="w-full min-h-[40px] px-2.5 py-1.5 bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] rounded-[15px] font-mono text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
                       />
                     </div>
                     <div>
@@ -2981,7 +2981,7 @@ export const AdminSchool: React.FC = () => {
                         step="1"
                         value={groupFormData.memberFee}
                         onChange={(e) => setGroupFormData({ ...groupFormData, memberFee: Number(e.target.value) })}
-                        className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] rounded-xl font-mono text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
+                        className="w-full min-h-[40px] px-2.5 py-1.5 bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] rounded-[15px] font-mono text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
                       />
                     </div>
                     <div>
@@ -2993,7 +2993,7 @@ export const AdminSchool: React.FC = () => {
                         step="1"
                         value={groupFormData.nonMemberFee}
                         onChange={(e) => setGroupFormData({ ...groupFormData, nonMemberFee: Number(e.target.value) })}
-                        className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] rounded-xl font-mono text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
+                        className="w-full min-h-[40px] px-2.5 py-1.5 bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] rounded-[15px] font-mono text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
                       />
                     </div>
                   </div>
@@ -3008,13 +3008,13 @@ export const AdminSchool: React.FC = () => {
                     setIsNewGroupModalOpen(false);
                     setEditingGroup(null);
                   }}
-                  className="h-12 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-slate-50 dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
+                  className="h-12 rounded-full border border-slate-200 dark:border-[#1A314D] bg-slate-50 dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="h-12 rounded-xl bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-black text-xs transition shadow-sm cursor-pointer"
+                  className="h-12 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-black text-xs transition shadow-sm cursor-pointer"
                 >
                   {editingGroup ? 'Guardar Cambios' : 'Crear Grupo'}
                 </button>
@@ -3049,7 +3049,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsNewClassModalOpen(false)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3067,7 +3067,7 @@ export const AdminSchool: React.FC = () => {
                     placeholder="Ej: Clínica Intensiva de Víbora y Remate por 3"
                     value={classFormData.name}
                     onChange={(e) => setClassFormData({ ...classFormData, name: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
                   />
                 </div>
 
@@ -3080,7 +3080,7 @@ export const AdminSchool: React.FC = () => {
                       type="text"
                       value={classFormData.date}
                       onChange={(e) => setClassFormData({ ...classFormData, date: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-mono"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-mono"
                     />
                   </div>
 
@@ -3092,7 +3092,7 @@ export const AdminSchool: React.FC = () => {
                       type="text"
                       value={classFormData.schedule}
                       onChange={(e) => setClassFormData({ ...classFormData, schedule: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
                     />
                   </div>
                 </div>
@@ -3105,7 +3105,7 @@ export const AdminSchool: React.FC = () => {
                     <select
                       value={classFormData.coachName}
                       onChange={(e) => setClassFormData({ ...classFormData, coachName: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
                     >
                       {coachesList.map((c) => (
                         <option key={c.id} value={c.name}>
@@ -3122,7 +3122,7 @@ export const AdminSchool: React.FC = () => {
                     <select
                       value={classFormData.courtName}
                       onChange={(e) => setClassFormData({ ...classFormData, courtName: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
                     >
                       {courts.map((court) => (
                         <option key={court.id} value={court.name}>
@@ -3134,7 +3134,7 @@ export const AdminSchool: React.FC = () => {
                 </div>
 
                 {/* Precios de la Sesión Suelta */}
-                <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#071220]/70 border border-slate-200/60 dark:border-[#1A314D] grid grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-[18px] bg-slate-50/80 dark:bg-[#071220]/70 border border-slate-200/60 dark:border-[#1A314D] grid grid-cols-2 gap-3">
                   <div>
                     <label className="block font-bold text-slate-600 dark:text-slate-400 mb-1 text-[11px]">
                       Precio Sesión Socio (€)
@@ -3144,7 +3144,7 @@ export const AdminSchool: React.FC = () => {
                       step="0.5"
                       value={classFormData.memberFee}
                       onChange={(e) => setClassFormData({ ...classFormData, memberFee: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] rounded-xl font-mono text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
+                      className="w-full min-h-[40px] px-3 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] rounded-[15px] font-mono text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
                     />
                   </div>
 
@@ -3157,7 +3157,7 @@ export const AdminSchool: React.FC = () => {
                       step="0.5"
                       value={classFormData.nonMemberFee}
                       onChange={(e) => setClassFormData({ ...classFormData, nonMemberFee: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] rounded-xl font-mono text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
+                      className="w-full min-h-[40px] px-3 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] rounded-[15px] font-mono text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
                     />
                   </div>
                 </div>
@@ -3180,13 +3180,13 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsNewClassModalOpen(false)}
-                  className="h-12 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-slate-50 dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
+                  className="h-12 rounded-full border border-slate-200 dark:border-[#1A314D] bg-slate-50 dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="h-12 rounded-xl bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-black text-xs transition shadow-sm cursor-pointer"
+                  className="h-12 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-black text-xs transition shadow-sm cursor-pointer"
                 >
                   Publicar Clase Suelta
                 </button>
@@ -3212,7 +3212,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setInviteModalGroup(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3231,7 +3231,7 @@ export const AdminSchool: React.FC = () => {
                 <select
                   value={inviteSelectedUser}
                   onChange={(e) => setInviteSelectedUser(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 >
                   <option value="Carlos Méndez">Carlos Méndez (Nivel 3.85 · Socio)</option>
                   <option value="Diego Soto">Diego Soto (Nivel 3.90 · Socio)</option>
@@ -3250,7 +3250,7 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setInviteChannel('push')}
-                    className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition text-center cursor-pointer ${
+                    className={`min-h-[40px] py-2 px-2 rounded-[16px] text-[11px] font-bold border transition text-center cursor-pointer ${
                       inviteChannel === 'push'
                         ? 'bg-purple-600 text-white border-purple-600'
                         : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
@@ -3261,7 +3261,7 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setInviteChannel('whatsapp')}
-                    className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition text-center cursor-pointer ${
+                    className={`min-h-[40px] py-2 px-2 rounded-[16px] text-[11px] font-bold border transition text-center cursor-pointer ${
                       inviteChannel === 'whatsapp'
                         ? 'bg-emerald-600 text-white border-emerald-600'
                         : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
@@ -3272,7 +3272,7 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setInviteChannel('email')}
-                    className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition text-center cursor-pointer ${
+                    className={`min-h-[40px] py-2 px-2 rounded-[16px] text-[11px] font-bold border transition text-center cursor-pointer ${
                       inviteChannel === 'email'
                         ? 'bg-blue-600 text-white border-blue-600'
                         : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
@@ -3287,13 +3287,13 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setInviteModalGroup(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold transition cursor-pointer shadow-xs flex items-center gap-1.5"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold transition cursor-pointer shadow-xs flex items-center gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{t('school.sendDirectInvite', 'Enviar Invitación')}</span>
@@ -3334,14 +3334,14 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmPublishClass(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={executePublishClass}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition cursor-pointer shadow-xs flex items-center gap-1.5"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition cursor-pointer shadow-xs flex items-center gap-1.5"
               >
                 <Check className="w-4 h-4" />
                 <span>Confirmar y Publicar</span>
@@ -3374,7 +3374,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setNotifyGroupSchoolItem(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3409,7 +3409,7 @@ export const AdminSchool: React.FC = () => {
                 <select
                   value={selectedGroupIdForClass}
                   onChange={(e) => setSelectedGroupIdForClass(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-bold"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-bold"
                 >
                   {playerGroups.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -3431,7 +3431,7 @@ export const AdminSchool: React.FC = () => {
                   required
                   value={classConvocatoriaSubject}
                   onChange={(e) => setClassConvocatoriaSubject(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -3444,7 +3444,7 @@ export const AdminSchool: React.FC = () => {
                   required
                   value={classConvocatoriaMessage}
                   onChange={(e) => setClassConvocatoriaMessage(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -3456,7 +3456,7 @@ export const AdminSchool: React.FC = () => {
                   type="text"
                   readOnly
                   value={`https://${currentTenant.domains?.find((d) => d.isPrimary)?.hostname || currentTenant.domains?.[0]?.hostname || `${currentTenant.slug || 'club'}.es`}/clase/${notifyGroupSchoolItem.id}`}
-                  className="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono text-[#0B1A2D] dark:text-[#B7F229] select-all"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-[15px] text-xs font-mono text-[#0B1A2D] dark:text-[#B7F229] select-all"
                 />
               </div>
 
@@ -3466,7 +3466,7 @@ export const AdminSchool: React.FC = () => {
                   Canales de Envío Simultáneos
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  <label className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer text-[11px] font-bold">
+                  <label className="flex items-center gap-2 min-h-[42px] p-2 rounded-[16px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer text-[11px] font-bold">
                     <input
                       type="checkbox"
                       checked={classChannels.push}
@@ -3475,7 +3475,7 @@ export const AdminSchool: React.FC = () => {
                     />
                     <span>Notificación Push</span>
                   </label>
-                  <label className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer text-[11px] font-bold">
+                  <label className="flex items-center gap-2 min-h-[42px] p-2 rounded-[16px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer text-[11px] font-bold">
                     <input
                       type="checkbox"
                       checked={classChannels.whatsapp}
@@ -3484,7 +3484,7 @@ export const AdminSchool: React.FC = () => {
                     />
                     <span>WhatsApp SMS</span>
                   </label>
-                  <label className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer text-[11px] font-bold">
+                  <label className="flex items-center gap-2 min-h-[42px] p-2 rounded-[16px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer text-[11px] font-bold">
                     <input
                       type="checkbox"
                       checked={classChannels.email}
@@ -3500,14 +3500,14 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setNotifyGroupSchoolItem(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full border border-slate-200 dark:border-slate-700 font-bold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                 >
                   Cancelar
                 </button>
 
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition cursor-pointer active:scale-95 flex items-center gap-2"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition cursor-pointer active:scale-95 flex items-center gap-2"
                 >
                   <Megaphone className="w-4 h-4" />
                   <span>Enviar Convocatoria a Grupo</span>
@@ -3547,14 +3547,14 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmDeleteGroup(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={executeDelete}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition cursor-pointer shadow-xs"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold transition cursor-pointer shadow-xs"
               >
                 Sí, Eliminar Grupo
               </button>
@@ -3586,7 +3586,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsNewStudentModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3603,7 +3603,7 @@ export const AdminSchool: React.FC = () => {
                   placeholder="Ej. Carlos Martínez Alarcón"
                   value={studentFormData.name}
                   onChange={(e) => setStudentFormData({ ...studentFormData, name: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-medium"
+                  className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-medium"
                 />
               </div>
 
@@ -3617,7 +3617,7 @@ export const AdminSchool: React.FC = () => {
                     placeholder="+34 600 000 000"
                     value={studentFormData.phone}
                     onChange={(e) => setStudentFormData({ ...studentFormData, phone: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -3629,7 +3629,7 @@ export const AdminSchool: React.FC = () => {
                     placeholder="carlos@email.com"
                     value={studentFormData.email}
                     onChange={(e) => setStudentFormData({ ...studentFormData, email: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -3642,7 +3642,7 @@ export const AdminSchool: React.FC = () => {
                   <select
                     value={studentFormData.level}
                     onChange={(e) => setStudentFormData({ ...studentFormData, level: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
                   >
                     {[1.0, 1.5, 2.0, 2.5, 3.0, 3.25, 3.5, 3.75, 4.0, 4.25, 4.5, 5.0, 5.5, 6.0].map((lvl) => (
                       <option key={lvl} value={lvl.toFixed(1)}>
@@ -3664,7 +3664,7 @@ export const AdminSchool: React.FC = () => {
                         type: e.target.value as 'regular' | 'single',
                       })
                     }
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   >
                     <option value="regular">Grupo Regular (Cuota Mensual / Trimestral)</option>
                     <option value="single">Clase Suelta / Sesión Individual</option>
@@ -3680,7 +3680,7 @@ export const AdminSchool: React.FC = () => {
                   <select
                     value={studentFormData.groupName}
                     onChange={(e) => setStudentFormData({ ...studentFormData, groupName: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   >
                     {groups.map((g) => (
                       <option key={g.id} value={g.name}>
@@ -3703,7 +3703,7 @@ export const AdminSchool: React.FC = () => {
                         paymentStatus: e.target.value as 'paid' | 'pending' | 'scholarship',
                       })
                     }
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   >
                     <option value="paid">Al Día / Pagado</option>
                     <option value="pending">Cuota Pendiente</option>
@@ -3716,13 +3716,13 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsNewStudentModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shadow-sm active:scale-95 cursor-pointer flex items-center gap-1.5"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shadow-sm active:scale-95 cursor-pointer flex items-center gap-1.5"
                 >
                   <UserPlus className="w-4 h-4" />
                   <span>Matricular Alumno</span>
@@ -3756,7 +3756,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsNewCoachModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3773,7 +3773,7 @@ export const AdminSchool: React.FC = () => {
                   placeholder="Ej. Lucas Domínguez"
                   value={coachFormData.name}
                   onChange={(e) => setCoachFormData({ ...coachFormData, name: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-medium"
+                  className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-medium"
                 />
               </div>
 
@@ -3787,7 +3787,7 @@ export const AdminSchool: React.FC = () => {
                     placeholder="Ej. Monitor de Tecnificación"
                     value={coachFormData.roleTitle}
                     onChange={(e) => setCoachFormData({ ...coachFormData, roleTitle: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -3799,7 +3799,7 @@ export const AdminSchool: React.FC = () => {
                     placeholder="Ej. Monitor Nacional Nivel 2 FEP"
                     value={coachFormData.certification}
                     onChange={(e) => setCoachFormData({ ...coachFormData, certification: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -3814,7 +3814,7 @@ export const AdminSchool: React.FC = () => {
                     placeholder="+34 655 000 000"
                     value={coachFormData.phone}
                     onChange={(e) => setCoachFormData({ ...coachFormData, phone: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -3826,7 +3826,7 @@ export const AdminSchool: React.FC = () => {
                     placeholder="lucas@padelsanmateo.es"
                     value={coachFormData.email}
                     onChange={(e) => setCoachFormData({ ...coachFormData, email: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -3842,7 +3842,7 @@ export const AdminSchool: React.FC = () => {
                     min="10"
                     value={coachFormData.hourlyRate}
                     onChange={(e) => setCoachFormData({ ...coachFormData, hourlyRate: parseFloat(e.target.value) || 0 })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
                   />
                 </div>
                 <div>
@@ -3855,7 +3855,7 @@ export const AdminSchool: React.FC = () => {
                     max="60"
                     value={coachFormData.weeklyHours}
                     onChange={(e) => setCoachFormData({ ...coachFormData, weeklyHours: parseInt(e.target.value) || 0 })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
                   />
                 </div>
               </div>
@@ -3869,7 +3869,7 @@ export const AdminSchool: React.FC = () => {
                   placeholder="Breve reseña sobre experiencia docente y torneos..."
                   value={coachFormData.bio}
                   onChange={(e) => setCoachFormData({ ...coachFormData, bio: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 resize-none"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 resize-none"
                 />
               </div>
 
@@ -3877,13 +3877,13 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsNewCoachModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold transition shadow-sm active:scale-95 cursor-pointer flex items-center gap-1.5"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white font-bold transition shadow-sm active:scale-95 cursor-pointer flex items-center gap-1.5"
                 >
                   <GraduationCap className="w-4 h-4" />
                   <span>Dar de Alta Profesor</span>
@@ -3910,7 +3910,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsReportAbsenceModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3928,7 +3928,7 @@ export const AdminSchool: React.FC = () => {
                 <select
                   value={absenceStudentName}
                   onChange={(e) => setAbsenceStudentName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white font-bold"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white font-bold"
                 >
                   {selectedGroupDetail?.students.map((st, sIdx) => (
                     <option key={sIdx} value={st}>
@@ -3945,7 +3945,7 @@ export const AdminSchool: React.FC = () => {
                 <select
                   value={absenceTargetSessionId}
                   onChange={(e) => setAbsenceTargetSessionId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white"
                 >
                   {(selectedGroupDetail?.sessions || []).slice(0, 8).map((sess) => (
                     <option key={sess.id} value={sess.id}>
@@ -3962,7 +3962,7 @@ export const AdminSchool: React.FC = () => {
                 <select
                   value={absenceReason}
                   onChange={(e) => setAbsenceReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white mb-2"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white mb-2"
                 >
                   <option value="Motivos de salud / Lesión muscular">Motivos de salud / Lesión muscular</option>
                   <option value="Compromiso laboral / Viaje de empresa">Compromiso laboral / Viaje de empresa</option>
@@ -3971,7 +3971,7 @@ export const AdminSchool: React.FC = () => {
                 </select>
               </div>
 
-              <div className="p-3 bg-amber-50/60 dark:bg-amber-950/40 rounded-xl border border-amber-500/20 text-[11px] text-amber-800 dark:text-amber-300">
+              <div className="p-3 bg-amber-50/60 dark:bg-amber-950/40 rounded-[16px] border border-amber-500/20 text-[11px] text-amber-800 dark:text-amber-300">
                 💡 Al registrar la ausencia, la clase permanecerá activa y el monitor podrá dictar la clase con los alumnos restantes.
               </div>
 
@@ -3979,13 +3979,13 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsReportAbsenceModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>Registrar Notificación</span>
@@ -4012,7 +4012,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsClubNoticeModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -4029,7 +4029,7 @@ export const AdminSchool: React.FC = () => {
                   placeholder="Ej: Cambio de pista para la sesión de mañana"
                   value={clubNoticeTitle}
                   onChange={(e) => setClubNoticeTitle(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white font-bold"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white font-bold"
                 />
               </div>
 
@@ -4043,7 +4043,7 @@ export const AdminSchool: React.FC = () => {
                   placeholder="Escribe el mensaje que recibirán los alumnos matriculados..."
                   value={clubNoticeMessage}
                   onChange={(e) => setClubNoticeMessage(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white"
                 />
               </div>
 
@@ -4055,7 +4055,7 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setClubNoticeChannel('whatsapp')}
-                    className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition text-center cursor-pointer ${
+                    className={`min-h-[40px] py-2 px-2 rounded-[16px] text-[11px] font-bold border transition text-center cursor-pointer ${
                       clubNoticeChannel === 'whatsapp'
                         ? 'bg-emerald-600 text-white border-emerald-600'
                         : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
@@ -4066,7 +4066,7 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setClubNoticeChannel('push')}
-                    className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition text-center cursor-pointer ${
+                    className={`min-h-[40px] py-2 px-2 rounded-[16px] text-[11px] font-bold border transition text-center cursor-pointer ${
                       clubNoticeChannel === 'push'
                         ? 'bg-purple-600 text-white border-purple-600'
                         : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
@@ -4077,7 +4077,7 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setClubNoticeChannel('email')}
-                    className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition text-center cursor-pointer ${
+                    className={`min-h-[40px] py-2 px-2 rounded-[16px] text-[11px] font-bold border transition text-center cursor-pointer ${
                       clubNoticeChannel === 'email'
                         ? 'bg-blue-600 text-white border-blue-600'
                         : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
@@ -4092,13 +4092,13 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsClubNoticeModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Enviar Comunicado</span>
@@ -4128,7 +4128,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsCoachPaymentModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -4145,7 +4145,7 @@ export const AdminSchool: React.FC = () => {
                   required
                   value={coachPaymentAmount}
                   onChange={(e) => setCoachPaymentAmount(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-lg font-black font-mono text-emerald-600 dark:text-emerald-400"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-lg font-black font-mono text-emerald-600 dark:text-emerald-400"
                 />
               </div>
 
@@ -4158,7 +4158,7 @@ export const AdminSchool: React.FC = () => {
                   required
                   value={coachPaymentConcept}
                   onChange={(e) => setCoachPaymentConcept(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white"
                 />
               </div>
 
@@ -4169,7 +4169,7 @@ export const AdminSchool: React.FC = () => {
                 <select
                   value={coachPaymentMethod}
                   onChange={(e) => setCoachPaymentMethod(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white font-bold"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white font-bold"
                 >
                   <option value="Transferencia bancaria SEPA">Transferencia bancaria SEPA</option>
                   <option value="Remesa Nómina / Proveedores">Remesa Nómina / Proveedores</option>
@@ -4182,13 +4182,13 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsCoachPaymentModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>Confirmar y Abonar</span>
@@ -4215,7 +4215,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsAddSessionModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -4231,7 +4231,7 @@ export const AdminSchool: React.FC = () => {
                   required
                   value={sessionFormData.topic}
                   onChange={(e) => setSessionFormData({ ...sessionFormData, topic: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white font-bold"
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white font-bold"
                 />
               </div>
 
@@ -4245,7 +4245,7 @@ export const AdminSchool: React.FC = () => {
                     required
                     value={sessionFormData.date}
                     onChange={(e) => setSessionFormData({ ...sessionFormData, date: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white font-mono"
+                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white font-mono"
                   />
                 </div>
                 <div>
@@ -4257,7 +4257,7 @@ export const AdminSchool: React.FC = () => {
                     required
                     value={sessionFormData.time}
                     onChange={(e) => setSessionFormData({ ...sessionFormData, time: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white font-mono"
+                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white font-mono"
                   />
                 </div>
               </div>
@@ -4270,7 +4270,7 @@ export const AdminSchool: React.FC = () => {
                   <select
                     value={sessionFormData.courtName}
                     onChange={(e) => setSessionFormData({ ...sessionFormData, courtName: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white"
                   >
                     {courts.map((court) => (
                       <option key={court.id} value={court.name}>
@@ -4286,7 +4286,7 @@ export const AdminSchool: React.FC = () => {
                   <select
                     value={sessionFormData.coachName}
                     onChange={(e) => setSessionFormData({ ...sessionFormData, coachName: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-slate-900 dark:text-white"
                   >
                     {coachesList.map((c) => (
                       <option key={c.id} value={c.name}>
@@ -4301,13 +4301,13 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddSessionModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Añadir Clase</span>

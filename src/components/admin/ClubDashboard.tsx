@@ -223,7 +223,7 @@ export const ClubDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('settings', '/gestion/ajustes')}
-            className="w-10 h-10 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
+            className="w-11 h-11 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
             title="Ajustes del club"
             aria-label="Ajustes del club"
           >
@@ -259,7 +259,7 @@ export const ClubDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('new_booking', '/gestion/reservas/nueva')}
-            className="w-full min-h-[56px] flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-extrabold text-[14px] shadow-2xs border border-[#a3dd1c] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
+            className="w-full min-h-[56px] flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-extrabold text-[14px] shadow-2xs border border-[#a3dd1c] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
           >
             <Plus className="w-4.5 h-4.5 stroke-[2.5] text-[#0B1A2D] shrink-0" />
             <span>Nueva reserva</span>
@@ -268,7 +268,7 @@ export const ClubDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('new_match', '/gestion/partidas/nueva')}
-            className="w-full min-h-[56px] flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
+            className="w-full min-h-[56px] flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
           >
             <Plus className="w-4.5 h-4.5 stroke-[2.5] text-[#B7F229] shrink-0" />
             <span>Nueva partida</span>
@@ -408,7 +408,7 @@ export const ClubDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-            className="min-h-[82px] bg-white dark:bg-[#0E2239] rounded-2xl p-3 border border-slate-200/80 dark:border-[#1A314D] text-left flex flex-col justify-between transition hover:border-[#0B1A2D]/30 dark:hover:border-white/25 cursor-pointer"
+            className="min-h-[82px] bg-white dark:bg-[#0E2239] rounded-[20px] p-3 border border-slate-200/80 dark:border-[#1A314D] text-left flex flex-col justify-between transition hover:border-[#0B1A2D]/30 dark:hover:border-white/25 cursor-pointer"
           >
             <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
               Ocupación
@@ -426,7 +426,7 @@ export const ClubDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('all_bookings', '/gestion/reservas/todas')}
-            className="min-h-[82px] bg-white dark:bg-[#0E2239] rounded-2xl p-3 border border-slate-200/80 dark:border-[#1A314D] text-left flex flex-col justify-between transition hover:border-[#0B1A2D]/30 dark:hover:border-white/25 cursor-pointer"
+            className="min-h-[82px] bg-white dark:bg-[#0E2239] rounded-[20px] p-3 border border-slate-200/80 dark:border-[#1A314D] text-left flex flex-col justify-between transition hover:border-[#0B1A2D]/30 dark:hover:border-white/25 cursor-pointer"
           >
             <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
               Hoy
@@ -445,7 +445,7 @@ export const ClubDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('all_bookings', '/gestion/reservas/todas')}
-            className="min-h-[82px] bg-white dark:bg-[#0E2239] rounded-2xl p-3 border border-slate-200/80 dark:border-[#1A314D] text-left flex flex-col justify-between transition hover:border-[#8B5CF6]/45 cursor-pointer"
+            className="min-h-[82px] bg-white dark:bg-[#0E2239] rounded-[20px] p-3 border border-slate-200/80 dark:border-[#1A314D] text-left flex flex-col justify-between transition hover:border-[#8B5CF6]/45 cursor-pointer"
           >
             <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
               Pendiente
@@ -489,7 +489,7 @@ export const ClubDashboard: React.FC = () => {
         </div>
 
         {displayedBookings.length === 0 ? (
-          <div className="bg-white dark:bg-[#0E2239] rounded-2xl p-8 border border-dashed border-slate-200 dark:border-[#1A314D] text-center space-y-3">
+          <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-8 border border-dashed border-slate-200 dark:border-[#1A314D] text-center space-y-3">
             <Calendar className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
             <div className="space-y-1">
               <h3 className="text-[16px] font-bold text-[#0B1A2D] dark:text-white">
@@ -502,7 +502,7 @@ export const ClubDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateAdmin('new_booking', '/gestion/reservas/nueva')}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-[13px] shadow-2xs transition-colors duration-200 motion-reduce:transition-none cursor-pointer"
+              className="min-h-[48px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-[13.5px] shadow-2xs transition-colors duration-200 motion-reduce:transition-none cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Crear reserva</span>

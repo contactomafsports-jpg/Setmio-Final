@@ -717,14 +717,14 @@ export const AdminCustomers: React.FC = () => {
       />
 
       {/* Selector de Pestañas Consistente con el Sistema de Diseño Global */}
-      <div className="p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl grid grid-cols-2 gap-1 w-full sm:w-fit sm:inline-grid text-xs sm:text-sm select-none shadow-2xs">
+      <div className="p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full grid grid-cols-2 gap-1 w-full sm:w-fit sm:inline-grid text-xs sm:text-sm select-none shadow-2xs">
         <button
           type="button"
           onClick={() => {
             setCrmSubTab('members');
             if (typeof window !== 'undefined') window.history.pushState({}, '', '/admin/socios');
           }}
-          className={`px-4 py-2.5 rounded-xl font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+          className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             crmSubTab === 'members'
               ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
               : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -739,7 +739,7 @@ export const AdminCustomers: React.FC = () => {
             setCrmSubTab('groups');
             if (typeof window !== 'undefined') window.history.pushState({}, '', '/admin/socios/grupos');
           }}
-          className={`px-4 py-2.5 rounded-xl font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+          className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             crmSubTab === 'groups'
               ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
               : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -748,7 +748,7 @@ export const AdminCustomers: React.FC = () => {
           <MessageCircle className="w-4 h-4 shrink-0" />
           <span>Grupo ({playerGroups.length})</span>
           <span
-            className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md shrink-0 ${
+            className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full shrink-0 ${
               crmSubTab === 'groups'
                 ? 'bg-[#8B5CF6]/20 text-[#C4B5FD] dark:bg-[#8B5CF6]/15 dark:text-[#8B5CF6]'
                 : 'bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]'
@@ -772,7 +772,7 @@ export const AdminCustomers: React.FC = () => {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar por nombre, email o teléfono..."
-                  className="w-full min-h-[42px] pl-10 pr-4 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
                 />
               </div>
 
@@ -780,7 +780,7 @@ export const AdminCustomers: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilterType('all')}
-                  className={`w-full min-h-[40px] px-2 sm:px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-center whitespace-nowrap truncate ${
+                  className={`w-full min-h-[40px] px-2 sm:px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap truncate ${
                     filterType === 'all'
                       ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
                       : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -791,7 +791,7 @@ export const AdminCustomers: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilterType('members')}
-                  className={`w-full min-h-[40px] px-2 sm:px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-center whitespace-nowrap truncate ${
+                  className={`w-full min-h-[40px] px-2 sm:px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap truncate ${
                     filterType === 'members'
                       ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
                       : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -802,7 +802,7 @@ export const AdminCustomers: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilterType('non_members')}
-                  className={`w-full min-h-[40px] px-2 sm:px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-center whitespace-nowrap truncate ${
+                  className={`w-full min-h-[40px] px-2 sm:px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap truncate ${
                     filterType === 'non_members'
                       ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
                       : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -831,7 +831,7 @@ export const AdminCustomers: React.FC = () => {
                     setSearch('');
                     setFilterType('all');
                   }}
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer"
+                  className="min-h-[44px] px-5 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer"
                 >
                   Limpiar filtros
                 </button>
@@ -947,7 +947,7 @@ export const AdminCustomers: React.FC = () => {
                       setForcePreviewGroups(true);
                       triggerDemoToast('Modo Demostración Activado', 'Probando módulo de Grupo y Convocatorias.', 'info');
                     }}
-                    className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-black text-xs shadow-md transition active:scale-95 cursor-pointer flex items-center gap-1.5"
+                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-black text-xs shadow-md transition active:scale-95 cursor-pointer flex items-center gap-1.5"
                   >
                     <Sparkles className="w-4 h-4" />
                     <span>Probar Módulo en Modo Demo</span>
@@ -955,7 +955,7 @@ export const AdminCustomers: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setAdminTab('subscription')}
-                    className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition cursor-pointer"
+                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition cursor-pointer"
                   >
                     Ver Planes y Precios
                   </button>
@@ -967,7 +967,7 @@ export const AdminCustomers: React.FC = () => {
             <div className="space-y-6">
               {/* KPIs de Grupo y Convocatorias */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1.5 min-w-0">
+                <div className="p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1.5 min-w-0">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block truncate">
                     Grupos / Listas
                   </span>
@@ -980,7 +980,7 @@ export const AdminCustomers: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1.5 min-w-0">
+                <div className="p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1.5 min-w-0">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block truncate">
                     Socios Clasificados
                   </span>
@@ -992,7 +992,7 @@ export const AdminCustomers: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1.5 min-w-0">
+                <div className="p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1.5 min-w-0">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block truncate">
                     Convocatorias
                   </span>
@@ -1005,7 +1005,7 @@ export const AdminCustomers: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1.5 min-w-0">
+                <div className="p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1.5 min-w-0">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block truncate">
                     Tiempo Cierre Plaza
                   </span>
@@ -1028,7 +1028,7 @@ export const AdminCustomers: React.FC = () => {
                       value={groupSearch}
                       onChange={(e) => setGroupSearch(e.target.value)}
                       placeholder="Buscar grupo o lista..."
-                      className="w-full min-h-[42px] pl-10 pr-4 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
+                      className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
                     />
                   </div>
 
@@ -1044,7 +1044,7 @@ export const AdminCustomers: React.FC = () => {
                         key={cat.id}
                         type="button"
                         onClick={() => setGroupCategoryFilter(cat.id as any)}
-                        className={`flex-1 min-h-[40px] px-2 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-center whitespace-nowrap truncate ${
+                        className={`flex-1 min-h-[40px] px-2 sm:px-3.5 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap truncate ${
                           groupCategoryFilter === cat.id
                             ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
                             : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1059,7 +1059,7 @@ export const AdminCustomers: React.FC = () => {
 
               {/* Grid de Grupos de Jugadores */}
               {filteredGroups.length === 0 ? (
-                <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
+                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
                   <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-[#071220] text-slate-400 mx-auto flex items-center justify-center">
                     <MessageCircle className="w-6 h-6" />
                   </div>
@@ -1072,7 +1072,7 @@ export const AdminCustomers: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleOpenNewGroupModal}
-                    className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs shadow-sm transition cursor-pointer"
+                    className="min-h-[48px] inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs shadow-sm transition cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Crear Primer Grupo</span>
@@ -1084,7 +1084,7 @@ export const AdminCustomers: React.FC = () => {
                     return (
                       <div
                         key={group.id}
-                        className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs hover:shadow-md transition-all flex flex-col justify-between space-y-5 group"
+                        className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs hover:shadow-md transition-all flex flex-col justify-between space-y-5 group"
                       >
                         <div className="space-y-4">
                           {/* Encabezado: Categoría y Sustituto WhatsApp */}
@@ -1181,7 +1181,7 @@ export const AdminCustomers: React.FC = () => {
                               setSelectedGroupForAction(group);
                               setIsGroupMembersModalOpen(true);
                             }}
-                            className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                            className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                           >
                             <Users className="w-3.5 h-3.5" />
                             <span>Ver ({group.memberCount})</span>
@@ -1191,7 +1191,7 @@ export const AdminCustomers: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenEditGroup(group)}
-                              className="min-h-[40px] min-w-[40px] p-2 rounded-xl text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer flex items-center justify-center shrink-0"
+                              className="w-11 h-11 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer flex items-center justify-center shrink-0"
                               title="Editar grupo"
                             >
                               <Edit3 className="w-4 h-4" />
@@ -1200,7 +1200,7 @@ export const AdminCustomers: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setGroupToDelete(group)}
-                              className="min-h-[40px] min-w-[40px] p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer flex items-center justify-center shrink-0"
+                              className="w-11 h-11 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer flex items-center justify-center shrink-0"
                               title="Eliminar grupo"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -1209,7 +1209,7 @@ export const AdminCustomers: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenConvocatoriaModal(group)}
-                              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs shadow-2xs transition flex items-center gap-1.5 active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+                              className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs shadow-2xs transition flex items-center gap-1.5 active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <Send className="w-3.5 h-3.5" />
                               <span>Notificar</span>
@@ -1224,7 +1224,7 @@ export const AdminCustomers: React.FC = () => {
 
               {/* Historial de Convocatorias Realizadas */}
               {groupConvocatorias.length > 0 && (
-                <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
+                <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                       <Send className="w-3.5 h-3.5 text-[#82b805] dark:text-[#B7F229]" />
@@ -1285,7 +1285,7 @@ export const AdminCustomers: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsNewPlayerModalOpen(false)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer shrink-0"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1302,7 +1302,7 @@ export const AdminCustomers: React.FC = () => {
                     placeholder="Ej: Marcos Regueiro"
                     value={newPlayerForm.name}
                     onChange={(e) => setNewPlayerForm({ ...newPlayerForm, name: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                   {errors.name && <span className="text-rose-500 text-[11px] mt-0.5 block">{errors.name}</span>}
                 </div>
@@ -1317,7 +1317,7 @@ export const AdminCustomers: React.FC = () => {
                       placeholder="marcos@email.com"
                       value={newPlayerForm.email}
                       onChange={(e) => setNewPlayerForm({ ...newPlayerForm, email: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     />
                     {errors.email && <span className="text-rose-500 text-[11px] mt-0.5 block">{errors.email}</span>}
                   </div>
@@ -1331,7 +1331,7 @@ export const AdminCustomers: React.FC = () => {
                       placeholder="+34 600 11 22 33"
                       value={newPlayerForm.phone}
                       onChange={(e) => setNewPlayerForm({ ...newPlayerForm, phone: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     />
                     {errors.phone && <span className="text-rose-500 text-[11px] mt-0.5 block">{errors.phone}</span>}
                   </div>
@@ -1349,7 +1349,7 @@ export const AdminCustomers: React.FC = () => {
                       max="7.0"
                       value={newPlayerForm.level}
                       onChange={(e) => setNewPlayerForm({ ...newPlayerForm, level: parseFloat(e.target.value) || 3.5 })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl font-mono text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] font-mono text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     />
                     {errors.level && <span className="text-rose-500 text-[11px] mt-0.5 block">{errors.level}</span>}
                   </div>
@@ -1361,7 +1361,7 @@ export const AdminCustomers: React.FC = () => {
                     <select
                       value={newPlayerForm.position}
                       onChange={(e) => setNewPlayerForm({ ...newPlayerForm, position: e.target.value as any })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     >
                       <option value="Revés">Revés</option>
                       <option value="Drive">Drive</option>
@@ -1376,7 +1376,7 @@ export const AdminCustomers: React.FC = () => {
                     <select
                       value={newPlayerForm.hand}
                       onChange={(e) => setNewPlayerForm({ ...newPlayerForm, hand: e.target.value as any })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     >
                       <option value="Diestro">Diestro</option>
                       <option value="Zurdo">Zurdo</option>
@@ -1385,7 +1385,7 @@ export const AdminCustomers: React.FC = () => {
                 </div>
 
                 {/* Condición de Socio & Cuotas */}
-                <div className="p-4 rounded-2xl bg-slate-50/70 dark:bg-[#0E2239]/50 border border-slate-200/80 dark:border-[#1A314D] space-y-3.5">
+                <div className="p-4 rounded-[20px] bg-slate-50/70 dark:bg-[#0E2239]/50 border border-slate-200/80 dark:border-[#1A314D] space-y-3.5">
                   <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-800 dark:text-slate-200">
                     <input
                       type="checkbox"
@@ -1407,7 +1407,7 @@ export const AdminCustomers: React.FC = () => {
                             type="text"
                             value={newPlayerForm.memberNum}
                             onChange={(e) => setNewPlayerForm({ ...newPlayerForm, memberNum: e.target.value })}
-                            className="w-full px-3 py-1.5 bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-slate-900 dark:text-white"
+                            className="w-full min-h-[44px] px-3.5 py-2 bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-slate-900 dark:text-white"
                           />
                         </div>
                         <div>
@@ -1420,13 +1420,13 @@ export const AdminCustomers: React.FC = () => {
                             step="5"
                             value={newPlayerForm.initialBalance}
                             onChange={(e) => setNewPlayerForm({ ...newPlayerForm, initialBalance: parseFloat(e.target.value) || 0 })}
-                            className="w-full px-3 py-1.5 bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-mono text-slate-900 dark:text-white"
+                            className="w-full min-h-[44px] px-3.5 py-2 bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-mono text-slate-900 dark:text-white"
                           />
                         </div>
                       </div>
 
                       {/* Opción Explícita: Cuota 0€ */}
-                      <div className="p-2.5 rounded-xl bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
+                      <div className="p-3 rounded-[16px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
                         <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800 dark:text-slate-200">
                           <input
                             type="checkbox"
@@ -1440,7 +1440,7 @@ export const AdminCustomers: React.FC = () => {
 
                       {/* Importe de la Cuota y Cobro en TPV */}
                       {!newPlayerForm.isZeroFee && (
-                        <div className="space-y-3 p-3 rounded-xl bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
+                        <div className="space-y-3 p-3.5 rounded-[16px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
                           <div className="grid grid-cols-2 gap-3">
                             <div>
                               <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
@@ -1452,7 +1452,7 @@ export const AdminCustomers: React.FC = () => {
                                 step="5"
                                 value={newPlayerForm.feeAmount}
                                 onChange={(e) => setNewPlayerForm({ ...newPlayerForm, feeAmount: parseFloat(e.target.value) || 0 })}
-                                className="w-full px-3 py-1.5 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold text-slate-900 dark:text-white"
+                                className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-mono font-bold text-slate-900 dark:text-white"
                               />
                             </div>
 
@@ -1463,7 +1463,7 @@ export const AdminCustomers: React.FC = () => {
                               <select
                                 value={newPlayerForm.recurringInterval}
                                 onChange={(e) => setNewPlayerForm({ ...newPlayerForm, recurringInterval: e.target.value as any })}
-                                className="w-full px-3 py-1.5 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-bold text-slate-900 dark:text-white"
+                                className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-slate-900 dark:text-white"
                               >
                                 <option value="monthly">{t('crm.intervalMonthly', 'Mensual')}</option>
                                 <option value="quarterly">{t('crm.intervalQuarterly', 'Trimestral')}</option>
@@ -1489,7 +1489,7 @@ export const AdminCustomers: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setNewPlayerForm({ ...newPlayerForm, initialFeePaymentMethod: 'card' })}
-                                  className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                                  className={`min-h-[40px] py-1.5 px-2.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
                                     newPlayerForm.initialFeePaymentMethod === 'card'
                                       ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white shadow-xs'
                                       : 'bg-slate-50 dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300'
@@ -1500,7 +1500,7 @@ export const AdminCustomers: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setNewPlayerForm({ ...newPlayerForm, initialFeePaymentMethod: 'cash' })}
-                                  className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                                  className={`min-h-[40px] py-1.5 px-2.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
                                     newPlayerForm.initialFeePaymentMethod === 'cash'
                                       ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white shadow-xs'
                                       : 'bg-slate-50 dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300'
@@ -1511,7 +1511,7 @@ export const AdminCustomers: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setNewPlayerForm({ ...newPlayerForm, initialFeePaymentMethod: 'app' })}
-                                  className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                                  className={`min-h-[40px] py-1.5 px-2.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
                                     newPlayerForm.initialFeePaymentMethod === 'app'
                                       ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white shadow-xs'
                                       : 'bg-slate-50 dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300'
@@ -1540,7 +1540,7 @@ export const AdminCustomers: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setNewPlayerForm({ ...newPlayerForm, recurringBillingType: 'stripe' })}
-                                  className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border text-left transition cursor-pointer ${
+                                  className={`min-h-[40px] py-1.5 px-3 rounded-full text-[11px] font-bold border text-center transition cursor-pointer ${
                                     newPlayerForm.recurringBillingType === 'stripe'
                                       ? 'bg-[#F0FCCF] dark:bg-[#B7F229]/20 border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]'
                                       : 'bg-slate-50 dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
@@ -1551,7 +1551,7 @@ export const AdminCustomers: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setNewPlayerForm({ ...newPlayerForm, recurringBillingType: 'manual' })}
-                                  className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border text-left transition cursor-pointer ${
+                                  className={`min-h-[40px] py-1.5 px-3 rounded-full text-[11px] font-bold border text-center transition cursor-pointer ${
                                     newPlayerForm.recurringBillingType === 'manual'
                                       ? 'bg-[#F0FCCF] dark:bg-[#B7F229]/20 border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]'
                                       : 'bg-slate-50 dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
@@ -1574,13 +1574,13 @@ export const AdminCustomers: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsNewPlayerModalOpen(false)}
-                  className="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
+                  className="h-12 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="h-12 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-black text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition active:scale-98 cursor-pointer"
+                  className="h-12 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-black text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition active:scale-98 cursor-pointer"
                 >
                   <Check className="w-4 h-4 stroke-[2.5]" />
                   <span>Crear Ficha de Jugador</span>
@@ -1612,7 +1612,7 @@ export const AdminCustomers: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsNewGroupModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1629,7 +1629,7 @@ export const AdminCustomers: React.FC = () => {
                   placeholder="Ej: Nivel 3.5 a 4.0, Escuela Tardes, Jugadores Sede Central..."
                   value={newGroupName}
                   onChange={(e) => setNewGroupName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -1641,7 +1641,7 @@ export const AdminCustomers: React.FC = () => {
                   <select
                     value={newGroupCategory}
                     onChange={(e) => setNewGroupCategory(e.target.value as any)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   >
                     <option value="level">Nivel ELO / Partidos</option>
                     <option value="academy">Escuela / Academia</option>
@@ -1665,7 +1665,7 @@ export const AdminCustomers: React.FC = () => {
                         setNewGroupMinLevel(e.target.value);
                         handleLevelFilterAutoSelect(parseFloat(e.target.value) || 1, parseFloat(newGroupMaxLevel) || 7);
                       }}
-                      className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono text-center text-slate-900 dark:text-white"
+                      className="w-full min-h-[44px] px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs font-mono text-center text-slate-900 dark:text-white"
                       placeholder="Min"
                     />
                     <span className="text-slate-400 font-bold">-</span>
@@ -1679,7 +1679,7 @@ export const AdminCustomers: React.FC = () => {
                         setNewGroupMaxLevel(e.target.value);
                         handleLevelFilterAutoSelect(parseFloat(newGroupMinLevel) || 1, parseFloat(e.target.value) || 7);
                       }}
-                      className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono text-center text-slate-900 dark:text-white"
+                      className="w-full min-h-[44px] px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs font-mono text-center text-slate-900 dark:text-white"
                       placeholder="Max"
                     />
                   </div>
@@ -1695,7 +1695,7 @@ export const AdminCustomers: React.FC = () => {
                   value={newGroupDescription}
                   onChange={(e) => setNewGroupDescription(e.target.value)}
                   placeholder="Describe el propósito del grupo para las convocatorias..."
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -1722,13 +1722,13 @@ export const AdminCustomers: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="max-h-48 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl space-y-1 divide-y divide-slate-100 dark:divide-slate-800/60">
+                <div className="max-h-48 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[16px] space-y-1 divide-y divide-slate-100 dark:divide-slate-800/60">
                   {customerList.map((player) => {
                     const isSelected = selectedPlayerNamesForGroup.includes(player.name);
                     return (
                       <label
                         key={player.id}
-                        className="flex items-center justify-between p-1.5 hover:bg-white dark:hover:bg-slate-900 rounded-lg cursor-pointer transition text-xs"
+                        className="flex items-center justify-between p-1.5 hover:bg-white dark:hover:bg-slate-900 rounded-[12px] cursor-pointer transition text-xs"
                       >
                         <div className="flex items-center gap-2">
                           <input
@@ -1774,13 +1774,13 @@ export const AdminCustomers: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsNewGroupModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
+                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>Guardar Grupo</span>
@@ -1812,7 +1812,7 @@ export const AdminCustomers: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsConvocatoriaModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1833,7 +1833,7 @@ export const AdminCustomers: React.FC = () => {
                       key={tOption.id}
                       type="button"
                       onClick={() => setConvocatoriaType(tOption.id as any)}
-                      className={`p-2 rounded-xl text-xs font-bold border transition text-center ${
+                      className={`min-h-[40px] px-3 py-2 rounded-full text-xs font-bold border transition text-center cursor-pointer ${
                         convocatoriaType === tOption.id
                           ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300 shadow-2xs'
                           : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
@@ -1854,7 +1854,7 @@ export const AdminCustomers: React.FC = () => {
                   required
                   value={convocatoriaSubject}
                   onChange={(e) => setConvocatoriaSubject(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -1867,7 +1867,7 @@ export const AdminCustomers: React.FC = () => {
                   required
                   value={convocatoriaMessage}
                   onChange={(e) => setConvocatoriaMessage(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -1879,7 +1879,7 @@ export const AdminCustomers: React.FC = () => {
                   type="text"
                   value={convocatoriaUrl}
                   onChange={(e) => setConvocatoriaUrl(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
+                  className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
                 />
               </div>
 
@@ -1889,7 +1889,7 @@ export const AdminCustomers: React.FC = () => {
                   Canales de Notificación Simultáneos
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                  <div className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
                     <input
                       type="checkbox"
                       checked={convocatoriaChannels.includes('push')}
@@ -1902,7 +1902,7 @@ export const AdminCustomers: React.FC = () => {
                     <span className="text-[11px] font-bold">App Push</span>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                  <div className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
                     <input
                       type="checkbox"
                       checked={convocatoriaChannels.includes('email')}
@@ -1915,7 +1915,7 @@ export const AdminCustomers: React.FC = () => {
                     <span className="text-[11px] font-bold">Email Club</span>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                  <div className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
                     <input
                       type="checkbox"
                       checked={convocatoriaChannels.includes('whatsapp')}
@@ -1931,7 +1931,7 @@ export const AdminCustomers: React.FC = () => {
               </div>
 
               {/* Botón Compartir en WhatsApp directo */}
-              <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between gap-2">
+              <div className="p-3.5 rounded-[16px] bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
                   <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span className="text-[11px] font-bold">
@@ -1941,7 +1941,7 @@ export const AdminCustomers: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleWhatsAppShare}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition shrink-0"
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition shrink-0 cursor-pointer"
                 >
                   Abrir WhatsApp
                 </button>
@@ -1951,13 +1951,13 @@ export const AdminCustomers: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsConvocatoriaModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
+                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
                   <span>Lanzar Convocatoria Instantánea</span>
@@ -1989,18 +1989,18 @@ export const AdminCustomers: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsGroupMembersModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Sub-tabs: Lista Actual vs Gestión Masiva */}
-            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl text-xs font-bold">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-full text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setGroupMembersTab('current')}
-                className={`flex-1 py-1.5 rounded-lg transition cursor-pointer text-center ${
+                className={`flex-1 min-h-[38px] py-1.5 rounded-full transition cursor-pointer text-center ${
                   groupMembersTab === 'current'
                     ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400'
@@ -2011,7 +2011,7 @@ export const AdminCustomers: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setGroupMembersTab('bulk')}
-                className={`flex-1 py-1.5 rounded-lg transition cursor-pointer text-center ${
+                className={`flex-1 min-h-[38px] py-1.5 rounded-full transition cursor-pointer text-center ${
                   groupMembersTab === 'bulk'
                     ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400'
@@ -2050,10 +2050,10 @@ export const AdminCustomers: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleBulkRemoveMembersFromGroup([name])}
-                            className="p-1 rounded text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
                             title="Quitar del grupo"
                           >
-                            <X className="w-3.5 h-3.5" />
+                            <X className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
@@ -2067,13 +2067,13 @@ export const AdminCustomers: React.FC = () => {
             {groupMembersTab === 'bulk' && (
               <div className="space-y-3 text-xs">
                 <div className="relative">
-                  <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <input
                     type="text"
                     value={bulkMemberSearch}
                     onChange={(e) => setBulkMemberSearch(e.target.value)}
                     placeholder="Buscar jugador por nombre o teléfono..."
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-full text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
@@ -2103,7 +2103,7 @@ export const AdminCustomers: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="max-h-60 overflow-y-auto space-y-1.5 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-2 bg-slate-50/50 dark:bg-slate-950/50">
+                <div className="max-h-60 overflow-y-auto space-y-1.5 border border-slate-200/80 dark:border-slate-800 rounded-[16px] p-2 bg-slate-50/50 dark:bg-slate-950/50">
                   {customerList
                     .filter((c) => !bulkMemberSearch || c.name.toLowerCase().includes(bulkMemberSearch.toLowerCase()))
                     .map((cust) => {
@@ -2113,7 +2113,7 @@ export const AdminCustomers: React.FC = () => {
                       return (
                         <label
                           key={cust.id}
-                          className={`flex items-center justify-between p-2 rounded-xl transition cursor-pointer ${
+                          className={`flex items-center justify-between p-2 rounded-[14px] transition cursor-pointer ${
                             isChecked
                               ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-500/30'
                               : 'hover:bg-white dark:hover:bg-slate-800/80 border border-transparent'
@@ -2156,7 +2156,7 @@ export const AdminCustomers: React.FC = () => {
                     type="button"
                     disabled={selectedBulkMemberNames.length === 0}
                     onClick={() => handleBulkAddMembersToGroup(selectedBulkMemberNames)}
-                    className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
+                    className="flex-1 min-h-[44px] py-2 px-3 rounded-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Añadir al grupo ({selectedBulkMemberNames.length})</span>
@@ -2166,7 +2166,7 @@ export const AdminCustomers: React.FC = () => {
                     type="button"
                     disabled={selectedBulkMemberNames.length === 0}
                     onClick={() => handleBulkRemoveMembersFromGroup(selectedBulkMemberNames)}
-                    className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
+                    className="flex-1 min-h-[44px] py-2 px-3 rounded-full bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Quitar del grupo ({selectedBulkMemberNames.length})</span>
@@ -2182,7 +2182,7 @@ export const AdminCustomers: React.FC = () => {
                   setIsGroupMembersModalOpen(false);
                   handleOpenConvocatoriaModal(selectedGroupForAction);
                 }}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Notificar a este Grupo</span>
@@ -2190,7 +2190,7 @@ export const AdminCustomers: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsGroupMembersModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
               >
                 Cerrar
               </button>
@@ -2215,7 +2215,7 @@ export const AdminCustomers: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEditingCustomer(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2231,7 +2231,7 @@ export const AdminCustomers: React.FC = () => {
                   required
                   value={editCustomerForm.name}
                   onChange={(e) => setEditCustomerForm({ ...editCustomerForm, name: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -2245,7 +2245,7 @@ export const AdminCustomers: React.FC = () => {
                     required
                     value={editCustomerForm.email}
                     onChange={(e) => setEditCustomerForm({ ...editCustomerForm, email: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
@@ -2258,7 +2258,7 @@ export const AdminCustomers: React.FC = () => {
                     required
                     value={editCustomerForm.phone}
                     onChange={(e) => setEditCustomerForm({ ...editCustomerForm, phone: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -2271,7 +2271,7 @@ export const AdminCustomers: React.FC = () => {
                   <select
                     value={editCustomerForm.isMember ? 'member' : 'non_member'}
                     onChange={(e) => setEditCustomerForm({ ...editCustomerForm, isMember: e.target.value === 'member' })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   >
                     <option value="member">Socio del Club</option>
                     <option value="non_member">No socio (Externo)</option>
@@ -2287,7 +2287,7 @@ export const AdminCustomers: React.FC = () => {
                     disabled={!editCustomerForm.isMember}
                     value={editCustomerForm.memberNum}
                     onChange={(e) => setEditCustomerForm({ ...editCustomerForm, memberNum: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 disabled:opacity-50 font-mono"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 disabled:opacity-50 font-mono"
                   />
                 </div>
               </div>
@@ -2304,7 +2304,7 @@ export const AdminCustomers: React.FC = () => {
                     max="7"
                     value={editCustomerForm.level}
                     onChange={(e) => setEditCustomerForm({ ...editCustomerForm, level: parseFloat(e.target.value) || 3.5 })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
                   />
                 </div>
 
@@ -2317,7 +2317,7 @@ export const AdminCustomers: React.FC = () => {
                     step="0.5"
                     value={editCustomerForm.balance}
                     onChange={(e) => setEditCustomerForm({ ...editCustomerForm, balance: parseFloat(e.target.value) || 0 })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
                   />
                 </div>
               </div>
@@ -2330,7 +2330,7 @@ export const AdminCustomers: React.FC = () => {
                   <select
                     value={editCustomerForm.position}
                     onChange={(e) => setEditCustomerForm({ ...editCustomerForm, position: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   >
                     <option value="Revés">Revés</option>
                     <option value="Drive">Drive</option>
@@ -2345,7 +2345,7 @@ export const AdminCustomers: React.FC = () => {
                   <select
                     value={editCustomerForm.hand}
                     onChange={(e) => setEditCustomerForm({ ...editCustomerForm, hand: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   >
                     <option value="Diestro">Diestro</option>
                     <option value="Zurdo">Zurdo</option>
@@ -2357,13 +2357,13 @@ export const AdminCustomers: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setEditingCustomer(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>Guardar Cambios</span>
@@ -2393,7 +2393,7 @@ export const AdminCustomers: React.FC = () => {
               </p>
             </div>
 
-            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-xs space-y-1">
+            <div className="p-3.5 rounded-[16px] bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-xs space-y-1">
               <div className="flex justify-between">
                 <span className="text-slate-500">Socio:</span>
                 <span className="font-bold text-slate-900 dark:text-white">{customerToDelete.name}</span>
@@ -2412,14 +2412,14 @@ export const AdminCustomers: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCustomerToDelete(null)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
+                className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDeleteCustomer}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
+                className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
               >
                 Sí, Eliminar Socio
               </button>
@@ -2444,7 +2444,7 @@ export const AdminCustomers: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEditingGroup(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2460,7 +2460,7 @@ export const AdminCustomers: React.FC = () => {
                   required
                   value={editGroupForm.name}
                   onChange={(e) => setEditGroupForm({ ...editGroupForm, name: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -2471,7 +2471,7 @@ export const AdminCustomers: React.FC = () => {
                 <select
                   value={editGroupForm.category}
                   onChange={(e) => setEditGroupForm({ ...editGroupForm, category: e.target.value as any })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 >
                   <option value="level">Nivel ELO / Matchmaking</option>
                   <option value="academy">Escuela / Alumnos</option>
@@ -2488,7 +2488,7 @@ export const AdminCustomers: React.FC = () => {
                   rows={2}
                   value={editGroupForm.description}
                   onChange={(e) => setEditGroupForm({ ...editGroupForm, description: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -2504,7 +2504,7 @@ export const AdminCustomers: React.FC = () => {
                     max="7"
                     value={editGroupForm.minLevel}
                     onChange={(e) => setEditGroupForm({ ...editGroupForm, minLevel: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
                   />
                 </div>
                 <div>
@@ -2518,7 +2518,7 @@ export const AdminCustomers: React.FC = () => {
                     max="7"
                     value={editGroupForm.maxLevel}
                     onChange={(e) => setEditGroupForm({ ...editGroupForm, maxLevel: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
                   />
                 </div>
               </div>
@@ -2527,13 +2527,13 @@ export const AdminCustomers: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setEditingGroup(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>Guardar Cambios</span>
@@ -2567,14 +2567,14 @@ export const AdminCustomers: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setGroupToDelete(null)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
+                className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDeleteGroup}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
+                className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
               >
                 Sí, Eliminar Grupo
               </button>

@@ -430,7 +430,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               <button
                 type="button"
                 onClick={() => toggleCourtLight(court.id)}
-                className={`min-h-[44px] px-3.5 py-2 rounded-xl font-bold text-xs transition cursor-pointer active:scale-95 flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
+                className={`min-h-[40px] px-4 py-2 rounded-full font-bold text-xs transition cursor-pointer active:scale-95 flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
                   court.isLightOn
                     ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
                     : 'bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D]'
@@ -483,7 +483,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               <button
                 type="button"
                 onClick={() => openCourtDoor(court.id)}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer flex items-center gap-1.5 active:scale-95 shrink-0 whitespace-nowrap"
+                className="min-h-[40px] px-4 py-2 rounded-full font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer flex items-center gap-1.5 active:scale-95 shrink-0 whitespace-nowrap"
               >
                 <span>Abrir Torno</span>
               </button>
@@ -495,7 +495,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             <button
               type="button"
               onClick={() => openEditModal(court)}
-              className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 dark:bg-[#071220]/70 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-100 font-semibold text-[13px] border border-slate-200 dark:border-[#1A314D] transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+              className="flex-1 min-h-[44px] py-2.5 px-4 rounded-full bg-white hover:bg-slate-50 dark:bg-[#071220]/70 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-100 font-semibold text-[13px] border border-slate-200 dark:border-[#1A314D] transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
             >
               <Edit2 className="w-3.5 h-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
               <span>Editar Parámetros</span>
@@ -507,7 +507,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 setDeleteConfirmChecked(false);
                 setDeletingCourtId(court.id);
               }}
-              className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-slate-200 dark:border-[#1A314D] hover:border-rose-200 transition cursor-pointer flex items-center justify-center shrink-0"
+              className="w-11 h-11 rounded-full text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-slate-200 dark:border-[#1A314D] hover:border-rose-200 transition cursor-pointer flex items-center justify-center shrink-0"
               title="Desactivar o Eliminar Pista"
               aria-label="Desactivar o Eliminar Pista"
             >
@@ -539,14 +539,14 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
             {/* Menú Contextual Desplegable */}
             {isActionMenuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-48 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl py-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
                 <button
                   type="button"
                   onClick={() => {
                     setIsActionMenuOpen(false);
                     openCreateModal();
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                  className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                 >
                   <span>Nueva Pista</span>
                 </button>
@@ -556,7 +556,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     setIsActionMenuOpen(false);
                     setShowAddDeviceModal(true);
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                  className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                 >
                   <span>Nuevo Adaptador IoT</span>
                 </button>
@@ -568,7 +568,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
       {/* 2. DASHBOARD DE MÉTRICAS (KPI Cards con espaciado generoso) */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-purpose="kpi-metrics">
-        <div className="p-5 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2 min-w-0">
+        <div className="p-5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2 min-w-0">
           <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
             Pistas Activas
           </span>
@@ -581,7 +581,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           </span>
         </div>
 
-        <div className="p-5 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2 min-w-0">
+        <div className="p-5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2 min-w-0">
           <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
             Tarifa Media
           </span>
@@ -593,7 +593,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           </span>
         </div>
 
-        <div className="p-5 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2 min-w-0">
+        <div className="p-5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2 min-w-0">
           <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
             Iluminación IoT
           </span>
@@ -606,7 +606,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           </span>
         </div>
 
-        <div className="p-5 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2 min-w-0">
+        <div className="p-5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-2 min-w-0">
           <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
             Cerraduras & Tornos
           </span>
@@ -622,11 +622,11 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
       {/* 3. CONTROL DE SEGMENTOS ("PISTAS" Y "REGISTROS") CON BOTÓN DE FILTRO INTEGRADO EN LA MISMA FRANJA */}
       <div className="flex items-center gap-2.5 w-full">
-        <div className="flex-1 p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl grid grid-cols-2 gap-1 text-xs sm:text-sm select-none shadow-2xs">
+        <div className="flex-1 p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full grid grid-cols-2 gap-1 text-xs sm:text-sm select-none shadow-2xs">
           <button
             type="button"
             onClick={() => setActiveTab('courts')}
-            className={`w-full py-2.5 px-3 rounded-xl font-bold transition text-center cursor-pointer whitespace-nowrap ${
+            className={`w-full min-h-[40px] py-2 px-3 rounded-full font-bold transition text-center cursor-pointer whitespace-nowrap ${
               activeTab === 'courts'
                 ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -638,7 +638,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('logs')}
-            className={`w-full py-2.5 px-3 rounded-xl font-bold transition text-center cursor-pointer whitespace-nowrap ${
+            className={`w-full min-h-[40px] py-2 px-3 rounded-full font-bold transition text-center cursor-pointer whitespace-nowrap ${
               activeTab === 'logs'
                 ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -652,7 +652,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
         <button
           type="button"
           onClick={() => setIsFilterModalOpen(true)}
-          className={`relative min-h-[44px] min-w-[44px] p-2.5 rounded-2xl border transition-all cursor-pointer active:scale-95 flex items-center justify-center shrink-0 shadow-2xs ${
+          className={`relative w-11 h-11 rounded-full border transition-all cursor-pointer active:scale-95 flex items-center justify-center shrink-0 shadow-2xs ${
             hasActiveFilters
               ? 'bg-[#B7F229]/20 border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]'
               : 'bg-white dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -676,7 +676,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
         <div className="space-y-5 animate-in fade-in duration-150">
           {/* Indicador sutil de filtros activos si los hay */}
           {hasActiveFilters && (
-            <div className="flex items-center justify-between text-xs py-2.5 px-4 bg-[#B7F229]/15 border border-[#B7F229]/40 rounded-2xl text-[#0B1A2D] dark:text-white shadow-2xs">
+            <div className="flex items-center justify-between text-xs py-2.5 px-4 bg-[#B7F229]/15 border border-[#B7F229]/40 rounded-[16px] text-[#0B1A2D] dark:text-white shadow-2xs">
               <span className="font-semibold text-xs">
                 Filtros activos ({activeFiltersCount}): mostrando {filteredCourts.length} de {venueCourts.length} pistas
               </span>
@@ -741,7 +741,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   <button
                     type="button"
                     onClick={openCreateModal}
-                    className="px-4 py-2.5 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm cursor-pointer"
+                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm cursor-pointer"
                   >
                     <Plus className="w-4 h-4 text-[#B7F229]" />
                     <span>Crear Pista en {activeVenueObj?.shortName || 'esta Sede'}</span>
@@ -772,12 +772,12 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
               <div className="flex items-center gap-2 self-start sm:self-auto">
                 {isMultiVenueActive && (
-                  <span className="text-[10px] px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold border border-slate-200/80 dark:border-[#1A314D] flex items-center gap-1">
+                  <span className="text-[10px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold border border-slate-200/80 dark:border-[#1A314D] flex items-center gap-1">
                     <Building2 className="w-3 h-3 text-[#B7F229]" />
                     <span>{isConsolidatedView ? 'Todas las Sedes' : activeVenueObj?.shortName || activeVenueObj?.name}</span>
                   </span>
                 )}
-                <span className="text-[10px] px-2.5 py-1 rounded-xl bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] font-mono font-bold border border-[#B7F229]/50">
+                <span className="text-[10px] px-2.5 py-1 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] font-mono font-bold border border-[#B7F229]/50">
                   {filteredAuditLogs.length} eventos
                 </span>
               </div>
@@ -793,7 +793,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 return (
                   <div
                     key={log.id}
-                    className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-700 transition flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs"
+                    className="p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-700 transition flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs"
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
                       <div
@@ -844,7 +844,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     </div>
 
                     <div className="shrink-0 flex items-center md:flex-col md:items-end justify-between md:justify-center border-t md:border-t-0 pt-2 md:pt-0 border-slate-200/60 dark:border-[#1A314D]">
-                      <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400 bg-white dark:bg-[#0E2239] px-2.5 py-1 rounded-lg border border-slate-200/80 dark:border-[#1A314D] whitespace-nowrap shadow-2xs">
+                      <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400 bg-white dark:bg-[#0E2239] px-2.5 py-1 rounded-full border border-slate-200/80 dark:border-[#1A314D] whitespace-nowrap shadow-2xs">
                         {log.timestamp}
                       </span>
                     </div>
@@ -888,7 +888,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFilterModalOpen(false)}
-                className="p-2 -mr-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-[#0E2239] transition-colors cursor-pointer shrink-0"
+                className="w-11 h-11 -mr-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-full hover:bg-slate-100 dark:hover:bg-[#0E2239] transition-colors cursor-pointer shrink-0 flex items-center justify-center"
                 title="Cerrar filtros"
                 aria-label="Cerrar"
               >
@@ -909,7 +909,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                       key={fmt}
                       type="button"
                       onClick={() => setFormatFilter(fmt)}
-                      className={`py-2 px-3 rounded-xl font-bold text-xs transition cursor-pointer text-center ${
+                      className={`min-h-[40px] py-2 px-3 rounded-full font-bold text-xs transition cursor-pointer text-center ${
                         formatFilter === fmt
                           ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                           : 'bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -932,7 +932,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                       key={loc}
                       type="button"
                       onClick={() => setLocationFilter(loc)}
-                      className={`py-2 px-3 rounded-xl font-bold text-xs transition cursor-pointer text-center ${
+                      className={`min-h-[40px] py-2 px-3 rounded-full font-bold text-xs transition cursor-pointer text-center ${
                         locationFilter === loc
                           ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                           : 'bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -955,7 +955,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                       key={lit}
                       type="button"
                       onClick={() => setLightsFilter(lit)}
-                      className={`py-2 px-2.5 rounded-xl font-bold text-xs transition cursor-pointer text-center ${
+                      className={`min-h-[40px] py-2 px-2.5 rounded-full font-bold text-xs transition cursor-pointer text-center ${
                         lightsFilter === lit
                           ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                           : 'bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -978,7 +978,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                       key={pan}
                       type="button"
                       onClick={() => setPanoramicFilter(pan)}
-                      className={`py-2 px-2.5 rounded-xl font-bold text-xs transition cursor-pointer text-center ${
+                      className={`min-h-[40px] py-2 px-2.5 rounded-full font-bold text-xs transition cursor-pointer text-center ${
                         panoramicFilter === pan
                           ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                           : 'bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1002,14 +1002,14 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     setLightsFilter('all');
                     setPanoramicFilter('all');
                   }}
-                  className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer text-center"
+                  className="w-full min-h-[48px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer text-center"
                 >
                   Restablecer
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsFilterModalOpen(false)}
-                  className="w-full py-2.5 px-3 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#a6e61f] dark:text-[#0B1A2D] font-bold text-xs shadow-md transition cursor-pointer text-center"
+                  className="w-full min-h-[48px] py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#a6e61f] dark:text-[#0B1A2D] font-bold text-xs shadow-md transition cursor-pointer text-center"
                 >
                   Aplicar ({filteredCourts.length})
                 </button>
@@ -1036,7 +1036,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(false)}
-                className="p-2 -mr-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-[#0E2239] transition-colors cursor-pointer shrink-0"
+                className="w-11 h-11 -mr-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-full hover:bg-slate-100 dark:hover:bg-[#0E2239] transition-colors cursor-pointer shrink-0 flex items-center justify-center"
                 title="Cerrar formulario"
                 aria-label="Cerrar"
               >
@@ -1055,7 +1055,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     required
                     value={formData.venueId}
                     onChange={(e) => setFormData({ ...formData, venueId: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
                   >
                     {realVenues.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -1078,7 +1078,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Ej: Pista 9 (Central Panorámica)"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-semibold text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
                 />
                 {formErrors.name && <span className="text-rose-500 text-[11px] mt-1 block font-bold">{formErrors.name}</span>}
               </div>
@@ -1091,7 +1091,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   <select
                     value={formData.courtType}
                     onChange={(e) => setFormData({ ...formData, courtType: e.target.value as any })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
                   >
                     <option value="indoor">Indoor (Cubierta)</option>
                     <option value="outdoor">Outdoor (Exterior)</option>
@@ -1109,7 +1109,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     min="1"
                     value={formData.hourlyRate}
                     onChange={(e) => setFormData({ ...formData, hourlyRate: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
                   />
                   {formErrors.hourlyRate && <span className="text-rose-500 text-[11px] mt-1 block font-bold">{formErrors.hourlyRate}</span>}
                 </div>
@@ -1125,7 +1125,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     value={formData.surface}
                     onChange={(e) => setFormData({ ...formData, surface: e.target.value })}
                     placeholder="Mondo Supercourt WPT"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
                   />
                   {formErrors.surface && <span className="text-rose-500 text-[11px] mt-1 block font-bold">{formErrors.surface}</span>}
                 </div>
@@ -1140,12 +1140,12 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                       value={formData.accessPin}
                       onChange={(e) => setFormData({ ...formData, accessPin: e.target.value })}
                       placeholder="••••"
-                      className="w-full pl-3.5 pr-24 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
+                      className="w-full min-h-[44px] pl-3.5 pr-24 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
                     />
                     <button
                       type="button"
                       onClick={() => setShowModalPin((prev) => !prev)}
-                      className="absolute right-2.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132A45] transition cursor-pointer"
+                      className="absolute right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132A45] transition cursor-pointer"
                       aria-label={showModalPin ? 'Ocultar PIN' : 'Mostrar PIN'}
                     >
                       {showModalPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -1160,7 +1160,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   Fotografía de la Pista
                 </label>
                 {formData.photoUrl ? (
-                  <div className="relative rounded-2xl overflow-hidden border border-slate-200/80 dark:border-[#1A314D] bg-slate-100 dark:bg-slate-950">
+                  <div className="relative rounded-[20px] overflow-hidden border border-slate-200/80 dark:border-[#1A314D] bg-slate-100 dark:bg-slate-950">
                     <img
                       src={formData.photoUrl}
                       alt="Vista previa de pista"
@@ -1173,14 +1173,14 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                       <button
                         type="button"
                         onClick={() => setFormData({ ...formData, photoUrl: '' })}
-                        className="px-2.5 py-1 rounded-lg bg-rose-600/90 text-white font-bold text-[10px] hover:bg-rose-500 transition cursor-pointer"
+                        className="px-3 py-1.5 rounded-full bg-rose-600/90 text-white font-bold text-[10px] hover:bg-rose-500 transition cursor-pointer"
                       >
                         Cambiar / Quitar
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <label className="flex flex-col items-center justify-center p-5 border border-dashed border-slate-300 dark:border-[#1A314D] hover:border-[#8B5CF6] rounded-2xl cursor-pointer bg-slate-50 dark:bg-[#071220] transition text-center">
+                  <label className="flex flex-col items-center justify-center p-5 border border-dashed border-slate-300 dark:border-[#1A314D] hover:border-[#8B5CF6] rounded-[20px] cursor-pointer bg-slate-50 dark:bg-[#071220] transition text-center">
                     <Upload className="w-5 h-5 text-slate-400 mb-1" />
                     <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
                       Seleccionar imagen para la pista
@@ -1239,14 +1239,14 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="w-full py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] flex items-center justify-center text-center whitespace-nowrap"
+                  className="w-full min-h-[48px] py-3 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] flex items-center justify-center text-center whitespace-nowrap"
                 >
                   <span>Cancelar</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleFormSubmit}
-                  className="w-full py-3 px-3 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#a6e61f] dark:text-[#0B1A2D] font-bold text-xs sm:text-sm border border-transparent shadow-md transition active:scale-[0.99] cursor-pointer flex items-center justify-center text-center whitespace-nowrap"
+                  className="w-full min-h-[48px] py-3 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#a6e61f] dark:text-[#0B1A2D] font-bold text-xs sm:text-sm border border-transparent shadow-md transition active:scale-[0.99] cursor-pointer flex items-center justify-center text-center whitespace-nowrap"
                 >
                   <span>{editingCourt ? 'Guardar Cambios' : 'Crear Pista'}</span>
                 </button>
@@ -1273,7 +1273,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAddDeviceModal(false)}
-                className="p-2 -mr-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-[#0E2239] transition-colors cursor-pointer shrink-0"
+                className="w-11 h-11 -mr-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-full hover:bg-slate-100 dark:hover:bg-[#0E2239] transition-colors cursor-pointer shrink-0 flex items-center justify-center"
                 title="Cerrar formulario"
                 aria-label="Cerrar"
               >
@@ -1288,7 +1288,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   <label className="block text-slate-700 dark:text-slate-300 mb-1.5 font-bold text-xs">
                     Sede Asignada
                   </label>
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-xs">
+                  <div className="p-3.5 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-xs">
                     <span className="text-slate-600 dark:text-slate-300 font-medium">Sede Activa:</span>
                     <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                       {activeVenueObj?.name}
@@ -1307,7 +1307,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   value={newDeviceName}
                   onChange={(e) => setNewDeviceName(e.target.value)}
                   placeholder="Ej: Relé Focos Pista 6 (Canal A)"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-semibold text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
                 />
               </div>
 
@@ -1318,7 +1318,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 <select
                   value={newProvider}
                   onChange={(e) => setNewProvider(e.target.value as any)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
                 >
                   <option value="Shelly Cloud Pro">Shelly Cloud Pro (Relé DIN)</option>
                   <option value="Salto KS Cloud">Salto KS Cloud (Cerradura PIN)</option>
@@ -1334,7 +1334,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 <select
                   value={newCourtId}
                   onChange={(e) => setNewCourtId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
                 >
                   {venueCourts.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -1356,14 +1356,14 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddDeviceModal(false)}
-                  className="w-full py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] flex items-center justify-center text-center whitespace-nowrap"
+                  className="w-full min-h-[48px] py-3 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] flex items-center justify-center text-center whitespace-nowrap"
                 >
                   <span>Cancelar</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleAddDeviceSubmit}
-                  className="w-full py-3 px-3 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#a6e61f] dark:text-[#0B1A2D] font-bold text-xs sm:text-sm border border-transparent shadow-md transition active:scale-[0.99] cursor-pointer flex items-center justify-center text-center whitespace-nowrap"
+                  className="w-full min-h-[48px] py-3 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#a6e61f] dark:text-[#0B1A2D] font-bold text-xs sm:text-sm border border-transparent shadow-md transition active:scale-[0.99] cursor-pointer flex items-center justify-center text-center whitespace-nowrap"
                 >
                   <span>Vincular Adaptador</span>
                 </button>
@@ -1388,7 +1388,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             </div>
 
             {deletingCourt && (
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-0.5">
+              <div className="p-3.5 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-0.5">
                 <div className="font-bold text-[#0B1A2D] dark:text-white">{deletingCourt.name}</div>
                 {deletingCourt.venueName && (
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">{deletingCourt.venueName}</div>
@@ -1400,7 +1400,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               La pista dejará de aparecer en la cuadrícula de reservas para socios y recepción. Las reservas pasadas se conservarán para el histórico contable.
             </p>
 
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 text-xs cursor-pointer select-none">
+            <label className="flex items-start gap-2.5 p-3.5 rounded-[16px] bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 text-xs cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={deleteConfirmChecked}
@@ -1419,7 +1419,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   setDeletingCourtId(null);
                   setDeleteConfirmChecked(false);
                 }}
-                className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer text-center"
+                className="w-full min-h-[48px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer text-center"
               >
                 Cancelar
               </button>
@@ -1427,7 +1427,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 type="button"
                 disabled={!deleteConfirmChecked}
                 onClick={() => confirmDeleteCourt(deletingCourtId)}
-                className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs shadow-sm transition cursor-pointer text-center"
+                className="w-full min-h-[48px] py-2.5 px-4 rounded-full bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs shadow-sm transition cursor-pointer text-center"
               >
                 Confirmar Baja
               </button>

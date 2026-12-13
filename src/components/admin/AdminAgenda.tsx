@@ -404,11 +404,11 @@ export const AdminAgenda: React.FC = () => {
       />
 
       {/* 2. SELECTOR DE FECHA LIMPIO */}
-      <div className="flex items-center justify-between bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl px-2 py-1.5 min-h-[48px]">
+      <div className="flex items-center justify-between bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[20px] px-2 py-1.5 min-h-[56px]">
         <button
           type="button"
           onClick={() => stepDate(-1)}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] active:scale-95 transition cursor-pointer shrink-0"
+          className="w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] active:scale-95 transition cursor-pointer shrink-0"
           title="Día anterior"
           aria-label="Día anterior"
         >
@@ -416,7 +416,7 @@ export const AdminAgenda: React.FC = () => {
         </button>
 
         <div className="flex items-center gap-2 min-w-0">
-          <div className="relative flex items-center justify-center gap-2 text-[14px] font-bold text-[#0B1A2D] dark:text-white cursor-pointer select-none px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-[#132A45]/60">
+          <div className="relative flex items-center justify-center gap-2 text-[14px] font-bold text-[#0B1A2D] dark:text-white cursor-pointer select-none px-3 py-1.5 rounded-full hover:bg-slate-50 dark:hover:bg-[#132A45]/60">
             <Calendar className="w-4 h-4 text-[#8B5CF6] shrink-0" />
             <span className="truncate whitespace-nowrap tabular-nums">{formattedDateLabel}</span>
             <input
@@ -438,7 +438,7 @@ export const AdminAgenda: React.FC = () => {
                 setCurrentDate(todayIso);
                 requestAnimationFrame(() => scrollToCurrentTime('smooth'));
               }}
-              className="min-h-[32px] px-2.5 rounded-lg bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] text-[12px] font-bold transition cursor-pointer active:scale-95 shrink-0"
+              className="min-h-[36px] px-3 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] text-[12px] font-bold transition cursor-pointer active:scale-95 shrink-0"
             >
               Hoy
             </button>
@@ -446,7 +446,7 @@ export const AdminAgenda: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollToCurrentTime('smooth')}
-              className="min-h-[32px] px-2 rounded-lg text-[12px] font-semibold text-[#8B5CF6] dark:text-[#C4B5FD] hover:bg-[#8B5CF6]/12 inline-flex items-center gap-1 transition cursor-pointer shrink-0"
+              className="min-h-[36px] px-3 rounded-full text-[12px] font-semibold text-[#8B5CF6] dark:text-[#C4B5FD] hover:bg-[#8B5CF6]/12 inline-flex items-center gap-1 transition cursor-pointer shrink-0"
               title="Ir a la hora actual"
             >
               <Clock className="w-3.5 h-3.5" />
@@ -458,7 +458,7 @@ export const AdminAgenda: React.FC = () => {
         <button
           type="button"
           onClick={() => stepDate(1)}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] active:scale-95 transition cursor-pointer shrink-0"
+          className="w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] active:scale-95 transition cursor-pointer shrink-0"
           title="Día siguiente"
           aria-label="Día siguiente"
         >
@@ -492,7 +492,7 @@ export const AdminAgenda: React.FC = () => {
                     key={v.id}
                     type="button"
                     onClick={() => setSelectedVenueId(v.id)}
-                    className={`snap-start px-3.5 py-2 rounded-full text-[12.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer border tabular-nums ${
+                    className={`snap-start min-h-[38px] px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer border tabular-nums ${
                       isSelected
                         ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                         : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-slate-200 dark:border-[#1A314D] hover:border-[#0B1A2D]/40'
@@ -506,7 +506,7 @@ export const AdminAgenda: React.FC = () => {
           </div>
         )}
 
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
           <div
             ref={gridScrollRef}
             className="overflow-auto max-h-[540px] sm:max-h-[620px] snap-x snap-mandatory scroll-pl-[56px] sm:scroll-pl-[68px] select-none"
@@ -804,12 +804,12 @@ export const AdminAgenda: React.FC = () => {
             {[1, 2].map((i) => (
               <div
                 key={i}
-                className="h-20 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] animate-pulse"
+                className="h-20 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] animate-pulse"
               />
             ))}
           </div>
         ) : dayBookings.length === 0 ? (
-          <div className="py-10 px-6 text-center bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] space-y-3">
+          <div className="py-10 px-6 text-center bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
             <Calendar className="w-8 h-8 mx-auto text-slate-400 dark:text-slate-500" />
             <div className="space-y-1">
               <p className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">
@@ -874,7 +874,7 @@ export const AdminAgenda: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedCourtInfo(null)}
-                className="absolute top-3 right-3 w-10 h-10 rounded-full bg-[#0B1A2D]/75 text-white hover:bg-[#0B1A2D] flex items-center justify-center transition cursor-pointer"
+                className="absolute top-3 right-3 w-11 h-11 rounded-full bg-[#0B1A2D]/75 text-white hover:bg-[#0B1A2D] flex items-center justify-center transition cursor-pointer"
                 aria-label="Cerrar ficha de pista"
               >
                 <X className="w-5 h-5" />
@@ -898,7 +898,7 @@ export const AdminAgenda: React.FC = () => {
             <div className="p-4 space-y-4">
               {/* Especificaciones + Ocupación del día */}
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-3">
+                <div className="rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-3">
                   <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block">
                     Superficie
                   </span>
@@ -907,7 +907,7 @@ export const AdminAgenda: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-3">
+                <div className="rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-3">
                   <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block">
                     Ocupación
                   </span>
@@ -916,7 +916,7 @@ export const AdminAgenda: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-3">
+                <div className="rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-3">
                   <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block">
                     Iluminación
                   </span>
@@ -944,7 +944,7 @@ export const AdminAgenda: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedCourtInfo(null)}
-                  className="min-h-[48px] rounded-2xl border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#071220] text-[#0B1A2D] dark:text-white font-bold text-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
+                  className="min-h-[48px] px-4 rounded-full border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#071220] text-[#0B1A2D] dark:text-white font-bold text-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
                 >
                   Cerrar
                 </button>
@@ -956,7 +956,7 @@ export const AdminAgenda: React.FC = () => {
                     setSelectedCourtInfo(null);
                     handleNewBooking(cId);
                   }}
-                  className="min-h-[48px] rounded-2xl bg-[#B7F229] hover:bg-[#a6df17] disabled:opacity-50 text-[#0B1A2D] font-extrabold text-[14px] inline-flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
+                  className="min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] disabled:opacity-50 text-[#0B1A2D] font-extrabold text-[14px] inline-flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
                 >
                   <Plus className="w-4 h-4 stroke-[2.5]" />
                   <span>Nueva reserva</span>

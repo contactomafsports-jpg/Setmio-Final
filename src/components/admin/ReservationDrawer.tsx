@@ -634,7 +634,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       {isPage && heroSummaryCard}
 
       {reservation.notes && (
-        <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-1.5">
+        <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-1.5">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
             Notas
           </span>
@@ -646,7 +646,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
       {/* Panel inline de Reasignar pista si se activa desde ··· */}
       {isReassigning && (
-        <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-[#8B5CF6]/40 p-4 space-y-3">
+        <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#8B5CF6]/40 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-bold uppercase tracking-wider text-[#8B5CF6]">
               Reasignar pista
@@ -654,7 +654,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             <button
               type="button"
               onClick={() => setIsReassigning(false)}
-              className="text-xs font-semibold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+              className="min-h-[36px] px-3 rounded-full text-xs font-semibold text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer transition"
             >
               Cancelar
             </button>
@@ -663,7 +663,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             <select
               value={selectedNewCourt}
               onChange={(e) => setSelectedNewCourt(e.target.value)}
-              className="flex-1 min-h-[48px] px-3 bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[13.5px] font-semibold text-[#0B1A2D] dark:text-white"
+              className="flex-1 min-h-[48px] px-3 bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-[13.5px] font-semibold text-[#0B1A2D] dark:text-white"
             >
               {courts.map((c) => (
                 <option key={c.id} value={c.name}>
@@ -674,7 +674,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             <button
               type="button"
               onClick={handleConfirmReassign}
-              className="min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer shrink-0"
+              className="min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer shrink-0"
             >
               Confirmar traslado
             </button>
@@ -683,7 +683,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       )}
 
       {/* 2. CLIENTE Y JUGADORES */}
-      <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3.5">
+      <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3.5">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
             Cliente y jugadores ({participants.length})
@@ -715,7 +715,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
         <div className="grid grid-cols-2 gap-2.5">
           <a
             href={`tel:${creatorPhoneClean}`}
-            className="min-h-[48px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-bold text-[13px] flex items-center justify-center gap-2 transition"
+            className="min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-bold text-[13px] flex items-center justify-center gap-2 transition"
           >
             <Phone className="w-4 h-4 text-[#0B1A2D] dark:text-slate-300" />
             <span>Llamar</span>
@@ -723,7 +723,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           <button
             type="button"
             onClick={handleWhatsAppContact}
-            className="min-h-[48px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-bold text-[13px] flex items-center justify-center gap-2 transition cursor-pointer"
+            className="min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-bold text-[13px] flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <WhatsAppMark className="w-4.5 h-4.5 shrink-0" />
             <span>WhatsApp</span>
@@ -791,7 +791,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       </section>
 
       {/* 3. PAGO Y RESULTADO */}
-      <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3">
+      <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3">
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
           Pago
         </span>
@@ -846,12 +846,12 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 placeholder="Ej. 6-4, 3-6, 7-6"
                 value={matchScoreInput}
                 onChange={(e) => setMatchScoreInput(e.target.value)}
-                className="flex-1 min-h-[48px] px-3 bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-[13.5px] font-semibold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className="flex-1 min-h-[48px] px-3 bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-[13.5px] font-semibold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               />
               <button
                 type="button"
                 onClick={handleSaveScore}
-                className="min-h-[48px] px-4 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] hover:bg-[#132A45] text-white font-bold text-xs transition shrink-0 cursor-pointer"
+                className="min-h-[48px] px-5 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] hover:bg-[#132A45] text-white font-bold text-xs transition shrink-0 cursor-pointer"
               >
                 Guardar
               </button>
@@ -861,7 +861,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       </section>
 
       {/* 4. ACCESO A PISTA */}
-      <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-2.5">
+      <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-2.5">
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
           Acceso a pista
         </span>
@@ -881,7 +881,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPin((prev) => !prev)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[12px] font-bold text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
+                  className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[12px] font-bold text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
                   aria-label={showPin ? 'Ocultar PIN' : 'Mostrar PIN'}
                 >
                   {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -904,7 +904,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               <button
                 type="button"
                 onClick={handleCopyPin}
-                className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="min-h-[44px] min-w-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                 aria-label="Copiar PIN"
               >
                 {copiedPin ? (
@@ -917,7 +917,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               <button
                 type="button"
                 onClick={handleWhatsAppPin}
-                className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="min-h-[44px] min-w-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                 aria-label="Enviar PIN por WhatsApp"
               >
                 <WhatsAppMark className="w-4 h-4 shrink-0" />
@@ -929,7 +929,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       </section>
 
       {/* 5. HISTORIAL */}
-      <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] px-4 py-3">
+      <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] px-4 py-3">
         <button
           type="button"
           onClick={() => setIsHistoryExpanded((prev) => !prev)}
@@ -1003,7 +1003,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             <button
               type="button"
               onClick={handleGoToTPV}
-              className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+              className="flex-1 min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <CreditCard className="w-4 h-4 shrink-0" />
               <span className="truncate">Cobrar</span>
@@ -1012,7 +1012,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             <button
               type="button"
               onClick={() => setTicketModalOpen(true)}
-              className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+              className="flex-1 min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <Receipt className="w-4 h-4 shrink-0" />
               <span className="truncate">Ver ticket</span>
@@ -1022,7 +1022,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           <button
             type="button"
             onClick={handleWhatsAppContact}
-            className="min-h-[48px] min-w-[48px] px-3 rounded-xl bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
+            className="w-12 h-12 min-h-[48px] min-w-[48px] rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center justify-center transition cursor-pointer shrink-0"
             title="Enviar WhatsApp"
             aria-label="WhatsApp"
           >
@@ -1032,7 +1032,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           <button
             type="button"
             onClick={handleOpenEditModal}
-            className="min-h-[48px] px-3.5 rounded-xl bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+            className="min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
           >
             <Edit3 className="w-4 h-4 text-slate-500" />
             <span>Editar</span>
@@ -1042,7 +1042,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             <button
               type="button"
               onClick={() => setShowMoreActions((v) => !v)}
-              className={`min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center transition cursor-pointer ${
+              className={`w-12 h-12 min-h-[48px] min-w-[48px] rounded-full border flex items-center justify-center transition cursor-pointer ${
                 showMoreActions
                   ? 'bg-[#0B1A2D] text-white border-[#0B1A2D]'
                   : 'bg-[#F5F7F8] hover:bg-slate-100 dark:bg-[#0E2239] dark:hover:bg-[#132A45] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
@@ -1055,7 +1055,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             {showMoreActions && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setShowMoreActions(false)} />
-                <div className="absolute bottom-full right-0 mb-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 space-y-0.5 z-50 text-xs">
+                <div className="absolute bottom-full right-0 mb-2 w-56 max-w-[calc(100vw-2rem)] rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 space-y-0.5 z-50 text-xs">
                   {!isPast && !isCanceled && (
                     <>
                       <button
@@ -1064,7 +1064,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                           setShowMoreActions(false);
                           handleCopyPin();
                         }}
-                        className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
+                        className="w-full min-h-[44px] px-3 rounded-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
                       >
                         <Copy className="w-4 h-4 text-slate-400" />
                         <span>Copiar PIN</span>
@@ -1075,7 +1075,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                           setShowMoreActions(false);
                           setIsReassigning(true);
                         }}
-                        className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
+                        className="w-full min-h-[44px] px-3 rounded-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
                       >
                         <RefreshCw className="w-4 h-4 text-slate-400" />
                         <span>Reasignar pista</span>
@@ -1089,7 +1089,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                         setShowMoreActions(false);
                         handleGoToTPV();
                       }}
-                      className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
+                      className="w-full min-h-[44px] px-3 rounded-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
                     >
                       <CreditCard className="w-4 h-4 text-slate-400" />
                       <span>Añadir consumo en TPV</span>
@@ -1101,7 +1101,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       setShowMoreActions(false);
                       setIsCancelConfirmModalOpen(true);
                     }}
-                    className="w-full min-h-[44px] px-3 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
+                    className="w-full min-h-[44px] px-3 rounded-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] text-left font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2.5 cursor-pointer"
                   >
                     <AlertTriangle className="w-4 h-4 text-rose-500" />
                     <span>Cancelar reserva</span>
@@ -1113,7 +1113,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       setShowMoreActions(false);
                       setIsDeleteConfirmOpen(true);
                     }}
-                    className="w-full min-h-[44px] px-3 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-left font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 cursor-pointer"
+                    className="w-full min-h-[44px] px-3 rounded-[14px] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-left font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4 text-rose-500" />
                     <span>Eliminar reserva</span>
@@ -1143,7 +1143,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => setTicketModalOpen(false)}
-                className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
+                className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
                 aria-label="Cerrar ticket"
               >
                 <X className="w-5 h-5" />
@@ -1175,7 +1175,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => setTicketModalOpen(false)}
-                className="w-full min-h-[48px] rounded-xl bg-[#0B1A2D] text-white font-bold text-xs cursor-pointer"
+                className="w-full min-h-[48px] rounded-full bg-[#0B1A2D] text-white font-bold text-xs cursor-pointer"
               >
                 Cerrar ticket
               </button>
@@ -1196,7 +1196,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsDeleteConfirmOpen(false)}
-                  className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-slate-500 cursor-pointer"
+                  className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
                   aria-label="Cerrar"
                 >
                   <X className="w-5 h-5" />
@@ -1209,14 +1209,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsDeleteConfirmOpen(false)}
-                  className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
+                  className="min-h-[48px] px-4 rounded-full bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmDelete}
-                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm cursor-pointer"
+                  className="flex-1 min-h-[48px] px-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm cursor-pointer"
                 >
                   Eliminar definitivamente
                 </button>
@@ -1237,7 +1237,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsCancelConfirmModalOpen(false)}
-                  className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-slate-500 cursor-pointer"
+                  className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
                   aria-label="Cerrar"
                 >
                   <X className="w-5 h-5" />
@@ -1255,7 +1255,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 </div>
 
                 {cancellationRefundType === 'no_refund' ? (
-                  <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 space-y-1">
+                  <div className="p-3 rounded-[16px] bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 space-y-1">
                     <div className="font-bold flex items-center gap-1.5">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       <span>Política sin devolución</span>
@@ -1263,7 +1263,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     <p className="text-[11px]">Se anulará la reserva y se liberará la pista sin reembolso.</p>
                   </div>
                 ) : isFreeCancellationWindow ? (
-                  <div className="p-3 rounded-xl bg-[#B7F229]/20 border border-[#B7F229]/50 text-[#0B1A2D] dark:text-[#B7F229] space-y-1">
+                  <div className="p-3 rounded-[16px] bg-[#B7F229]/20 border border-[#B7F229]/50 text-[#0B1A2D] dark:text-[#B7F229] space-y-1">
                     <div className="font-bold flex items-center gap-1.5">
                       <Check className="w-4 h-4 shrink-0" strokeWidth={2.5} />
                       <span>Cancelación gratuita ({hoursUntilMatch.toFixed(1)} h restantes)</span>
@@ -1271,7 +1271,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     <div className="font-bold tabular-nums">Reembolso al monedero: {formatEuro(refundAmount)}</div>
                   </div>
                 ) : (
-                  <div className="p-3 rounded-xl bg-[#8B5CF6]/12 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white space-y-1">
+                  <div className="p-3 rounded-[16px] bg-[#8B5CF6]/12 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white space-y-1">
                     <div className="font-bold flex items-center gap-1.5">
                       <Info className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                       <span>Fuera de plazo ({cancellationPenaltyPercent}% retención)</span>
@@ -1288,14 +1288,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsCancelConfirmModalOpen(false)}
-                  className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
+                  className="min-h-[48px] px-4 rounded-full bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
                 >
                   Volver
                 </button>
                 <button
                   type="button"
                   onClick={handleExecuteCancellation}
-                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm cursor-pointer"
+                  className="flex-1 min-h-[48px] px-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm cursor-pointer"
                 >
                   Confirmar cancelación
                 </button>
@@ -1362,7 +1362,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-slate-500 cursor-pointer"
+                  className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1374,7 +1374,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   <select
                     value={editCourtName}
                     onChange={(e) => setEditCourtName(e.target.value)}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-semibold"
+                    className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-semibold"
                   >
                     {courts.map((c) => (
                       <option key={c.id} value={c.name}>
@@ -1391,7 +1391,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       type="date"
                       value={editDate}
                       onChange={(e) => setEditDate(e.target.value)}
-                      className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-semibold tabular-nums"
+                      className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-semibold tabular-nums"
                     />
                   </div>
                   <div>
@@ -1400,7 +1400,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       type="time"
                       value={editStartTime}
                       onChange={(e) => setEditStartTime(e.target.value)}
-                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-bold tabular-nums"
+                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-bold tabular-nums"
                     />
                   </div>
                 </div>
@@ -1411,7 +1411,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     <select
                       value={editMode}
                       onChange={(e) => setEditMode(e.target.value as any)}
-                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-semibold"
+                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-semibold"
                     >
                       <option value="competitive">Competitivo (ELO)</option>
                       <option value="friendly">Amistoso</option>
@@ -1422,7 +1422,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     <select
                       value={editGender}
                       onChange={(e) => setEditGender(e.target.value as any)}
-                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-semibold"
+                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-semibold"
                     >
                       <option value="male">Masculino</option>
                       <option value="female">Femenino</option>
@@ -1440,7 +1440,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       min="0"
                       value={editPrice}
                       onChange={(e) => setEditPrice(e.target.value)}
-                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-bold tabular-nums"
+                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-bold tabular-nums"
                     />
                   </div>
                   <div>
@@ -1448,7 +1448,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     <select
                       value={editStatus}
                       onChange={(e) => setEditStatus(e.target.value)}
-                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 font-semibold"
+                      className="w-full min-h-[44px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 font-semibold"
                     >
                       <option value="confirmed">Confirmada</option>
                       <option value="completed">Finalizada</option>
@@ -1465,7 +1465,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     value={editNotes}
                     onChange={(e) => setEditNotes(e.target.value)}
                     placeholder="Observaciones de recepción..."
-                    className="w-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-xl px-3 py-2 text-xs resize-none"
+                    className="w-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] px-3 py-2 text-xs resize-none"
                   />
                 </div>
               </form>
@@ -1474,14 +1474,14 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-[#071220] font-bold text-xs cursor-pointer"
+                  className="min-h-[48px] px-4 rounded-full bg-slate-100 dark:bg-[#071220] font-bold text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   form="admin-edit-booking-form"
-                  className="flex-1 min-h-[44px] px-5 rounded-xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm cursor-pointer"
+                  className="flex-1 min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm cursor-pointer"
                 >
                   Guardar cambios
                 </button>
@@ -1506,7 +1506,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setTpvChoiceModal(false)}
-                  className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer shrink-0"
+                  className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer shrink-0"
                   aria-label="Cerrar"
                 >
                   <X className="w-5 h-5" />
@@ -1514,7 +1514,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               </div>
 
               <div className="px-5 py-4 space-y-3.5 overflow-y-auto flex-1 text-xs">
-                <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
+                <div className="grid grid-cols-3 gap-2 p-3 rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
                   <div>
                     <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total</div>
                     <div className="tabular-nums text-[14px] font-bold text-[#0B1A2D] dark:text-white">
@@ -1538,7 +1538,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={chargeFullInTPV}
-                  className="w-full min-h-[56px] p-3.5 rounded-2xl bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-left flex items-center justify-between cursor-pointer shadow-xs transition"
+                  className="w-full min-h-[56px] p-3.5 rounded-[20px] bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-left flex items-center justify-between cursor-pointer shadow-xs transition"
                 >
                   <div>
                     <div className="font-extrabold text-[14px] text-[#0B1A2D]">
@@ -1610,7 +1610,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setTpvChoiceModal(false)}
-                  className="w-full min-h-[48px] rounded-xl bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
+                  className="w-full min-h-[48px] rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -1624,13 +1624,13 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   if (isPage) {
     const pageContent = (
       <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 pb-28 sm:pb-24 space-y-4">
-        {/* Cabecera Secundaria: Atrás 40px + Título 24px 1 línea */}
+        {/* Cabecera Secundaria: Atrás 44px + Título 24px 1 línea */}
         <header className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={onClose}
-              className="w-10 h-10 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
               title="Volver"
               aria-label="Volver"
             >
@@ -1725,7 +1725,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer shrink-0"
             aria-label="Cerrar detalles de reserva"
           >
             <X className="w-5 h-5" />
@@ -1803,7 +1803,7 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
           <button
             type="button"
             onClick={handleBack}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer shrink-0"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer shrink-0"
             aria-label="Volver"
           >
             <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
@@ -1812,7 +1812,7 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
             Reserva no encontrada
           </h1>
         </header>
-        <div className="bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] p-6 text-sm text-slate-500 dark:text-slate-400">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-6 text-sm text-slate-500 dark:text-slate-400">
           La reserva seleccionada no está disponible o ha sido eliminada.
         </div>
       </div>

@@ -203,7 +203,7 @@ export const AdminDomains: React.FC = () => {
       {/* =====================================================================
           2. LISTADO DE DOMINIOS ACTIVOS Y SSL (SIN CONTENEDORES DOBLES)
           ===================================================================== */}
-      <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs overflow-hidden">
+      <section className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
@@ -273,7 +273,7 @@ export const AdminDomains: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setConfiguringDomainId(isSelectedForDns ? null : dom.id)}
-                    className={`h-9 px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border transition cursor-pointer active:scale-95 ${
+                    className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 border transition cursor-pointer active:scale-95 ${
                       isSelectedForDns
                         ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                         : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -289,7 +289,7 @@ export const AdminDomains: React.FC = () => {
                       type="button"
                       onClick={() => handleVerifyDomain(dom.id)}
                       disabled={isChecking}
-                      className="h-9 px-3 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#c8fa48] dark:text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 disabled:opacity-60"
+                      className="min-h-[38px] px-3.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#c8fa48] dark:text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 disabled:opacity-60"
                       title="Verificar DNS y emitir SSL"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
@@ -301,7 +301,7 @@ export const AdminDomains: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleSetPrimary(dom.id)}
-                      className="h-9 px-3 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+                      className="min-h-[38px] px-3.5 rounded-full bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
                       title="Marcar como dominio principal"
                     >
                       <Star className="w-3.5 h-3.5" />
@@ -313,7 +313,7 @@ export const AdminDomains: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleDeleteDomain(dom)}
-                      className="h-9 w-9 rounded-xl border border-transparent hover:border-rose-200 dark:hover:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center justify-center transition cursor-pointer active:scale-95"
+                      className="w-10 h-10 rounded-full shrink-0 border border-transparent hover:border-rose-200 dark:hover:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center justify-center transition cursor-pointer active:scale-95"
                       title="Eliminar dominio"
                       aria-label={`Eliminar ${dom.hostname}`}
                     >
@@ -330,7 +330,7 @@ export const AdminDomains: React.FC = () => {
       {/* =====================================================================
           3. REGISTROS DNS EN TABLA HORIZONTAL SIMPLIFICADA
           ===================================================================== */}
-      <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs overflow-hidden">
+      <section className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
@@ -374,7 +374,7 @@ export const AdminDomains: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => copyToClipboard(rec.value, rec.id)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer"
+                        className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer"
                         title="Copiar valor DNS"
                         aria-label="Copiar valor DNS"
                       >
@@ -408,7 +408,7 @@ export const AdminDomains: React.FC = () => {
       {/* =====================================================================
           4. ENLACES DIRECTOS DEL CLUB (LISTA ÚNICA SIN CAJAS ANIDADAS)
           ===================================================================== */}
-      <section className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs overflow-hidden mb-8">
+      <section className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs overflow-hidden mb-8">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D]">
           <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
             Direcciones Activas
@@ -442,7 +442,7 @@ export const AdminDomains: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => copyToClipboard(ep.url, ep.id)}
-                    className="h-9 px-3 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+                    className="min-h-[38px] px-3.5 rounded-full bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
                   >
                     {copiedKey === ep.id ? (
                       <Check className="w-3.5 h-3.5 text-[#6e9e02] dark:text-[#B7F229]" />
@@ -457,7 +457,7 @@ export const AdminDomains: React.FC = () => {
                   <button
                     type="button"
                     onClick={ep.onOpen}
-                    className="h-9 w-9 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#c8fa48] dark:text-[#0B1A2D] inline-flex items-center justify-center transition cursor-pointer active:scale-95"
+                    className="w-10 h-10 rounded-full shrink-0 bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#c8fa48] dark:text-[#0B1A2D] inline-flex items-center justify-center transition cursor-pointer active:scale-95"
                     title={ep.openTitle}
                     aria-label={ep.openTitle}
                   >
@@ -486,7 +486,7 @@ export const AdminDomains: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsAddDomainModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                 aria-label="Cerrar"
               >
                 <X className="w-5 h-5" />
@@ -505,7 +505,7 @@ export const AdminDomains: React.FC = () => {
                   value={newHostname}
                   onChange={(e) => setNewHostname(e.target.value)}
                   placeholder="padelsanmateo.es"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-mono text-xs placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-mono text-xs placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
                   Ejemplo: <code className="font-mono">padelsanmateo.es</code> o{' '}
@@ -517,13 +517,13 @@ export const AdminDomains: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddDomainModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
+                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
                 >
                   Añadir Dominio
                 </button>

@@ -90,7 +90,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
       <button
         type="button"
         onClick={handleDefaultBack}
-        className="w-10 h-10 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
+        className="w-11 h-11 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
         title="Volver"
         aria-label="Volver"
       >
@@ -132,7 +132,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
       {/* Selector de Sede Compacto y Uniforme */}
       <div className="relative" ref={venueSelectorRef}>
-        <div className="flex items-center justify-between gap-2.5 sm:gap-3 px-3.5 py-2.5 sm:px-4 sm:py-3 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200/80 dark:border-[#1A314D] shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3 px-3.5 py-2.5 sm:px-4 sm:py-3 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
           {/* Selector de Sede */}
           <button
             type="button"
@@ -191,7 +191,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
         {/* Menú Desplegable de Sedes */}
         {isVenueSelectorOpen && (
-          <div className="absolute top-full left-0 right-0 mt-1.5 z-50 p-2 bg-white dark:bg-[#0E2239] rounded-2xl border border-slate-200 dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150 motion-reduce:animate-none">
+          <div className="absolute top-full left-0 right-0 mt-1.5 z-50 p-1.5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200 dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150 motion-reduce:animate-none">
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-2.5 py-1">
               Red Deportiva · Seleccionar Sede
             </div>
@@ -200,7 +200,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
               <button
                 type="button"
                 onClick={() => handleSelectVenue('all')}
-                className={`w-full flex items-center justify-between p-2 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
+                className={`w-full flex items-center justify-between p-2.5 rounded-[14px] text-xs font-bold transition text-left cursor-pointer ${
                   isConsolidatedView
                     ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229]/20 dark:text-white'
                     : 'hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300'
@@ -225,7 +225,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
                     key={venue.id}
                     type="button"
                     onClick={() => handleSelectVenue(venue.id)}
-                    className={`w-full flex items-center justify-between p-2 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
+                    className={`w-full flex items-center justify-between p-2.5 rounded-[14px] text-xs font-bold transition text-left cursor-pointer ${
                       isSelected
                         ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229]/20 dark:text-white'
                         : 'hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300'

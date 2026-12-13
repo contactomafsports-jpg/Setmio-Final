@@ -418,7 +418,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           <button
             type="button"
             onClick={handleGoToAgenda}
-            className="w-10 h-10 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
+            className="w-11 h-11 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
             title="Volver a Reservas"
             aria-label="Volver a Reservas"
           >
@@ -450,7 +450,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           2. TIRA KPI COMPACTA DE 3 COLUMNAS (SIN PASTEL, TABULAR SIN MONO)
           ====================================================================== */}
       <section className="grid grid-cols-3 gap-2.5" data-purpose="bento-metrics">
-        <div className="min-h-[80px] bg-white dark:bg-[#0E2239] rounded-2xl p-3 border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between min-w-0">
+        <div className="min-h-[80px] bg-white dark:bg-[#0E2239] rounded-[20px] p-3 border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between min-w-0">
           <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
             Reservas
           </span>
@@ -464,7 +464,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           </div>
         </div>
 
-        <div className="min-h-[80px] bg-white dark:bg-[#0E2239] rounded-2xl p-3 border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between min-w-0">
+        <div className="min-h-[80px] bg-white dark:bg-[#0E2239] rounded-[20px] p-3 border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between min-w-0">
           <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
             Cobrado
           </span>
@@ -478,7 +478,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           </div>
         </div>
 
-        <div className="min-h-[80px] bg-white dark:bg-[#0E2239] rounded-2xl p-3 border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between min-w-0">
+        <div className="min-h-[80px] bg-white dark:bg-[#0E2239] rounded-[20px] p-3 border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between min-w-0">
           <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
             Pendiente
           </span>
@@ -498,7 +498,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           ====================================================================== */}
       <section
         aria-label="Buscador y filtros rápidos de reservas"
-        className="sticky top-2 z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-[#1A314D] p-3 shadow-sm space-y-2.5"
+        className="sticky top-2 z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-[20px] border border-slate-200/90 dark:border-[#1A314D] p-3 shadow-sm space-y-2.5"
       >
         {/* Fila 1: Buscador + Botón Filtros en la misma fila */}
         <div className="flex items-center gap-2">
@@ -509,14 +509,14 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar titular o pista..."
-              className="w-full min-h-[46px] pl-10 pr-9 bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-[14.5px] text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition"
+              className="w-full min-h-[46px] pl-10 pr-10 bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-[14.5px] text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition"
             />
             {searchTerm && (
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
                 aria-label="Limpiar búsqueda"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -526,7 +526,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           <button
             type="button"
             onClick={openFiltersSheet}
-            className={`min-h-[46px] px-3.5 rounded-xl text-[13px] font-bold border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition tabular-nums ${
+            className={`min-h-[48px] px-4 rounded-full text-[13px] font-bold border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition tabular-nums ${
               sheetFiltersActiveCount > 0
                 ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
                 : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300'
@@ -597,7 +597,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         </div>
 
         {filteredBookings.length === 0 ? (
-          <div className="p-8 sm:p-12 text-center rounded-2xl bg-white dark:bg-[#0E2239] border border-dashed border-slate-200 dark:border-[#1A314D] space-y-3">
+          <div className="p-8 sm:p-12 text-center rounded-[20px] bg-white dark:bg-[#0E2239] border border-dashed border-slate-200 dark:border-[#1A314D] space-y-3">
             <Calendar className="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto" />
             <h3 className="font-bold text-[17px] text-[#0B1A2D] dark:text-white">
               No hay reservas con estos filtros
@@ -609,7 +609,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="min-h-[44px] px-5 py-2.5 bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] rounded-full text-[13.5px] font-bold transition hover:opacity-90 active:scale-95 cursor-pointer"
+                className="min-h-[48px] px-6 py-2.5 bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] rounded-full text-[13.5px] font-bold transition hover:opacity-90 active:scale-95 cursor-pointer"
               >
                 Limpiar filtros
               </button>
@@ -671,7 +671,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFiltersSheetOpen(false)}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
                 aria-label="Cerrar filtros"
               >
                 <X className="w-5 h-5" />
@@ -692,7 +692,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                       id="sheet-filter-venue"
                       value={draftVenueId}
                       onChange={(e) => setDraftVenueId(e.target.value)}
-                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                     >
                       <option value="all">{`Todas las sedes · ${activeVenuesCount}`}</option>
                       {availableVenues.map((v) => (
@@ -718,7 +718,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                     id="sheet-filter-court"
                     value={draftCourtFilter}
                     onChange={(e) => setDraftCourtFilter(e.target.value)}
-                    className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                    className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                   >
                     <option value="all">Todas las pistas</option>
                     {draftAvailableCourts.map((court) => {
@@ -748,7 +748,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                       id="sheet-filter-status"
                       value={draftStatusFilter}
                       onChange={(e) => setDraftStatusFilter(e.target.value as 'all' | UnifiedBookingStatusCode)}
-                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                     >
                       {BOOKING_STATUS_FILTER_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -772,7 +772,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                       id="sheet-filter-payment"
                       value={draftPaymentFilter}
                       onChange={(e) => setDraftPaymentFilter(e.target.value as 'all' | UnifiedPaymentStatusCode)}
-                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
+                      className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                     >
                       {PAYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -813,7 +813,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                       setDraftDatePreset('custom');
                     }
                   }}
-                  className="w-full min-h-[48px] px-3.5 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-xl text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer tabular-nums"
+                  className="w-full min-h-[48px] px-3.5 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer tabular-nums"
                 />
               </div>
             </div>
