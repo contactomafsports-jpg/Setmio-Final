@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import { useApp, AdminTab } from '../../context/AppContext';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
 
@@ -16,106 +16,114 @@ export const PrivateMobileNav: React.FC<PrivateMobileNavProps> = ({
   onMore,
   moreOpen,
 }) => {
-  const { currentTenant, currentUser, isMultiVenue, venues } = useApp();
+  const { currentTenant, currentUser, isMultiVenue, venues, language } = useApp();
+  const isRtl = language === 'ar';
 
   const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
-  const primaryNavItems = navConfig.primaryItems;
+  const primaryNavItems = navConfig.primaryItems.slice(0, 4);
 
-  const isItemActive = (tabId: AdminTab) =>
-    !moreOpen &&
-    (currentTab === tabId || (tabId === 'agenda' && currentTab === 'bookings'));
+  const isTabMatched = (tabId: AdminTab) => {
+    if (currentTab === tabId) return true;
+    if (tabId === 'agenda' && (currentTab === 'bookings' || currentTab === 'all_bookings')) {
+      return true;
+    }
+    return false;
+  };
 
   const getShortLabel = (id: AdminTab, fallback: string) => {
     if (id === 'pos_cafe') return 'TPV';
+    if (id === 'dashboard') return 'Inicio';
+    if (id === 'agenda') return 'Reservas';
+    if (id === 'matches') return 'Partidas';
     return fallback;
   };
 
-  // Mapeo de columnas en la rejilla de 5 espacios [0, 1, +, 3, 4]
-  let activeSlotIndex = -1;
-  primaryNavItems.slice(0, 4).forEach((item, idx) => {
-    if (isItemActive(item.id)) {
-      activeSlotIndex = idx < 2 ? idx : idx + 1;
+  let activeIndex = -1;
+  if (moreOpen) {
+    activeIndex = 4;
+  } else {
+    const matchedPrimary = primaryNavItems.findIndex((item) => isTabMatched(item.id));
+    if (matchedPrimary >= 0) {
+      activeIndex = matchedPrimary;
+    } else {
+      // Any secondary page highlights "Más" cleanly
+      activeIndex = 4;
     }
-  });
-  const showActivePill = !moreOpen && activeSlotIndex >= 0;
+  }
 
-  const renderPrimaryItem = (item: (typeof primaryNavItems)[number]) => {
-    const Icon = item.icon;
-    const isActive = isItemActive(item.id);
-    const label = getShortLabel(item.id, item.label);
-
-    return (
-      <button
-        key={item.id}
-        type="button"
-        onClick={() => onSelectTab(item.id)}
-        className={`relative z-10 flex flex-col items-center justify-center gap-0.5 min-h-[48px] h-full py-1 px-1 rounded-full transition-colors duration-200 motion-reduce:transition-none active:scale-95 cursor-pointer min-w-0 ${
-          isActive
-            ? 'text-white'
-            : 'text-slate-300/85 hover:text-white'
-        }`}
-        aria-current={isActive ? 'page' : undefined}
-      >
-        <Icon
-          className={`w-5 h-5 shrink-0 transition-colors duration-200 motion-reduce:transition-none ${
-            isActive ? 'text-[#B7F229]' : 'text-slate-300/85'
-          }`}
-          strokeWidth={isActive ? 2.25 : 1.75}
-        />
-        <span
-          className={`text-[11px] leading-[13px] tracking-tight whitespace-nowrap truncate max-w-full ${
-            isActive ? 'font-bold text-white' : 'font-medium text-slate-300/85'
-          }`}
-        >
-          {label}
-        </span>
-      </button>
-    );
-  };
+  const offsetIndex = activeIndex >= 0 ? activeIndex : 0;
 
   return (
     <nav
       aria-label="Navegación principal de club"
-      className="md:hidden fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 mx-auto max-w-md z-40 rounded-full bg-[#0B1A2D]/95 dark:bg-[#071220]/95 backdrop-blur-md border border-white/[0.16] dark:border-white/[0.12] shadow-[0_12px_30px_rgba(11,26,45,0.42),inset_0_1px_0_rgba(255,255,255,0.08)] dark:shadow-[0_16px_38px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.06)]"
+      className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-40 mx-auto max-w-md md:hidden pointer-events-none"
     >
-      <div className="relative h-[74px] px-1.5 grid grid-cols-5 items-center">
-        {/* Indicador deslizante interior de pestaña activa (píldora completa blanca al 14%, 240ms) */}
+      <div className="pointer-events-auto relative rounded-full bg-[#0B1A2D]/95 dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)]/95 backdrop-blur-md border border-white/[0.18] p-1 shadow-[0_12px_30px_rgba(11,26,45,0.42)] dark:shadow-[0_14px_34px_rgba(3,9,20,0.68)]">
+        {/* Sliding active lime pill matching public web MobileCorporateDock */}
         <div
           aria-hidden="true"
-          className="absolute inset-1.5 pointer-events-none"
+          className="absolute inset-1 pointer-events-none grid grid-cols-5"
         >
           <div
-            className="w-1/5 h-full px-0.5 transition-all duration-[240ms] ease-out motion-reduce:transition-none"
             style={{
-              transform: `translateX(${Math.max(activeSlotIndex, 0) * 100}%)`,
-              opacity: showActivePill ? 1 : 0,
+              transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              transform: `translateX(${(isRtl ? -1 : 1) * offsetIndex * 100}%)`,
             }}
-          >
-            <div className="w-full h-full rounded-full bg-white/[0.14]" />
-          </div>
+            className={`h-full w-full rounded-full bg-[#B7F229] shadow-[0_4px_12px_rgba(183,242,41,0.22)] transition-[transform,opacity] duration-[240ms] motion-reduce:transition-none ${
+              activeIndex >= 0 ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
         </div>
 
-        {primaryNavItems.slice(0, 2).map(renderPrimaryItem)}
+        <div className="relative z-10 grid grid-cols-5 items-center">
+          {primaryNavItems.map((item, idx) => {
+            const Icon = item.icon;
+            const isActive = activeIndex === idx;
+            const label = getShortLabel(item.id, item.label);
 
-        {/* Botón central circular 58px sobresaliendo 11px sobre el borde superior */}
-        <div className="relative z-10 h-full flex items-center justify-center">
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectTab(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
+                  isActive
+                    ? 'text-[#0B1A2D] font-bold'
+                    : 'text-white/80 hover:text-white font-medium'
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 shrink-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:scale-100 ${
+                    isActive ? 'scale-105' : 'scale-100'
+                  }`}
+                  strokeWidth={isActive ? 2.25 : 1.85}
+                />
+                <span className="whitespace-nowrap truncate max-w-full">{label}</span>
+              </button>
+            );
+          })}
+
           <button
             type="button"
             onClick={onMore}
-            aria-label={moreOpen ? 'Cerrar menú Crear' : 'Crear'}
             aria-expanded={moreOpen}
-            className="absolute -top-[11px] left-1/2 -translate-x-1/2 w-[58px] h-[58px] rounded-full bg-[#B7F229] text-[#0B1A2D] shadow-[0_10px_24px_rgba(183,242,41,0.35)] ring-4 ring-[#0B1A2D] dark:ring-[#071220] flex items-center justify-center transition-transform duration-[240ms] ease-out motion-reduce:transition-none active:scale-95 cursor-pointer"
+            aria-label="Más secciones"
+            className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
+              activeIndex === 4
+                ? 'text-[#0B1A2D] font-bold'
+                : 'text-white/80 hover:text-white font-medium'
+            }`}
           >
-            <Plus
-              className={`w-6 h-6 transition-transform duration-[240ms] ease-out motion-reduce:transition-none ${
-                moreOpen ? 'rotate-45' : 'rotate-0'
+            <MoreHorizontal
+              className={`w-4 h-4 shrink-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                activeIndex === 4 ? 'scale-105' : 'scale-100'
               }`}
-              strokeWidth={2.5}
+              strokeWidth={activeIndex === 4 ? 2.25 : 1.85}
             />
+            <span className="whitespace-nowrap">Más</span>
           </button>
         </div>
-
-        {primaryNavItems.slice(2, 4).map(renderPrimaryItem)}
       </div>
     </nav>
   );

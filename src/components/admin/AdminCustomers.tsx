@@ -29,14 +29,23 @@ import {
   ArrowRight,
   ChevronRight,
   Share2,
-  Layers,
   Megaphone,
-  AlertCircle,
   Lock,
   Crown,
 } from 'lucide-react';
 import { AdminMemberProfile } from './AdminMemberProfile';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_TABS_TRACK,
+  ADMIN_TAB_ACTIVE,
+  ADMIN_TAB_INACTIVE,
+  AdminConfirmModal,
+  AdminTaskSheet,
+} from './AdminUI';
 
 export type { CustomerItem };
 
@@ -688,6 +697,7 @@ export const AdminCustomers: React.FC = () => {
       {/* Cabecera Estándar con Selector de Sede Unificado */}
       <AdminSectionHeader
         title={crmSubTab === 'members' ? 'Clientes' : 'Grupo'}
+        allowAllVenues={false}
         rightSlot={
           crmSubTab === 'members' ? (
             <button
@@ -859,7 +869,7 @@ export const AdminCustomers: React.FC = () => {
                         {customer.name}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">
+                        <span className="tabular-nums font-semibold text-slate-700 dark:text-slate-300">
                           Nivel {customer.level.toFixed(2)}
                         </span>
                         <span className="text-slate-300 dark:text-slate-700">·</span>
@@ -971,10 +981,10 @@ export const AdminCustomers: React.FC = () => {
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block truncate">
                     Grupos / Listas
                   </span>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
+                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
                     {playerGroups.length}
                   </div>
-                  <span className="text-xs text-[#82b805] dark:text-[#B7F229] font-semibold flex items-center gap-1.5">
+                  <span className="text-xs text-[#0B1A2D] dark:text-[#B7F229] font-semibold flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">Segmentación activa</span>
                   </span>
@@ -984,7 +994,7 @@ export const AdminCustomers: React.FC = () => {
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block truncate">
                     Socios Clasificados
                   </span>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
+                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
                     {playerGroups.reduce((acc, g) => acc + g.memberCount, 0)}
                   </div>
                   <span className="text-xs text-slate-500 dark:text-slate-400 block truncate">
@@ -996,7 +1006,7 @@ export const AdminCustomers: React.FC = () => {
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block truncate">
                     Convocatorias
                   </span>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
+                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
                     {groupConvocatorias.length}
                   </div>
                   <span className="text-xs text-[#8B5CF6] dark:text-[#C4B5FD] font-semibold flex items-center gap-1.5">
@@ -1009,7 +1019,7 @@ export const AdminCustomers: React.FC = () => {
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block truncate">
                     Tiempo Cierre Plaza
                   </span>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#82b805] dark:text-[#B7F229] font-mono tabular-nums">
+                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                     ~14 min
                   </div>
                   <span className="text-xs text-slate-500 dark:text-slate-400 block truncate">
@@ -1090,14 +1100,14 @@ export const AdminCustomers: React.FC = () => {
                           {/* Encabezado: Categoría y Sustituto WhatsApp */}
                           <div className="flex items-start justify-between gap-2">
                             <span
-                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wider ${
+                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
                                 group.category === 'level'
-                                  ? 'bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/40'
+                                  ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/45'
                                   : group.category === 'academy'
                                   ? 'bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-[#C4B5FD] border border-[#8B5CF6]/30'
                                   : group.category === 'venue'
                                   ? 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D]'
-                                  : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                                  : 'bg-[#0B1A2D]/10 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D]'
                               }`}
                             >
                               {group.category === 'level'
@@ -1109,8 +1119,8 @@ export const AdminCustomers: React.FC = () => {
                                 : 'Competición'}
                             </span>
 
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]">
-                              <MessageCircle className="w-3 h-3 text-[#82b805] dark:text-[#B7F229]" />
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]">
+                              <MessageCircle className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                               <span>Sustituto WhatsApp</span>
                             </span>
                           </div>
@@ -1129,7 +1139,7 @@ export const AdminCustomers: React.FC = () => {
                           {group.minLevel && group.maxLevel && (
                             <div className="flex items-center justify-between text-xs py-2 border-y border-slate-100 dark:border-white/5">
                               <span className="text-slate-500 dark:text-slate-400">Rango de Nivel:</span>
-                              <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                              <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
                                 {group.minLevel.toFixed(2)} - {group.maxLevel.toFixed(2)}
                               </span>
                             </div>
@@ -1139,7 +1149,7 @@ export const AdminCustomers: React.FC = () => {
                           <div>
                             <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
                               <span>Miembros registrados</span>
-                              <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-slate-200">
+                              <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-slate-200">
                                 {group.memberCount} jugadores
                               </span>
                             </div>
@@ -1227,10 +1237,10 @@ export const AdminCustomers: React.FC = () => {
                 <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                      <Send className="w-3.5 h-3.5 text-[#82b805] dark:text-[#B7F229]" />
+                      <Send className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                       <span>Historial de Convocatorias Instantáneas Enviadas</span>
                     </div>
-                    <span className="text-xs font-mono tabular-nums text-[#82b805] dark:text-[#B7F229] font-bold">
+                    <span className="text-xs tabular-nums text-[#0B1A2D] dark:text-[#B7F229] font-bold">
                       {groupConvocatorias.length} registradas
                     </span>
                   </div>
@@ -1243,7 +1253,7 @@ export const AdminCustomers: React.FC = () => {
                             <strong className="font-bold text-[#0B1A2D] dark:text-white truncate">
                               {conv.title}
                             </strong>
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[10px] text-slate-600 dark:text-slate-300 font-bold shrink-0">
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] text-[10px] text-slate-600 dark:text-slate-300 font-bold shrink-0">
                               {conv.groupName} ({conv.recipientsCount} socios)
                             </span>
                           </div>
@@ -1252,8 +1262,8 @@ export const AdminCustomers: React.FC = () => {
                           </p>
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="text-[11px] font-mono tabular-nums text-slate-400 block">{conv.sentAt}</span>
-                          <span className="text-[11px] text-[#82b805] dark:text-[#B7F229] font-bold">
+                          <span className="text-[11px] tabular-nums text-slate-400 block">{conv.sentAt}</span>
+                          <span className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-bold">
                             Push + WhatsApp
                           </span>
                         </div>
@@ -1349,7 +1359,7 @@ export const AdminCustomers: React.FC = () => {
                       max="7.0"
                       value={newPlayerForm.level}
                       onChange={(e) => setNewPlayerForm({ ...newPlayerForm, level: parseFloat(e.target.value) || 3.5 })}
-                      className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] font-mono text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                      className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] tabular-nums text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     />
                     {errors.level && <span className="text-rose-500 text-[11px] mt-0.5 block">{errors.level}</span>}
                   </div>
@@ -1420,7 +1430,7 @@ export const AdminCustomers: React.FC = () => {
                             step="5"
                             value={newPlayerForm.initialBalance}
                             onChange={(e) => setNewPlayerForm({ ...newPlayerForm, initialBalance: parseFloat(e.target.value) || 0 })}
-                            className="w-full min-h-[44px] px-3.5 py-2 bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-mono text-slate-900 dark:text-white"
+                            className="w-full min-h-[44px] px-3.5 py-2 bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs tabular-nums text-slate-900 dark:text-white"
                           />
                         </div>
                       </div>
@@ -1452,7 +1462,7 @@ export const AdminCustomers: React.FC = () => {
                                 step="5"
                                 value={newPlayerForm.feeAmount}
                                 onChange={(e) => setNewPlayerForm({ ...newPlayerForm, feeAmount: parseFloat(e.target.value) || 0 })}
-                                className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-mono font-bold text-slate-900 dark:text-white"
+                                className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs tabular-nums font-bold text-slate-900 dark:text-white"
                               />
                             </div>
 
@@ -1592,430 +1602,370 @@ export const AdminCustomers: React.FC = () => {
       )}
 
       {/* MODAL 1: CREAR GRUPO / LISTA DE DISTRIBUCIÓN */}
-      {isNewGroupModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl text-slate-900 dark:text-slate-100 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+      <AdminTaskSheet
+        isOpen={isNewGroupModalOpen}
+        onClose={() => setIsNewGroupModalOpen(false)}
+        title="Nuevo Grupo / Lista de Distribución"
+        subtitle="Sustituto de grupos de WhatsApp para convocatorias de partidas y clases."
+      >
+        <form onSubmit={handleCreateGroupSubmit} className="space-y-4 text-xs">
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              Nombre del Grupo / Lista *
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="Ej: Nivel 3.5 a 4.0, Escuela Tardes, Jugadores Sede Central..."
+              value={newGroupName}
+              onChange={(e) => setNewGroupName(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Categoría del Grupo
+              </label>
+              <select
+                value={newGroupCategory}
+                onChange={(e) => setNewGroupCategory(e.target.value as any)}
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="level">Nivel ELO / Partidos</option>
+                <option value="academy">Escuela / Academia</option>
+                <option value="venue">Sede / Ubicación</option>
+                <option value="social">Competición / Social</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Rango de Nivel (Min - Max)
+              </label>
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                  <Users className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">
-                    Nuevo Grupo / Lista de Distribución
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Sustituto de grupos de WhatsApp para convocatorias de partidas y clases.
-                  </p>
-                </div>
+                <input
+                  type="number"
+                  step="0.25"
+                  min="1.0"
+                  max="7.0"
+                  value={newGroupMinLevel}
+                  onChange={(e) => {
+                    setNewGroupMinLevel(e.target.value);
+                    handleLevelFilterAutoSelect(parseFloat(e.target.value) || 1, parseFloat(newGroupMaxLevel) || 7);
+                  }}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums text-center`}
+                  placeholder="Min"
+                />
+                <span className="text-slate-400 font-bold">-</span>
+                <input
+                  type="number"
+                  step="0.25"
+                  min="1.0"
+                  max="7.0"
+                  value={newGroupMaxLevel}
+                  onChange={(e) => {
+                    setNewGroupMaxLevel(e.target.value);
+                    handleLevelFilterAutoSelect(parseFloat(newGroupMinLevel) || 1, parseFloat(e.target.value) || 7);
+                  }}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums text-center`}
+                  placeholder="Max"
+                />
               </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              Descripción / Objetivo de la Lista
+            </label>
+            <textarea
+              rows={2}
+              value={newGroupDescription}
+              onChange={(e) => setNewGroupDescription(e.target.value)}
+              placeholder="Describe el propósito del grupo para las convocatorias..."
+              className="w-full px-3.5 py-2.5 bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            />
+          </div>
+
+          {/* Selección de Jugadores */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="font-bold text-[#0B1A2D] dark:text-slate-200">
+                Socios Incluidos ({selectedPlayerNamesForGroup.length} seleccionados)
+              </label>
               <button
                 type="button"
-                onClick={() => setIsNewGroupModalOpen(false)}
-                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
+                onClick={() => {
+                  if (selectedPlayerNamesForGroup.length === customerList.length) {
+                    setSelectedPlayerNamesForGroup([]);
+                  } else {
+                    setSelectedPlayerNamesForGroup(customerList.map((c) => c.name));
+                  }
+                }}
+                className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                {selectedPlayerNamesForGroup.length === customerList.length
+                  ? 'Deseleccionar todos'
+                  : 'Seleccionar todos los socios'}
               </button>
             </div>
 
-            <form onSubmit={handleCreateGroupSubmit} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Nombre del Grupo / Lista *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej: Nivel 3.5 a 4.0, Escuela Tardes, Jugadores Sede Central..."
-                  value={newGroupName}
-                  onChange={(e) => setNewGroupName(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Categoría del Grupo
-                  </label>
-                  <select
-                    value={newGroupCategory}
-                    onChange={(e) => setNewGroupCategory(e.target.value as any)}
-                    className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+            <div className="max-h-48 overflow-y-auto p-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[16px] space-y-1 divide-y divide-slate-100 dark:divide-white/5">
+              {customerList.map((player) => {
+                const isSelected = selectedPlayerNamesForGroup.includes(player.name);
+                return (
+                  <label
+                    key={player.id}
+                    className="flex items-center justify-between p-1.5 hover:bg-white dark:hover:bg-[#0E2239] rounded-[12px] cursor-pointer transition text-xs"
                   >
-                    <option value="level">Nivel ELO / Partidos</option>
-                    <option value="academy">Escuela / Academia</option>
-                    <option value="venue">Sede / Ubicación</option>
-                    <option value="social">Competición / Social</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Rango de Nivel (Min - Max)
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedPlayerNamesForGroup([...selectedPlayerNamesForGroup, player.name]);
+                          } else {
+                            setSelectedPlayerNamesForGroup(
+                              selectedPlayerNamesForGroup.filter((n) => n !== player.name)
+                            );
+                          }
+                        }}
+                        className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
+                      />
+                      <img
+                        src={player.avatarUrl || 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80'}
+                        alt={player.name}
+                        className="w-6 h-6 rounded-full object-cover"
+                      />
+                      <span className="font-bold text-[#0B1A2D] dark:text-white">
+                        {player.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] tabular-nums px-2 py-0.5 rounded-full bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] font-bold">
+                        Nivel {player.level.toFixed(2)}
+                      </span>
+                      {player.isMember && (
+                        <span className="text-[10px] font-bold text-slate-500">
+                          Socio
+                        </span>
+                      )}
+                    </div>
                   </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      step="0.25"
-                      min="1.0"
-                      max="7.0"
-                      value={newGroupMinLevel}
-                      onChange={(e) => {
-                        setNewGroupMinLevel(e.target.value);
-                        handleLevelFilterAutoSelect(parseFloat(e.target.value) || 1, parseFloat(newGroupMaxLevel) || 7);
-                      }}
-                      className="w-full min-h-[44px] px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs font-mono text-center text-slate-900 dark:text-white"
-                      placeholder="Min"
-                    />
-                    <span className="text-slate-400 font-bold">-</span>
-                    <input
-                      type="number"
-                      step="0.25"
-                      min="1.0"
-                      max="7.0"
-                      value={newGroupMaxLevel}
-                      onChange={(e) => {
-                        setNewGroupMaxLevel(e.target.value);
-                        handleLevelFilterAutoSelect(parseFloat(newGroupMinLevel) || 1, parseFloat(e.target.value) || 7);
-                      }}
-                      className="w-full min-h-[44px] px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs font-mono text-center text-slate-900 dark:text-white"
-                      placeholder="Max"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Descripción / Objetivo de la Lista
-                </label>
-                <textarea
-                  rows={2}
-                  value={newGroupDescription}
-                  onChange={(e) => setNewGroupDescription(e.target.value)}
-                  placeholder="Describe el propósito del grupo para las convocatorias..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              {/* Selección de Jugadores */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="font-bold text-slate-700 dark:text-slate-300">
-                    Socios Incluidos ({selectedPlayerNamesForGroup.length} seleccionados)
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (selectedPlayerNamesForGroup.length === customerList.length) {
-                        setSelectedPlayerNamesForGroup([]);
-                      } else {
-                        setSelectedPlayerNamesForGroup(customerList.map((c) => c.name));
-                      }
-                    }}
-                    className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                  >
-                    {selectedPlayerNamesForGroup.length === customerList.length
-                      ? 'Deseleccionar todos'
-                      : 'Seleccionar todos los socios'}
-                  </button>
-                </div>
-
-                <div className="max-h-48 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[16px] space-y-1 divide-y divide-slate-100 dark:divide-slate-800/60">
-                  {customerList.map((player) => {
-                    const isSelected = selectedPlayerNamesForGroup.includes(player.name);
-                    return (
-                      <label
-                        key={player.id}
-                        className="flex items-center justify-between p-1.5 hover:bg-white dark:hover:bg-slate-900 rounded-[12px] cursor-pointer transition text-xs"
-                      >
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedPlayerNamesForGroup([...selectedPlayerNamesForGroup, player.name]);
-                              } else {
-                                setSelectedPlayerNamesForGroup(
-                                  selectedPlayerNamesForGroup.filter((n) => n !== player.name)
-                                );
-                              }
-                            }}
-                            className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
-                          />
-                          <img
-                            src={player.avatarUrl || 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80'}
-                            alt={player.name}
-                            className="w-6 h-6 rounded-full object-cover"
-                          />
-                          <span className="font-bold text-slate-900 dark:text-white">
-                            {player.name}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold">
-                            Nivel {player.level.toFixed(2)}
-                          </span>
-                          {player.isMember && (
-                            <span className="text-[10px] font-bold text-slate-500">
-                              Socio
-                            </span>
-                          )}
-                        </div>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsNewGroupModalOpen(false)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>Guardar Grupo</span>
-                </button>
-              </div>
-            </form>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      )}
+
+          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-[#1A314D]">
+            <button
+              type="button"
+              onClick={() => setIsNewGroupModalOpen(false)}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className={ADMIN_BTN_PRIMARY}
+            >
+              <Check className="w-4 h-4 stroke-[2.5]" />
+              <span>Guardar Grupo</span>
+            </button>
+          </div>
+        </form>
+      </AdminTaskSheet>
 
       {/* MODAL 2: LANZAR CONVOCATORIA INSTANTÁNEA (SUSTITUTO DE WHATSAPP) */}
-      {isConvocatoriaModalOpen && selectedGroupForAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl text-slate-900 dark:text-slate-100 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-xs">
-                  <Send className="w-4 h-4" />
+      <AdminTaskSheet
+        isOpen={Boolean(isConvocatoriaModalOpen && selectedGroupForAction)}
+        onClose={() => setIsConvocatoriaModalOpen(false)}
+        title="Lanzar Convocatoria a Grupo"
+        subtitle={
+          selectedGroupForAction
+            ? `Destinatario: ${selectedGroupForAction.name} (${selectedGroupForAction.memberCount} socios)`
+            : undefined
+        }
+      >
+        {selectedGroupForAction && (
+          <form onSubmit={handleSendConvocatoriaSubmit} className="space-y-4 text-xs">
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Tipo de Convocatoria
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { id: 'match', label: 'Partida Abierta' },
+                  { id: 'class', label: 'Clase / Escuela' },
+                  { id: 'general', label: 'Aviso del Club' },
+                ].map((tOption) => (
+                  <button
+                    key={tOption.id}
+                    type="button"
+                    onClick={() => setConvocatoriaType(tOption.id as any)}
+                    className={`min-h-[40px] px-3 py-2 rounded-full text-xs font-bold border transition text-center cursor-pointer ${
+                      convocatoriaType === tOption.id
+                        ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
+                        : 'bg-white dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {tOption.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Asunto / Titular de la Convocatoria *
+              </label>
+              <input
+                type="text"
+                required
+                value={convocatoriaSubject}
+                onChange={(e) => setConvocatoriaSubject(e.target.value)}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Mensaje Detallado
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={convocatoriaMessage}
+                onChange={(e) => setConvocatoriaMessage(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Enlace Directo de Reserva o Pago Individual
+              </label>
+              <input
+                type="text"
+                value={convocatoriaUrl}
+                onChange={(e) => setConvocatoriaUrl(e.target.value)}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+
+            {/* Canales */}
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                Canales de Notificación Simultáneos
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={convocatoriaChannels.includes('push')}
+                    onChange={(e) => {
+                      if (e.target.checked) setConvocatoriaChannels([...convocatoriaChannels, 'push']);
+                      else setConvocatoriaChannels(convocatoriaChannels.filter((c) => c !== 'push'));
+                    }}
+                    className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
+                  />
+                  <span className="text-[11px] font-bold">App Push</span>
                 </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">
-                    Lanzar Convocatoria a Grupo
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Destinatario: <strong className="text-emerald-600 dark:text-emerald-400 font-bold">{selectedGroupForAction.name}</strong> ({selectedGroupForAction.memberCount} socios)
-                  </p>
+
+                <div className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={convocatoriaChannels.includes('email')}
+                    onChange={(e) => {
+                      if (e.target.checked) setConvocatoriaChannels([...convocatoriaChannels, 'email']);
+                      else setConvocatoriaChannels(convocatoriaChannels.filter((c) => c !== 'email'));
+                    }}
+                    className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
+                  />
+                  <span className="text-[11px] font-bold">Email Club</span>
+                </div>
+
+                <div className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={convocatoriaChannels.includes('whatsapp')}
+                    onChange={(e) => {
+                      if (e.target.checked) setConvocatoriaChannels([...convocatoriaChannels, 'whatsapp']);
+                      else setConvocatoriaChannels(convocatoriaChannels.filter((c) => c !== 'whatsapp'));
+                    }}
+                    className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
+                  />
+                  <span className="text-[11px] font-bold">WhatsApp Web</span>
                 </div>
               </div>
+            </div>
+
+            {/* Botón Compartir en WhatsApp directo */}
+            <div className="p-3.5 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[#0B1A2D] dark:text-slate-200">
+                <MessageCircle className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                <span className="text-[11px] font-bold">
+                  ¿Quieres enviarlo también por WhatsApp Web?
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleWhatsAppShare}
+                className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-[11px] transition shrink-0 cursor-pointer"
+              >
+                Abrir WhatsApp
+              </button>
+            </div>
+
+            <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-[#1A314D]">
               <button
                 type="button"
                 onClick={() => setIsConvocatoriaModalOpen(false)}
-                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
+                className={ADMIN_BTN_SECONDARY}
               >
-                <X className="w-5 h-5" />
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className={ADMIN_BTN_PRIMARY}
+              >
+                <Send className="w-4 h-4" />
+                <span>Lanzar Convocatoria</span>
               </button>
             </div>
-
-            <form onSubmit={handleSendConvocatoriaSubmit} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Tipo de Convocatoria
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: 'match', label: 'Partida Abierta' },
-                    { id: 'class', label: 'Clase / Escuela' },
-                    { id: 'general', label: 'Aviso del Club' },
-                  ].map((tOption) => (
-                    <button
-                      key={tOption.id}
-                      type="button"
-                      onClick={() => setConvocatoriaType(tOption.id as any)}
-                      className={`min-h-[40px] px-3 py-2 rounded-full text-xs font-bold border transition text-center cursor-pointer ${
-                        convocatoriaType === tOption.id
-                          ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300 shadow-2xs'
-                          : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      {tOption.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Asunto / Titular de la Convocatoria *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={convocatoriaSubject}
-                  onChange={(e) => setConvocatoriaSubject(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Mensaje Detallado
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  value={convocatoriaMessage}
-                  onChange={(e) => setConvocatoriaMessage(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Enlace Directo de Reserva o Pago Individual
-                </label>
-                <input
-                  type="text"
-                  value={convocatoriaUrl}
-                  onChange={(e) => setConvocatoriaUrl(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
-                />
-              </div>
-
-              {/* Canales */}
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Canales de Notificación Simultáneos
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={convocatoriaChannels.includes('push')}
-                      onChange={(e) => {
-                        if (e.target.checked) setConvocatoriaChannels([...convocatoriaChannels, 'push']);
-                        else setConvocatoriaChannels(convocatoriaChannels.filter((c) => c !== 'push'));
-                      }}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
-                    />
-                    <span className="text-[11px] font-bold">App Push</span>
-                  </div>
-
-                  <div className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={convocatoriaChannels.includes('email')}
-                      onChange={(e) => {
-                        if (e.target.checked) setConvocatoriaChannels([...convocatoriaChannels, 'email']);
-                        else setConvocatoriaChannels(convocatoriaChannels.filter((c) => c !== 'email'));
-                      }}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
-                    />
-                    <span className="text-[11px] font-bold">Email Club</span>
-                  </div>
-
-                  <div className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={convocatoriaChannels.includes('whatsapp')}
-                      onChange={(e) => {
-                        if (e.target.checked) setConvocatoriaChannels([...convocatoriaChannels, 'whatsapp']);
-                        else setConvocatoriaChannels(convocatoriaChannels.filter((c) => c !== 'whatsapp'));
-                      }}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
-                    />
-                    <span className="text-[11px] font-bold">WhatsApp Web</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Botón Compartir en WhatsApp directo */}
-              <div className="p-3.5 rounded-[16px] bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
-                  <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span className="text-[11px] font-bold">
-                    ¿Quieres enviarlo también por WhatsApp Web?
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleWhatsAppShare}
-                  className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition shrink-0 cursor-pointer"
-                >
-                  Abrir WhatsApp
-                </button>
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsConvocatoriaModalOpen(false)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>Lanzar Convocatoria Instantánea</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        )}
+      </AdminTaskSheet>
 
       {/* MODAL 3: VER Y GESTIONAR MIEMBROS DEL GRUPO (CON GESTIÓN MASIVA) */}
-      {isGroupMembersModalOpen && selectedGroupForAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl text-slate-900 dark:text-slate-100 space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                  <Users className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">
-                    {selectedGroupForAction.name}
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {selectedGroupForAction.memberCount} jugadores registrados en la lista
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsGroupMembersModalOpen(false)}
-                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+      <AdminTaskSheet
+        isOpen={Boolean(isGroupMembersModalOpen && selectedGroupForAction)}
+        onClose={() => setIsGroupMembersModalOpen(false)}
+        title={selectedGroupForAction?.name || 'Miembros del grupo'}
+        subtitle={
+          selectedGroupForAction
+            ? `${selectedGroupForAction.memberCount} jugadores registrados en la lista`
+            : undefined
+        }
+      >
+        {selectedGroupForAction && (
+          <div className="space-y-4">
             {/* Sub-tabs: Lista Actual vs Gestión Masiva */}
-            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-full text-xs font-bold">
+            <div className={`${ADMIN_TABS_TRACK} w-full grid grid-cols-2`}>
               <button
                 type="button"
                 onClick={() => setGroupMembersTab('current')}
-                className={`flex-1 min-h-[38px] py-1.5 rounded-full transition cursor-pointer text-center ${
-                  groupMembersTab === 'current'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
+                className={groupMembersTab === 'current' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE}
               >
                 Miembros Actuales ({selectedGroupForAction.playerNames.length})
               </button>
               <button
                 type="button"
                 onClick={() => setGroupMembersTab('bulk')}
-                className={`flex-1 min-h-[38px] py-1.5 rounded-full transition cursor-pointer text-center ${
-                  groupMembersTab === 'bulk'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
+                className={groupMembersTab === 'bulk' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE}
               >
                 Añadir / Quitar en Lote
               </button>
@@ -2024,7 +1974,7 @@ export const AdminCustomers: React.FC = () => {
             {/* TAB 1: Lista de Miembros Actuales */}
             {groupMembersTab === 'current' && (
               <div className="space-y-2 text-xs">
-                <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-72 overflow-y-auto pr-1">
+                <div className="divide-y divide-slate-200/70 dark:divide-white/10 max-h-72 overflow-y-auto pr-1">
                   {selectedGroupForAction.playerNames.map((name, idx) => {
                     const customer = customerList.find((c) => c.name === name);
                     return (
@@ -2036,15 +1986,15 @@ export const AdminCustomers: React.FC = () => {
                             className="w-8 h-8 rounded-full object-cover"
                           />
                           <div>
-                            <div className="font-bold text-slate-900 dark:text-white">{name}</div>
-                            <div className="text-[11px] text-slate-400">
+                            <div className="font-bold text-[#0B1A2D] dark:text-white">{name}</div>
+                            <div className="text-[11px] text-slate-400 tabular-nums">
                               {customer?.phone || '+34 600 00 00 00'}
                             </div>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded font-mono font-bold text-[11px] bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                          <span className="px-2.5 py-0.5 rounded-full tabular-nums font-bold text-[11px] bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/45">
                             Niv {customer ? customer.level.toFixed(2) : '3.80'}
                           </span>
                           <button
@@ -2073,12 +2023,12 @@ export const AdminCustomers: React.FC = () => {
                     value={bulkMemberSearch}
                     onChange={(e) => setBulkMemberSearch(e.target.value)}
                     placeholder="Buscar jugador por nombre o teléfono..."
-                    className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-full text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Seleccionados para acción: <strong>{selectedBulkMemberNames.length}</strong></span>
+                  <span>Seleccionados para acción: <strong className="tabular-nums">{selectedBulkMemberNames.length}</strong></span>
                   <div className="space-x-2">
                     <button
                       type="button"
@@ -2088,7 +2038,7 @@ export const AdminCustomers: React.FC = () => {
                           .map((c) => c.name);
                         setSelectedBulkMemberNames(allFiltered);
                       }}
-                      className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline cursor-pointer"
+                      className="text-[#0B1A2D] dark:text-[#B7F229] font-bold hover:underline cursor-pointer"
                     >
                       Seleccionar todos
                     </button>
@@ -2103,7 +2053,7 @@ export const AdminCustomers: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="max-h-60 overflow-y-auto space-y-1.5 border border-slate-200/80 dark:border-slate-800 rounded-[16px] p-2 bg-slate-50/50 dark:bg-slate-950/50">
+                <div className="max-h-60 overflow-y-auto space-y-1.5 border border-slate-200/80 dark:border-[#1A314D] rounded-[16px] p-2 bg-slate-50/50 dark:bg-[#071220]">
                   {customerList
                     .filter((c) => !bulkMemberSearch || c.name.toLowerCase().includes(bulkMemberSearch.toLowerCase()))
                     .map((cust) => {
@@ -2115,8 +2065,8 @@ export const AdminCustomers: React.FC = () => {
                           key={cust.id}
                           className={`flex items-center justify-between p-2 rounded-[14px] transition cursor-pointer ${
                             isChecked
-                              ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-500/30'
-                              : 'hover:bg-white dark:hover:bg-slate-800/80 border border-transparent'
+                              ? 'bg-[#B7F229]/15 border border-[#B7F229]/45'
+                              : 'hover:bg-white dark:hover:bg-[#0E2239] border border-transparent'
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
@@ -2130,17 +2080,17 @@ export const AdminCustomers: React.FC = () => {
                                   setSelectedBulkMemberNames(selectedBulkMemberNames.filter((n) => n !== cust.name));
                                 }
                               }}
-                              className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
+                              className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
                             />
                             <div className="truncate">
-                              <span className="font-bold text-slate-900 dark:text-white block truncate">{cust.name}</span>
-                              <span className="text-[10px] text-slate-400">{cust.phone} · Nivel {cust.level.toFixed(2)}</span>
+                              <span className="font-bold text-[#0B1A2D] dark:text-white block truncate">{cust.name}</span>
+                              <span className="text-[10px] text-slate-400 tabular-nums">{cust.phone} · Nivel {cust.level.toFixed(2)}</span>
                             </div>
                           </div>
 
                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
                             isAlreadyInGroup
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                              ? 'bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]'
                               : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                           }`}>
                             {isAlreadyInGroup ? 'En el grupo' : 'No incluido'}
@@ -2156,7 +2106,7 @@ export const AdminCustomers: React.FC = () => {
                     type="button"
                     disabled={selectedBulkMemberNames.length === 0}
                     onClick={() => handleBulkAddMembersToGroup(selectedBulkMemberNames)}
-                    className="flex-1 min-h-[44px] py-2 px-3 rounded-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
+                    className={`flex-1 ${ADMIN_BTN_PRIMARY} disabled:opacity-40`}
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Añadir al grupo ({selectedBulkMemberNames.length})</span>
@@ -2169,20 +2119,20 @@ export const AdminCustomers: React.FC = () => {
                     className="flex-1 min-h-[44px] py-2 px-3 rounded-full bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Quitar del grupo ({selectedBulkMemberNames.length})</span>
+                    <span>Quitar ({selectedBulkMemberNames.length})</span>
                   </button>
                 </div>
               </div>
             )}
 
-            <div className="pt-2 flex justify-between gap-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="pt-2 flex justify-between gap-2 border-t border-slate-100 dark:border-[#1A314D]">
               <button
                 type="button"
                 onClick={() => {
                   setIsGroupMembersModalOpen(false);
                   handleOpenConvocatoriaModal(selectedGroupForAction);
                 }}
-                className="min-h-[48px] px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
+                className={ADMIN_BTN_PRIMARY}
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Notificar a este Grupo</span>
@@ -2190,398 +2140,321 @@ export const AdminCustomers: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsGroupMembersModalOpen(false)}
-                className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
+                className={ADMIN_BTN_SECONDARY}
               >
                 Cerrar
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminTaskSheet>
 
       {/* ======================================================================
           MODAL: EDITAR SOCIO / CLIENTE
           ====================================================================== */}
-      {editingCustomer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl text-slate-900 dark:text-slate-100 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <Edit3 className="w-5 h-5 text-emerald-500" />
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
-                  Editar Socio / Cliente
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingCustomer(null)}
-                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <AdminTaskSheet
+        isOpen={Boolean(editingCustomer)}
+        onClose={() => setEditingCustomer(null)}
+        title="Editar Socio / Cliente"
+      >
+        {editingCustomer && (
+          <form onSubmit={handleSaveEditCustomer} className="space-y-3.5 text-xs">
+            <div>
+              <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                Nombre Completo
+              </label>
+              <input
+                type="text"
+                required
+                value={editCustomerForm.name}
+                onChange={(e) => setEditCustomerForm({ ...editCustomerForm, name: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              />
             </div>
 
-            <form onSubmit={handleSaveEditCustomer} className="space-y-3.5 text-xs">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                  Nombre Completo
+                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                  Email
                 </label>
                 <input
-                  type="text"
+                  type="email"
                   required
-                  value={editCustomerForm.name}
-                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, name: e.target.value })}
-                  className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={editCustomerForm.email}
-                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, email: e.target.value })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                    Teléfono
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={editCustomerForm.phone}
-                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, phone: e.target.value })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                    Tipo de Usuario
-                  </label>
-                  <select
-                    value={editCustomerForm.isMember ? 'member' : 'non_member'}
-                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, isMember: e.target.value === 'member' })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value="member">Socio del Club</option>
-                    <option value="non_member">No socio (Externo)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                    Nº de Socio
-                  </label>
-                  <input
-                    type="text"
-                    disabled={!editCustomerForm.isMember}
-                    value={editCustomerForm.memberNum}
-                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, memberNum: e.target.value })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 disabled:opacity-50 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                    Nivel Play! (1.00 - 7.00)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.05"
-                    min="1"
-                    max="7"
-                    value={editCustomerForm.level}
-                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, level: parseFloat(e.target.value) || 3.5 })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                    Saldo Monedero (€)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={editCustomerForm.balance}
-                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, balance: parseFloat(e.target.value) || 0 })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                    Posición en Pista
-                  </label>
-                  <select
-                    value={editCustomerForm.position}
-                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, position: e.target.value })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value="Revés">Revés</option>
-                    <option value="Drive">Drive</option>
-                    <option value="Ambas">Ambas</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                    Mano Hábil
-                  </label>
-                  <select
-                    value={editCustomerForm.hand}
-                    onChange={(e) => setEditCustomerForm({ ...editCustomerForm, hand: e.target.value })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value="Diestro">Diestro</option>
-                    <option value="Zurdo">Zurdo</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setEditingCustomer(null)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>Guardar Cambios</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================================
-          MODAL: CONFIRMACIÓN OBLIGATORIA DE ELIMINACIÓN DE SOCIO / CLIENTE
-          ====================================================================== */}
-      {customerToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl text-slate-900 dark:text-slate-100 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
-              <AlertCircle className="w-6 h-6" />
-            </div>
-
-            <div className="text-center space-y-1.5">
-              <h3 className="text-base font-black text-slate-900 dark:text-white">
-                ¿Eliminar ficha de {customerToDelete.name}?
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Esta acción es irreversible. Se eliminará el registro de socio/cliente, historial de cuotas y monedero de forma permanente.
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-[16px] bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-xs space-y-1">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Socio:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{customerToDelete.name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Número:</span>
-                <span className="font-mono font-bold">{customerToDelete.memberNum}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Saldo pendiente:</span>
-                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">{formatEuro(customerToDelete.balance)}</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setCustomerToDelete(null)}
-                className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDeleteCustomer}
-                className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
-              >
-                Sí, Eliminar Socio
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================================
-          MODAL: EDITAR GRUPO DE JUGADORES
-          ====================================================================== */}
-      {editingGroup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl text-slate-900 dark:text-slate-100 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <Edit3 className="w-5 h-5 text-emerald-500" />
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
-                  Editar Grupo de Jugadores
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingGroup(null)}
-                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveEditGroup} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                  Nombre del Grupo
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={editGroupForm.name}
-                  onChange={(e) => setEditGroupForm({ ...editGroupForm, name: e.target.value })}
-                  className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  value={editCustomerForm.email}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, email: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                  Categoría
+                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                  Teléfono
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={editCustomerForm.phone}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, phone: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                  Tipo de Usuario
                 </label>
                 <select
-                  value={editGroupForm.category}
-                  onChange={(e) => setEditGroupForm({ ...editGroupForm, category: e.target.value as any })}
-                  className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  value={editCustomerForm.isMember ? 'member' : 'non_member'}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, isMember: e.target.value === 'member' })}
+                  className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="level">Nivel ELO / Matchmaking</option>
-                  <option value="academy">Escuela / Alumnos</option>
-                  <option value="venue">Sede / Ubicación</option>
-                  <option value="social">Competición / Social</option>
+                  <option value="member">Socio del Club</option>
+                  <option value="non_member">No socio (Externo)</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                  Descripción
+                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                  Nº de Socio
                 </label>
-                <textarea
-                  rows={2}
-                  value={editGroupForm.description}
-                  onChange={(e) => setEditGroupForm({ ...editGroupForm, description: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                <input
+                  type="text"
+                  disabled={!editCustomerForm.isMember}
+                  value={editCustomerForm.memberNum}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, memberNum: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} disabled:opacity-50 tabular-nums`}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                  Nivel Play! (1.00 - 7.00)
+                </label>
+                <input
+                  type="number"
+                  step="0.05"
+                  min="1"
+                  max="7"
+                  value={editCustomerForm.level}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, level: parseFloat(e.target.value) || 3.5 })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                    Nivel Mínimo ELO
-                  </label>
-                  <input
-                    type="number"
-                    step="0.05"
-                    min="1"
-                    max="7"
-                    value={editGroupForm.minLevel}
-                    onChange={(e) => setEditGroupForm({ ...editGroupForm, minLevel: e.target.value })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 mb-1 font-bold">
-                    Nivel Máximo ELO
-                  </label>
-                  <input
-                    type="number"
-                    step="0.05"
-                    min="1"
-                    max="7"
-                    value={editGroupForm.maxLevel}
-                    onChange={(e) => setEditGroupForm({ ...editGroupForm, maxLevel: e.target.value })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-mono"
-                  />
-                </div>
+              <div>
+                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                  Saldo Monedero (€)
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={editCustomerForm.balance}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, balance: parseFloat(e.target.value) || 0 })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
               </div>
-
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setEditingGroup(null)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>Guardar Cambios</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================================
-          MODAL: CONFIRMACIÓN OBLIGATORIA DE BORRADO DE GRUPO
-          ====================================================================== */}
-      {groupToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl text-slate-900 dark:text-slate-100 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
-              <AlertCircle className="w-6 h-6" />
             </div>
 
-            <div className="text-center space-y-1.5">
-              <h3 className="text-base font-black text-slate-900 dark:text-white">
-                ¿Eliminar el grupo "{groupToDelete.name}"?
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Esta acción eliminará el grupo de convocatoria y su lista de distribución. Los socios no serán eliminados de la base de datos.
-              </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                  Posición en Pista
+                </label>
+                <select
+                  value={editCustomerForm.position}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, position: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="Revés">Revés</option>
+                  <option value="Drive">Drive</option>
+                  <option value="Ambas">Ambas</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                  Mano Hábil
+                </label>
+                <select
+                  value={editCustomerForm.hand}
+                  onChange={(e) => setEditCustomerForm({ ...editCustomerForm, hand: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="Diestro">Diestro</option>
+                  <option value="Zurdo">Zurdo</option>
+                </select>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 pt-2">
+            <div className="pt-3 flex justify-end gap-2 border-t border-slate-100 dark:border-[#1A314D]">
               <button
                 type="button"
-                onClick={() => setGroupToDelete(null)}
-                className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
+                onClick={() => setEditingCustomer(null)}
+                className={ADMIN_BTN_SECONDARY}
               >
                 Cancelar
               </button>
               <button
-                type="button"
-                onClick={handleConfirmDeleteGroup}
-                className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
+                type="submit"
+                className={ADMIN_BTN_PRIMARY}
               >
-                Sí, Eliminar Grupo
+                <Check className="w-4 h-4 stroke-[2.5]" />
+                <span>Guardar Cambios</span>
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </form>
+        )}
+      </AdminTaskSheet>
+
+      {/* ======================================================================
+          MODAL: CONFIRMACIÓN OBLIGATORIA DE ELIMINACIÓN DE SOCIO / CLIENTE
+          ====================================================================== */}
+      <AdminConfirmModal
+        isOpen={Boolean(customerToDelete)}
+        onClose={() => setCustomerToDelete(null)}
+        onConfirm={handleConfirmDeleteCustomer}
+        title={customerToDelete ? `¿Eliminar ficha de ${customerToDelete.name}?` : ''}
+        description="Esta acción es irreversible. Se eliminará el registro de socio/cliente, historial de cuotas y monedero de forma permanente."
+        confirmLabel="Sí, eliminar socio"
+        tone="danger"
+        detailContent={
+          customerToDelete ? (
+            <div className="space-y-1 text-left">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Socio:</span>
+                <span className="font-bold text-[#0B1A2D] dark:text-white">{customerToDelete.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Número:</span>
+                <span className="tabular-nums font-bold">{customerToDelete.memberNum}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Saldo pendiente:</span>
+                <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">{formatEuro(customerToDelete.balance)}</span>
+              </div>
+            </div>
+          ) : undefined
+        }
+      />
+
+      {/* ======================================================================
+          MODAL: EDITAR GRUPO DE JUGADORES
+          ====================================================================== */}
+      <AdminTaskSheet
+        isOpen={Boolean(editingGroup)}
+        onClose={() => setEditingGroup(null)}
+        title="Editar Grupo de Jugadores"
+      >
+        {editingGroup && (
+          <form onSubmit={handleSaveEditGroup} className="space-y-3.5 text-xs">
+            <div>
+              <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                Nombre del Grupo
+              </label>
+              <input
+                type="text"
+                required
+                value={editGroupForm.name}
+                onChange={(e) => setEditGroupForm({ ...editGroupForm, name: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                Categoría
+              </label>
+              <select
+                value={editGroupForm.category}
+                onChange={(e) => setEditGroupForm({ ...editGroupForm, category: e.target.value as any })}
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="level">Nivel ELO / Matchmaking</option>
+                <option value="academy">Escuela / Alumnos</option>
+                <option value="venue">Sede / Ubicación</option>
+                <option value="social">Competición / Social</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                Descripción
+              </label>
+              <textarea
+                rows={2}
+                value={editGroupForm.description}
+                onChange={(e) => setEditGroupForm({ ...editGroupForm, description: e.target.value })}
+                className="w-full bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                  Nivel Mínimo ELO
+                </label>
+                <input
+                  type="number"
+                  step="0.05"
+                  min="1"
+                  max="7"
+                  value={editGroupForm.minLevel}
+                  onChange={(e) => setEditGroupForm({ ...editGroupForm, minLevel: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                  Nivel Máximo ELO
+                </label>
+                <input
+                  type="number"
+                  step="0.05"
+                  min="1"
+                  max="7"
+                  value={editGroupForm.maxLevel}
+                  onChange={(e) => setEditGroupForm({ ...editGroupForm, maxLevel: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+            </div>
+
+            <div className="pt-3 flex justify-end gap-2 border-t border-slate-100 dark:border-[#1A314D]">
+              <button
+                type="button"
+                onClick={() => setEditingGroup(null)}
+                className={ADMIN_BTN_SECONDARY}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className={ADMIN_BTN_PRIMARY}
+              >
+                <Check className="w-4 h-4 stroke-[2.5]" />
+                <span>Guardar Cambios</span>
+              </button>
+            </div>
+          </form>
+        )}
+      </AdminTaskSheet>
+
+      {/* ======================================================================
+          MODAL: CONFIRMACIÓN OBLIGATORIA DE BORRADO DE GRUPO
+          ====================================================================== */}
+      <AdminConfirmModal
+        isOpen={Boolean(groupToDelete)}
+        onClose={() => setGroupToDelete(null)}
+        onConfirm={handleConfirmDeleteGroup}
+        title={groupToDelete ? `¿Eliminar el grupo "${groupToDelete.name}"?` : ''}
+        description="Esta acción eliminará el grupo de convocatoria y su lista de distribución. Los socios no serán eliminados de la base de datos."
+        confirmLabel="Sí, eliminar grupo"
+        tone="danger"
+      />
     </div>
   );
 };

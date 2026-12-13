@@ -551,8 +551,9 @@ export function AdminAIAgent() {
       {/* Cabecera unificada idéntica a Inicio y TPV */}
       <AdminSectionHeader
         title="Agente IA"
+        showVenueChip={false}
         titleBadge={
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
             Demo · Canales sin conectar
           </span>
         }
@@ -578,7 +579,7 @@ export function AdminAIAgent() {
             >
               <span>{tab.label}</span>
               {typeof tab.count === 'number' && tab.count > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-bold tabular-nums">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] text-[10px] font-bold tabular-nums">
                   {tab.count}
                 </span>
               )}

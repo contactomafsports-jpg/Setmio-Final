@@ -5,12 +5,13 @@ import { BookingListItem, BookingListItemData } from './BookingListItem';
 import {
   Calendar,
   Search,
-  ArrowLeft,
   Plus,
   ChevronDown,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import { AdminSectionHeader } from './AdminSectionHeader';
+import { AdminTaskSheet } from './AdminUI';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
 import {
   BOOKING_STATUS_FILTER_OPTIONS,
@@ -410,41 +411,22 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
 
   return (
     <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-12 font-sans antialiased">
-      {/* ======================================================================
-          1. CABECERA SECUNDARIA (Atrás 40px + H1 24px una línea + CTA + 44px)
-          ====================================================================== */}
-      <header className="flex items-center justify-between gap-2.5">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+      <AdminSectionHeader
+        title="Todas las reservas"
+        allowAllVenues={true}
+        onBack={handleGoToAgenda}
+        rightSlot={
           <button
             type="button"
-            onClick={handleGoToAgenda}
-            className="w-11 h-11 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
-            title="Volver a Reservas"
-            aria-label="Volver a Reservas"
+            onClick={handleOpenNewBooking}
+            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer active:scale-95"
+            title="Nueva reserva"
+            aria-label="Nueva reserva"
           >
-            <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
+            <Plus className="w-[22px] h-[22px] stroke-[2.5]" />
           </button>
-
-          <div className="min-w-0 flex-1">
-            <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 block truncate">
-              {currentTenant?.name || 'Centro de Pádel San Mateo'}
-            </span>
-            <h1 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
-              Todas las reservas
-            </h1>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleOpenNewBooking}
-          className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer active:scale-95"
-          title="Nueva reserva"
-          aria-label="Nueva reserva"
-        >
-          <Plus className="w-[22px] h-[22px] stroke-[2.5]" />
-        </button>
-      </header>
+        }
+      />
 
       {/* ======================================================================
           2. TIRA KPI COMPACTA DE 3 COLUMNAS (SIN PASTEL, TABULAR SIN MONO)
@@ -647,38 +629,32 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       </section>
 
       {/* ======================================================================
-          BOTTOM-SHEET DE FILTROS AVANZADOS
+          SHEET TAREA CORTA: FILTROS AVANZADOS
           ====================================================================== */}
-      {isFiltersSheetOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#071220]/65 backdrop-blur-xs animate-in fade-in duration-150 motion-reduce:animate-none"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="all-bookings-filters-title"
-          onClick={() => setIsFiltersSheetOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#0B1A2D] border-t sm:border border-slate-200 dark:border-[#1A314D] shadow-2xl overflow-hidden flex flex-col max-h-[85dvh] animate-in slide-in-from-bottom-4 duration-150 motion-reduce:animate-none"
-          >
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0">
-              <h2
-                id="all-bookings-filters-title"
-                className="text-[22px] sm:text-[24px] leading-[28px] font-bold text-[#0B1A2D] dark:text-white tracking-tight"
-              >
-                Filtros
-              </h2>
-              <button
-                type="button"
-                onClick={() => setIsFiltersSheetOpen(false)}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
-                aria-label="Cerrar filtros"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
+      <AdminTaskSheet
+        isOpen={isFiltersSheetOpen}
+        onClose={() => setIsFiltersSheetOpen(false)}
+        title="Filtros"
+        footer={
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleClearSheetFilters}
+              className="flex-1 min-h-[46px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] transition cursor-pointer"
+            >
+              Limpiar
+            </button>
+            <button
+              type="button"
+              onClick={handleApplySheetFilters}
+              className="flex-[1.5] min-h-[46px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm shadow-xs transition cursor-pointer active:scale-95"
+            >
+              Aplicar
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
               {activeVenuesCount > 1 && (
                 <div className="space-y-1.5">
                   <label
@@ -816,27 +792,8 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                   className="w-full min-h-[48px] px-3.5 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer tabular-nums"
                 />
               </div>
-            </div>
-
-            <div className="px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-[#1A314D] bg-white dark:bg-[#0B1A2D] flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={handleClearSheetFilters}
-                className="flex-1 min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] hover:bg-slate-200 dark:hover:bg-[#132A45] transition cursor-pointer"
-              >
-                Limpiar
-              </button>
-              <button
-                type="button"
-                onClick={handleApplySheetFilters}
-                className="flex-[1.5] min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-[14px] shadow-xs transition cursor-pointer active:scale-95"
-              >
-                Aplicar
-              </button>
-            </div>
-          </div>
         </div>
-      )}
+      </AdminTaskSheet>
     </div>
   );
 };

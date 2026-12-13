@@ -14,10 +14,16 @@ import {
   Settings2,
   Trash2,
   Check,
-  X,
   Star,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD_CLASS,
+  ADMIN_INPUT_CLASS,
+  AdminTaskSheet,
+} from './AdminUI';
 
 export const AdminDomains: React.FC = () => {
   const { currentTenant, updateCurrentTenant, triggerDemoToast, setCurrentView } = useApp();
@@ -187,6 +193,7 @@ export const AdminDomains: React.FC = () => {
           ===================================================================== */}
       <AdminSectionHeader
         title="Mi web y dominio"
+        showVenueChip={false}
         rightSlot={
           <button
             type="button"
@@ -203,17 +210,17 @@ export const AdminDomains: React.FC = () => {
       {/* =====================================================================
           2. LISTADO DE DOMINIOS ACTIVOS Y SSL (SIN CONTENEDORES DOBLES)
           ===================================================================== */}
-      <section className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
+      <section className={`${ADMIN_CARD_CLASS} shadow-2xs overflow-hidden`}>
+        <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
               Dominios Conectados
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
               Estado de verificación DNS y certificado SSL automático.
             </p>
           </div>
-          <span className="text-xs font-mono tracking-normal font-bold text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
+          <span className="text-xs tabular-nums font-bold text-[#64748B] dark:text-slate-400 shrink-0 whitespace-nowrap">
             {currentTenant.domains.length}{' '}{currentTenant.domains.length === 1 ? 'dominio' : 'dominios'}
           </span>
         </div>
@@ -330,27 +337,27 @@ export const AdminDomains: React.FC = () => {
       {/* =====================================================================
           3. REGISTROS DNS EN TABLA HORIZONTAL SIMPLIFICADA
           ===================================================================== */}
-      <section className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-2">
+      <section className={`${ADMIN_CARD_CLASS} shadow-2xs overflow-hidden`}>
+        <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
               Registros DNS
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
               Apunta estos registros en tu proveedor para{' '}
               <span className="font-mono font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
                 {selectedDnsDomain?.hostname}
               </span>
             </p>
           </div>
-          <span className="text-[11px] font-mono text-slate-400">
+          <span className="text-[11px] tabular-nums text-[#64748B] dark:text-slate-400">
             Propagación habitual 5–15 min
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs min-w-[540px]">
-            <thead className="bg-slate-50/70 dark:bg-[#071220] border-b border-slate-100 dark:border-[#1A314D] text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <thead className="bg-[#F5F7F8] dark:bg-[#071220] border-b border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
               <tr>
                 <th className="py-3 px-5">Tipo</th>
                 <th className="py-3 px-4">Nombre / Host</th>
@@ -359,9 +366,9 @@ export const AdminDomains: React.FC = () => {
                 <th className="py-3 px-5 text-right">Estado</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-[#1A314D] font-mono">
+            <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-mono">
               {dnsRecords.map((rec) => (
-                <tr key={rec.id} className="hover:bg-slate-50/60 dark:hover:bg-[#132A45]/30 transition">
+                <tr key={rec.id} className="hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/30 transition">
                   <td className="py-3.5 px-5 font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
                     {rec.type}
                   </td>
@@ -370,16 +377,16 @@ export const AdminDomains: React.FC = () => {
                   </td>
                   <td className="py-3.5 px-4">
                     <div className="inline-flex items-center gap-2">
-                      <span className="text-slate-700 dark:text-slate-300">{rec.value}</span>
+                      <span className="text-[#0B1A2D] dark:text-slate-300">{rec.value}</span>
                       <button
                         type="button"
                         onClick={() => copyToClipboard(rec.value, rec.id)}
-                        className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer"
+                        className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] hover:bg-[#F5F7F8] dark:hover:bg-[#071220] transition cursor-pointer"
                         title="Copiar valor DNS"
                         aria-label="Copiar valor DNS"
                       >
                         {copiedKey === rec.id ? (
-                          <Check className="w-3.5 h-3.5 text-[#6e9e02] dark:text-[#B7F229]" />
+                          <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -408,23 +415,23 @@ export const AdminDomains: React.FC = () => {
       {/* =====================================================================
           4. ENLACES DIRECTOS DEL CLUB (LISTA ÚNICA SIN CAJAS ANIDADAS)
           ===================================================================== */}
-      <section className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs overflow-hidden mb-8">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D]">
+      <section className={`${ADMIN_CARD_CLASS} shadow-2xs overflow-hidden mb-8`}>
+        <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D]">
           <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
             Direcciones Activas
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
             Accesos públicos y privados vinculados al dominio principal.
           </p>
         </div>
 
-        <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+        <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
           {accessEndpoints.map((ep) => {
             const Icon = ep.icon;
             return (
               <div
                 key={ep.id}
-                className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#132A45]/40 transition"
+                className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Icon className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
@@ -432,7 +439,7 @@ export const AdminDomains: React.FC = () => {
                     <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
                       {ep.label}
                     </div>
-                    <div className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs font-mono text-[#64748B] dark:text-slate-400 truncate">
                       {ep.url}
                     </div>
                   </div>
@@ -442,10 +449,10 @@ export const AdminDomains: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => copyToClipboard(ep.url, ep.id)}
-                    className="min-h-[38px] px-3.5 rounded-full bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+                    className="min-h-[38px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
                   >
                     {copiedKey === ep.id ? (
-                      <Check className="w-3.5 h-3.5 text-[#6e9e02] dark:text-[#B7F229]" />
+                      <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
@@ -471,67 +478,50 @@ export const AdminDomains: React.FC = () => {
       </section>
 
       {/* =====================================================================
-          MODAL: AÑADIR DOMINIO PERSONALIZADO
+          SHEET: AÑADIR DOMINIO PERSONALIZADO
           ===================================================================== */}
-      {isAddDomainModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2">
-                <Globe className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Añadir Dominio Personalizado
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAddDomainModalOpen(false)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                aria-label="Cerrar"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddCustomDomain} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Dominio o subdominio *
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoFocus
-                  value={newHostname}
-                  onChange={(e) => setNewHostname(e.target.value)}
-                  placeholder="padelsanmateo.es"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-mono text-xs placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                />
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
-                  Ejemplo: <code className="font-mono">padelsanmateo.es</code> o{' '}
-                  <code className="font-mono">reservas.miclub.com</code>
-                </p>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddDomainModalOpen(false)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
-                >
-                  Añadir Dominio
-                </button>
-              </div>
-            </form>
+      <AdminTaskSheet
+        isOpen={isAddDomainModalOpen}
+        onClose={() => setIsAddDomainModalOpen(false)}
+        title="Añadir Dominio Personalizado"
+        subtitle="Conecta tu dominio propio con verificación CNAME y SSL automático"
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setIsAddDomainModalOpen(false)}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              Cancelar
+            </button>
+            <button type="submit" form="add-domain-form" className={ADMIN_BTN_PRIMARY}>
+              Añadir Dominio
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form id="add-domain-form" onSubmit={handleAddCustomDomain} className="space-y-4 text-xs">
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              Dominio o subdominio *
+            </label>
+            <input
+              type="text"
+              required
+              autoFocus
+              value={newHostname}
+              onChange={(e) => setNewHostname(e.target.value)}
+              placeholder="padelsanmateo.es"
+              className={`${ADMIN_INPUT_CLASS} font-mono text-xs`}
+            />
+            <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-1.5">
+              Ejemplo: <code className="font-mono">padelsanmateo.es</code> o{' '}
+              <code className="font-mono">reservas.miclub.com</code>
+            </p>
+          </div>
+        </form>
+      </AdminTaskSheet>
     </div>
   );
 };

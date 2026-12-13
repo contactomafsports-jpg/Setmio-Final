@@ -207,6 +207,11 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
               <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                 {currentUser.email || `usuario@${currentTenant.slug || 'club'}.es`}
               </div>
+              {variant === 'admin' && currentTenant?.name && (
+                <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate mt-1">
+                  {currentTenant.name}
+                </div>
+              )}
             </div>
           </div>
 
@@ -248,7 +253,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                   }`}
                   title="Cambiar a Modo Claro"
                 >
-                  <Sun className={`w-3.5 h-3.5 shrink-0 ${!isDark ? 'text-amber-500' : 'text-slate-400'}`} />
+                  <Sun className={`w-3.5 h-3.5 shrink-0 ${!isDark ? 'text-[#0B1A2D]' : 'text-slate-400'}`} />
                   <span>Claro</span>
                 </button>
                 <button

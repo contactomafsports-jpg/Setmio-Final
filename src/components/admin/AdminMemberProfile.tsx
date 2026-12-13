@@ -4,7 +4,6 @@ import { CustomerItem } from '../../types/database';
 import { formatDateEsShort, formatEuro, getTodayIso } from '../../lib/format';
 import { extractTimeHmSafe, PlayerAvatar } from './modalShared';
 import {
-  ArrowLeft,
   Calendar,
   Check,
   CreditCard,
@@ -17,6 +16,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { AdminCollapsibleTitle } from './AdminUI';
 
 export interface AdminMemberData {
   id: string;
@@ -260,19 +260,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   };
 
   return (
-    <div className="max-w-4xl mx-auto pb-24 sm:pb-16 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
-      {/* Navegación superior */}
-      <div className="mb-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2 -ml-2 rounded-full text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#0E2239] transition cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
-          <span>Volver a Clientes</span>
-        </button>
-      </div>
-
+    <div className="max-w-4xl mx-auto pb-20 sm:pb-16 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* Cabecera minimalista del cliente */}
       <header className="pb-6 border-b border-slate-200/80 dark:border-white/10 space-y-5">
         <div className="flex items-start gap-4">
@@ -281,16 +269,19 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             avatar={liveMember.avatarUrl}
             customers={customers}
             size="lg"
-            className="shrink-0"
+            className="shrink-0 mt-1"
           />
 
-          <div className="min-w-0 flex-1 space-y-1">
-            <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold tracking-tight text-[#0B1A2D] dark:text-white">
-              {liveMember.name}
-            </h1>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <AdminCollapsibleTitle
+              variant="detalle"
+              eyebrow={liveMember.isMember ? `Socio ${liveMember.memberNum}` : 'Cliente'}
+              title={liveMember.name}
+              onBack={onBack}
+            />
 
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-              <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+              <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                 Nivel {liveMember.level.toFixed(2)}
               </span>
               <span className="text-slate-300 dark:text-slate-700">·</span>
@@ -304,7 +295,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             </div>
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 pt-0.5">
-              <span className="font-mono tabular-nums">{liveMember.phone}</span>
+              <span className="tabular-nums">{liveMember.phone}</span>
               <span className="text-slate-300 dark:text-slate-700">·</span>
               <span className="truncate">{liveMember.email}</span>
             </div>
@@ -327,7 +318,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             rel="noopener noreferrer"
             className="min-h-[48px] flex-1 sm:flex-none px-5 py-2.5 rounded-full border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
           >
-            <MessageCircle className="w-4 h-4 shrink-0 text-emerald-600 dark:text-[#B7F229]" />
+            <MessageCircle className="w-4 h-4 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
             <span>WhatsApp</span>
           </a>
 
@@ -348,7 +339,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
             Reservas mes
           </span>
-          <span className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white mt-1 block">
+          <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-1 block">
             {bookingsThisMonth}
           </span>
         </div>
@@ -357,7 +348,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
             Gasto total
           </span>
-          <span className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white mt-1 block">
+          <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-1 block">
             {formatEuro(totalSpent)}
           </span>
         </div>
@@ -375,7 +366,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
             Saldo
           </span>
-          <span className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mt-1 block">
+          <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mt-1 block">
             {formatEuro(liveMember.balance)}
           </span>
         </div>
@@ -472,13 +463,13 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                               </span>
                             ) : null}
                           </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
+                          <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                             {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)} · {startHm}–{endHm}
                           </div>
                         </div>
 
                         <div className="text-right shrink-0">
-                          <div className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                          <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
                             {formatEuro(amount)}
                           </div>
                           <div
@@ -486,8 +477,8 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                               b.status === 'canceled'
                                 ? 'text-rose-500'
                                 : isPaid
-                                ? 'text-emerald-600 dark:text-[#B7F229]'
-                                : 'text-amber-600 dark:text-amber-400'
+                                ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                                : 'text-[#8B5CF6] dark:text-[#C4B5FD]'
                             }`}
                           >
                             {b.status === 'canceled'
@@ -540,11 +531,11 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                           <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
                             {m.courtName}
                           </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
+                          <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                             {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)} · {startHm} · Nivel {m.minLevel.toFixed(2)}–{m.maxLevel.toFixed(2)}
                           </div>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#0E2239] text-xs font-mono font-bold tabular-nums shrink-0">
+                        <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#0E2239] text-xs font-bold tabular-nums shrink-0">
                           {m.players.length}/4
                         </span>
                       </div>
@@ -566,7 +557,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Saldo en monedero
                   </h2>
-                  <p className="text-3xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mt-1">
+                  <p className="text-3xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mt-1">
                     {formatEuro(liveMember.balance)}
                   </p>
                 </div>
@@ -578,7 +569,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                     key={amt}
                     type="button"
                     onClick={() => handleWalletTopUp(amt)}
-                    className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] font-mono font-bold text-xs sm:text-sm transition cursor-pointer active:scale-95"
+                    className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] tabular-nums font-bold text-xs sm:text-sm transition cursor-pointer active:scale-95"
                   >
                     +{amt} €
                   </button>
@@ -645,17 +636,17 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                           <div className="font-semibold text-[#0B1A2D] dark:text-white truncate">
                             Reserva {b.courtName}
                           </div>
-                          <div className="text-xs text-slate-400 font-mono tabular-nums mt-0.5">
+                          <div className="text-xs text-slate-400 tabular-nums mt-0.5">
                             {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)}
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                          <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
                             {formatEuro(amount)}
                           </div>
                           <span
                             className={`text-[11px] font-bold ${
-                              isPaid ? 'text-emerald-600 dark:text-[#B7F229]' : 'text-amber-600 dark:text-amber-400'
+                              isPaid ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#8B5CF6] dark:text-[#C4B5FD]'
                             }`}
                           >
                             {isPaid ? 'Cobrado' : 'Pendiente'}
@@ -774,7 +765,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   required
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -804,7 +795,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   onChange={(e) =>
                     setFormData({ ...formData, level: parseFloat(e.target.value) || 3.5 })
                   }
-                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -862,7 +853,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   disabled={!formData.isMember}
                   value={formData.isMember ? formData.memberNum : 'No socio'}
                   onChange={(e) => setFormData({ ...formData, memberNum: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm font-mono text-[#0B1A2D] dark:text-white disabled:opacity-50 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-sm tabular-nums text-[#0B1A2D] dark:text-white disabled:opacity-50 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
             </div>

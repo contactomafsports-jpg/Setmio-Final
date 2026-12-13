@@ -10,8 +10,6 @@ import {
   MapPin,
   Award,
   ChevronRight,
-  ArrowLeft,
-  X,
   Navigation,
   Dumbbell,
   ExternalLink,
@@ -22,8 +20,21 @@ import {
   UserCheck,
   Crown,
   Lock,
+  X,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD_CLASS,
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
+  ADMIN_INPUT_CLASS,
+  ADMIN_SEARCH_INPUT_CLASS,
+  AdminCollapsibleTitle,
+  AdminTaskSheet,
+} from './AdminUI';
 
 const TeamBannerImage: React.FC<{
   src?: string;
@@ -419,7 +430,14 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
 ];
 
 export const AdminTeams: React.FC = () => {
-  const { currentTenant, triggerDemoToast, navigateToPlayerProfile, venues, isMultiVenue, courts } = useApp();
+  const { triggerDemoToast, navigateToPlayerProfile, venues, isMultiVenue, selectedVenueId, courts } = useApp();
+
+  const realVenues = (venues || []).filter((v) => v.id !== 'all');
+  const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const effectiveVenueId =
+    selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
+      : realVenues[0]?.id || 'venue-1';
 
   const [teams, setTeams] = useState<ClubTeamFull[]>(() => {
     try {
@@ -435,7 +453,6 @@ export const AdminTeams: React.FC = () => {
   const [search, setSearch] = useState('');
   const [filterGender, setFilterGender] = useState<'all' | 'masculino' | 'femenino' | 'mixto'>('all');
   const [filterAge, setFilterAge] = useState<'all' | 'absoluto' | 'veteranos' | 'menores'>('all');
-  const [filterVenue, setFilterVenue] = useState<string>('all');
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
 
   // Header "+" Action Dropdown
@@ -466,7 +483,7 @@ export const AdminTeams: React.FC = () => {
     category: '1ª Categoría FGP',
     gender: 'masculino' as 'masculino' | 'femenino' | 'mixto',
     ageGroup: 'absoluto' as 'absoluto' | 'veteranos' | 'menores',
-    venueId: venues?.[0]?.id || 'venue-1',
+    venueId: effectiveVenueId,
     captainName: '',
     coachName: 'Mateo Varela',
     initialPlayersText: '',
@@ -785,7 +802,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 ⚠️ *Por favor, confirmad asistencia antes del jueves a las 20:00h en la app del club.*`;
   };
 
-  // Filtered Teams
+  // Filtered Teams (strict single operational venue)
   const filteredTeams = teams.filter((t) => {
     const matchSearch =
       t.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -795,15 +812,15 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
     const matchGender = filterGender === 'all' || t.gender === filterGender;
     const matchAge = filterAge === 'all' || t.ageGroup === filterAge;
-    const matchVenue = !isMultiVenue || filterVenue === 'all' || t.venueId === filterVenue;
+    const matchVenue =
+      !isMultiVenueActive || !t.venueId || t.venueId === effectiveVenueId || (effectiveVenueId === realVenues[0]?.id && t.venueId === 'venue-1');
 
     return matchSearch && matchGender && matchAge && matchVenue;
   });
 
   const activeFiltersCount =
     (filterGender !== 'all' ? 1 : 0) +
-    (filterAge !== 'all' ? 1 : 0) +
-    (isMultiVenue && filterVenue !== 'all' ? 1 : 0);
+    (filterAge !== 'all' ? 1 : 0);
 
   // =========================================================================
   // VISTA DE DETALLES DEL EQUIPO SELECCIONADO
@@ -815,30 +832,26 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
     const currentPos = selectedTeam.standings?.find((s) => s.isOurClub)?.position ?? 1;
 
     return (
-      <div className="max-w-7xl mx-auto pt-3 pb-24 sm:pb-16 space-y-6 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
-        {/* Barra superior de regreso y acciones */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-[#1A314D]">
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedTeam(null);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer shadow-2xs active:scale-95 self-start"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Volver a Equipos</span>
-          </button>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-slate-400">
-              Actualizado: {selectedTeam.updatedAt}
-            </span>
+      <div className="max-w-7xl mx-auto pt-1 pb-12 space-y-6 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
+        <AdminCollapsibleTitle
+          variant="detalle"
+          eyebrow="Equipos"
+          title={selectedTeam.name}
+          onBack={() => {
+            setSelectedTeam(null);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          badge={
             <span className="px-2.5 py-1 rounded-full bg-[#B7F229]/20 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase border border-[#B7F229]/40">
               Equipo Oficial FGP
             </span>
-          </div>
-        </div>
+          }
+          rightSlot={
+            <span className="text-xs tabular-nums font-bold text-slate-400 whitespace-nowrap">
+              Act. {selectedTeam.updatedAt}
+            </span>
+          }
+        />
 
         {/* HERO CARD DEL EQUIPO: PALETA SETMIO */}
         <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#0B1A2D] via-[#0E2239] to-[#071220] text-white p-6 sm:p-8 border border-[#1A314D] shadow-xl space-y-6">
@@ -859,27 +872,23 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <span className="px-3 py-1 rounded-full bg-white/10 text-slate-200 text-xs font-bold capitalize border border-white/15">
                   {selectedTeam.gender} · {selectedTeam.ageGroup}
                 </span>
-                <span className="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30 flex items-center gap-1">
-                  <Crown className="w-3.5 h-3.5 text-amber-400" />
+                <span className="px-3 py-1 rounded-full bg-[#8B5CF6]/25 text-[#C4B5FD] text-xs font-bold border border-[#8B5CF6]/40 flex items-center gap-1">
+                  <Crown className="w-3.5 h-3.5 text-[#C4B5FD]" />
                   <span>Capitán: {selectedTeam.captainName}</span>
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                {selectedTeam.name}
-              </h1>
-
               <p className="text-xs sm:text-sm text-slate-300 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span>
-                  Responsable Técnico:{' '}
+                  Responsable técnico:{' '}
                   <strong className="text-[#B7F229] font-bold">{selectedTeam.coachName}</strong>{' '}
                   {selectedTeam.coachSpecialty && `(${selectedTeam.coachSpecialty})`}
                 </span>
                 <span>·</span>
                 <span>
-                  Sede Oficial:{' '}
+                  Sede:{' '}
                   <strong className="text-white font-semibold">
-                    {selectedTeam.venueName || (isMultiVenue && venues?.[0]?.name) || currentTenant.name}
+                    {selectedTeam.venueName || realVenues[0]?.name || 'Sede principal'}
                   </strong>
                 </span>
               </p>
@@ -889,7 +898,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[14px] bg-white/5 border border-white/10 text-xs text-slate-300">
                     <Target className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
                     <span>
-                      <strong className="text-white">Estilo Táctico:</strong> {selectedTeam.tacticalStyle}
+                      <strong className="text-white">Estilo táctico:</strong> {selectedTeam.tacticalStyle}
                     </span>
                   </div>
                 </div>
@@ -900,7 +909,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-3 shrink-0">
               <div className="p-3.5 rounded-[20px] bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
                 <div className="text-[10px] text-slate-400 uppercase font-bold">Plantilla</div>
-                <div className="text-2xl font-extrabold font-mono text-[#B7F229] mt-0.5">
+                <div className="text-2xl font-extrabold tabular-nums text-[#B7F229] mt-0.5">
                   {totalPlayers}
                 </div>
                 <div className="text-[10px] text-slate-400">fichas activas</div>
@@ -908,15 +917,15 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
               <div className="p-3.5 rounded-[20px] bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
                 <div className="text-[10px] text-slate-400 uppercase font-bold">Puesto Liga</div>
-                <div className="text-2xl font-extrabold font-mono text-amber-400 mt-0.5">
+                <div className="text-2xl font-extrabold tabular-nums text-[#C4B5FD] mt-0.5">
                   #{currentPos}
                 </div>
-                <div className="text-[10px] text-slate-400">{currentPoints} pts clasif.</div>
+                <div className="text-[10px] text-slate-400 tabular-nums">{currentPoints} pts clasif.</div>
               </div>
 
               <div className="p-3.5 rounded-[20px] bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
                 <div className="text-[10px] text-slate-400 uppercase font-bold">Convocados</div>
-                <div className="text-2xl font-extrabold font-mono text-white mt-0.5">
+                <div className="text-2xl font-extrabold tabular-nums text-white mt-0.5">
                   {upcomingCallout
                     ? upcomingCallout.attendance.filter((a) => a.status === 'confirmed').length
                     : 0}
@@ -926,7 +935,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
               <div className="p-3.5 rounded-[20px] bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
                 <div className="text-[10px] text-slate-400 uppercase font-bold">Entrenamientos</div>
-                <div className="text-2xl font-extrabold font-mono text-[#8B5CF6] mt-0.5">
+                <div className="text-2xl font-extrabold tabular-nums text-[#8B5CF6] mt-0.5">
                   {selectedTeam.trainings.length}
                 </div>
                 <div className="text-[10px] text-slate-400">turnos/semana</div>
@@ -1000,7 +1009,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     key={p.id}
                     className={`p-4 rounded-[22px] border transition shadow-2xs flex flex-col justify-between group ${
                       isCap
-                        ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800'
+                        ? 'bg-[#8B5CF6]/8 dark:bg-[#8B5CF6]/12 border-[#8B5CF6]/40'
                         : 'bg-white dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/40'
                     }`}
                   >
@@ -1024,18 +1033,18 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             <div className="font-bold text-sm text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
                               <span>{p.name}</span>
                               {isCap && (
-                                <span className="p-0.5 rounded-full bg-amber-400 text-[#0B1A2D]" title="Capitán Oficial">
+                                <span className="p-0.5 rounded-full bg-[#8B5CF6] text-white" title="Capitán Oficial">
                                   <Crown className="w-3.5 h-3.5" />
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] font-mono text-slate-400">
+                            <div className="text-[11px] tabular-nums text-slate-400">
                               Licencia: {p.federationLicense || 'FGP-Oficial'}
                             </div>
                           </div>
                         </div>
 
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-[#B7F229] border border-slate-200/70 dark:border-[#1A314D] text-[10px] font-bold font-mono">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-[#B7F229] border border-slate-200/70 dark:border-[#1A314D] text-[10px] font-bold tabular-nums">
                           Nivel {p.level.toFixed(2)}
                         </span>
                       </div>
@@ -1047,7 +1056,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         </div>
                         <div className="p-2.5 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D]">
                           <span className="text-[10px] text-slate-400 block font-bold">Teléfono</span>
-                          <span className="font-bold text-[#0B1A2D] dark:text-slate-200 truncate block">
+                          <span className="font-bold text-[#0B1A2D] dark:text-slate-200 truncate block tabular-nums">
                             {p.phone || 'Sin registrar'}
                           </span>
                         </div>
@@ -1068,7 +1077,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         <button
                           type="button"
                           onClick={() => handleSetCaptain(p)}
-                          className="min-h-[40px] py-2 px-3.5 rounded-full border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-950 text-amber-800 dark:text-amber-300 text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1"
+                          className="min-h-[40px] py-2 px-3.5 rounded-full border border-[#8B5CF6]/40 hover:bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1"
                           title="Nombrar como Capitán del equipo"
                         >
                           <Crown className="w-3.5 h-3.5 shrink-0" />
@@ -1091,7 +1100,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                  <Trophy className="w-5 h-5 text-amber-500" />
+                  <Trophy className="w-5 h-5 text-[#8B5CF6]" />
                   <span>Clasificación Oficial — {selectedTeam.category}</span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1104,7 +1113,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               </span>
             </div>
 
-            <div className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden shadow-2xs">
+            <div className={`${ADMIN_CARD_CLASS} overflow-hidden`}>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-[#071220] border-b border-slate-200 dark:border-[#1A314D] text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -1132,7 +1141,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       >
                         <td className="py-3.5 px-4 text-center">
                           <span
-                            className={`w-6 h-6 rounded-full inline-flex items-center justify-center font-extrabold text-xs ${
+                            className={`w-6 h-6 rounded-full inline-flex items-center justify-center font-extrabold text-xs tabular-nums ${
                               row.position === 1
                                 ? 'bg-[#B7F229] text-[#0B1A2D]'
                                 : row.position <= 2
@@ -1155,26 +1164,26 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             )}
                           </div>
                         </td>
-                        <td className="py-3.5 px-3 text-center font-mono text-slate-700 dark:text-slate-300">
+                        <td className="py-3.5 px-3 text-center tabular-nums text-slate-700 dark:text-slate-300">
                           {row.played}
                         </td>
-                        <td className="py-3.5 px-3 text-center font-mono text-[#6e9e02] dark:text-[#B7F229] font-bold">
+                        <td className="py-3.5 px-3 text-center tabular-nums text-[#0B1A2D] dark:text-[#B7F229] font-bold">
                           {row.won}
                         </td>
-                        <td className="py-3.5 px-3 text-center font-mono text-rose-500 font-bold">
+                        <td className="py-3.5 px-3 text-center tabular-nums text-rose-500 font-bold">
                           {row.lost}
                         </td>
-                        <td className="py-3.5 px-3 text-center font-mono text-slate-600 dark:text-slate-400">
+                        <td className="py-3.5 px-3 text-center tabular-nums text-slate-600 dark:text-slate-400">
                           {row.setsWon}
                         </td>
-                        <td className="py-3.5 px-3 text-center font-mono text-slate-600 dark:text-slate-400">
+                        <td className="py-3.5 px-3 text-center tabular-nums text-slate-600 dark:text-slate-400">
                           {row.setsLost}
                         </td>
-                        <td className="py-3.5 px-3 text-center font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                        <td className="py-3.5 px-3 text-center tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                           {row.setsDiff}
                         </td>
                         <td className="py-3.5 px-4 text-right">
-                          <span className="text-sm font-extrabold font-mono text-[#0B1A2D] dark:text-[#B7F229]">
+                          <span className="text-sm font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
                             {row.points} pts
                           </span>
                         </td>
@@ -1243,11 +1252,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                       <div className="flex items-center gap-2">
                         {isPlayed ? (
-                          <span className="px-3 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs">
+                          <span className="px-3 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs tabular-nums">
                             Resultado: {match.result}
                           </span>
                         ) : (
-                          <span className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-xs">
+                          <span className="px-3 py-1 rounded-full bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] font-bold text-xs">
                             Programado
                           </span>
                         )}
@@ -1263,8 +1272,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       </div>
 
                       <div className="md:col-span-2 text-center py-2 px-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/60 dark:border-[#1A314D]">
-                        <span className="text-xs font-mono font-bold text-slate-400 block">VS</span>
-                        <span className="text-lg font-extrabold font-mono text-[#0B1A2D] dark:text-[#B7F229]">
+                        <span className="text-xs font-bold text-slate-400 block">VS</span>
+                        <span className="text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
                           {match.result || 'Próximo'}
                         </span>
                       </div>
@@ -1311,7 +1320,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             >
                               <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
                                 <span>Punto {p.pairNumber}</span>
-                                <span className={p.isWon ? 'text-[#6e9e02] dark:text-[#B7F229] font-extrabold' : 'text-rose-500'}>
+                                <span className={p.isWon ? 'text-[#0B1A2D] dark:text-[#B7F229] font-extrabold tabular-nums' : 'text-rose-500 tabular-nums'}>
                                   {p.result}
                                 </span>
                               </div>
@@ -1450,13 +1459,13 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
                               Estado:
                             </span>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs">
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs tabular-nums">
                               {confirmed.length} Confirmados
                             </span>
-                            <span className="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-xs">
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] font-bold text-xs tabular-nums">
                               {doubts.length} Pendientes
                             </span>
-                            <span className="px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 font-bold text-xs">
+                            <span className="px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 font-bold text-xs tabular-nums">
                               {declined.length} Bajas
                             </span>
                           </div>
@@ -1479,12 +1488,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                                   isConfirmed
                                     ? 'bg-[#B7F229]/15 dark:bg-[#B7F229]/10 border-[#B7F229]/60 text-[#0B1A2D] dark:text-[#B7F229]'
                                     : isDoubt
-                                    ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-200'
+                                    ? 'bg-[#8B5CF6]/10 border-[#8B5CF6]/35 text-[#6D28D9] dark:text-[#C4B5FD]'
                                     : 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-200'
                                 }`}
                               >
                                 <span className="font-bold text-xs truncate">{att.playerName}</span>
-                                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-white/80 dark:bg-[#071220] shrink-0">
+                                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/80 dark:bg-[#071220] shrink-0">
                                   {isConfirmed ? 'Disponible' : isDoubt ? 'En Duda' : 'Baja'}
                                 </span>
                               </button>
@@ -1566,7 +1575,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                   <div className="pt-2 flex items-center justify-between text-[11px] text-slate-400">
                     <span>Entrenador: {selectedTeam.coachName}</span>
-                    <span className="text-[#6e9e02] dark:text-[#B7F229] font-bold">Pista Reservada en Cuadrante</span>
+                    <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">Pista reservada en cuadrante</span>
                   </div>
                 </div>
               ))}
@@ -1591,7 +1600,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
               {/* Entrenador Principal */}
-              <div className="p-6 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs">
+              <div className={`${ADMIN_CARD_CLASS} p-6 space-y-4`}>
                 <div className="flex items-start gap-4">
                   <div className="w-16 h-16 rounded-2xl bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] font-extrabold text-xl flex items-center justify-center shrink-0">
                     {selectedTeam.coachName.slice(0, 2).toUpperCase()}
@@ -1612,12 +1621,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                 <div className="space-y-2 text-xs pt-3 border-t border-slate-100 dark:border-[#1A314D]">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400">Contacto Directo:</span>
-                    <span className="font-bold text-[#0B1A2D] dark:text-slate-200">{selectedTeam.coachPhone || '+34 600 11 22 33'}</span>
+                    <span className="text-slate-400">Contacto directo:</span>
+                    <span className="font-bold tabular-nums text-[#0B1A2D] dark:text-slate-200">{selectedTeam.coachPhone || '+34 600 11 22 33'}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Certificación:</span>
-                    <span className="font-bold text-[#6e9e02] dark:text-[#B7F229]">Nivel 2 Federación Española</span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">Nivel 2 Federación Española</span>
                   </div>
                 </div>
 
@@ -1630,14 +1639,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               </div>
 
               {/* Capitán Designado */}
-              <div className="p-6 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4 shadow-2xs">
+              <div className={`${ADMIN_CARD_CLASS} p-6 space-y-4`}>
                 <div className="flex items-start gap-4">
-                  <div className="w-16 h-16 rounded-2xl bg-amber-500 text-[#0B1A2D] font-extrabold text-xl flex items-center justify-center shrink-0">
+                  <div className="w-16 h-16 rounded-2xl bg-[#8B5CF6] text-white font-extrabold text-xl flex items-center justify-center shrink-0">
                     <Crown className="w-8 h-8" />
                   </div>
 
                   <div className="space-y-1">
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-[10px] uppercase">
+                    <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] font-bold text-[10px] uppercase">
                       Capitán Oficial
                     </span>
                     <h3 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white">
@@ -1656,7 +1665,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Federación:</span>
-                    <span className="font-bold text-[#6e9e02] dark:text-[#B7F229]">Habilitado para firma digital</span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">Habilitado para firma digital</span>
                   </div>
                 </div>
 
@@ -1673,474 +1682,426 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           </div>
         )}
 
-        {/* MODAL: AÑADIR JUGADOR A LA PLANTILLA */}
-        {isAddPlayerModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-            <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-                <div className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                    Añadir Jugador a {selectedTeam.name}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsAddPlayerModalOpen(false)}
-                  className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+        {/* SHEET: AÑADIR JUGADOR A LA PLANTILLA */}
+        <AdminTaskSheet
+          isOpen={isAddPlayerModalOpen}
+          onClose={() => setIsAddPlayerModalOpen(false)}
+          title={`Añadir jugador`}
+          subtitle={selectedTeam.name}
+          maxWidthClass="sm:max-w-md"
+          footer={
+            <div className="grid grid-cols-2 gap-3 w-full">
+              <button
+                type="button"
+                onClick={() => setIsAddPlayerModalOpen(false)}
+                className={`${ADMIN_BTN_SECONDARY} w-full`}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form="team-add-player-form"
+                className={`${ADMIN_BTN_PRIMARY} w-full`}
+              >
+                Añadir jugador
+              </button>
+            </div>
+          }
+        >
+          <form id="team-add-player-form" onSubmit={handleAddPlayer} className="space-y-3.5 text-xs">
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Nombre completo del jugador *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Ej: Rodrigo Valenzuela"
+                value={newPlayerForm.name}
+                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, name: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
 
-              <form onSubmit={handleAddPlayer} className="space-y-3.5 text-xs">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Nombre Completo del Jugador *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ej: Rodrigo Valenzuela"
-                    value={newPlayerForm.name}
-                    onChange={(e) => setNewPlayerForm({ ...newPlayerForm, name: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Nivel de Juego (1.0 - 7.0)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.05"
-                      min="1.0"
-                      max="7.0"
-                      value={newPlayerForm.level}
-                      onChange={(e) => setNewPlayerForm({ ...newPlayerForm, level: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Lado Habitual
-                    </label>
-                    <select
-                      value={newPlayerForm.position}
-                      onChange={(e) => setNewPlayerForm({ ...newPlayerForm, position: e.target.value as any })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    >
-                      <option value="Revés">Revés</option>
-                      <option value="Drive">Drive</option>
-                      <option value="Ambas">Ambas</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Teléfono Móvil
-                    </label>
-                    <input
-                      type="tel"
-                      placeholder="+34 600..."
-                      value={newPlayerForm.phone}
-                      onChange={(e) => setNewPlayerForm({ ...newPlayerForm, phone: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Nº Licencia FGP
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="GA-9912-M"
-                      value={newPlayerForm.federationLicense}
-                      onChange={(e) => setNewPlayerForm({ ...newPlayerForm, federationLicense: e.target.value })}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono"
-                    />
-                  </div>
-                </div>
-
-                <label className="flex items-center gap-2 pt-1 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={newPlayerForm.isCaptain}
-                    onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isCaptain: e.target.checked })}
-                    className="rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
-                  />
-                  <span className="font-bold text-slate-700 dark:text-slate-300">
-                    Designar directamente como Capitán del Equipo
-                  </span>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Nivel de juego (1.0 - 7.0)
                 </label>
+                <input
+                  type="number"
+                  step="0.05"
+                  min="1.0"
+                  max="7.0"
+                  value={newPlayerForm.level}
+                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, level: Number(e.target.value) })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
 
-                <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsAddPlayerModalOpen(false)}
-                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
-                  >
-                    Añadir Jugador
-                  </button>
-                </div>
-              </form>
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Lado habitual
+                </label>
+                <select
+                  value={newPlayerForm.position}
+                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, position: e.target.value as 'Drive' | 'Revés' | 'Ambas' })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="Revés">Revés</option>
+                  <option value="Drive">Drive</option>
+                  <option value="Ambas">Ambas</option>
+                </select>
+              </div>
             </div>
-          </div>
-        )}
 
-        {/* MODAL: NUEVA CONVOCATORIA DE PARTIDO */}
-        {isNewCalloutModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-            <div className="relative w-full max-w-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-                <div className="flex items-center gap-2">
-                  <Navigation className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                    Abrir Convocatoria Oficial
-                  </h3>
-                </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Teléfono móvil
+                </label>
+                <input
+                  type="tel"
+                  placeholder="+34 600..."
+                  value={newPlayerForm.phone}
+                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, phone: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Nº licencia FGP
+                </label>
+                <input
+                  type="text"
+                  placeholder="GA-9912-M"
+                  value={newPlayerForm.federationLicense}
+                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, federationLicense: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 pt-1 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={newPlayerForm.isCaptain}
+                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isCaptain: e.target.checked })}
+                className="rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+              />
+              <span className="font-bold text-slate-700 dark:text-slate-300">
+                Designar directamente como capitán del equipo
+              </span>
+            </label>
+          </form>
+        </AdminTaskSheet>
+
+        {/* SHEET: NUEVA CONVOCATORIA DE PARTIDO */}
+        <AdminTaskSheet
+          isOpen={isNewCalloutModalOpen}
+          onClose={() => setIsNewCalloutModalOpen(false)}
+          title="Abrir convocatoria oficial"
+          maxWidthClass="sm:max-w-lg"
+          footer={
+            <div className="grid grid-cols-2 gap-3 w-full">
+              <button
+                type="button"
+                onClick={() => setIsNewCalloutModalOpen(false)}
+                className={`${ADMIN_BTN_SECONDARY} w-full`}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form="team-new-callout-form"
+                className={`${ADMIN_BTN_PRIMARY} w-full`}
+              >
+                Lanzar convocatoria
+              </button>
+            </div>
+          }
+        >
+          <form id="team-new-callout-form" onSubmit={handleCreateCallout} className="space-y-3.5 text-xs">
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Competición oficial
+              </label>
+              <input
+                type="text"
+                required
+                value={newCalloutForm.competition}
+                onChange={(e) => setNewCalloutForm({ ...newCalloutForm, competition: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Club rival
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ej: Club Pádel Coruña"
+                  value={newCalloutForm.rivalClub}
+                  onChange={(e) => setNewCalloutForm({ ...newCalloutForm, rivalClub: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Equipo específico
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ej: Coruña Pro A"
+                  value={newCalloutForm.rivalTeam}
+                  onChange={(e) => setNewCalloutForm({ ...newCalloutForm, rivalTeam: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Fecha del encuentro
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ej: Domingo 19 Octubre 2026"
+                  value={newCalloutForm.date}
+                  onChange={(e) => setNewCalloutForm({ ...newCalloutForm, date: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Hora de citación
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="11:00"
+                  value={newCalloutForm.time}
+                  onChange={(e) => setNewCalloutForm({ ...newCalloutForm, time: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Dirección / ubicación de la instalación
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Calle, número, código postal y ciudad..."
+                value={newCalloutForm.address}
+                onChange={(e) => setNewCalloutForm({ ...newCalloutForm, address: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+          </form>
+        </AdminTaskSheet>
+
+        {/* SHEET: COMPARTIR CONVOCATORIA WHATSAPP */}
+        <AdminTaskSheet
+          isOpen={Boolean(isWhatsAppModalOpen && whatsAppCallout)}
+          onClose={() => setIsWhatsAppModalOpen(false)}
+          title="Difusión por WhatsApp"
+          maxWidthClass="sm:max-w-lg"
+          footer={
+            whatsAppCallout ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
                 <button
                   type="button"
-                  onClick={() => setIsNewCalloutModalOpen(false)}
-                  className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                  onClick={() => {
+                    navigator.clipboard.writeText(getWhatsAppMessage(whatsAppCallout, selectedTeam));
+                    triggerDemoToast('Mensaje Copiado', 'Texto de la convocatoria copiado al portapapeles.', 'success');
+                  }}
+                  className={`${ADMIN_BTN_SECONDARY} w-full`}
                 >
-                  <X className="w-5 h-5" />
+                  <Copy className="w-4 h-4" />
+                  <span>Copiar texto</span>
                 </button>
+
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(getWhatsAppMessage(whatsAppCallout, selectedTeam))}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`${ADMIN_BTN_PRIMARY} w-full text-center`}
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>Abrir WhatsApp Web</span>
+                </a>
+              </div>
+            ) : undefined
+          }
+        >
+          {whatsAppCallout && (
+            <div className="space-y-3 text-xs">
+              <p className="text-slate-600 dark:text-slate-400">
+                Mensaje formateado listo para enviar al grupo de WhatsApp del equipo con las confirmaciones actuales y el enlace de Google Maps:
+              </p>
+
+              <div className="p-4 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono text-[11px] leading-relaxed whitespace-pre-wrap max-h-60 overflow-y-auto text-[#0B1A2D] dark:text-slate-200">
+                {getWhatsAppMessage(whatsAppCallout, selectedTeam)}
+              </div>
+            </div>
+          )}
+        </AdminTaskSheet>
+
+        {/* SHEET: PROGRAMAR ENTRENAMIENTO */}
+        <AdminTaskSheet
+          isOpen={isNewTrainingModalOpen}
+          onClose={() => setIsNewTrainingModalOpen(false)}
+          title="Programar entrenamiento"
+          maxWidthClass="sm:max-w-lg"
+          footer={
+            <div className="grid grid-cols-2 gap-3 w-full">
+              <button
+                type="button"
+                onClick={() => setIsNewTrainingModalOpen(false)}
+                className={`${ADMIN_BTN_SECONDARY} w-full`}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form="team-new-training-form"
+                className={`${ADMIN_BTN_PRIMARY} w-full`}
+              >
+                Guardar sesión
+              </button>
+            </div>
+          }
+        >
+          <form id="team-new-training-form" onSubmit={handleCreateTraining} className="space-y-3.5 text-xs">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Día de la semana
+                </label>
+                <select
+                  value={newTrainingForm.day}
+                  onChange={(e) => setNewTrainingForm({ ...newTrainingForm, day: e.target.value })}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              <form onSubmit={handleCreateCallout} className="space-y-3.5 text-xs">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Competición Oficial
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newCalloutForm.competition}
-                    onChange={(e) => setNewCalloutForm({ ...newCalloutForm, competition: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Club Rival
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Ej: Club Pádel Coruña"
-                      value={newCalloutForm.rivalClub}
-                      onChange={(e) => setNewCalloutForm({ ...newCalloutForm, rivalClub: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Equipo Específico
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Ej: Coruña Pro A"
-                      value={newCalloutForm.rivalTeam}
-                      onChange={(e) => setNewCalloutForm({ ...newCalloutForm, rivalTeam: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Fecha del Encuentro
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Ej: Domingo 19 Octubre 2026"
-                      value={newCalloutForm.date}
-                      onChange={(e) => setNewCalloutForm({ ...newCalloutForm, date: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Hora de Citación
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="11:00"
-                      value={newCalloutForm.time}
-                      onChange={(e) => setNewCalloutForm({ ...newCalloutForm, time: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Dirección / Ubicación de la Instalación
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Calle, número, código postal y ciudad..."
-                    value={newCalloutForm.address}
-                    onChange={(e) => setNewCalloutForm({ ...newCalloutForm, address: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsNewCalloutModalOpen(false)}
-                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
-                  >
-                    Lanzar Convocatoria
-                  </button>
-                </div>
-              </form>
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Horario
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="20:00 - 21:30"
+                  value={newTrainingForm.time}
+                  onChange={(e) => setNewTrainingForm({ ...newTrainingForm, time: e.target.value })}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                />
+              </div>
             </div>
-          </div>
-        )}
 
-        {/* MODAL: COMPARTIR CONVOCATORIA WHATSAPP */}
-        {isWhatsAppModalOpen && whatsAppCallout && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-            <div className="relative w-full max-w-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-                <div className="flex items-center gap-2">
-                  <Share2 className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                    Difusión por WhatsApp del Equipo
-                  </h3>
-                </div>
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Pista asignada
+              </label>
+              <select
+                value={newTrainingForm.courtName}
+                onChange={(e) => setNewTrainingForm({ ...newTrainingForm, courtName: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              >
+                {(courts || []).map((c: { id: string; name: string; surface?: string }) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name} {c.surface ? `(${c.surface})` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Enfoque técnico / táctico
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={newTrainingForm.focus}
+                onChange={(e) => setNewTrainingForm({ ...newTrainingForm, focus: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+
+            <div className="p-3.5 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="font-bold text-[#0B1A2D] dark:text-slate-200 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                  <Target className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                  <span>Sistema de posiciones y parejas</span>
+                </label>
+                <span
+                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                    newTrainingForm.positionMode === 'fixed'
+                      ? 'bg-[#8B5CF6]/15 text-[#6d28d9] dark:text-[#c4b5fd]'
+                      : 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
+                  }`}
+                >
+                  {newTrainingForm.positionMode === 'fixed' ? 'Posiciones Fijas' : 'Recomendadas'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsWhatsAppModalOpen(false)}
-                  className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                  onClick={() => setNewTrainingForm({ ...newTrainingForm, positionMode: 'recommended' })}
+                  className={`p-3 rounded-[18px] border text-left transition cursor-pointer ${
+                    newTrainingForm.positionMode === 'recommended'
+                      ? 'bg-white dark:bg-[#0E2239] border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-white font-bold shadow-2xs'
+                      : 'bg-slate-100 dark:bg-[#0E2239]/50 border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
+                  }`}
                 >
-                  <X className="w-5 h-5" />
+                  <div className="text-xs font-bold">Modo Recomendado</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5 leading-snug">
+                    Los jugadores rotan lado (Drive/Revés) y pareja de entrenamiento.
+                  </div>
                 </button>
-              </div>
 
-              <div className="space-y-3 text-xs">
-                <p className="text-slate-600 dark:text-slate-400">
-                  Mensaje formateado listo para enviar al grupo de WhatsApp del equipo con las confirmaciones actuales y el enlace de Google Maps:
-                </p>
-
-                <div className="p-4 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono text-[11px] leading-relaxed whitespace-pre-wrap max-h-60 overflow-y-auto text-[#0B1A2D] dark:text-slate-200">
-                  {getWhatsAppMessage(whatsAppCallout, selectedTeam)}
-                </div>
-
-                <div className="pt-2 flex flex-col sm:flex-row gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(getWhatsAppMessage(whatsAppCallout, selectedTeam));
-                      triggerDemoToast('Mensaje Copiado', 'Texto de la convocatoria copiado al portapapeles.', 'success');
-                    }}
-                    className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold transition flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Copy className="w-4 h-4" />
-                    <span>Copiar Texto</span>
-                  </button>
-
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(getWhatsAppMessage(whatsAppCallout, selectedTeam))}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs text-center"
-                  >
-                    <Share2 className="w-4 h-4" />
-                    <span>Abrir WhatsApp Web</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* MODAL: PROGRAMAR ENTRENAMIENTO */}
-        {isNewTrainingModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-            <div className="relative w-full max-w-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-                <div className="flex items-center gap-2">
-                  <Dumbbell className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                    Programar Turno de Entrenamiento
-                  </h3>
-                </div>
                 <button
                   type="button"
-                  onClick={() => setIsNewTrainingModalOpen(false)}
-                  className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                  onClick={() => setNewTrainingForm({ ...newTrainingForm, positionMode: 'fixed' })}
+                  className={`p-3 rounded-[18px] border text-left transition cursor-pointer ${
+                    newTrainingForm.positionMode === 'fixed'
+                      ? 'bg-white dark:bg-[#0E2239] border-[#8B5CF6] text-[#0B1A2D] dark:text-white font-bold shadow-2xs'
+                      : 'bg-slate-100 dark:bg-[#0E2239]/50 border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
+                  }`}
                 >
-                  <X className="w-5 h-5" />
+                  <div className="text-xs font-bold flex items-center gap-1">
+                    <Lock className="w-3 h-3 text-[#8B5CF6]" />
+                    <span>Posiciones Fijas</span>
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5 leading-snug">
+                    Posición estricta asignada por el entrenador sin cambio.
+                  </div>
                 </button>
               </div>
-
-              <form onSubmit={handleCreateTraining} className="space-y-3.5 text-xs">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Día de la Semana
-                    </label>
-                    <select
-                      value={newTrainingForm.day}
-                      onChange={(e) => setNewTrainingForm({ ...newTrainingForm, day: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    >
-                      {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((d) => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Horario
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="20:00 - 21:30"
-                      value={newTrainingForm.time}
-                      onChange={(e) => setNewTrainingForm({ ...newTrainingForm, time: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Pista Asignada
-                  </label>
-                  <select
-                    value={newTrainingForm.courtName}
-                    onChange={(e) => setNewTrainingForm({ ...newTrainingForm, courtName: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-bold focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  >
-                    {(courts || []).map((c: any) => (
-                      <option key={c.id} value={c.name}>
-                        {c.name} {c.surface ? `(${c.surface})` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Enfoque Técnico / Táctico
-                  </label>
-                  <textarea
-                    rows={3}
-                    required
-                    value={newTrainingForm.focus}
-                    onChange={(e) => setNewTrainingForm({ ...newTrainingForm, focus: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                </div>
-
-                <div className="p-3.5 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <label className="font-bold text-[#0B1A2D] dark:text-slate-200 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                      <Target className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                      <span>Sistema de Posiciones y Parejas</span>
-                    </label>
-                    <span
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                        newTrainingForm.positionMode === 'fixed'
-                          ? 'bg-[#8B5CF6]/15 text-[#6d28d9] dark:text-[#c4b5fd]'
-                          : 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
-                      }`}
-                    >
-                      {newTrainingForm.positionMode === 'fixed' ? 'Posiciones Fijas' : 'Recomendadas'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setNewTrainingForm({ ...newTrainingForm, positionMode: 'recommended' })}
-                      className={`p-3 rounded-[18px] border text-left transition cursor-pointer ${
-                        newTrainingForm.positionMode === 'recommended'
-                          ? 'bg-white dark:bg-[#0E2239] border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-white font-bold shadow-2xs'
-                          : 'bg-slate-100 dark:bg-[#0E2239]/50 border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      <div className="text-xs font-bold">Modo Recomendado</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5 leading-snug">
-                        Los jugadores rotan lado (Drive/Revés) y pareja de entrenamiento.
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setNewTrainingForm({ ...newTrainingForm, positionMode: 'fixed' })}
-                      className={`p-3 rounded-[18px] border text-left transition cursor-pointer ${
-                        newTrainingForm.positionMode === 'fixed'
-                          ? 'bg-white dark:bg-[#0E2239] border-[#8B5CF6] text-[#0B1A2D] dark:text-white font-bold shadow-2xs'
-                          : 'bg-slate-100 dark:bg-[#0E2239]/50 border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      <div className="text-xs font-bold flex items-center gap-1">
-                        <Lock className="w-3 h-3 text-[#8B5CF6]" />
-                        <span>Posiciones Fijas</span>
-                      </div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5 leading-snug">
-                        Posición estricta asignada por el entrenador sin cambio.
-                      </div>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsNewTrainingModalOpen(false)}
-                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
-                  >
-                    Guardar Sesión
-                  </button>
-                </div>
-              </form>
             </div>
-          </div>
-        )}
+          </form>
+        </AdminTaskSheet>
       </div>
     );
   }
@@ -2149,10 +2110,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
   // VISTA PRINCIPAL: EQUIPOS (DISEÑO MINIMALISTA SETMIO)
   // =========================================================================
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
+    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
       {/* 1. Cabecera Limpia con Título "Equipos" + Menú Desplegable "+" + Selector de Sede Unificado */}
       <AdminSectionHeader
         title="Equipos"
+        allowAllVenues={false}
         rightSlot={
           <div className="relative shrink-0" ref={actionMenuRef}>
             <button
@@ -2167,11 +2129,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </button>
 
             {isActionMenuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none">
                 <button
                   type="button"
                   onClick={() => {
                     setIsActionMenuOpen(false);
+                    setNewTeamForm((prev) => ({ ...prev, venueId: effectiveVenueId }));
                     setIsNewTeamModalOpen(true);
                   }}
                   className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
@@ -2195,7 +2158,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               placeholder="Buscar equipo, categoría o capitán..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
+              className={ADMIN_SEARCH_INPUT_CLASS}
             />
             {search && (
               <button
@@ -2223,13 +2186,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <Filter className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">Filtros</span>
             {activeFiltersCount > 0 && (
-              <span
-                className={`w-4 h-4 rounded-full font-mono text-[10px] flex items-center justify-center font-extrabold ${
-                  activeFiltersCount > 0
-                    ? 'bg-[#B7F229] text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-[#B7F229]'
-                    : ''
-                }`}
-              >
+              <span className="w-4 h-4 rounded-full tabular-nums text-[10px] flex items-center justify-center font-extrabold bg-[#B7F229] text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-[#B7F229]">
                 {activeFiltersCount}
               </span>
             )}
@@ -2255,21 +2212,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 </button>
               </span>
             )}
-            {isMultiVenue && filterVenue !== 'all' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] font-semibold">
-                <MapPin className="w-3 h-3 shrink-0" />
-                <span>{venues.find((v) => v.id === filterVenue)?.name || filterVenue}</span>
-                <button type="button" onClick={() => setFilterVenue('all')} className="hover:text-rose-500 cursor-pointer">
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
             <button
               type="button"
               onClick={() => {
                 setFilterGender('all');
                 setFilterAge('all');
-                setFilterVenue('all');
               }}
               className="text-xs text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 font-semibold transition cursor-pointer px-2 py-1"
             >
@@ -2281,13 +2228,13 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
       {/* 3. Grid de Tarjetas de Equipos */}
       {filteredTeams.length === 0 ? (
-        <div className="p-12 mb-8 rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-center space-y-3 shadow-2xs">
+        <div className={`${ADMIN_CARD_CLASS} p-12 mb-8 text-center space-y-3`}>
           <Shield className="w-10 h-10 text-slate-400 mx-auto opacity-50" />
           <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
             No hay equipos que coincidan con la búsqueda
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-            Prueba a modificar los filtros de género, edad o sede para ver más equipos registrados.
+            Prueba a modificar los filtros de género o edad para ver más equipos registrados.
           </p>
           <button
             type="button"
@@ -2295,9 +2242,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               setSearch('');
               setFilterGender('all');
               setFilterAge('all');
-              setFilterVenue('all');
             }}
-            className="min-h-[44px] px-5 py-2 rounded-full bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer hover:bg-slate-200 dark:hover:bg-[#132A45] transition"
+            className={ADMIN_BTN_SECONDARY}
           >
             Restablecer filtros
           </button>
@@ -2345,7 +2291,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   <div className="space-y-2 text-xs text-slate-500 dark:text-slate-400 pt-2.5 border-t border-slate-100 dark:border-[#1A314D]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-                        <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                        <Crown className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
                         <span>Capitán</span>
                       </span>
                       <strong className="text-[#0B1A2D] dark:text-slate-100 font-bold truncate">
@@ -2362,8 +2308,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
                     <div className="flex items-center justify-between gap-2">
                       <span>Jugadores</span>
-                      <span className="font-mono tracking-normal font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                        {team.players.length}{' '}fichas
+                      <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                        {team.players.length} fichas
                       </span>
                     </div>
                   </div>
@@ -2389,9 +2335,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       setActiveTeamTab('players');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#c8fa48] dark:text-[#0B1A2D] font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
+                    className={`${ADMIN_BTN_PRIMARY} w-full text-xs`}
                   >
-                    <span>Ver Equipo</span>
+                    <span>Ver equipo</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -2401,320 +2347,247 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         </div>
       )}
 
-      {/* =====================================================================
-          MODAL MINIMALISTA DE FILTROS (GÉNERO, EDAD Y MULTI-SEDE)
-          ===================================================================== */}
-      {isFilterModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-5 text-[#0B1A2D] dark:text-slate-100">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2">
-                <Filter className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Filtros de Equipos
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsFilterModalOpen(false)}
-                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-4 text-xs">
-              {isMultiVenue && venues.length > 1 && (
-                <div>
-                  <label className="font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                    <span>Sede del Club:</span>
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setFilterVenue('all')}
-                      className={`min-h-[40px] px-3.5 py-2 rounded-full border text-left font-bold transition cursor-pointer ${
-                        filterVenue === 'all'
-                          ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                      }`}
-                    >
-                      Todas las Sedes
-                    </button>
-                    {venues.map((v) => (
-                      <button
-                        key={v.id}
-                        type="button"
-                        onClick={() => setFilterVenue(v.id)}
-                        className={`min-h-[40px] px-3.5 py-2 rounded-full border text-left font-bold transition cursor-pointer truncate ${
-                          filterVenue === v.id
-                            ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                            : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                        }`}
-                      >
-                        {v.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Modalidad / Género:
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(['all', 'masculino', 'femenino', 'mixto'] as const).map((g) => (
-                    <button
-                      key={g}
-                      type="button"
-                      onClick={() => setFilterGender(g)}
-                      className={`min-h-[40px] py-2 px-3 rounded-full border text-center font-bold capitalize transition cursor-pointer ${
-                        filterGender === g
-                          ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] shadow-2xs'
-                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                      }`}
-                    >
-                      {g === 'all' ? 'Todos' : g}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Categoría de Edad:
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(['all', 'absoluto', 'veteranos', 'menores'] as const).map((a) => (
-                    <button
-                      key={a}
-                      type="button"
-                      onClick={() => setFilterAge(a)}
-                      className={`min-h-[40px] py-2 px-3 rounded-full border text-center font-bold capitalize transition cursor-pointer ${
-                        filterAge === a
-                          ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229] shadow-2xs'
-                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                      }`}
-                    >
-                      {a === 'all' ? 'Todos' : a}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setFilterGender('all');
-                  setFilterAge('all');
-                  setFilterVenue('all');
-                }}
-                className="min-h-[48px] px-5 py-2.5 rounded-full text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white font-bold text-xs cursor-pointer"
-              >
-                Limpiar Todo
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsFilterModalOpen(false)}
-                className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs transition shadow-2xs cursor-pointer active:scale-95"
-              >
-                Aplicar Filtros
-              </button>
-            </div>
+      {/* SHEET: FILTROS (GÉNERO Y EDAD) */}
+      <AdminTaskSheet
+        isOpen={isFilterModalOpen}
+        onClose={() => setIsFilterModalOpen(false)}
+        title="Filtros de equipos"
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="grid grid-cols-2 gap-3 w-full">
+            <button
+              type="button"
+              onClick={() => {
+                setFilterGender('all');
+                setFilterAge('all');
+              }}
+              className={`${ADMIN_BTN_SECONDARY} w-full`}
+            >
+              Limpiar todo
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFilterModalOpen(false)}
+              className={`${ADMIN_BTN_PRIMARY} w-full`}
+            >
+              Aplicar filtros
+            </button>
           </div>
-        </div>
-      )}
-
-      {/* =====================================================================
-          MODAL: NUEVO EQUIPO
-          ===================================================================== */}
-      {isNewTeamModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl text-[#0B1A2D] dark:text-slate-100 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2">
-                <Shield className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Crear Nuevo Equipo
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsNewTeamModalOpen(false)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateTeam} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Nombre del Equipo *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej: Pádel San Mateo — 2ª División Absoluta B"
-                  value={newTeamForm.name}
-                  onChange={(e) => setNewTeamForm({ ...newTeamForm, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Categoría o Liga Oficial
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej: Liga Gallega FGP · 1ª Categoría"
-                  value={newTeamForm.category}
-                  onChange={(e) => setNewTeamForm({ ...newTeamForm, category: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Género / Modalidad
-                  </label>
-                  <select
-                    value={newTeamForm.gender}
-                    onChange={(e) =>
-                      setNewTeamForm({
-                        ...newTeamForm,
-                        gender: e.target.value as 'masculino' | 'femenino' | 'mixto',
-                      })
-                    }
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  >
-                    <option value="masculino">Masculino</option>
-                    <option value="femenino">Femenino</option>
-                    <option value="mixto">Mixto</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Grupo de Edad
-                  </label>
-                  <select
-                    value={newTeamForm.ageGroup}
-                    onChange={(e) =>
-                      setNewTeamForm({
-                        ...newTeamForm,
-                        ageGroup: e.target.value as 'absoluto' | 'veteranos' | 'menores',
-                      })
-                    }
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  >
-                    <option value="absoluto">Absoluto</option>
-                    <option value="veteranos">Veteranos (+35/+40/+45)</option>
-                    <option value="menores">Menores / Junior</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Capitán Designado
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Nombre del capitán"
-                    value={newTeamForm.captainName}
-                    onChange={(e) => setNewTeamForm({ ...newTeamForm, captainName: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Entrenador
-                  </label>
-                  <input
-                    type="text"
-                    value={newTeamForm.coachName}
-                    onChange={(e) => setNewTeamForm({ ...newTeamForm, coachName: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                </div>
-              </div>
-
-              {isMultiVenue && venues.length > 1 && (
-                <div>
-                  <label className="font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                    <span>Sede del Equipo *</span>
-                  </label>
-                  <select
-                    value={newTeamForm.venueId}
-                    onChange={(e) => setNewTeamForm({ ...newTeamForm, venueId: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  >
-                    {venues.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  URL de Imagen Representativa
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://images.unsplash.com/photo-..."
-                  value={newTeamForm.photoUrl}
-                  onChange={(e) => setNewTeamForm({ ...newTeamForm, photoUrl: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono text-[11px]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Jugadores iniciales (uno por línea)
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder={'Carlos Méndez\nDiego Soto\nMateo Varela'}
-                  value={newTeamForm.initialPlayersText}
-                  onChange={(e) => setNewTeamForm({ ...newTeamForm, initialPlayersText: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex justify-end gap-2">
+        }
+      >
+        <div className="space-y-4 text-xs">
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              Modalidad / género
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {(['all', 'masculino', 'femenino', 'mixto'] as const).map((g) => (
                 <button
+                  key={g}
                   type="button"
-                  onClick={() => setIsNewTeamModalOpen(false)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                  onClick={() => setFilterGender(g)}
+                  className={`${ADMIN_CHIP_BASE} justify-center capitalize ${
+                    filterGender === g ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                  }`}
                 >
-                  Cancelar
+                  {g === 'all' ? 'Todos' : g}
                 </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              Categoría de edad
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {(['all', 'absoluto', 'veteranos', 'menores'] as const).map((a) => (
                 <button
-                  type="submit"
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
+                  key={a}
+                  type="button"
+                  onClick={() => setFilterAge(a)}
+                  className={`${ADMIN_CHIP_BASE} justify-center capitalize ${
+                    filterAge === a ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                  }`}
                 >
-                  Crear Equipo
+                  {a === 'all' ? 'Todos' : a}
                 </button>
-              </div>
-            </form>
+              ))}
+            </div>
           </div>
         </div>
-      )}
+      </AdminTaskSheet>
+
+      {/* SHEET: NUEVO EQUIPO */}
+      <AdminTaskSheet
+        isOpen={isNewTeamModalOpen}
+        onClose={() => setIsNewTeamModalOpen(false)}
+        title="Crear nuevo equipo"
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          <div className="grid grid-cols-2 gap-3 w-full">
+            <button
+              type="button"
+              onClick={() => setIsNewTeamModalOpen(false)}
+              className={`${ADMIN_BTN_SECONDARY} w-full`}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="team-new-team-form"
+              className={`${ADMIN_BTN_PRIMARY} w-full`}
+            >
+              Crear equipo
+            </button>
+          </div>
+        }
+      >
+        <form id="team-new-team-form" onSubmit={handleCreateTeam} className="space-y-3.5 text-xs">
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              Nombre del equipo *
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="Ej: 2ª División Absoluta B"
+              value={newTeamForm.name}
+              onChange={(e) => setNewTeamForm({ ...newTeamForm, name: e.target.value })}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              Categoría o liga oficial
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="Ej: Liga Gallega FGP · 1ª Categoría"
+              value={newTeamForm.category}
+              onChange={(e) => setNewTeamForm({ ...newTeamForm, category: e.target.value })}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Género / modalidad
+              </label>
+              <select
+                value={newTeamForm.gender}
+                onChange={(e) =>
+                  setNewTeamForm({
+                    ...newTeamForm,
+                    gender: e.target.value as 'masculino' | 'femenino' | 'mixto',
+                  })
+                }
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="masculino">Masculino</option>
+                <option value="femenino">Femenino</option>
+                <option value="mixto">Mixto</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Grupo de edad
+              </label>
+              <select
+                value={newTeamForm.ageGroup}
+                onChange={(e) =>
+                  setNewTeamForm({
+                    ...newTeamForm,
+                    ageGroup: e.target.value as 'absoluto' | 'veteranos' | 'menores',
+                  })
+                }
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="absoluto">Absoluto</option>
+                <option value="veteranos">Veteranos (+35/+40/+45)</option>
+                <option value="menores">Menores / Junior</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Capitán designado
+              </label>
+              <input
+                type="text"
+                placeholder="Nombre del capitán"
+                value={newTeamForm.captainName}
+                onChange={(e) => setNewTeamForm({ ...newTeamForm, captainName: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Entrenador
+              </label>
+              <input
+                type="text"
+                value={newTeamForm.coachName}
+                onChange={(e) => setNewTeamForm({ ...newTeamForm, coachName: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          {isMultiVenueActive && (
+            <div>
+              <label className="font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                <span>Sede del equipo *</span>
+              </label>
+              <select
+                value={newTeamForm.venueId}
+                onChange={(e) => setNewTeamForm({ ...newTeamForm, venueId: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              >
+                {realVenues.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              URL de imagen representativa
+            </label>
+            <input
+              type="url"
+              placeholder="https://images.unsplash.com/photo-..."
+              value={newTeamForm.photoUrl}
+              onChange={(e) => setNewTeamForm({ ...newTeamForm, photoUrl: e.target.value })}
+              className={`${ADMIN_INPUT_CLASS} text-[11px]`}
+            />
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              Jugadores iniciales (uno por línea)
+            </label>
+            <textarea
+              rows={3}
+              placeholder={'Carlos Méndez\nDiego Soto\nMateo Varela'}
+              value={newTeamForm.initialPlayersText}
+              onChange={(e) => setNewTeamForm({ ...newTeamForm, initialPlayersText: e.target.value })}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+        </form>
+      </AdminTaskSheet>
     </div>
   );
 };

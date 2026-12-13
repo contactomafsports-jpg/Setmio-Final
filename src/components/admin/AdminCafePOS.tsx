@@ -21,13 +21,11 @@ import {
   X,
   Check,
   ArrowRight,
-  Layers,
   FileText,
   Download,
   Edit2,
   Package,
   Tag,
-  AlertCircle,
   Receipt,
   Calculator,
   Upload,
@@ -40,9 +38,15 @@ import {
   ChevronDown,
   Sliders,
   Share2,
-  ArrowLeft,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  AdminCollapsibleTitle,
+  AdminConfirmModal,
+  AdminTaskSheet,
+} from './AdminUI';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatQuantity } from '../../lib/format';
 import {
   SETMIO_COURT_INDOOR_SVG,
@@ -107,7 +111,6 @@ export const AdminCafePOS: React.FC = () => {
     selectedVenueId,
     selectedVenue,
     setSelectedVenueId,
-    isConsolidatedView,
     isClubOpen,
     toggleClubOpenState,
     currentUser,
@@ -157,21 +160,33 @@ export const AdminCafePOS: React.FC = () => {
     }
   }, [availablePaymentMethods, paymentMethod]);
 
-  const hasMultipleVenues = Boolean(isMultiVenue) && Array.isArray(venues) && venues.length > 1;
-  const posVenueFilter = selectedVenueId || 'all';
-  const setPosVenueFilter = setSelectedVenueId;
+  const concreteVenues = useMemo(
+    () => (venues || []).filter((v) => v.id !== 'all'),
+    [venues]
+  );
+  const effectivePosVenueId = useMemo(() => {
+    if (selectedVenueId && selectedVenueId !== 'all') return selectedVenueId;
+    return concreteVenues[0]?.id || 'venue-san-mateo';
+  }, [selectedVenueId, concreteVenues]);
+  const effectivePosVenue = useMemo(
+    () => concreteVenues.find((v) => v.id === effectivePosVenueId) || selectedVenue,
+    [concreteVenues, effectivePosVenueId, selectedVenue]
+  );
+  const hasMultipleVenues = Boolean(isMultiVenue) && concreteVenues.length > 1;
+  const posVenueFilter = effectivePosVenueId;
+  const setPosVenueFilter = (nextId: string) => {
+    setSelectedVenueId(nextId === 'all' ? effectivePosVenueId : nextId);
+  };
 
   // Navegación Nivel 2: Gestión Integral de Catálogo e Inventario
   const [isCatalogManagementOpen, setIsCatalogManagementOpen] = useState(false);
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogCategoryFilter, setCatalogCategoryFilter] = useState('all');
-  const [catalogVenueFilter, setCatalogVenueFilter] = useState(selectedVenueId || 'all');
+  const [catalogVenueFilter, setCatalogVenueFilter] = useState(effectivePosVenueId);
 
   useEffect(() => {
-    if (selectedVenueId) {
-      setCatalogVenueFilter(selectedVenueId);
-    }
-  }, [selectedVenueId]);
+    setCatalogVenueFilter(effectivePosVenueId);
+  }, [effectivePosVenueId]);
 
   // Modal Nivel 3: Pagos Consolidados (Historial Global de Todos los Turnos y Recepcionistas)
   const [transactionsModalOpen, setTransactionsModalOpen] = useState(false);
@@ -474,13 +489,10 @@ export const AdminCafePOS: React.FC = () => {
     },
   ]);
 
-  // Transacciones dinámicas filtradas en tiempo real según la sede seleccionada en la cabecera
+  // Transacciones dinámicas filtradas en tiempo real según la sede operativa única
   const activeShiftTransactions = useMemo(() => {
-    if (selectedVenueId && selectedVenueId !== 'all') {
-      return posTransactions.filter((tx) => tx.venueId === selectedVenueId);
-    }
-    return posTransactions;
-  }, [posTransactions, selectedVenueId]);
+    return posTransactions.filter((tx) => !tx.venueId || tx.venueId === effectivePosVenueId);
+  }, [posTransactions, effectivePosVenueId]);
 
   const activeShiftSalesTotal = useMemo(() => {
     const todayTxs = activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date);
@@ -498,7 +510,7 @@ export const AdminCafePOS: React.FC = () => {
 
   useEffect(() => {
     setSessionSalesTotalOverride(null);
-  }, [selectedVenueId]);
+  }, [effectivePosVenueId]);
 
   // Modal: Asignar Reserva / Pago de Jugador
   const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -509,34 +521,29 @@ export const AdminCafePOS: React.FC = () => {
   const [walletAmount, setWalletAmount] = useState<number>(20);
   const [customWalletInput, setCustomWalletInput] = useState<string>('');
 
-  // Modal: Arqueo / Cierre de Caja
+  // Modal: Arqueo / Cierre de Caja (siempre sede única)
   const [arqueoModalOpen, setArqueoModalOpen] = useState(false);
-  const [arqueoVenueFilter, setArqueoVenueFilter] = useState<string>(selectedVenueId || 'all');
+  const [arqueoVenueFilter, setArqueoVenueFilter] = useState<string>(effectivePosVenueId);
   const [isArqueoVenueSelectorOpen, setIsArqueoVenueSelectorOpen] = useState(false);
 
   useEffect(() => {
-    if (selectedVenueId) {
-      setArqueoVenueFilter(selectedVenueId);
-    }
-  }, [selectedVenueId]);
+    setArqueoVenueFilter(effectivePosVenueId);
+  }, [effectivePosVenueId]);
 
   const arqueoTransactions = useMemo(() => {
     return posTransactions.filter((tx) => {
       const isToday = tx.date === 'Hoy' || !tx.date;
       if (!isToday) return false;
-      if (arqueoVenueFilter !== 'all') {
-        return tx.venueId === arqueoVenueFilter;
-      }
-      return true;
+      return !tx.venueId || tx.venueId === arqueoVenueFilter;
     });
   }, [posTransactions, arqueoVenueFilter]);
 
   const arqueoSalesTotal = useMemo(() => {
-    if (sessionSalesTotalOverride === 0 && (arqueoVenueFilter === selectedVenueId || arqueoVenueFilter === 'all')) {
+    if (sessionSalesTotalOverride === 0 && arqueoVenueFilter === effectivePosVenueId) {
       return 0;
     }
     return arqueoTransactions.reduce((acc, t) => acc + t.amount, 0);
-  }, [arqueoTransactions, sessionSalesTotalOverride, arqueoVenueFilter, selectedVenueId]);
+  }, [arqueoTransactions, sessionSalesTotalOverride, arqueoVenueFilter, effectivePosVenueId]);
 
   const arqueoCardTotal = useMemo(() => {
     return arqueoTransactions
@@ -596,17 +603,12 @@ export const AdminCafePOS: React.FC = () => {
 
   const getFallbackProductImage = (cat?: string) => getSetmioProductPlaceholder(cat);
 
-  // Prevenir scroll global cuando cualquier modal está abierto
+  // Prevenir scroll global únicamente cuando un modal propio clásico está abierto
   useEffect(() => {
     const isAnyModalOpen =
-      transactionsModalOpen ||
-      Boolean(selectedPaymentDetail) ||
-      arqueoModalOpen ||
       catalogModalOpen ||
       productFormModalOpen ||
-      assignModalOpen ||
-      Boolean(selectedProductDetail) ||
-      Boolean(productToDelete);
+      Boolean(selectedProductDetail);
 
     if (isAnyModalOpen) {
       const originalOverflow = document.body.style.overflow;
@@ -616,14 +618,9 @@ export const AdminCafePOS: React.FC = () => {
       };
     }
   }, [
-    transactionsModalOpen,
-    selectedPaymentDetail,
-    arqueoModalOpen,
     catalogModalOpen,
     productFormModalOpen,
-    assignModalOpen,
     selectedProductDetail,
-    productToDelete,
   ]);
 
   // Club members synchronized from unified customers store
@@ -808,10 +805,8 @@ export const AdminCafePOS: React.FC = () => {
       }
     });
 
-    const chosenVenueId = (selectedVenueId && selectedVenueId !== 'all')
-      ? selectedVenueId
-      : (posVenueFilter !== 'all' ? posVenueFilter : 'venue-san-mateo');
-    const chosenVenueName = formatVenueDisplayName(selectedVenue?.name, chosenVenueId);
+    const chosenVenueId = effectivePosVenueId;
+    const chosenVenueName = formatVenueDisplayName(effectivePosVenue?.name, chosenVenueId);
 
     const methodLabel = availablePaymentMethods.find((m) => m.id === paymentMethod)?.label || 'TPV';
 
@@ -1149,6 +1144,7 @@ export const AdminCafePOS: React.FC = () => {
         <div className="space-y-4">
           <AdminSectionHeader
             title="TPV / Caja"
+            allowAllVenues={false}
             onVenueSelect={(venueId) => setPosVenueFilter(venueId)}
           />
 
@@ -1162,7 +1158,7 @@ export const AdminCafePOS: React.FC = () => {
                 {formatEuro(sessionSalesTotal)}
               </span>
               <span className="text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate whitespace-nowrap">
-                {isConsolidatedView ? 'Todas' : selectedVenue.shortName || selectedVenue.name}
+                {formatVenueDisplayName(effectivePosVenue?.shortName || effectivePosVenue?.name, effectivePosVenueId)}
               </span>
             </div>
 
@@ -1269,43 +1265,32 @@ export const AdminCafePOS: React.FC = () => {
 
       {/* ======================================================================
           NIVEL 2: PÁGINA DE DETALLE - PRODUCTOS E INVENTARIO
-          (Sin barra superior global, cabecera limpia con botón ← de retroceso y título unificado, sin subtítulos)
+          (Integrado en el shell de detalle con Volver en cabecera fija y título colapsable)
           ====================================================================== */}
       {isCatalogManagementOpen && (
-        <div className="fixed inset-0 md:left-64 z-50 bg-slate-50 dark:bg-[#0B1A2D] overflow-y-auto pb-24 md:pb-8 pt-3 sm:pt-4 px-3.5 sm:px-6 lg:px-8 animate-in fade-in duration-150" data-level="2">
+        <div className="space-y-4 animate-in fade-in duration-150" data-level="2">
           <div className="max-w-6xl mx-auto space-y-4">
-            {/* Cabecera Nivel 2 (Limpia, sin colisiones ni desbordamientos) */}
-            <div className="flex items-center justify-between py-1.5 sm:py-2 gap-2">
-              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <AdminCollapsibleTitle
+              variant="detalle"
+              title="Productos"
+              onBack={() => setIsCatalogManagementOpen(false)}
+              badge={
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-[#0B1A2D] dark:text-[#B7F229] text-xs font-bold tabular-nums shrink-0">
+                  {filteredCatalogProducts.length}
+                </span>
+              }
+              rightSlot={
                 <button
                   type="button"
-                  onClick={() => setIsCatalogManagementOpen(false)}
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
-                  title="Volver al mostrador TPV"
-                  aria-label="Volver al mostrador TPV"
+                  onClick={openNewProductModal}
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                  title="Nuevo Producto"
+                  aria-label="Nuevo Producto"
                 >
-                  <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
+                  <Plus className="w-5 h-5 stroke-[2.5]" />
                 </button>
-                <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
-                    Productos
-                  </h1>
-                  <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-slate-700 dark:text-[#B7F229] text-xs font-bold tabular-nums shrink-0">
-                    {filteredCatalogProducts.length}
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={openNewProductModal}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-                title="Nuevo Producto"
-                aria-label="Nuevo Producto"
-              >
-                <Plus className="w-5 h-5 stroke-[2.5]" />
-              </button>
-            </div>
+              }
+            />
 
             {/* Tarjetas de Métricas de Inventario */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1353,15 +1338,14 @@ export const AdminCafePOS: React.FC = () => {
                 />
               </div>
 
-              {/* Filtro por Sede */}
+              {/* Filtro por Sede (sede única operativa) */}
               <div className="sm:col-span-3">
                 <select
                   value={catalogVenueFilter}
                   onChange={(e) => setCatalogVenueFilter(e.target.value)}
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#8B5CF6]"
                 >
-                  <option value="all">Todas las Sedes</option>
-                  {venues.map((v) => (
+                  {concreteVenues.map((v) => (
                     <option key={`venue-filter-${v.id}`} value={v.id}>
                       {v.shortName || v.name}
                     </option>
@@ -1908,45 +1892,32 @@ export const AdminCafePOS: React.FC = () => {
       )}
 
       {/* ======================================================================
-          NIVEL 2: PÁGINA DE DETALLE - PAGOS (CONSOLIDADO MULTI-TURNO Y MULTI-RECEPCIÓN)
-          (Sin barra superior global, cabecera limpia con botón ← de retroceso, sin subtítulos,
-           componente estándar unificado de sedes y filtros globales integrados)
+          NIVEL 2: PÁGINA DE DETALLE - PAGOS (SEDE ÚNICA OPERATIVA)
+          (Integrado en el shell de detalle con Volver en cabecera fija y título colapsable)
           ====================================================================== */}
       {transactionsModalOpen && (
-        <div className="fixed inset-0 md:left-64 z-50 bg-slate-50 dark:bg-[#0B1A2D] overflow-y-auto pb-24 md:pb-8 pt-3 sm:pt-4 px-3.5 sm:px-6 lg:px-8 animate-in fade-in duration-150" data-level="2">
+        <div className="space-y-4 animate-in fade-in duration-150" data-level="2">
           <div className="max-w-6xl mx-auto space-y-4">
-            {/* Cabecera Limpia Nivel 2 (Sin contenedor pesado que envuelve al título) */}
-            <div className="flex items-center justify-between py-1.5 sm:py-2">
-              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <AdminCollapsibleTitle
+              variant="detalle"
+              title="Pagos"
+              onBack={() => setTransactionsModalOpen(false)}
+              badge={
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-[#0B1A2D] dark:text-[#B7F229] text-xs font-bold tabular-nums shrink-0">
+                  {filteredGlobalPayments.length}
+                </span>
+              }
+              rightSlot={
                 <button
                   type="button"
-                  onClick={() => setTransactionsModalOpen(false)}
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
-                  title="Volver al mostrador TPV"
-                  aria-label="Volver al mostrador TPV"
+                  onClick={handleExportArqueoCSV}
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs shrink-0"
                 >
-                  <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
+                  <Download className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <span className="hidden sm:inline">Exportar CSV</span>
                 </button>
-                <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
-                    Pagos
-                  </h1>
-                  <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-slate-700 dark:text-[#B7F229] text-xs font-bold tabular-nums shrink-0">
-                    {filteredGlobalPayments.length}
-                  </span>
-                </div>
-              </div>
-
-              {/* Botón de Exportación Rápida */}
-              <button
-                type="button"
-                onClick={handleExportArqueoCSV}
-                className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs shrink-0"
-              >
-                <Download className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                <span className="hidden sm:inline">Exportar CSV</span>
-              </button>
-            </div>
+              }
+            />
 
             {/* KPIs Resumen Superior Compacto */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -2012,17 +1983,16 @@ export const AdminCafePOS: React.FC = () => {
                 />
               </div>
 
-              {/* 2. Sede Activa */}
+              {/* 2. Sede Activa (cobro sede única) */}
               <div className="lg:col-span-3">
                 <select
                   value={posVenueFilter}
                   onChange={(e) => setPosVenueFilter(e.target.value)}
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#8B5CF6]"
                 >
-                  <option value="all">Todas las Sedes</option>
-                  {venues.map((v) => (
+                  {concreteVenues.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.name}
+                      {v.shortName || v.name}
                     </option>
                   ))}
                 </select>
@@ -2151,160 +2121,137 @@ export const AdminCafePOS: React.FC = () => {
       {/* ======================================================================
           2.6 MODAL: PÁGINA DE DETALLES ESPECÍFICOS DEL PAGO SELECCIONADO
           ====================================================================== */}
-      {selectedPaymentDetail && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0B1A2D]/80 backdrop-blur-sm p-4 overflow-hidden animate-in fade-in duration-150">
-          <div className="relative w-full max-w-lg bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] rounded-3xl shadow-2xl text-slate-900 dark:text-slate-100 flex flex-col max-h-[90vh] overflow-hidden">
-            {/* Header */}
-            <div className="p-5 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between shrink-0">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <h3 className="text-sm sm:text-base font-black text-[#0B1A2D] dark:text-white truncate">
-                    Detalle del Pago #{selectedPaymentDetail.id}
-                  </h3>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/55 font-bold text-[9px] uppercase tracking-wider shrink-0">
-                    <Check className="w-2.5 h-2.5 stroke-[2.5]" />
-                    <span>Completado</span>
-                  </span>
+      <AdminTaskSheet
+        isOpen={Boolean(selectedPaymentDetail)}
+        onClose={() => setSelectedPaymentDetail(null)}
+        title={selectedPaymentDetail ? `Detalle del Pago #${selectedPaymentDetail.id}` : 'Detalle del Pago'}
+        subtitle={
+          selectedPaymentDetail
+            ? `${selectedPaymentDetail.date || 'Hoy'} · ${selectedPaymentDetail.time} · Completado`
+            : undefined
+        }
+      >
+        {selectedPaymentDetail && (
+          <div className="space-y-4">
+            {/* Tarjeta de Importe Destacado */}
+            <div className="p-4 rounded-[20px] bg-[#0B1A2D] text-white border border-[#1A314D] shadow-sm flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">
+                  Importe Cobrado
+                </span>
+                <div className="text-2xl sm:text-3xl font-black text-[#B7F229] tabular-nums mt-0.5">
+                  {formatEuro(selectedPaymentDetail.amount)}
                 </div>
-                <p className="text-[11px] text-slate-400 truncate mt-0.5 tabular-nums">
-                  {selectedPaymentDetail.date || 'Hoy'} · {selectedPaymentDetail.time}
-                </p>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedPaymentDetail(null)}
-                className="w-11 h-11 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="text-right text-xs">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Método
+                </span>
+                <span className="font-bold text-white inline-flex items-center gap-1.5 mt-0.5">
+                  <CreditCard className="w-3.5 h-3.5 text-[#B7F229]" />
+                  {selectedPaymentDetail.paymentMethod}
+                </span>
+              </div>
             </div>
 
-            {/* Contenido con scroll interior */}
-            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 overscroll-contain">
-              {/* Tarjeta de Importe Destacado */}
-              <div className="p-4 rounded-[20px] bg-[#0B1A2D] text-white border border-[#1A314D] shadow-sm flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">
-                    Importe Cobrado
-                  </span>
-                  <div className="text-2xl sm:text-3xl font-black text-[#B7F229] tabular-nums mt-0.5">
-                    {formatEuro(selectedPaymentDetail.amount)}
-                  </div>
-                </div>
-                <div className="text-right text-xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Método
-                  </span>
-                  <span className="font-bold text-white inline-flex items-center gap-1.5 mt-0.5">
-                    <CreditCard className="w-3.5 h-3.5 text-[#B7F229]" />
-                    {selectedPaymentDetail.paymentMethod}
-                  </span>
+            {/* Ficha Resumen de Sede, Atendido por y Cliente */}
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Sede
+                </span>
+                <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                  {formatVenueDisplayName(selectedPaymentDetail.venueName, selectedPaymentDetail.venueId)}
                 </div>
               </div>
 
-              {/* Ficha Resumen de Sede, Atendido por y Cliente */}
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Sede
-                  </span>
-                  <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                    {formatVenueDisplayName(selectedPaymentDetail.venueName, selectedPaymentDetail.venueId)}
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Atendido por
-                  </span>
-                  <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                    {selectedPaymentDetail.cashierName || currentUser?.name || 'Recepción Mostrador'}
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Cliente / Socio
-                  </span>
-                  <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                    {selectedPaymentDetail.customerName || 'Cliente Mostrador'}
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Caja TPV
-                  </span>
-                  <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                    Caja Mostrador #01
-                  </div>
+              <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Atendido por
+                </span>
+                <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                  {selectedPaymentDetail.cashierName || currentUser?.name || 'Recepción Mostrador'}
                 </div>
               </div>
 
-              {/* Desglose de Conceptos / Artículos */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Líneas de Detalle del Ticket
-                </h4>
-                <div className="rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] p-3.5 divide-y divide-slate-200/60 dark:divide-slate-800 text-xs">
-                  {selectedPaymentDetail.items && selectedPaymentDetail.items.length > 0 ? (
-                    selectedPaymentDetail.items.map((item, idx) => (
-                      <div key={idx} className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                            {item.name}
-                          </div>
-                          <div className="text-[10px] text-slate-400">
-                            {item.qty} ud. x {formatEuro(item.unitPrice)}
-                          </div>
+              <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Cliente / Socio
+                </span>
+                <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                  {selectedPaymentDetail.customerName || 'Cliente Mostrador'}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-0.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Caja TPV
+                </span>
+                <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                  Caja Mostrador #01
+                </div>
+              </div>
+            </div>
+
+            {/* Desglose de Conceptos / Artículos */}
+            <div className="space-y-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Líneas de Detalle del Ticket
+              </h4>
+              <div className="rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] p-3.5 divide-y divide-slate-200/60 dark:divide-slate-800 text-xs">
+                {selectedPaymentDetail.items && selectedPaymentDetail.items.length > 0 ? (
+                  selectedPaymentDetail.items.map((item, idx) => (
+                    <div key={idx} className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                          {item.name}
                         </div>
-                        <div className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
-                          {formatEuro(item.qty * item.unitPrice)}
+                        <div className="text-[10px] text-slate-400">
+                          {item.qty} ud. x {formatEuro(item.unitPrice)}
                         </div>
                       </div>
-                    ))
-                  ) : (
-                    <div className="py-1 flex items-center justify-between">
-                      <span className="font-bold text-[#0B1A2D] dark:text-white">
-                        {selectedPaymentDetail.concept}
-                      </span>
-                      <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
-                        {formatEuro(selectedPaymentDetail.amount)}
-                      </span>
+                      <div className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+                        {formatEuro(item.qty * item.unitPrice)}
+                      </div>
                     </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Totales e Impuestos */}
-              <div className="p-3.5 rounded-[16px] bg-slate-100/70 dark:bg-slate-800/40 text-xs space-y-1.5">
-                <div className="flex justify-between text-slate-500">
-                  <span>Base Imponible:</span>
-                  <span className="tabular-nums">{formatEuro(selectedPaymentDetail.amount / 1.1)}</span>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>IVA Incluido (10% / 21%):</span>
-                  <span className="tabular-nums">
-                    {formatEuro(selectedPaymentDetail.amount - selectedPaymentDetail.amount / 1.1)}
-                  </span>
-                </div>
-                <div className="flex justify-between font-black text-[#0B1A2D] dark:text-white pt-1 border-t border-slate-200/80 dark:border-slate-700">
-                  <span>Total Cobrado:</span>
-                  <span className="text-sm tabular-nums">{formatEuro(selectedPaymentDetail.amount)}</span>
-                </div>
+                  ))
+                ) : (
+                  <div className="py-1 flex items-center justify-between">
+                    <span className="font-bold text-[#0B1A2D] dark:text-white">
+                      {selectedPaymentDetail.concept}
+                    </span>
+                    <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+                      {formatEuro(selectedPaymentDetail.amount)}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Footer con acciones de impresión y retorno */}
-            <div className="p-4 sm:p-5 border-t border-slate-100 dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50/60 dark:bg-[#071220]/50 shrink-0">
+            {/* Totales e Impuestos */}
+            <div className="p-3.5 rounded-[16px] bg-slate-100/70 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] text-xs space-y-1.5">
+              <div className="flex justify-between text-slate-500">
+                <span>Base Imponible:</span>
+                <span className="tabular-nums">{formatEuro(selectedPaymentDetail.amount / 1.1)}</span>
+              </div>
+              <div className="flex justify-between text-slate-500">
+                <span>IVA Incluido (10% / 21%):</span>
+                <span className="tabular-nums">
+                  {formatEuro(selectedPaymentDetail.amount - selectedPaymentDetail.amount / 1.1)}
+                </span>
+              </div>
+              <div className="flex justify-between font-black text-[#0B1A2D] dark:text-white pt-1 border-t border-slate-200/80 dark:border-[#1A314D]">
+                <span>Total Cobrado:</span>
+                <span className="text-sm tabular-nums">{formatEuro(selectedPaymentDetail.amount)}</span>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    window.print();
-                  }}
-                  className="flex-1 sm:flex-initial min-h-[48px] px-4 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  onClick={() => window.print()}
+                  className={ADMIN_BTN_SECONDARY}
                 >
                   <Printer className="w-3.5 h-3.5 text-slate-500" />
                   <span>Imprimir</span>
@@ -2315,7 +2262,7 @@ export const AdminCafePOS: React.FC = () => {
                   onClick={() => {
                     triggerDemoToast('Recibo Enviado', `Comprobante digital enviado a ${selectedPaymentDetail.customerName || 'cliente'}.`, 'success');
                   }}
-                  className="flex-1 sm:flex-initial min-h-[48px] px-4 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  className={ADMIN_BTN_SECONDARY}
                 >
                   <Share2 className="w-3.5 h-3.5 text-[#8B5CF6]" />
                   <span>Enviar Recibo</span>
@@ -2325,301 +2272,236 @@ export const AdminCafePOS: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedPaymentDetail(null)}
-                className="w-full sm:w-auto min-h-[48px] px-6 py-2.5 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer text-center"
+                className={ADMIN_BTN_PRIMARY}
               >
                 Cerrar
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminTaskSheet>
 
       {/* ======================================================================
-          3. MODAL: CIERRE / ARQUEO DE CAJA DEL TURNO (REDISENO MINIMALISTA ELEGANTE)
+          3. MODAL: CIERRE / ARQUEO DE CAJA DEL TURNO (SEDE ÚNICA)
           ====================================================================== */}
-      {arqueoModalOpen && (
-        <div className="fixed inset-0 z-[60] flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/60 dark:bg-black/75 backdrop-blur-xs p-0 sm:p-4 lg:p-6 animate-in fade-in duration-200 overflow-y-auto">
-          <div className="relative w-full flex flex-col bg-white dark:bg-[#0E2239] border-t border-slate-200/90 dark:border-[#1A314D] sm:border sm:rounded-3xl rounded-t-[28px] sm:shadow-2xl text-slate-900 dark:text-slate-100 sm:max-w-xl max-h-[90vh] sm:max-h-[92vh] overflow-hidden mt-auto sm:my-auto animate-in slide-in-from-bottom-4 duration-200">
-            {/* Drag handle táctil en móvil */}
-            <div className="w-12 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto my-2.5 sm:hidden shrink-0" />
-
-            {/* Header Fijo con X correctamente alineada */}
-            <div className="p-4 sm:p-6 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between shrink-0">
-              <h3 className="text-lg font-black text-[#0B1A2D] dark:text-white">
-                Cierre y Arqueo de Caja
-              </h3>
-
+      <AdminTaskSheet
+        isOpen={arqueoModalOpen}
+        onClose={() => setArqueoModalOpen(false)}
+        title="Cierre y Arqueo de Caja"
+        subtitle={formatVenueDisplayName(venues.find((v) => v.id === arqueoVenueFilter)?.name, arqueoVenueFilter)}
+      >
+        <div className="space-y-4">
+          {/* Selector de Sede Operativa Única */}
+          <div className="relative">
+            <div className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-[#071220] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D]">
               <button
                 type="button"
-                onClick={() => setArqueoModalOpen(false)}
-                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
-                title="Cerrar ventana"
+                onClick={() => setIsArqueoVenueSelectorOpen(!isArqueoVenueSelectorOpen)}
+                className="flex items-center gap-2 cursor-pointer group select-none min-w-0 text-left"
+                title="Cambiar sede de arqueo"
               >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Contenedor Superior de Resumen de Arqueo Rediseñado (Minimalista y Elegante) */}
-            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 overscroll-contain">
-              {/* Selector de Sede Superior Idéntico al de las Páginas Principales */}
-              <div className="relative">
-                <div className="flex items-center justify-between p-2.5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
-                  {/* Selector de Sede */}
-                  <div
-                    onClick={() => setIsArqueoVenueSelectorOpen(!isArqueoVenueSelectorOpen)}
-                    className="flex items-center gap-2 cursor-pointer group select-none min-w-0"
-                    title="Cambiar sede de arqueo o ver consolidado"
-                  >
-                    <div className="w-9 h-9 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-100 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 shrink-0">
-                      <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-white" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-[#0B1A2D] dark:text-white truncate">
-                          {arqueoVenueFilter === 'all'
-                            ? 'Todas las Sedes'
-                            : venues.find((v) => v.id === arqueoVenueFilter)?.shortName ||
-                              venues.find((v) => v.id === arqueoVenueFilter)?.name ||
-                              'Sede Central'}
-                        </span>
-                        <ChevronDown
-                          className={`w-3.5 h-3.5 text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-white transition-transform ${
-                            isArqueoVenueSelectorOpen ? 'rotate-180 text-[#0B1A2D] dark:text-white' : ''
-                          }`}
-                        />
-                      </div>
-                      <span className="text-[10px] font-medium text-slate-400 block truncate">
-                        {venues.filter((v) => v.id !== 'all').length > 1
-                          ? `${venues.filter((v) => v.id !== 'all').length} sedes conectadas`
-                          : 'Sede oficial'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Badge Dinámico de Apertura / Resumen Multisede */}
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border border-[#B7F229]/55 transition-all select-none shrink-0">
-                    <Check className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] stroke-[2.5]" />
-                    <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                      {arqueoVenueFilter === 'all'
-                        ? `${venues.filter((v) => v.id !== 'all').length} Sedes Activas`
-                        : 'Turno Activo'}
-                    </span>
-                  </div>
+                <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 shrink-0">
+                  <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-white" />
                 </div>
-
-                {/* Menú Desplegable de Sedes */}
-                {isArqueoVenueSelectorOpen && (
-                  <div className="absolute top-full left-0 right-0 mt-2 z-30 p-2 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200 dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150">
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-2 py-1">
-                      Red Deportiva · Seleccionar Sede
-                    </div>
-
-                    {venues.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setArqueoVenueFilter('all');
-                          setIsArqueoVenueSelectorOpen(false);
-                        }}
-                        className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-[14px] text-xs font-bold transition text-left cursor-pointer ${
-                          arqueoVenueFilter === 'all'
-                            ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white'
-                            : 'hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300'
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-[#0B1A2D] dark:text-white truncate">
+                      {venues.find((v) => v.id === arqueoVenueFilter)?.shortName ||
+                        venues.find((v) => v.id === arqueoVenueFilter)?.name ||
+                        'Sede Central'}
+                    </span>
+                    {concreteVenues.length > 1 && (
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-white transition-transform ${
+                          isArqueoVenueSelectorOpen ? 'rotate-180 text-[#0B1A2D] dark:text-white' : ''
                         }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <Layers className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                          <span>Todas las Sedes</span>
-                        </span>
-                        {arqueoVenueFilter === 'all' && <Check className="w-3.5 h-3.5 text-[#B7F229] stroke-[2.5]" />}
-                      </button>
+                      />
                     )}
-
-                    {venues
-                      .filter((v) => v.id !== 'all')
-                      .map((venue) => {
-                        const isSelected = arqueoVenueFilter === venue.id;
-                        return (
-                          <button
-                            key={venue.id}
-                            type="button"
-                            onClick={() => {
-                              setArqueoVenueFilter(venue.id);
-                              setIsArqueoVenueSelectorOpen(false);
-                            }}
-                            className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-[14px] text-xs font-bold transition text-left cursor-pointer ${
-                              isSelected
-                                ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white'
-                                : 'hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2 truncate">
-                              <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span className="truncate">{venue.name}</span>
-                            </div>
-                            {isSelected && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
-                          </button>
-                        );
-                      })}
                   </div>
-                )}
-              </div>
-
-              <div className="p-5 rounded-[22px] bg-[#0B1A2D] text-white border border-[#1A314D] shadow-md space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-300 uppercase tracking-wider text-[10px]">
-                    Total Recaudado en Turno
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-black text-[10px] tracking-wider uppercase shadow-2xs">
-                    Turno Activo
+                  <span className="text-[10px] font-medium text-slate-400 block truncate">
+                    Caja de sede única
                   </span>
                 </div>
-                <div className="flex items-baseline justify-between">
-                  <div className="text-3xl sm:text-4xl font-black text-[#B7F229] tracking-tight tabular-nums">
-                    {formatEuro(arqueoSalesTotal)}
-                  </div>
-                  <div className="text-right text-[11px] text-slate-300 space-y-0.5">
-                    <div>{new Date().toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</div>
-                    <div className="text-slate-300 tabular-nums">Apertura: 08:30 h</div>
-                  </div>
-                </div>
-                <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between text-[11px] text-slate-300 gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <Building2 className="w-3.5 h-3.5 text-[#B7F229]" />
-                    <span>
-                      {arqueoVenueFilter === 'all'
-                        ? 'Todas las Sedes'
-                        : formatVenueDisplayName(venues.find((v) => v.id === arqueoVenueFilter)?.name, arqueoVenueFilter)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                    <span>Responsable: {currentUser?.name || 'Recepción Mostrador'}</span>
-                  </div>
-                </div>
-              </div>
+              </button>
 
-              {/* Desglose por Método de Pago */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Desglose por Método de Pago
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-[0_2px_8px_rgba(0,0,0,0.02)] space-y-1.5">
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
-                        <CreditCard className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                        <span>Datáfono</span>
-                      </span>
-                    </div>
-                    <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
-                      {formatEuro(arqueoCardTotal)}
-                    </div>
-                    <div className="text-[11px] font-medium text-slate-400 tabular-nums">
-                      {arqueoSalesTotal > 0 ? ((arqueoCardTotal / arqueoSalesTotal) * 100).toFixed(0) : 0}% de operaciones
-                    </div>
-                  </div>
-
-                  <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-[0_2px_8px_rgba(0,0,0,0.02)] space-y-1.5">
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
-                        <Banknote className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                        <span>Efectivo</span>
-                      </span>
-                    </div>
-                    <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
-                      {formatEuro(arqueoCashTotal)}
-                    </div>
-                    <div className="text-[11px] font-medium text-slate-400">
-                      Cajón portamonedas
-                    </div>
-                  </div>
-
-                  <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-[0_2px_8px_rgba(0,0,0,0.02)] space-y-1.5">
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
-                        <Wallet className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                        <span>Monedero</span>
-                      </span>
-                    </div>
-                    <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
-                      {formatEuro(arqueoWalletTotal)}
-                    </div>
-                    <div className="text-[11px] font-medium text-slate-400">
-                      Saldo de socios
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Métricas por Categoría */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Ventas por Categoría
-                </h4>
-                <div className="p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2 text-xs">
-                  <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
-                    <span className="text-slate-700 dark:text-slate-300 font-medium">Bebidas & Snacks</span>
-                    <span className="font-bold tabular-nums">{formatEuro(arqueoSalesTotal * 0.32)}</span>
-                  </div>
-                  <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
-                    <span className="text-slate-700 dark:text-slate-300 font-medium">Cafetería & Desayunos</span>
-                    <span className="font-bold tabular-nums">{formatEuro(arqueoSalesTotal * 0.16)}</span>
-                  </div>
-                  <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
-                    <span className="text-slate-700 dark:text-slate-300 font-medium">Reservas de Pistas Cobradas</span>
-                    <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                      {formatEuro(arqueoSalesTotal * 0.38)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-700 dark:text-slate-300 font-medium">Recargas de Saldo y Material</span>
-                    <span className="font-bold tabular-nums">{formatEuro(arqueoSalesTotal * 0.14)}</span>
-                  </div>
-                </div>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border border-[#B7F229]/55 select-none shrink-0">
+                <Check className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] stroke-[2.5]" />
+                <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                  Turno Activo
+                </span>
               </div>
             </div>
 
-            {/* Footer de Arqueo: Botones modificados según directrices */}
-            <div className="p-5 border-t border-slate-100 dark:border-[#1A314D] space-y-2.5 bg-slate-50/60 dark:bg-[#071220]/50 shrink-0">
-              {/* Fila Superior: 2 botones en grid de ancho total */}
-              <div className="grid grid-cols-2 gap-3 w-full">
-                <button
-                  type="button"
-                  onClick={handleExportArqueoCSV}
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-                >
-                  <Download className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-                  <span>Exportar</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handlePrintThermalArqueo}
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-                >
-                  <Printer className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span>Imprimir</span>
-                </button>
+            {isArqueoVenueSelectorOpen && concreteVenues.length > 1 && (
+              <div className="mt-2 p-2 bg-white dark:bg-[#071220] rounded-[20px] border border-slate-200 dark:border-[#1A314D] shadow-lg space-y-1">
+                {concreteVenues.map((venue) => {
+                  const isSelected = arqueoVenueFilter === venue.id;
+                  return (
+                    <button
+                      key={venue.id}
+                      type="button"
+                      onClick={() => {
+                        setArqueoVenueFilter(venue.id);
+                        setIsArqueoVenueSelectorOpen(false);
+                      }}
+                      className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-[14px] text-xs font-bold transition text-left cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white'
+                          : 'hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="truncate">{venue.name}</span>
+                      </div>
+                      {isSelected && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
+                    </button>
+                  );
+                })}
               </div>
+            )}
+          </div>
 
-              {/* Botón Inferior: Cerrar Turno Oficial con texto blanco y fondo Azul Profundo #0B1A2D */}
-              <button
-                type="button"
-                onClick={() => {
-                  setSessionSalesTotal(0);
-                  setArqueoModalOpen(false);
-                  triggerDemoToast('Caja Cerrada', `El turno ha sido cerrado y el contador de caja reiniciado a ${formatEuro(0)}.`, 'success');
-                }}
-                className="w-full min-h-[48px] py-3 px-5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white border border-[#1A314D] font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.99]"
-              >
-                <Check className="w-4 h-4 stroke-[2.5]" />
-                <span className="text-white">Cerrar Turno Oficial</span>
-              </button>
+          <div className="p-5 rounded-[22px] bg-[#0B1A2D] text-white border border-[#1A314D] shadow-md space-y-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-slate-300 uppercase tracking-wider text-[10px]">
+                Total Recaudado en Turno
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-black text-[10px] tracking-wider uppercase shadow-2xs">
+                Turno Activo
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between">
+              <div className="text-3xl sm:text-4xl font-black text-[#B7F229] tracking-tight tabular-nums">
+                {formatEuro(arqueoSalesTotal)}
+              </div>
+              <div className="text-right text-[11px] text-slate-300 space-y-0.5">
+                <div>{new Date().toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</div>
+                <div className="text-slate-300 tabular-nums">Apertura: 08:30 h</div>
+              </div>
+            </div>
+            <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between text-[11px] text-slate-300 gap-2">
+              <div className="flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-[#B7F229]" />
+                <span>{formatVenueDisplayName(venues.find((v) => v.id === arqueoVenueFilter)?.name, arqueoVenueFilter)}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <span>Responsable: {currentUser?.name || 'Recepción Mostrador'}</span>
+              </div>
             </div>
           </div>
+
+          {/* Desglose por Método de Pago */}
+          <div className="space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Desglose por Método de Pago
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <CreditCard className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <span>Datáfono</span>
+                </span>
+                <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
+                  {formatEuro(arqueoCardTotal)}
+                </div>
+                <div className="text-[11px] font-medium text-slate-400 tabular-nums">
+                  {arqueoSalesTotal > 0 ? ((arqueoCardTotal / arqueoSalesTotal) * 100).toFixed(0) : 0}% de operaciones
+                </div>
+              </div>
+
+              <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <Banknote className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <span>Efectivo</span>
+                </span>
+                <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
+                  {formatEuro(arqueoCashTotal)}
+                </div>
+                <div className="text-[11px] font-medium text-slate-400">
+                  Cajón portamonedas
+                </div>
+              </div>
+
+              <div className="p-3 sm:p-3.5 rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <Wallet className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <span>Monedero</span>
+                </span>
+                <div className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums">
+                  {formatEuro(arqueoWalletTotal)}
+                </div>
+                <div className="text-[11px] font-medium text-slate-400">
+                  Saldo de socios
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Métricas por Categoría */}
+          <div className="space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Ventas por Categoría
+            </h4>
+            <div className="p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2 text-xs">
+              <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
+                <span className="text-slate-700 dark:text-slate-300 font-medium">Bebidas & Snacks</span>
+                <span className="font-bold tabular-nums">{formatEuro(arqueoSalesTotal * 0.32)}</span>
+              </div>
+              <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
+                <span className="text-slate-700 dark:text-slate-300 font-medium">Cafetería & Desayunos</span>
+                <span className="font-bold tabular-nums">{formatEuro(arqueoSalesTotal * 0.16)}</span>
+              </div>
+              <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
+                <span className="text-slate-700 dark:text-slate-300 font-medium">Reservas de Pistas Cobradas</span>
+                <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                  {formatEuro(arqueoSalesTotal * 0.38)}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-700 dark:text-slate-300 font-medium">Recargas de Saldo y Material</span>
+                <span className="font-bold tabular-nums">{formatEuro(arqueoSalesTotal * 0.14)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-slate-100 dark:border-[#1A314D] space-y-2.5">
+            <div className="grid grid-cols-2 gap-3 w-full">
+              <button
+                type="button"
+                onClick={handleExportArqueoCSV}
+                className={ADMIN_BTN_SECONDARY}
+              >
+                <Download className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                <span>Exportar</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePrintThermalArqueo}
+                className={ADMIN_BTN_SECONDARY}
+              >
+                <Printer className="w-4 h-4 text-slate-500 shrink-0" />
+                <span>Imprimir</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSessionSalesTotal(0);
+                setArqueoModalOpen(false);
+                triggerDemoToast('Caja Cerrada', `El turno ha sido cerrado y el contador de caja reiniciado a ${formatEuro(0)}.`, 'success');
+              }}
+              className={`w-full ${ADMIN_BTN_PRIMARY}`}
+            >
+              <Check className="w-4 h-4 stroke-[2.5]" />
+              <span>Cerrar Turno Oficial</span>
+            </button>
+          </div>
         </div>
-      )}
+      </AdminTaskSheet>
 
       {/* ======================================================================
           4. MODAL: GESTIÓN DE CATÁLOGO DE PRODUCTOS (CRUD)
@@ -3032,7 +2914,7 @@ export const AdminCafePOS: React.FC = () => {
                 {selectedProductDetail.name}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Producto registrado en el TPV y catálogo oficial de {currentTenant.name}.
+                Producto registrado en el catálogo del TPV.
               </p>
             </div>
 
@@ -3102,265 +2984,222 @@ export const AdminCafePOS: React.FC = () => {
       {/* ======================================================================
           MODAL: CONFIRMACIÓN PARA ELIMINAR PRODUCTO
           ====================================================================== */}
-      {productToDelete && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0B1A2D]/75 backdrop-blur-xs p-4 overflow-hidden animate-in fade-in duration-150">
-          <div className="w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="w-12 h-12 rounded-[16px] bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
-              <AlertCircle className="w-6 h-6" />
+      <AdminConfirmModal
+        isOpen={Boolean(productToDelete)}
+        onClose={() => setProductToDelete(null)}
+        onConfirm={() => {
+          if (!productToDelete) return;
+          deleteCafeProduct(productToDelete.id);
+          triggerDemoToast('Producto Eliminado', `"${productToDelete.name}" retirado del catálogo.`, 'info');
+          setProductToDelete(null);
+        }}
+        title="¿Eliminar este producto?"
+        description="Esta acción retirará el artículo del catálogo del TPV y de la cafetería de forma permanente."
+        confirmLabel="Sí, eliminar producto"
+        tone="danger"
+        detailContent={
+          productToDelete ? (
+            <div className="font-bold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
+              "{productToDelete.name}" · {formatEuro(productToDelete.price)}
             </div>
-
-            <div className="text-center space-y-1">
-              <h3 className="text-base font-black text-slate-900 dark:text-white">
-                ¿Eliminar este producto?
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Esta acción retirará el artículo del catálogo del TPV y de la cafetería de forma permanente.
-              </p>
-              <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] mt-2 font-bold text-xs text-slate-800 dark:text-slate-200">
-                "{productToDelete.name}" · {formatEuro(productToDelete.price)}
-              </div>
-            </div>
-
-            <div className="pt-2 flex items-center justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setProductToDelete(null)}
-                className="min-h-[48px] px-5 py-2.5 rounded-full border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  deleteCafeProduct(productToDelete.id);
-                  triggerDemoToast('Producto Eliminado', `"${productToDelete.name}" retirado del catálogo.`, 'info');
-                  setProductToDelete(null);
-                }}
-                className="min-h-[48px] px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition cursor-pointer active:scale-95"
-              >
-                Sí, eliminar producto
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          ) : undefined
+        }
+      />
 
       {/* ======================================================================
           5. MODAL: ASIGNAR RESERVA O RECARGA DE MONEDERO
           ====================================================================== */}
-      {assignModalOpen && (
-        <div className="fixed inset-0 z-[60] flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/60 dark:bg-black/75 backdrop-blur-xs p-0 sm:p-4 lg:p-6 overflow-y-auto animate-in fade-in duration-200">
-          <div className="relative w-full max-w-xl bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200/90 dark:border-[#1A314D] rounded-t-[28px] sm:rounded-3xl shadow-2xl text-slate-900 dark:text-slate-100 flex flex-col max-h-[90vh] sm:max-h-[92vh] overflow-hidden mt-auto sm:my-auto animate-in slide-in-from-bottom-4 sm:slide-in-from-bottom-0 duration-200">
-            {/* Barra táctil indicadora superior en móvil */}
-            <div className="w-12 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto my-2.5 sm:hidden shrink-0" />
+      <AdminTaskSheet
+        isOpen={assignModalOpen}
+        onClose={() => setAssignModalOpen(false)}
+        title="Asignar Reserva o Recarga"
+      >
+        <div className="space-y-4">
+          <div className="inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
+            <button
+              type="button"
+              onClick={() => setAssignTab('bookings')}
+              className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                assignTab === 'bookings'
+                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              }`}
+            >
+              1. Reservas de Hoy ({filteredBookings.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setAssignTab('wallet')}
+              className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                assignTab === 'wallet'
+                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              }`}
+            >
+              2. Recargar Saldo Socio
+            </button>
+          </div>
 
-            {/* Header Limpio sin icono deformado */}
-            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between shrink-0">
-              <h3 className="text-base sm:text-lg font-black text-[#0B1A2D] dark:text-white">
-                Asignar Reserva o Recarga
-              </h3>
-              <button
-                type="button"
-                onClick={() => setAssignModalOpen(false)}
-                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer shrink-0"
-                title="Cerrar ventana"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+          {/* TAB 1: RESERVAS */}
+          {assignTab === 'bookings' && (
+            <div className="space-y-3 text-xs">
+              <div className="relative">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={bookingSearch}
+                  onChange={(e) => setBookingSearch(e.target.value)}
+                  placeholder="Buscar reserva por jugador o pista..."
+                  className="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#8B5CF6]"
+                />
+              </div>
 
-            {/* Pestañas: Reservas vs Monedero */}
-            <div className="px-5 sm:px-6 py-3 border-b border-slate-100 dark:border-[#1A314D] shrink-0">
-              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
-                <button
-                  type="button"
-                  onClick={() => setAssignTab('bookings')}
-                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
-                    assignTab === 'bookings'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  1. Reservas de Hoy ({filteredBookings.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAssignTab('wallet')}
-                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
-                    assignTab === 'wallet'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  2. Recargar Saldo Socio
-                </button>
+              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                {filteredBookings.length === 0 ? (
+                  <div className="p-8 text-center text-slate-400 text-xs">
+                    No hay reservas activas disponibles para cobrar.
+                  </div>
+                ) : (
+                  filteredBookings.map((b) => {
+                    const startH = b.startTime.split('T')[1]?.slice(0, 5) || '';
+                    return (
+                      <div
+                        key={b.id}
+                        className="p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="font-bold text-[#0B1A2D] dark:text-white text-xs">
+                              {b.courtName} ({startH})
+                            </span>
+                            <div className="text-[11px] text-slate-500">Titular: {b.creatorName}</div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleAssignFullBooking(b)}
+                            className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:bg-[#a6e61f] text-[#0B1A2D] font-black text-[11px] shadow-xs cursor-pointer active:scale-95"
+                          >
+                            Pagar Pista Completa ({formatEuro(b.totalPrice)})
+                          </button>
+                        </div>
+
+                        {b.participants && b.participants.length > 0 && (
+                          <div className="pt-2 border-t border-slate-200/60 dark:border-[#1A314D]">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
+                              O cobrar cuota individual (1/4):
+                            </span>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              {b.participants.map((p, idx) => (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  onClick={() => handleAssignParticipant(b, p)}
+                                  className="min-h-[40px] px-3 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] hover:border-[#8B5CF6] text-left text-[11px] transition flex items-center justify-between cursor-pointer active:scale-95"
+                                >
+                                  <span className="font-medium text-slate-800 dark:text-slate-200 truncate mr-2">
+                                    {p.name}
+                                  </span>
+                                  <span className="font-bold text-[#8B5CF6] dark:text-[#B7F229] shrink-0 tabular-nums">
+                                    +{formatEuro(p.amount || b.totalPrice / 4)}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
+          )}
 
-            {/* Contenido con scroll */}
-            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 overscroll-contain">
-              {/* TAB 1: RESERVAS */}
-              {assignTab === 'bookings' && (
-                <div className="space-y-3 text-xs">
-                  <div className="relative">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          {/* TAB 2: RECARGA DE MONEDERO */}
+          {assignTab === 'wallet' && (
+            <div className="space-y-4 text-xs">
+              <div>
+                <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+                  1. Seleccionar Socio / Jugador:
+                </label>
+                <div className="relative mb-2.5">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={walletSearch}
+                    onChange={(e) => setWalletSearch(e.target.value)}
+                    placeholder="Buscar por nombre o número de socio..."
+                    className="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#8B5CF6]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-40 overflow-y-auto pr-1">
+                  {filteredMembers.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setSelectedWalletMember(m)}
+                      className={`p-2.5 rounded-[16px] border text-left transition cursor-pointer ${
+                        selectedWalletMember?.id === m.id
+                          ? 'bg-[#8B5CF6]/10 border-[#8B5CF6] text-[#0B1A2D] dark:text-white font-bold'
+                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{m.name}</div>
+                      <div className="text-[10px] text-slate-500 tabular-nums">#{m.memberNum} · Saldo: {formatEuro(m.balance)}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {selectedWalletMember && (
+                <div className="p-4 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
+                  <div className="font-bold text-[#0B1A2D] dark:text-white">
+                    2. Importe a Recargar para {selectedWalletMember.name}:
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[10, 20, 50].map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() => { setWalletAmount(amt); setCustomWalletInput(''); }}
+                        className={`min-h-[38px] px-4 py-1.5 rounded-full font-bold text-xs tabular-nums transition cursor-pointer ${
+                          walletAmount === amt && !customWalletInput
+                            ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                            : 'bg-white dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#1A314D]'
+                        }`}
+                      >
+                        +{amt} €
+                      </button>
+                    ))}
+
                     <input
-                      type="text"
-                      value={bookingSearch}
-                      onChange={(e) => setBookingSearch(e.target.value)}
-                      placeholder="Buscar reserva por jugador o pista..."
-                      className="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#8B5CF6]"
+                      type="number"
+                      placeholder="Importe libre..."
+                      value={customWalletInput}
+                      onChange={(e) => setCustomWalletInput(e.target.value)}
+                      className="min-h-[40px] px-3.5 py-1.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs w-32 tabular-nums focus:outline-none focus:border-[#8B5CF6]"
                     />
                   </div>
 
-                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                    {filteredBookings.length === 0 ? (
-                      <div className="p-8 text-center text-slate-400 text-xs">
-                        No hay reservas activas disponibles para cobrar.
-                      </div>
-                    ) : (
-                      filteredBookings.map((b) => {
-                        const startH = b.startTime.split('T')[1]?.slice(0, 5) || '';
-                        return (
-                          <div
-                            key={b.id}
-                            className="p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2.5"
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div>
-                                <span className="font-bold text-[#0B1A2D] dark:text-white text-xs">
-                                  {b.courtName} ({startH})
-                                </span>
-                                <div className="text-[11px] text-slate-500">Titular: {b.creatorName}</div>
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={() => handleAssignFullBooking(b)}
-                                className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:bg-[#a6e61f] text-[#0B1A2D] font-black text-[11px] shadow-xs cursor-pointer active:scale-95"
-                              >
-                                Pagar Pista Completa ({formatEuro(b.totalPrice)})
-                              </button>
-                            </div>
-
-                            {b.participants && b.participants.length > 0 && (
-                              <div className="pt-2 border-t border-slate-200/60 dark:border-[#1A314D]">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
-                                  O cobrar cuota individual (1/4):
-                                </span>
-                                <div className="grid grid-cols-2 gap-1.5">
-                                  {b.participants.map((p, idx) => (
-                                    <button
-                                      key={idx}
-                                      type="button"
-                                      onClick={() => handleAssignParticipant(b, p)}
-                                      className="min-h-[40px] px-3 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] hover:border-[#8B5CF6] text-left text-[11px] transition flex items-center justify-between cursor-pointer active:scale-95"
-                                    >
-                                      <span className="font-medium text-slate-800 dark:text-slate-200 truncate mr-2">
-                                        {p.name}
-                                      </span>
-                                      <span className="font-bold text-[#8B5CF6] dark:text-[#B7F229] shrink-0 tabular-nums">
-                                        +{formatEuro(p.amount || b.totalPrice / 4)}
-                                      </span>
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
+                  <div className="pt-2 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleAddWalletTopup}
+                      className={ADMIN_BTN_PRIMARY}
+                    >
+                      <Check className="w-4 h-4 stroke-[2.5]" />
+                      <span>Añadir Recarga al Ticket</span>
+                    </button>
                   </div>
-                </div>
-              )}
-
-              {/* TAB 2: RECARGA DE MONEDERO */}
-              {assignTab === 'wallet' && (
-                <div className="space-y-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      1. Seleccionar Socio / Jugador:
-                    </label>
-                    <div className="relative mb-2.5">
-                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                      <input
-                        type="text"
-                        value={walletSearch}
-                        onChange={(e) => setWalletSearch(e.target.value)}
-                        placeholder="Buscar por nombre o número de socio..."
-                        className="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#8B5CF6]"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-40 overflow-y-auto pr-1">
-                      {filteredMembers.map((m) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => setSelectedWalletMember(m)}
-                          className={`p-2.5 rounded-[16px] border text-left transition cursor-pointer ${
-                            selectedWalletMember?.id === m.id
-                              ? 'bg-[#8B5CF6]/10 border-[#8B5CF6] text-[#0B1A2D] dark:text-white font-bold'
-                              : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="font-bold text-slate-900 dark:text-white truncate">{m.name}</div>
-                          <div className="text-[10px] text-slate-500">#{m.memberNum} · Saldo: {formatEuro(m.balance)}</div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {selectedWalletMember && (
-                    <div className="p-4 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-                      <div className="font-bold text-[#0B1A2D] dark:text-white">
-                        2. Importe a Recargar para {selectedWalletMember.name}:
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {[10, 20, 50].map((amt) => (
-                          <button
-                            key={amt}
-                            type="button"
-                            onClick={() => { setWalletAmount(amt); setCustomWalletInput(''); }}
-                            className={`min-h-[38px] px-4 py-1.5 rounded-full font-bold text-xs tabular-nums transition cursor-pointer ${
-                              walletAmount === amt && !customWalletInput
-                                ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-                                : 'bg-white dark:bg-[#0E2239] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#1A314D]'
-                            }`}
-                          >
-                            +{amt} €
-                          </button>
-                        ))}
-
-                        <input
-                          type="number"
-                          placeholder="Importe libre..."
-                          value={customWalletInput}
-                          onChange={(e) => setCustomWalletInput(e.target.value)}
-                          className="min-h-[40px] px-3.5 py-1.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs w-32 tabular-nums focus:outline-none focus:border-[#8B5CF6]"
-                        />
-                      </div>
-
-                      <div className="pt-2 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={handleAddWalletTopup}
-                          className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6e61f] text-[#0B1A2D] font-black text-xs shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
-                        >
-                          <Check className="w-4 h-4 stroke-[2.5]" />
-                          <span>Añadir Recarga al Ticket</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
                 </div>
               )}
             </div>
-          </div>
+          )}
         </div>
-      )}
+      </AdminTaskSheet>
 
       {/* ======================================================================
           MODAL: GESTIÓN DE CATEGORÍAS (ALTA CON BOTÓN DE MARCA AZUL/LIMA, EDICIÓN Y AÑADIR PRODUCTOS ÁGIL)

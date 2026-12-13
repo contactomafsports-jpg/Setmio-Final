@@ -23,11 +23,18 @@ import {
   ArrowRight,
   Eye,
   Briefcase,
-  Users,
   DollarSign,
-  AlertCircle,
-  Package,
 } from 'lucide-react';
+import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD_CLASS,
+  ADMIN_DIVIDER_LIST_CLASS,
+  ADMIN_TABS_TRACK,
+  ADMIN_TAB_ACTIVE,
+  ADMIN_TAB_INACTIVE,
+  AdminCollapsibleTitle,
+} from '../AdminUI';
 
 export const ProAthleteDashboard: React.FC = () => {
   const { currentTenant, viewEntityWeb, triggerDemoToast, setAdminTab } = useApp();
@@ -57,7 +64,7 @@ export const ProAthleteDashboard: React.FC = () => {
         { text: '2 publicaciones / reels mensuales en Instagram con pala Vertex 04', completed: true },
         { text: 'Logo oficial visible en manga derecha y pecho en partidos oficiales', completed: true },
       ],
-      logoBg: 'from-orange-500 to-red-600',
+      logoBg: 'from-[#0B1A2D] to-[#132A45]',
     },
     {
       id: 'sp-2',
@@ -69,7 +76,7 @@ export const ProAthleteDashboard: React.FC = () => {
         { text: 'Clinic de tecnificación anual con jóvenes promesas (24 Octubre 2026)', completed: false },
         { text: 'Gorra oficial Red Bull en ruedas de prensa y entrevistas post-partido', completed: true },
       ],
-      logoBg: 'from-blue-600 to-indigo-800',
+      logoBg: 'from-[#8B5CF6] to-[#0B1A2D]',
     },
     {
       id: 'sp-3',
@@ -270,80 +277,82 @@ export const ProAthleteDashboard: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 text-slate-900 dark:text-slate-100 max-w-6xl transition-colors">
-      {/* 1. ATHLETE BANNER HERO */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-red-950 via-slate-900 to-slate-900 border border-red-800/60 p-6 sm:p-8 text-white shadow-2xl">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="max-w-7xl mx-auto pb-8 space-y-6 text-[#0B1A2D] dark:text-slate-100">
+      <AdminCollapsibleTitle
+        variant="principal"
+        eyebrow={currentTenant.name}
+        title="Panel profesional"
+        compactTitle="Inicio"
+        rightSlot={
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => viewEntityWeb(currentTenant.slug)}
+              className={`${ADMIN_BTN_SECONDARY} hidden sm:inline-flex`}
+              title="Previsualizar web pública del jugador"
+            >
+              <Eye className="w-4 h-4 text-[#8B5CF6]" />
+              <span>Ver web</span>
+              <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" />
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadMediaKit}
+              className={ADMIN_BTN_PRIMARY}
+            >
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Media Kit 2026</span>
+              <span className="sm:hidden">Media Kit</span>
+            </button>
+          </div>
+        }
+      />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="flex items-center gap-4 sm:gap-6">
+      {/* Athlete identity banner */}
+      <div className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 sm:p-6 text-white space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
             <div className="relative shrink-0">
               <img
                 src={currentTenant.branding.heroImageUrl || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80'}
                 alt={currentTenant.name}
-                className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-red-500 shadow-xl"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-white/20"
               />
-              <span className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-red-600 text-white font-mono font-black text-xs shadow-md border border-red-400">
+              <span className="absolute -bottom-1.5 -right-1.5 px-2 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-extrabold text-[11px] tabular-nums">
                 #{stats.fipRanking} FIP
               </span>
             </div>
 
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-md bg-red-500/20 text-red-300 font-extrabold text-[11px] uppercase tracking-wider border border-red-500/30">
-                  Panel de Atleta Profesional
-                </span>
-                <span className="px-2 py-0.5 rounded-md bg-white/10 text-slate-200 text-[11px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/25 text-white font-bold text-[11px] border border-[#8B5CF6]/40">
                   Premier Padel Tour
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight truncate">
-                {currentTenant.name}
-              </h1>
-              <p className="text-xs text-slate-300 line-clamp-2 max-w-xl">
+              <p className="text-xs sm:text-sm text-slate-300 line-clamp-2 max-w-xl">
                 {currentTenant.branding.heroSubtitle}
               </p>
             </div>
           </div>
-
-          {/* Quick Actions */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              onClick={() => viewEntityWeb(currentTenant.slug)}
-              className="min-h-[48px] px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition flex items-center gap-1.5 shadow-sm cursor-pointer"
-              title="Previsualizar web pública del jugador"
-            >
-              <Eye className="w-4 h-4 text-red-400" />
-              <span>Ver Web Marca Blanca</span>
-              <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-            <button
-              onClick={handleDownloadMediaKit}
-              className="min-h-[48px] px-5 py-2.5 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-lg transition flex items-center gap-1.5 cursor-pointer active:scale-95"
-            >
-              <Download className="w-4 h-4" />
-              <span>Descargar Media Kit 2026</span>
-            </button>
-          </div>
         </div>
 
-        {/* Navigation Sub-Tabs */}
-        <div className="mt-8 pt-5 border-t border-white/10 flex flex-wrap gap-2 text-xs font-bold">
+        <div className="pt-4 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto scrollbar-none text-xs font-bold">
           {[
-            { id: 'all', label: 'Vista General Completa' },
-            { id: 'branding', label: '1. Marca Personal & Media Kit' },
-            { id: 'matches', label: '2. Exhibiciones & Clínics' },
-            { id: 'sponsors', label: '3. Patrocinadores & Contratos' },
-            { id: 'agenda', label: '4. Agenda & Calendario FIP' },
-            { id: 'services', label: '5. Servicios & Merchandising' },
+            { id: 'all', label: 'Vista general' },
+            { id: 'branding', label: 'Marca y palmarés' },
+            { id: 'matches', label: 'Exhibiciones' },
+            { id: 'sponsors', label: 'Patrocinadores' },
+            { id: 'agenda', label: 'Agenda FIP' },
+            { id: 'services', label: 'Servicios' },
           ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              className={`min-h-[38px] px-4 py-1.5 rounded-full transition cursor-pointer ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 transition cursor-pointer ${
                 activeTab === tab.id
-                  ? 'bg-red-600 text-white shadow-md'
-                  : 'bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white'
+                  ? 'bg-[#B7F229] text-[#0B1A2D]'
+                  : 'bg-white/8 hover:bg-white/15 text-slate-200'
               }`}
             >
               {tab.label}
@@ -353,157 +362,175 @@ export const ProAthleteDashboard: React.FC = () => {
       </div>
 
       {/* 2. TOP METRICS & KPIS */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1`}>
+          <div className="flex items-center justify-between text-xs text-[#64748B] dark:text-slate-400 font-semibold">
             <span>FIP World Ranking</span>
-            <Trophy className="w-4 h-4 text-red-500" />
+            <Trophy className="w-4 h-4 text-[#8B5CF6]" />
           </div>
-          <div className="text-3xl font-black text-red-600 dark:text-red-400 font-mono">#{stats.fipRanking}</div>
-          <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+            #{stats.fipRanking}
+          </div>
+          <div className="text-[11px] text-[#8B5CF6] font-semibold flex items-center gap-1 tabular-nums">
             <TrendingUp className="w-3.5 h-3.5" /> +2 posiciones este mes
           </div>
         </div>
 
-        <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold">
-            <span>Puntos Oficiales 2026</span>
-            <Award className="w-4 h-4 text-amber-500" />
+        <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1`}>
+          <div className="flex items-center justify-between text-xs text-[#64748B] dark:text-slate-400 font-semibold">
+            <span>Puntos oficiales</span>
+            <Award className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
           </div>
-          <div className="text-3xl font-black text-slate-900 dark:text-white font-mono">3.480 pts</div>
-          <div className="text-[11px] text-slate-500">Circuito Premier Padel FIP</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+            3.480 pts
+          </div>
+          <div className="text-[11px] text-[#64748B] dark:text-slate-400">Circuito Premier Padel FIP</div>
         </div>
 
-        <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold">
-            <span>Patrocinios Activos</span>
-            <Briefcase className="w-4 h-4 text-blue-500" />
+        <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1`}>
+          <div className="flex items-center justify-between text-xs text-[#64748B] dark:text-slate-400 font-semibold">
+            <span>Patrocinios activos</span>
+            <Briefcase className="w-4 h-4 text-[#0B1A2D] dark:text-slate-300" />
           </div>
-          <div className="text-3xl font-black text-slate-900 dark:text-white font-mono">4 Marcas</div>
-          <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">110.000 € / año contratado</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+            4 marcas
+          </div>
+          <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-semibold tabular-nums">
+            110.000 € / año
+          </div>
         </div>
 
-        <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold">
-            <span>Exhibiciones & Citas</span>
-            <Calendar className="w-4 h-4 text-cyan-500" />
+        <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1`}>
+          <div className="flex items-center justify-between text-xs text-[#64748B] dark:text-slate-400 font-semibold">
+            <span>Exhibiciones y citas</span>
+            <Calendar className="w-4 h-4 text-[#8B5CF6]" />
           </div>
-          <div className="text-3xl font-black text-slate-900 dark:text-white font-mono">5 Eventos</div>
-          <div className="text-[11px] text-slate-500">Próximos 60 días</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+            5 eventos
+          </div>
+          <div className="text-[11px] text-[#64748B] dark:text-slate-400">Próximos 60 días</div>
         </div>
       </div>
 
-      {/* 3. SECCIÓN 1: GESTIÓN DE MARCA PERSONAL & MEDIA KIT */}
+      {/* 3. SECCIÓN 1: MARCA PERSONAL Y PALMARÉS */}
       {(activeTab === 'all' || activeTab === 'branding') && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-red-500" />
-                <span>1. Gestión de Marca Personal & Palmarés</span>
+              <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-[#8B5CF6]" />
+                <span>Marca personal y palmarés</span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Identidad digital de atleta, palmarés deportivo, estadísticas de circuito y dossier de patrocinio.
+              <p className="text-xs text-[#64748B] dark:text-slate-400">
+                Identidad digital, estadísticas de circuito y dossier de patrocinio.
               </p>
             </div>
             <button
+              type="button"
               onClick={handleDownloadMediaKit}
-              className="min-h-[40px] px-4 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
+              className="min-h-[40px] px-4 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Exportar PDF Media Kit</span>
+              <span>Exportar PDF</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Palmarés deportivo */}
-            <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Palmarés & Perfil</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className={`${ADMIN_CARD_CLASS} p-5 space-y-3`}>
+              <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 uppercase tracking-wider">
+                Palmarés y perfil
+              </span>
               <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
-                  <span className="text-slate-500">Títulos Internacionales:</span>
-                  <span className="font-black text-slate-900 dark:text-white">{stats.titlesCount} trofeos FIP</span>
+                <div className="flex justify-between py-1 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                  <span className="text-[#64748B] dark:text-slate-400">Títulos internacionales</span>
+                  <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">{stats.titlesCount} trofeos FIP</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
-                  <span className="text-slate-500">Partidos Ganados:</span>
-                  <span className="font-black text-emerald-600 dark:text-emerald-400">{stats.matchesWon} / {stats.matchesPlayed} (76.3%)</span>
+                <div className="flex justify-between py-1 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                  <span className="text-[#64748B] dark:text-slate-400">Partidos ganados</span>
+                  <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                    {stats.matchesWon} / {stats.matchesPlayed} (76.3%)
+                  </span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
-                  <span className="text-slate-500">Pareja Oficial:</span>
-                  <span className="font-black text-slate-900 dark:text-white">{stats.partnerName}</span>
+                <div className="flex justify-between py-1 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                  <span className="text-[#64748B] dark:text-slate-400">Pareja oficial</span>
+                  <span className="font-bold text-[#0B1A2D] dark:text-white">{stats.partnerName}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
-                  <span className="text-slate-500">Posición & Mano:</span>
-                  <span className="font-black text-slate-900 dark:text-white">{stats.position} · {stats.dominantHand}</span>
+                <div className="flex justify-between py-1 border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                  <span className="text-[#64748B] dark:text-slate-400">Posición y mano</span>
+                  <span className="font-bold text-[#0B1A2D] dark:text-white">{stats.position} · {stats.dominantHand}</span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-slate-500">Pala Oficial:</span>
-                  <span className="font-black text-red-600 dark:text-red-400 truncate max-w-[140px]">{stats.racketModel}</span>
+                  <span className="text-[#64748B] dark:text-slate-400">Pala oficial</span>
+                  <span className="font-bold text-[#8B5CF6] truncate max-w-[140px]">{stats.racketModel}</span>
                 </div>
               </div>
             </div>
 
-            {/* Audiencia digital */}
-            <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Audiencia & Redes Digitales</span>
+            <div className={`${ADMIN_CARD_CLASS} p-5 space-y-3`}>
+              <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 uppercase tracking-wider">
+                Audiencia digital
+              </span>
               <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between p-2.5 rounded-[16px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-between p-2.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-amber-500 to-purple-600 text-white flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-lg bg-[#0B1A2D] text-[#B7F229] flex items-center justify-center">
                       <Instagram className="w-4 h-4" />
                     </div>
                     <div>
-                      <div className="font-bold">@martinsanchezpadel</div>
-                      <div className="text-[10px] text-slate-500">Instagram Oficial</div>
+                      <div className="font-bold text-[#0B1A2D] dark:text-white">@martinsanchezpadel</div>
+                      <div className="text-[10px] text-[#64748B] dark:text-slate-400">Instagram oficial</div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="font-black text-slate-900 dark:text-white">145K</div>
-                    <div className="text-[10px] text-emerald-500 font-bold">8.4% engagement</div>
+                  <div className="text-right tabular-nums">
+                    <div className="font-extrabold text-[#0B1A2D] dark:text-white">145K</div>
+                    <div className="text-[10px] text-[#8B5CF6] font-bold">8.4% engagement</div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between p-2.5 rounded-[16px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-between p-2.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-black text-white flex items-center justify-center font-black text-xs">
+                    <div className="w-7 h-7 rounded-lg bg-[#0B1A2D] text-white flex items-center justify-center font-extrabold text-xs">
                       TT
                     </div>
                     <div>
-                      <div className="font-bold">@martinsanchezpro</div>
-                      <div className="text-[10px] text-slate-500">TikTok Highlights</div>
+                      <div className="font-bold text-[#0B1A2D] dark:text-white">@martinsanchezpro</div>
+                      <div className="text-[10px] text-[#64748B] dark:text-slate-400">TikTok highlights</div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="font-black text-slate-900 dark:text-white">88K</div>
-                    <div className="text-[10px] text-emerald-500 font-bold">1.2M visualizaciones</div>
+                  <div className="text-right tabular-nums">
+                    <div className="font-extrabold text-[#0B1A2D] dark:text-white">88K</div>
+                    <div className="text-[10px] text-[#8B5CF6] font-bold">1.2M vistas</div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Web Marca Blanca */}
-            <div className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3 flex flex-col justify-between">
+            <div className={`${ADMIN_CARD_CLASS} p-5 space-y-3 flex flex-col justify-between`}>
               <div>
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Web Marca Blanca del Atleta</span>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white mt-1">martinsanchez.com</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Tu portal personal con palmarés, venta de servicios, media kit y formulario para patrocinadores.
+                <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 uppercase tracking-wider">
+                  Web marca blanca
+                </span>
+                <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-1">martinsanchez.com</h3>
+                <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
+                  Portal personal con palmarés, venta de servicios, media kit y formulario para patrocinadores.
                 </p>
               </div>
 
               <div className="space-y-2">
                 <button
+                  type="button"
                   onClick={() => viewEntityWeb(currentTenant.slug)}
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                  className={`${ADMIN_BTN_PRIMARY} w-full`}
                 >
                   <Eye className="w-4 h-4" />
-                  <span>Ver Portal Web Público</span>
+                  <span>Ver portal web público</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setAdminTab('web_editor')}
-                  className="w-full min-h-[48px] px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer"
+                  className={`${ADMIN_BTN_SECONDARY} w-full`}
                 >
-                  <span>Personalizar Diseño & Colores</span>
+                  <span>Personalizar diseño</span>
                 </button>
               </div>
             </div>
@@ -511,75 +538,79 @@ export const ProAthleteDashboard: React.FC = () => {
         </section>
       )}
 
-      {/* 4. SECCIÓN 2: PARTIDOS DE EXHIBICIÓN & RETOS */}
+      {/* 4. SECCIÓN 2: PARTIDOS DE EXHIBICIÓN */}
       {(activeTab === 'all' || activeTab === 'matches') && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-amber-500" />
-                <span>2. Partidos de Exhibición & Clínics VIP</span>
+              <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-[#8B5CF6]" />
+                <span>Exhibiciones y clínics VIP</span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Agenda de partidos de exhibición, eventos con marcas y clinics magistrales para clubes.
+              <p className="text-xs text-[#64748B] dark:text-slate-400">
+                Agenda de exhibiciones, eventos con marcas y clinics para clubes.
               </p>
             </div>
             <button
+              type="button"
               onClick={handleNewExhibition}
-              className="min-h-[44px] px-4 py-2 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span>Proponer Exhibición</span>
+              <span>Proponer exhibición</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {exhibitionsList.map((ex) => (
               <div
                 key={ex.id}
-                className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between space-y-3"
+                className={`${ADMIN_CARD_CLASS} p-5 flex flex-col justify-between space-y-3`}
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
-                      ex.statusColor === 'emerald'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400'
-                        : ex.statusColor === 'blue'
-                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-400'
-                        : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-400'
-                    }`}>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        ex.statusColor === 'emerald'
+                          ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
+                          : ex.statusColor === 'blue'
+                          ? 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                      }`}
+                    >
                       {ex.status}
                     </span>
-                    <span className="font-mono font-black text-emerald-600 dark:text-emerald-400 text-xs">
+                    <span className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] text-xs tabular-nums">
                       {ex.fee.toLocaleString()} € caché
                     </span>
                   </div>
 
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white leading-tight">
+                  <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight">
                     {ex.title}
                   </h3>
 
-                  <div className="space-y-1 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="space-y-1 text-xs text-[#64748B] dark:text-slate-400">
                     <div className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
                       <span>{ex.date}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">{ex.host}</span>
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-950 p-2.5 rounded-[14px] border border-slate-100 dark:border-slate-800">
+                  <p className="text-xs text-[#64748B] dark:text-slate-300 leading-relaxed bg-[#F5F7F8] dark:bg-[#071220] p-2.5 rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D]">
                     {ex.format}
                   </p>
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => triggerDemoToast('Exhibición Seleccionada', `Detalles y contrato de ${ex.title} consultados en demo.`, 'info')}
-                  className="w-full min-h-[44px] py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
+                  className={`${ADMIN_BTN_SECONDARY} w-full`}
                 >
-                  Gestionar Detalles & Logística
+                  Gestionar logística
                 </button>
               </div>
             ))}
@@ -587,69 +618,68 @@ export const ProAthleteDashboard: React.FC = () => {
         </section>
       )}
 
-      {/* 5. SECCIÓN 3: PATROCINADORES & CONTRATOS */}
+      {/* 5. SECCIÓN 3: PATROCINADORES */}
       {(activeTab === 'all' || activeTab === 'sponsors') && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Briefcase className="w-5 h-5 text-blue-500" />
-                <span>3. Patrocinadores & Contratos de Marca</span>
+              <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                <Briefcase className="w-5 h-5 text-[#8B5CF6]" />
+                <span>Patrocinadores y contratos</span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Marcas comerciales, compromisos publicitarios del mes y estado de contratos de esponsorización.
+              <p className="text-xs text-[#64748B] dark:text-slate-400">
+                Marcas comerciales, compromisos del mes y estado de contratos.
               </p>
             </div>
             <button
+              type="button"
               onClick={handleAddSponsor}
-              className="min-h-[44px] px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span>Añadir Patrocinador</span>
+              <span>Añadir patrocinador</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {sponsorsList.map((sponsor) => (
-              <div
-                key={sponsor.id}
-                className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${sponsor.logoBg} text-white font-black text-sm flex items-center justify-center shadow-xs`}>
+              <div key={sponsor.id} className={`${ADMIN_CARD_CLASS} p-5 space-y-4`}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#B7F229] font-extrabold text-sm flex items-center justify-center shrink-0">
                       {sponsor.brand.slice(0, 2).toUpperCase()}
                     </div>
-                    <div>
-                      <h3 className="font-black text-sm text-slate-900 dark:text-white">{sponsor.brand}</h3>
-                      <p className="text-[11px] text-slate-500">{sponsor.category}</p>
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">{sponsor.brand}</h3>
+                      <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{sponsor.category}</p>
                     </div>
                   </div>
 
-                  <div className="text-right">
-                    <div className="font-mono font-black text-emerald-600 dark:text-emerald-400 text-sm">
+                  <div className="text-right shrink-0 tabular-nums">
+                    <div className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] text-sm">
                       {sponsor.annualValue.toLocaleString()} € / año
                     </div>
-                    <div className="text-[10px] text-slate-400">Hasta {sponsor.contractEnd}</div>
+                    <div className="text-[10px] text-[#64748B] dark:text-slate-400">Hasta {sponsor.contractEnd}</div>
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3">
-                  <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                    Compromisos y Entregables Publicitarios:
+                <div className="space-y-2 border-t border-[#E5E7EB] dark:border-[#1A314D] pt-3">
+                  <div className="text-xs font-bold text-[#64748B] dark:text-slate-400">
+                    Entregables publicitarios
                   </div>
                   {sponsor.deliverables.map((deliv, idx) => (
                     <button
                       key={idx}
+                      type="button"
                       onClick={() => toggleDeliverable(sponsor.id, idx)}
-                      className="w-full text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5 text-xs transition hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                      className="w-full text-left p-2.5 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-start gap-2.5 text-xs transition hover:border-[#0B1A2D]/40 cursor-pointer"
                     >
                       <CheckCircle2
                         className={`w-4 h-4 shrink-0 mt-0.5 ${
-                          deliv.completed ? 'text-emerald-500' : 'text-slate-300 dark:text-slate-700'
+                          deliv.completed ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#64748B]/40'
                         }`}
                       />
-                      <span className={deliv.completed ? 'text-slate-900 dark:text-white font-medium' : 'text-slate-500'}>
+                      <span className={deliv.completed ? 'text-[#0B1A2D] dark:text-white font-medium' : 'text-[#64748B]'}>
                         {deliv.text}
                       </span>
                     </button>
@@ -661,59 +691,60 @@ export const ProAthleteDashboard: React.FC = () => {
         </section>
       )}
 
-      {/* 6. SECCIÓN 4: AGENDA & CALENDARIO FIP */}
+      {/* 6. SECCIÓN 4: AGENDA Y CALENDARIO FIP */}
       {(activeTab === 'all' || activeTab === 'agenda') && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-emerald-500" />
-                <span>4. Agenda & Calendario de Competición</span>
+              <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-[#8B5CF6]" />
+                <span>Agenda y calendario FIP</span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Calendario de torneos Premier Padel, cuadros oficiales, vuelos, hoteles y clinics.
+              <p className="text-xs text-[#64748B] dark:text-slate-400">
+                Calendario de torneos Premier Padel, cuadros, vuelos y hoteles.
               </p>
             </div>
             <button
+              type="button"
               onClick={handleAddAgendaEvent}
-              className="min-h-[44px] px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span>Añadir a la Agenda</span>
+              <span>Añadir evento</span>
             </button>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-[20px] border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 shadow-xs overflow-hidden">
+          <div className={ADMIN_DIVIDER_LIST_CLASS}>
             {agendaEvents.map((evt) => (
               <div
                 key={evt.id}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
+                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5F7F8]/60 dark:hover:bg-[#132A45]/40 transition"
               >
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex flex-col items-center justify-center shrink-0 text-slate-800 dark:text-slate-200">
-                    <Calendar className="w-5 h-5 text-emerald-500" />
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div className="w-11 h-11 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center shrink-0 text-[#0B1A2D] dark:text-[#B7F229]">
+                    <Calendar className="w-5 h-5" />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300">
                         {evt.badge}
                       </span>
-                      <span className="text-xs font-bold text-slate-500">{evt.date}</span>
+                      <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">{evt.date}</span>
                     </div>
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white mt-0.5">
+                    <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5">
                       {evt.title}
                     </h3>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-0.5">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                    <div className="text-xs text-[#64748B] dark:text-slate-400 flex items-center gap-2 mt-0.5 flex-wrap">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
                       <span>{evt.location}</span>
                       <span>·</span>
-                      <span className="font-medium text-slate-700 dark:text-slate-300">{evt.stage}</span>
+                      <span className="font-medium text-[#0B1A2D] dark:text-slate-300">{evt.stage}</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
+                  <span className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/22 px-3 py-1 rounded-full border border-[#B7F229]/50">
                     {evt.travelStatus}
                   </span>
                 </div>
@@ -723,60 +754,62 @@ export const ProAthleteDashboard: React.FC = () => {
         </section>
       )}
 
-      {/* 7. SECCIÓN 5: SERVICIOS PROFESIONALES & MERCHANDISING */}
+      {/* 7. SECCIÓN 5: SERVICIOS PROFESIONALES */}
       {(activeTab === 'all' || activeTab === 'services') && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <ShoppingBag className="w-5 h-5 text-purple-500" />
-                <span>5. Servicios Profesionales & Tienda Oficial</span>
+              <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                <ShoppingBag className="w-5 h-5 text-[#8B5CF6]" />
+                <span>Servicios profesionales y tienda</span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Catálogo de clinics magistrales, partidos de exhibición y productos oficiales ofrecidos al público.
+              <p className="text-xs text-[#64748B] dark:text-slate-400">
+                Catálogo de clinics magistrales, exhibiciones y productos oficiales.
               </p>
             </div>
             <button
+              type="button"
               onClick={handleAddService}
-              className="min-h-[44px] px-4 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span>Añadir Servicio</span>
+              <span>Añadir servicio</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             {servicesList.map((srv) => (
               <div
                 key={srv.id}
-                className="p-5 rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between space-y-3"
+                className={`${ADMIN_CARD_CLASS} p-5 flex flex-col justify-between space-y-3`}
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6]">
                       {srv.status}
                     </span>
-                    <span className="font-mono font-black text-slate-900 dark:text-white text-base">
+                    <span className="font-extrabold text-[#0B1A2D] dark:text-white text-base tabular-nums">
                       {srv.price} €
                     </span>
                   </div>
 
-                  <h3 className="font-black text-sm text-slate-900 dark:text-white leading-tight">
+                  <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-tight">
                     {srv.name}
                   </h3>
 
-                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-3 leading-relaxed">
                     {srv.description}
                   </p>
                 </div>
 
-                <div className="border-t border-slate-100 dark:border-slate-800 pt-2.5 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">{srv.activeBookingsCount} contrataciones</span>
+                <div className="border-t border-[#E5E7EB] dark:border-[#1A314D] pt-2.5 flex items-center justify-between text-xs tabular-nums">
+                  <span className="text-[#64748B] dark:text-slate-400">{srv.activeBookingsCount} contrataciones</span>
                   <button
+                    type="button"
                     onClick={() => triggerDemoToast('Gestión de Servicio', `Modificando disponibilidad y tarifas de ${srv.name}.`, 'info')}
-                    className="font-bold text-purple-600 dark:text-purple-400 hover:underline cursor-pointer"
+                    className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
                   >
-                    Editar Tarifa
+                    Editar tarifa
                   </button>
                 </div>
               </div>

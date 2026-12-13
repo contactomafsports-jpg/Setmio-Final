@@ -1,47 +1,48 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Tournament, TournamentBracketMatch, TournamentSponsor, RegisteredPair } from '../../types/database';
+import { Tournament, RegisteredPair } from '../../types/database';
 import {
   Trophy,
   Plus,
   Calendar,
   Award,
-  CheckCircle2,
   Users,
   Search,
-  Filter,
-  Lock,
-  Download,
   Eye,
-  CreditCard,
-  Building,
-  Sparkles,
   Clock,
-  X,
   MapPin,
-  ExternalLink,
   ChevronRight,
   TrendingUp,
-  ArrowLeft,
   ArrowRight,
   Shield,
-  Layers,
-  Check,
   Medal,
   Radio,
   Edit3,
   TrendingDown,
   Minus,
   Save,
-  LayoutGrid,
-  Phone,
-  Mail,
   Share2,
   FileText,
   List,
   GitBranch,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD_CLASS,
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
+  ADMIN_DIVIDER_LIST_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_SEARCH_INPUT_CLASS,
+  ADMIN_TABS_TRACK,
+  ADMIN_TAB_ACTIVE,
+  ADMIN_TAB_INACTIVE,
+  AdminCollapsibleTitle,
+  AdminTaskSheet,
+} from './AdminUI';
 import { formatEuro, formatIntegerEs } from '../../lib/format';
 
 export interface ProBracketMatch {
@@ -242,19 +243,29 @@ export const AdminTournaments: React.FC = () => {
     courts,
     createBooking,
     triggerDemoToast,
-    currentTenant,
     rankings,
     createRanking,
-    linkTournamentToRanking,
     customers,
-    navigateToPlayerProfile,
+    venues,
+    isMultiVenue,
+    selectedVenueId,
     t,
   } = useApp();
+
+  const realVenues = (venues || []).filter((v) => v.id !== 'all');
+  const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const effectiveVenueId =
+    selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
+      : realVenues[0]?.id || 'venue-san-mateo';
+
+  const venueCourts = courts.filter(
+    (c) => !isMultiVenueActive || !c.venueId || c.venueId === effectiveVenueId
+  );
 
   // Navigation tab: Competiciones vs Rankings
   const [activeTab, setActiveTab] = useState<'tournaments' | 'rankings'>('tournaments');
   const [selectedRankingCategoryFilter, setSelectedRankingCategoryFilter] = useState<string>('all');
-  const [selectedRankingId, setSelectedRankingId] = useState<string>('all');
   const [isCreateRankingModalOpen, setIsCreateRankingModalOpen] = useState(false);
   const [newRankingForm, setNewRankingForm] = useState({
     name: '',
@@ -269,24 +280,13 @@ export const AdminTournaments: React.FC = () => {
   // Sub-tab inside the dedicated detail view
   const [detailSubTab, setDetailSubTab] = useState<'info' | 'draws' | 'schedule' | 'inscriptions'>('info');
   const [selectedDrawCategory, setSelectedDrawCategory] = useState<string>('1ª Categoría Masculina');
+  const [scheduleStatusFilter, setScheduleStatusFilter] = useState<'all' | 'live' | 'scheduled' | 'completed'>('all');
 
   // Modo de visualización de cuadro: 'horizontal' (árbol deslizante) vs 'list' (columnas)
   const [bracketViewMode, setBracketViewMode] = useState<'horizontal' | 'list'>('horizontal');
 
   // Modal de detalles del partido
   const [selectedBracketMatchForDetail, setSelectedBracketMatchForDetail] = useState<ProBracketMatch | null>(null);
-
-  // Modal de perfil público del jugador
-  const [publicProfilePlayer, setPublicProfilePlayer] = useState<{
-    name: string;
-    avatarUrl: string;
-    level: number;
-    phone: string;
-    email: string;
-    matches: number;
-    position: string;
-    hand: string;
-  } | null>(null);
 
   const [posterModalUrl, setPosterModalUrl] = useState<string | null>(null);
   const [tournamentSearch, setTournamentSearch] = useState('');
@@ -321,7 +321,6 @@ export const AdminTournaments: React.FC = () => {
   const [newTitle, setNewTitle] = useState('');
   const [newDates, setNewDates] = useState('18 al 21 Noviembre 2026');
   const [newFormat, setNewFormat] = useState<'elimination' | 'league' | 'pozo' | 'league_and_elimination'>('elimination');
-  const [newRanking, setNewRanking] = useState('Circuito Oro del Club');
   const [newEntryFee, setNewEntryFee] = useState(25.0);
 
   // Club simulated members database for autocomplete
@@ -369,13 +368,6 @@ export const AdminTournaments: React.FC = () => {
     },
   ]);
 
-  // Tournament Sponsors
-  const tournamentSponsors: TournamentSponsor[] = [
-    { id: 'sp-1', name: 'Estrella Galicia 0,0', logoUrl: 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=200&q=80', websiteUrl: 'https://estrellagalicia.es', description: 'Patrocinador oficial de avituallamiento y entrega de premios.' },
-    { id: 'sp-2', name: 'Bullpadel Oficial', logoUrl: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=200&q=80', websiteUrl: 'https://bullpadel.com', description: 'Pala oficial del torneo y paleteros para campeones.' },
-    { id: 'sp-3', name: 'Clínica Fisioterapia Narón', logoUrl: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=200&q=80', websiteUrl: 'https://fisionaron.es', description: 'Atención fisioterapéutica en pista durante semifinales y finales.' },
-  ];
-
   const DEMO_PLAYER_AVATARS: Record<string, string> = {
     'Carlos Méndez': 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80',
     'Diego Soto': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
@@ -401,21 +393,6 @@ export const AdminTournaments: React.FC = () => {
     const found = customers?.find((c) => c.name.toLowerCase() === cleanName.toLowerCase());
     if (found?.avatarUrl) return found.avatarUrl;
     return 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80';
-  };
-
-  const handleViewPlayerProfile = (name: string) => {
-    const cleanName = name.trim();
-    const found = customers?.find((c) => c.name.toLowerCase() === cleanName.toLowerCase());
-    setPublicProfilePlayer({
-      name: cleanName,
-      avatarUrl: getPlayerAvatar(cleanName),
-      level: found?.level || 4.25,
-      phone: found?.phone || '+34 600 12 34 56',
-      email: found?.email || `${cleanName.toLowerCase().replace(/\s+/g, '.')}@email.es`,
-      matches: found?.matches || 24,
-      position: found?.position || 'Revés',
-      hand: found?.hand || 'Diestro',
-    });
   };
 
   // URL Sync
@@ -495,10 +472,11 @@ export const AdminTournaments: React.FC = () => {
     }
   };
 
-  // Block courts in agenda
+  // Block courts in agenda (scoped to active operational venue)
   const handleBlockCourtsInAgenda = () => {
+    const pool = venueCourts.length > 0 ? venueCourts : courts;
     brackets.forEach((match, index) => {
-      const targetCourt = courts.find((c) => c.name === match.courtName) || courts[index % courts.length];
+      const targetCourt = pool.find((c) => c.name === match.courtName) || pool[index % pool.length];
       createBooking({
         courtId: targetCourt.id,
         courtName: targetCourt.name,
@@ -521,7 +499,7 @@ export const AdminTournaments: React.FC = () => {
 
     triggerDemoToast(
       'Pistas Bloqueadas en Agenda',
-      `Se han reservado y bloqueado ${brackets.length} franjas en la agenda del club para los cruces oficiales.`,
+      `Se han reservado y bloqueado ${brackets.length} franjas en la agenda para los cruces oficiales.`,
       'success'
     );
   };
@@ -599,8 +577,10 @@ export const AdminTournaments: React.FC = () => {
     setEditingScoreMatch(null);
   };
 
-  // Filter tournaments list
+  // Filter tournaments list (with concrete venue check if venueId present)
   const filteredTournaments = tournaments.filter((item) => {
+    const itemVenueId = (item as { venueId?: string }).venueId;
+    const matchVenue = !isMultiVenueActive || !itemVenueId || itemVenueId === effectiveVenueId;
     const matchSearch =
       item.title.toLowerCase().includes(tournamentSearch.toLowerCase()) ||
       item.description.toLowerCase().includes(tournamentSearch.toLowerCase()) ||
@@ -608,7 +588,7 @@ export const AdminTournaments: React.FC = () => {
       item.categories.some((cat) => cat.name.toLowerCase().includes(tournamentSearch.toLowerCase()));
 
     const matchStatus = statusFilter === 'all' || item.status === statusFilter;
-    return matchSearch && matchStatus;
+    return matchVenue && matchSearch && matchStatus;
   });
 
   // Filter brackets by category
@@ -693,10 +673,10 @@ export const AdminTournaments: React.FC = () => {
           VISTA 1: LISTADO PRINCIPAL DE COMPETICIONES / RANKINGS
           ====================================================================== */}
       {!selectedTournamentId ? (
-        <div className="space-y-5 animate-in fade-in duration-150">
-          {/* Header Principal Unificado */}
+        <div className="space-y-5 animate-in fade-in duration-150 motion-reduce:animate-none">
           <AdminSectionHeader
             title="Competiciones"
+            allowAllVenues={false}
             rightSlot={
               <button
                 type="button"
@@ -711,25 +691,21 @@ export const AdminTournaments: React.FC = () => {
           />
 
           {/* Selector de Pestañas Consistente: Competiciones vs Rankings */}
-          <div className="p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full grid grid-cols-2 gap-1 w-full sm:w-fit sm:inline-grid text-xs sm:text-sm select-none shadow-2xs">
+          <div className={`${ADMIN_TABS_TRACK} grid grid-cols-2 w-full sm:w-fit sm:inline-grid text-xs sm:text-sm`}>
             <button
               type="button"
               onClick={() => setActiveTab('tournaments')}
-              className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition text-center cursor-pointer whitespace-nowrap ${
-                activeTab === 'tournaments'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition text-center cursor-pointer whitespace-nowrap tabular-nums ${
+                activeTab === 'tournaments' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
               }`}
             >
-              Competiciones ({tournaments.length})
+              Competiciones ({filteredTournaments.length})
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('rankings')}
-              className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition text-center cursor-pointer whitespace-nowrap ${
-                activeTab === 'rankings'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition text-center cursor-pointer whitespace-nowrap tabular-nums ${
+                activeTab === 'rankings' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
               }`}
             >
               Rankings ({rankings.length || 1})
@@ -740,17 +716,17 @@ export const AdminTournaments: React.FC = () => {
               CONTENIDO: LISTADO SIMPLIFICADO DE COMPETICIONES
               ====================================================================== */}
           {activeTab === 'tournaments' && (
-            <div className="space-y-6">
-              {/* Buscador y Filtros Rápidos Limpios */}
+            <div className="space-y-5">
+              {/* Buscador y Filtros Locales */}
               <div className="flex flex-col gap-3">
                 <div className="relative w-full">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     placeholder={t('tournaments.search_placeholder', 'Buscar competición por título o formato...')}
                     value={tournamentSearch}
                     onChange={(e) => setTournamentSearch(e.target.value)}
-                    className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition shadow-2xs"
+                    className={ADMIN_SEARCH_INPUT_CLASS}
                   />
                 </div>
 
@@ -765,10 +741,8 @@ export const AdminTournaments: React.FC = () => {
                       key={f.id}
                       type="button"
                       onClick={() => setStatusFilter(f.id as typeof statusFilter)}
-                      className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition whitespace-nowrap cursor-pointer shrink-0 ${
-                        statusFilter === f.id
-                          ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
-                          : 'bg-white/80 dark:bg-[#0E2239]/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D] hover:text-[#0B1A2D] dark:hover:text-white'
+                      className={`${ADMIN_CHIP_BASE} ${
+                        statusFilter === f.id ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                       }`}
                     >
                       {f.label}
@@ -777,15 +751,15 @@ export const AdminTournaments: React.FC = () => {
                 </div>
               </div>
 
-              {/* Grid Simplificado de Competiciones */}
+              {/* Grid de Competiciones */}
               {filteredTournaments.length === 0 ? (
-                <div className="mb-8 p-12 text-center rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-                  <Trophy className="w-8 h-8 text-slate-400 dark:text-slate-500 mx-auto" />
+                <div className={`${ADMIN_CARD_CLASS} mb-8 p-12 text-center space-y-3`}>
+                  <Trophy className="w-8 h-8 text-[#64748B] dark:text-slate-400 mx-auto" />
                   <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
                     No se encontraron competiciones
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-                    Prueba con otro filtro de estado o crea una nueva competición para el club.
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-sm mx-auto">
+                    Prueba con otro filtro de estado o crea una nueva competición para esta sede.
                   </p>
                 </div>
               ) : (
@@ -803,7 +777,7 @@ export const AdminTournaments: React.FC = () => {
                     return (
                       <article
                         key={tournament.id}
-                        className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-[#2A4A70] transition-all duration-200 shadow-2xs hover:shadow-md overflow-hidden flex flex-col justify-between group"
+                        className={`${ADMIN_CARD_CLASS} hover:border-[#0B1A2D]/30 dark:hover:border-white/25 transition-all duration-200 shadow-2xs hover:shadow-md overflow-hidden flex flex-col justify-between group`}
                       >
                         {/* Imagen Superior con Etiqueta de Estado */}
                         <div
@@ -814,7 +788,7 @@ export const AdminTournaments: React.FC = () => {
                             src={tournament.bannerUrl}
                             alt={tournament.title}
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-90"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 motion-reduce:transform-none opacity-90"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/85 via-[#0B1A2D]/20 to-transparent" />
 
@@ -825,7 +799,7 @@ export const AdminTournaments: React.FC = () => {
                                   ? 'bg-[#B7F229] text-[#0B1A2D]'
                                   : tournament.status === 'in_progress'
                                   ? 'bg-[#8B5CF6] text-white'
-                                  : 'bg-slate-800/90 text-slate-200'
+                                  : 'bg-[#0B1A2D]/90 text-slate-200'
                               }`}
                             >
                               {statusLabel}
@@ -842,15 +816,15 @@ export const AdminTournaments: React.FC = () => {
                             >
                               {tournament.title}
                             </h2>
-                            <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                            <p className="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-300 line-clamp-2 leading-relaxed">
                               {tournament.description}
                             </p>
                           </div>
 
-                          {/* Bloque Compacto de Datos Clave: Fechas · Formato · Estado de Inscripción */}
-                          <div className="pt-3.5 border-t border-slate-100 dark:border-white/5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0B1A2D] dark:text-slate-100 whitespace-nowrap">
-                              <Calendar className="w-3.5 h-3.5 text-[#82b805] dark:text-[#B7F229] shrink-0" />
+                          {/* Datos Clave */}
+                          <div className="pt-3.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-[#64748B] dark:text-slate-300">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0B1A2D] dark:text-slate-100 whitespace-nowrap tabular-nums">
+                              <Calendar className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#B7F229] shrink-0" />
                               <span>{tournament.dates}</span>
                             </span>
                             <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
@@ -858,13 +832,13 @@ export const AdminTournaments: React.FC = () => {
                               {tournament.format || 'Cuadro Eliminatorio'}
                             </span>
                             <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
-                            <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                            <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                               {totalPairs}/{maxPairs} parejas ({formatEuro(tournament.entryFee)})
                             </span>
                           </div>
 
-                          {/* Botonera Inferior Limpia y Unificada */}
-                          <div className="pt-4 border-t border-slate-100 dark:border-white/5 flex items-center gap-2.5">
+                          {/* Botonera Inferior */}
+                          <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2.5">
                             {tournament.status === 'registration_open' && (
                               <button
                                 type="button"
@@ -872,7 +846,7 @@ export const AdminTournaments: React.FC = () => {
                                   setSelectedTournamentForInscription(tournament.id);
                                   setIsInscriptionModalOpen(true);
                                 }}
-                                className="min-h-[44px] px-4 py-2.5 rounded-full bg-white dark:bg-[#071220]/70 hover:bg-slate-50 dark:hover:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs sm:text-sm transition cursor-pointer whitespace-nowrap"
+                                className="min-h-[44px] px-4 py-2.5 rounded-full bg-white dark:bg-[#071220] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs sm:text-sm transition cursor-pointer whitespace-nowrap"
                               >
                                 Inscribirse
                               </button>
@@ -897,18 +871,18 @@ export const AdminTournaments: React.FC = () => {
           )}
 
           {/* ======================================================================
-              CONTENIDO: MÓDULO INTEGRADO DE RANKINGS DEL CLUB
+              CONTENIDO: MÓDULO INTEGRADO DE RANKINGS
               ====================================================================== */}
           {activeTab === 'rankings' && (
-            <div className="space-y-6 mb-8 animate-in fade-in duration-150">
-              <div className="p-5 sm:p-6 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-5">
+            <div className="space-y-6 mb-8 animate-in fade-in duration-150 motion-reduce:animate-none">
+              <div className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 shadow-2xs space-y-5`}>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                      <Medal className="w-5 h-5 text-[#82b805] dark:text-[#B7F229]" />
-                      <span>{t('tournaments.rankings_title', 'Rankings del Club')}</span>
+                      <Medal className="w-5 h-5 text-[#8B5CF6] dark:text-[#B7F229]" />
+                      <span>{t('tournaments.rankings_title', 'Rankings Oficiales')}</span>
                     </h2>
-                    <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 mt-1">
+                    <p className="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-400 mt-1">
                       Clasificaciones dinámicas acumuladas por victorias y competiciones puntuables.
                     </p>
                   </div>
@@ -916,7 +890,7 @@ export const AdminTournaments: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsCreateRankingModalOpen(true)}
-                    className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 cursor-pointer transition shadow-2xs self-start sm:self-auto whitespace-nowrap"
+                    className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 cursor-pointer transition shadow-2xs self-start sm:self-auto whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{t('tournaments.btnCreateRanking', 'Crear Ranking')}</span>
@@ -924,9 +898,9 @@ export const AdminTournaments: React.FC = () => {
                 </div>
 
                 {/* Segmented Controls de Rankings por Categoría */}
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-3 border-t border-slate-100 dark:border-white/5">
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
                   {[
-                    { id: 'all', label: 'General Absoluto del Club' },
+                    { id: 'all', label: 'General Absoluto' },
                     { id: 'masculino_1', label: '1ª Categoría Masculina' },
                     { id: 'masculino_2', label: '2ª Categoría Masculina' },
                     { id: 'femenino', label: 'Femenino Oro' },
@@ -936,10 +910,10 @@ export const AdminTournaments: React.FC = () => {
                       key={rFilter.id}
                       type="button"
                       onClick={() => setSelectedRankingCategoryFilter(rFilter.id)}
-                      className={`min-h-[38px] px-3.5 py-2 rounded-full text-xs font-bold transition whitespace-nowrap cursor-pointer shrink-0 ${
+                      className={`${ADMIN_CHIP_BASE} ${
                         selectedRankingCategoryFilter === rFilter.id
-                          ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D]'
-                          : 'bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                          ? ADMIN_CHIP_ACTIVE
+                          : ADMIN_CHIP_INACTIVE
                       }`}
                     >
                       {rFilter.label}
@@ -949,8 +923,8 @@ export const AdminTournaments: React.FC = () => {
 
                 {/* Tabla Moderna de Rankings */}
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[680px] text-left text-xs sm:text-[13px] text-slate-700 dark:text-slate-300">
-                    <thead className="bg-slate-50/90 dark:bg-[#071220]/70 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200/80 dark:border-[#1A314D]">
+                  <table className="w-full min-w-[680px] text-left text-xs sm:text-[13px] text-[#0B1A2D] dark:text-slate-200">
+                    <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-semibold border-b border-[#E5E7EB] dark:border-[#1A314D]">
                       <tr>
                         <th className="py-3.5 px-4 w-16 whitespace-nowrap">Pos.</th>
                         <th className="py-3.5 px-4 whitespace-nowrap">Jugador / Socio</th>
@@ -960,7 +934,7 @@ export const AdminTournaments: React.FC = () => {
                         <th className="py-3.5 px-4 text-right whitespace-nowrap">Puntos Oficiales</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-white/5 font-medium">
+                    <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
                       {[
                         { pos: 1, trend: 'up', player: 'Carlos Méndez', level: 4.85, won: 18, played: 20, streak: '6V', points: 1420 },
                         { pos: 2, trend: 'same', player: 'Pablo Vello', level: 4.80, won: 15, played: 18, streak: '3V', points: 1210 },
@@ -969,38 +943,38 @@ export const AdminTournaments: React.FC = () => {
                         { pos: 5, trend: 'up', player: 'Diego Soto', level: 3.90, won: 11, played: 14, streak: '2V', points: 870 },
                         { pos: 6, trend: 'same', player: 'Javier Fraga', level: 4.10, won: 9, played: 13, streak: '1V', points: 750 },
                       ].map((row) => (
-                        <tr key={row.pos} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition">
+                        <tr key={row.pos} className="hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03] transition">
                           <td className="py-4 px-4">
-                            <div className="flex items-center gap-1.5 font-bold font-mono tabular-nums">
+                            <div className="flex items-center gap-1.5 font-bold tabular-nums">
                               <span className="text-[#0B1A2D] dark:text-white">#{row.pos}</span>
-                              {row.trend === 'up' && <TrendingUp className="w-3.5 h-3.5 text-[#82b805] dark:text-[#B7F229]" />}
+                              {row.trend === 'up' && <TrendingUp className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />}
                               {row.trend === 'down' && <TrendingDown className="w-3.5 h-3.5 text-rose-500" />}
-                              {row.trend === 'same' && <Minus className="w-3.5 h-3.5 text-slate-400" />}
+                              {row.trend === 'same' && <Minus className="w-3.5 h-3.5 text-[#64748B]" />}
                             </div>
                           </td>
                           <td className="py-4 px-4">
                             <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold flex items-center justify-center text-xs shrink-0">
+                              <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold flex items-center justify-center text-xs shrink-0 border border-[#E5E7EB] dark:border-[#1A314D]">
                                 {row.player.charAt(0)}
                               </div>
                               <div>
                                 <span className="font-bold text-[#0B1A2D] dark:text-white">{row.player}</span>
-                                <span className="ml-2 text-[10px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#F0FCCF] dark:bg-[#B7F229]/20 px-1.5 py-0.5 rounded">
+                                <span className="ml-2 text-[10px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/25 dark:bg-[#B7F229]/15 px-1.5 py-0.5 rounded">
                                   Socio
                                 </span>
                               </div>
                             </div>
                           </td>
-                          <td className="py-4 px-4 text-center font-mono tabular-nums font-bold text-slate-700 dark:text-slate-300">
+                          <td className="py-4 px-4 text-center tabular-nums font-bold text-[#0B1A2D] dark:text-slate-300">
                             {row.level.toFixed(2)}
                           </td>
-                          <td className="py-4 px-4 text-center font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                          <td className="py-4 px-4 text-center tabular-nums text-[#64748B] dark:text-slate-400">
                             {row.won} / {row.played}
                           </td>
-                          <td className="py-4 px-4 text-center font-mono tabular-nums font-bold text-[#82b805] dark:text-[#B7F229]">
+                          <td className="py-4 px-4 text-center tabular-nums font-bold text-[#8B5CF6] dark:text-[#C4B5FD]">
                             {row.streak}
                           </td>
-                          <td className="py-4 px-4 text-right font-mono tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">
+                          <td className="py-4 px-4 text-right tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">
                             {formatIntegerEs(row.points)} pts
                           </td>
                         </tr>
@@ -1016,109 +990,105 @@ export const AdminTournaments: React.FC = () => {
         /* ======================================================================
             VISTA 2: PÁGINA DETALLE DEL TORNEO (/admin/competiciones/[id])
             ====================================================================== */
-        <div className="space-y-6 animate-in fade-in duration-150">
-          {/* Barra Superior con Botón Volver Integrado y Estado */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-[#1A314D]">
-            <button
-              type="button"
-              onClick={handleBackToList}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#1A314D] shadow-2xs font-bold text-xs transition cursor-pointer active:scale-95 group self-start"
-            >
-              <ArrowLeft className="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:-translate-x-0.5 transition-transform stroke-[2.5]" />
-              <span>{t('tournaments.btn_back', 'Volver a competiciones')}</span>
-            </button>
-
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+        <div className="space-y-6 pt-1 animate-in fade-in duration-150 motion-reduce:animate-none">
+          <AdminCollapsibleTitle
+            variant="detalle"
+            eyebrow="Competiciones"
+            title={selectedTournament.title}
+            onBack={handleBackToList}
+            badge={
+              <span className="px-2.5 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase border border-[#B7F229]/40">
+                {selectedTournament.status === 'registration_open'
+                  ? 'Inscripción Abierta'
+                  : selectedTournament.status === 'in_progress'
+                  ? 'En Juego'
+                  : 'Finalizado'}
+              </span>
+            }
+            rightSlot={
+              <span className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums font-semibold whitespace-nowrap">
                 {selectedTournament.dates}
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] font-black text-[10px] uppercase border border-[#B7F229]/40">
-                {selectedTournament.status === 'registration_open' ? 'Inscripción Abierta' : 'En Curso'}
-              </span>
-            </div>
-          </div>
+            }
+          />
 
-          {/* Cabecera / Primer Contenedor del Torneo: Máximo Contraste y Compacta */}
-          <div className="rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-sm overflow-hidden flex flex-col md:flex-row">
-            {/* Imagen del Cartel / Banner Delimitada y Proporcionada */}
-            <div className="relative w-full md:w-64 lg:w-72 h-36 md:h-auto shrink-0 bg-[#0B1A2D] overflow-hidden">
+          {/* Cabecera / Primer Contenedor del Torneo */}
+          <div className={`${ADMIN_CARD_CLASS} shadow-sm overflow-hidden flex flex-col md:flex-row`}>
+            <div className="relative w-full md:w-64 lg:w-72 h-40 md:h-auto shrink-0 bg-[#0B1A2D] overflow-hidden">
               <img
                 src={selectedTournament.bannerUrl}
                 alt={selectedTournament.title}
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#0B1A2D]/80 via-transparent to-transparent" />
-              
+
               <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                <span className="px-2.5 py-1 rounded-lg bg-[#B7F229] text-[#0B1A2D] text-[10px] font-black uppercase tracking-wider shadow-sm">
+                <span className="px-2.5 py-1 rounded-lg bg-[#B7F229] text-[#0B1A2D] text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
                   {selectedTournament.status === 'registration_open' ? 'Inscripción Abierta' : 'En Curso'}
                 </span>
                 <span className="px-2.5 py-1 rounded-lg bg-[#0B1A2D]/90 backdrop-blur-xs text-white text-[10px] font-bold border border-white/20">
-                  {selectedTournament.rankingCategory || 'Circuito del Club'}
+                  {selectedTournament.rankingCategory || 'Circuito Oficial'}
                 </span>
               </div>
             </div>
 
-            {/* Contenido Informativo con Fondo Sólido de Alto Contraste */}
             <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-3.5">
               <div className="space-y-1.5">
-                <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#8B5CF6] dark:text-[#C4B5FD]">
+                <div className="flex items-center gap-2 text-xs tabular-nums font-bold text-[#8B5CF6] dark:text-[#C4B5FD]">
                   <Calendar className="w-3.5 h-3.5 shrink-0" />
                   <span>{selectedTournament.dates}</span>
                   <span>·</span>
-                  <span className="text-slate-500 dark:text-slate-400 font-normal">Sede Oficial Club</span>
+                  <span className="text-[#64748B] dark:text-slate-400 font-medium">
+                    {realVenues.find((v) => v.id === effectiveVenueId)?.name || 'Sede Oficial'}
+                  </span>
                 </div>
 
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                  {selectedTournament.title}
-                </h1>
-
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl line-clamp-2">
+                <p className="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
                   {selectedTournament.description}
                 </p>
               </div>
 
-              {/* Métricas y Datos Clave en Tira Tipográfica Lineal */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 dark:border-[#1A314D] text-xs">
-                <div className="p-2.5 rounded-2xl bg-slate-50/80 dark:bg-[#071220]/70 border border-slate-200/60 dark:border-[#1A314D]">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase block">Inscripción</span>
-                  <span className="font-mono font-black text-slate-900 dark:text-white text-base">
+              {/* Métricas Clave */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs">
+                <div className="p-2.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">Inscripción</span>
+                  <span className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-white text-base">
                     {formatEuro(selectedTournament.entryFee)}
                   </span>
-                  <span className="text-[10px] text-slate-400 block font-medium">por jugador</span>
+                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 block font-medium">por jugador</span>
                 </div>
 
-                <div className="p-2.5 rounded-2xl bg-slate-50/80 dark:bg-[#071220]/70 border border-slate-200/60 dark:border-[#1A314D]">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase block">Parejas</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
+                <div className="p-2.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">Parejas</span>
+                  <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white text-sm">
                     {selectedTournament.categories.reduce((acc, c) => acc + c.teamsCount, 0)} inscritas
                   </span>
-                  <span className="text-[10px] text-slate-400 block font-medium">en cuadros oficiales</span>
+                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 block font-medium">en cuadros oficiales</span>
                 </div>
 
-                <div className="p-2.5 rounded-2xl bg-slate-50/80 dark:bg-[#071220]/70 border border-slate-200/60 dark:border-[#1A314D]">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase block">Categorías</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
+                <div className="p-2.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">Categorías</span>
+                  <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white text-sm">
                     {selectedTournament.categories.length} divisiones
                   </span>
-                  <span className="text-[10px] text-slate-400 block font-medium">Masc / Fem / Mixto</span>
+                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 block font-medium">Masc / Fem / Mixto</span>
                 </div>
 
-                <div className="p-2.5 rounded-2xl bg-slate-50/80 dark:bg-[#071220]/70 border border-slate-200/60 dark:border-[#1A314D]">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase block">Premios</span>
-                  <span className="font-mono font-bold text-[#8B5CF6] dark:text-[#C4B5FD] text-sm">
+                <div className="p-2.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">Premios</span>
+                  <span className="tabular-nums font-bold text-[#8B5CF6] dark:text-[#C4B5FD] text-sm">
                     1.500 € + Trofeos
                   </span>
-                  <span className="text-[10px] text-slate-400 block font-medium">y textil oficial</span>
+                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 block font-medium">y textil oficial</span>
                 </div>
               </div>
 
-              {/* Botones de Acción dentro de la cabecera */}
-              <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2.5 border-t border-slate-100 dark:border-[#1A314D]">
+              {/* Botones de Acción */}
+              <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">
                 <button
                   type="button"
                   onClick={() => setPosterModalUrl(selectedTournament.bannerUrl)}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-[#1A314D] transition flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] transition flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
                   title="Ver Cartel Oficial"
                 >
                   <Eye className="w-3.5 h-3.5 text-[#8B5CF6]" />
@@ -1131,7 +1101,7 @@ export const AdminTournaments: React.FC = () => {
                     setSelectedTournamentForInscription(selectedTournament.id);
                     setIsInscriptionModalOpen(true);
                   }}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-black text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer active:scale-95"
                 >
                   <Users className="w-4 h-4" />
                   <span>{t('tournaments.btn_register_pair', 'Inscribir pareja')}</span>
@@ -1141,7 +1111,7 @@ export const AdminTournaments: React.FC = () => {
           </div>
 
           {/* Sub-Tabs de Navegación del Detalle */}
-          <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#0E2239] rounded-full border border-slate-200/80 dark:border-[#1A314D] shadow-2xs text-xs font-semibold overflow-x-auto no-scrollbar">
+          <div className={`${ADMIN_TABS_TRACK} text-xs font-semibold overflow-x-auto no-scrollbar`}>
             {[
               { id: 'info', label: t('tournaments.tab_info', 'Información Técnica & Bases'), icon: Award },
               { id: 'draws', label: t('tournaments.tab_brackets', 'Cuadros & Fases (Brackets)'), icon: Calendar },
@@ -1155,10 +1125,8 @@ export const AdminTournaments: React.FC = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setDetailSubTab(tab.id as typeof detailSubTab)}
-                  className={`min-h-[40px] px-4 py-2 rounded-full transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45]'
+                  className={`min-h-[40px] px-4 py-2 rounded-full transition flex items-center gap-2 whitespace-nowrap cursor-pointer shrink-0 ${
+                    isActive ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -1170,38 +1138,38 @@ export const AdminTournaments: React.FC = () => {
 
           {/* CONTENIDO PESTAÑA DETALLE 1: INFORMACIÓN TÉCNICA */}
           {detailSubTab === 'info' && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in duration-150">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in duration-150 motion-reduce:animate-none">
               <div className="md:col-span-2 space-y-6">
-                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Award className="w-4 h-4 text-emerald-500" />
+                <div className={`${ADMIN_CARD_CLASS} p-6 shadow-xs space-y-4`}>
+                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                    <Award className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229]" />
                     <span>Bases Técnicas y Reglamento de Competición</span>
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
-                      <span className="text-slate-400 text-[10px] uppercase font-bold">Formato de Juego</span>
-                      <div className="font-bold text-slate-900 dark:text-white">
+                    <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                      <span className="text-[#64748B] dark:text-slate-400 text-[10px] uppercase font-bold">Formato de Juego</span>
+                      <div className="font-bold text-[#0B1A2D] dark:text-white">
                         {selectedTournament.format || 'Cuadro Eliminatorio con Consolación'}
                       </div>
-                      <span className="text-[11px] text-slate-500">Mínimo 2 partidos garantizados por pareja.</span>
+                      <span className="text-[11px] text-[#64748B] dark:text-slate-400">Mínimo 2 partidos garantizados por pareja.</span>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
-                      <span className="text-slate-400 text-[10px] uppercase font-bold">Bola Oficial</span>
-                      <div className="font-bold text-slate-900 dark:text-white">Bullpadel Next Pro</div>
-                      <span className="text-[11px] text-slate-500">Bolas nuevas en cada ronda del cuadro final.</span>
+                    <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                      <span className="text-[#64748B] dark:text-slate-400 text-[10px] uppercase font-bold">Bola Oficial</span>
+                      <div className="font-bold text-[#0B1A2D] dark:text-white">Bullpadel Next Pro</div>
+                      <span className="text-[11px] text-[#64748B] dark:text-slate-400">Bolas nuevas en cada ronda del cuadro final.</span>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
-                      <span className="text-slate-400 text-[10px] uppercase font-bold">Welcome Pack Oficial</span>
-                      <div className="font-bold text-slate-900 dark:text-white">Camiseta Técnica Oficial + Overgrip</div>
-                      <span className="text-[11px] text-slate-500">Entrega en recepción el primer día de juego.</span>
+                    <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                      <span className="text-[#64748B] dark:text-slate-400 text-[10px] uppercase font-bold">Welcome Pack Oficial</span>
+                      <div className="font-bold text-[#0B1A2D] dark:text-white">Camiseta Técnica Oficial + Overgrip</div>
+                      <span className="text-[11px] text-[#64748B] dark:text-slate-400">Entrega en recepción el primer día de juego.</span>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
-                      <span className="text-slate-400 text-[10px] uppercase font-bold">Dotación de Premios</span>
-                      <div className="font-bold text-emerald-600 dark:text-emerald-400">1.500 € en Metálico + Paleteros</div>
-                      <span className="text-[11px] text-slate-500">Trofeos conmemorativos para campeones y subcampeones.</span>
+                    <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
+                      <span className="text-[#64748B] dark:text-slate-400 text-[10px] uppercase font-bold">Dotación de Premios</span>
+                      <div className="font-bold text-[#8B5CF6] dark:text-[#B7F229] tabular-nums">1.500 € en Metálico + Paleteros</div>
+                      <span className="text-[11px] text-[#64748B] dark:text-slate-400">Trofeos conmemorativos para campeones y subcampeones.</span>
                     </div>
                   </div>
                 </div>
@@ -1209,21 +1177,21 @@ export const AdminTournaments: React.FC = () => {
 
               {/* Columna Lateral con Categorías */}
               <div className="space-y-4">
-                <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-                  <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                <div className={`${ADMIN_CARD_CLASS} p-5 shadow-xs space-y-3`}>
+                  <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
                     {t('tournaments.categories_title', 'Categorías de la Competición')}
                   </h3>
                   <div className="space-y-2 text-xs">
                     {selectedTournament.categories.map((c, i) => (
                       <div
                         key={i}
-                        className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between"
+                        className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between"
                       >
                         <div>
-                          <div className="font-bold text-slate-900 dark:text-white">{c.name}</div>
-                          <div className="text-[11px] text-slate-400">Nivel Oficial</div>
+                          <div className="font-bold text-[#0B1A2D] dark:text-white">{c.name}</div>
+                          <div className="text-[11px] text-[#64748B] dark:text-slate-400">Nivel Oficial</div>
                         </div>
-                        <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                           {c.teamsCount} / {c.maxTeams}
                         </span>
                       </div>
@@ -1234,22 +1202,18 @@ export const AdminTournaments: React.FC = () => {
             </div>
           )}
 
-          {/* CONTENIDO PESTAÑA DETALLE 2: CUADRO DE CRUCES / BRACKETS (ESTILO PROFESIONAL) */}
+          {/* CONTENIDO PESTAÑA DETALLE 2: CUADRO DE CRUCES / BRACKETS */}
           {detailSubTab === 'draws' && (
-            <div className="space-y-6 animate-in fade-in duration-150">
-              {/* Barra Superior: Categorías del Cuadro + Selector de Vista (Horizontal vs Lista) + Bloquear Pistas */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-                {/* Selector de Categoría para el Cuadro */}
+            <div className="space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
+              <div className={`${ADMIN_CARD_CLASS} flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 shadow-xs`}>
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
                   {['1ª Categoría Masculina', '2ª Categoría Masculina', '1ª Categoría Femenina', '3ª Mixta Open'].map((cat) => (
                     <button
                       key={cat}
                       type="button"
                       onClick={() => setSelectedDrawCategory(cat)}
-                      className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap cursor-pointer ${
-                        selectedDrawCategory === cat
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      className={`${ADMIN_CHIP_BASE} ${
+                        selectedDrawCategory === cat ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                       }`}
                     >
                       {cat}
@@ -1257,30 +1221,24 @@ export const AdminTournaments: React.FC = () => {
                   ))}
                 </div>
 
-                {/* Controles de la Derecha: Selector de Modo de Visualización y Bloqueo */}
                 <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                  {/* Selector de Modo: Cuadro Horizontal Deslizante vs Formato Lista */}
-                  <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-full border border-slate-200/80 dark:border-slate-700 shrink-0">
+                  <div className={ADMIN_TABS_TRACK}>
                     <button
                       type="button"
                       onClick={() => setBracketViewMode('horizontal')}
                       className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                        bracketViewMode === 'horizontal'
-                          ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-white shadow-2xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        bracketViewMode === 'horizontal' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
                       }`}
-                      title="Vista típica en árbol de cruces horizontal de pádel con scroll deslizante"
+                      title="Vista en árbol de cruces horizontal"
                     >
-                      <GitBranch className="w-3.5 h-3.5 text-emerald-500" />
+                      <GitBranch className="w-3.5 h-3.5" />
                       <span>Cuadro Horizontal</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setBracketViewMode('list')}
                       className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                        bracketViewMode === 'list'
-                          ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-white shadow-2xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        bracketViewMode === 'list' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
                       }`}
                       title="Vista en columnas / listado de partidos"
                     >
@@ -1292,21 +1250,19 @@ export const AdminTournaments: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleBlockCourtsInAgenda}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
                   >
-                    <Calendar className="w-4 h-4 text-emerald-400" />
+                    <Calendar className="w-4 h-4" />
                     <span>Bloquear en Agenda</span>
                   </button>
                 </div>
               </div>
 
-              {/* MODO 1: CUADRO HORIZONTAL DESLIZANTE (Típico de Pádel/Tenis con interactividad en cada llave) */}
               {bracketViewMode === 'horizontal' ? (
-                <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 sm:p-6 shadow-xl space-y-4">
-                  {/* Encabezado descriptivo del cuadro interactivo */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3 text-xs">
+                <div className="rounded-3xl bg-[#0B1A2D] border border-[#1A314D] p-5 sm:p-6 shadow-xl space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#1A314D] pb-3 text-xs">
                     <div className="flex items-center gap-2">
-                      <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400">
+                      <div className="p-1.5 rounded-lg bg-[#B7F229]/20 text-[#B7F229]">
                         <Trophy className="w-4 h-4" />
                       </div>
                       <div>
@@ -1314,27 +1270,26 @@ export const AdminTournaments: React.FC = () => {
                           Cuadro Oficial Eliminatorio · {selectedDrawCategory}
                         </span>
                         <span className="text-[11px] text-slate-400">
-                          Desplaza horizontalmente para ver las rondas. Haz clic sobre cualquier cruce para abrir la ficha detallada del partido.
+                          Desplaza horizontalmente para ver las rondas. Haz clic sobre cualquier cruce para abrir el acta.
                         </span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 text-[11px] text-emerald-400 font-mono">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <div className="flex items-center gap-2 text-[11px] text-[#B7F229] font-semibold">
+                      <span className="w-2 h-2 rounded-full bg-[#B7F229]" />
                       <span>Interactivo · Clic para detalles o actas</span>
                     </div>
                   </div>
 
-                  {/* Contenedor Horizontal Deslizante */}
                   <div className="overflow-x-auto pb-4 pt-2 scrollbar-thin">
                     <div className="flex items-stretch gap-6 min-w-[1020px] py-2">
                       {/* 1. CUARTOS DE FINAL */}
                       <div className="w-72 shrink-0 flex flex-col justify-between space-y-3">
-                        <div className="p-2.5 rounded-xl bg-slate-800/90 border border-slate-700/80 flex items-center justify-between text-xs">
-                          <span className="font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                        <div className="p-2.5 rounded-xl bg-[#0E2239] border border-[#1A314D] flex items-center justify-between text-xs">
+                          <span className="font-extrabold uppercase tracking-wider text-[#B7F229] flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-[#B7F229]" />
                             Cuartos de Final
                           </span>
-                          <span className="text-[10px] text-slate-400 font-mono">4 Partidos</span>
+                          <span className="text-[10px] text-slate-400 tabular-nums">4 Partidos</span>
                         </div>
 
                         <div className="space-y-4 flex-1 flex flex-col justify-around">
@@ -1344,20 +1299,20 @@ export const AdminTournaments: React.FC = () => {
                               <div
                                 key={m.id}
                                 onClick={() => setSelectedBracketMatchForDetail(m)}
-                                className={`p-3 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border transition-all cursor-pointer group shadow-sm hover:border-emerald-500 hover:shadow-emerald-500/10 active:scale-[0.99] ${
+                                className={`p-3 rounded-2xl bg-[#0E2239] hover:bg-[#132A45] border transition-all cursor-pointer group shadow-sm hover:border-[#B7F229] active:scale-[0.99] ${
                                   m.status === 'live'
-                                    ? 'border-emerald-500 ring-2 ring-emerald-500/30'
-                                    : 'border-slate-700/80'
+                                    ? 'border-[#B7F229] ring-2 ring-[#B7F229]/25'
+                                    : 'border-[#1A314D]'
                                 }`}
-                                title="Haz clic para ver todos los detalles y estadísticas del partido"
+                                title="Haz clic para ver detalles y estadísticas del partido"
                               >
-                                <div className="flex items-center justify-between text-[10px] font-mono border-b border-slate-700/60 pb-1 mb-1.5">
+                                <div className="flex items-center justify-between text-[10px] tabular-nums border-b border-[#1A314D] pb-1 mb-1.5">
                                   <span className="text-slate-400 flex items-center gap-1">
-                                    <Clock className="w-3 h-3 text-emerald-400" />
+                                    <Clock className="w-3 h-3 text-[#B7F229]" />
                                     {m.scheduledTime}
                                   </span>
                                   {m.status === 'live' ? (
-                                    <span className="text-emerald-400 font-black animate-pulse uppercase text-[9px]">
+                                    <span className="text-[#B7F229] font-extrabold uppercase text-[9px]">
                                       ● En Juego
                                     </span>
                                   ) : (
@@ -1365,22 +1320,21 @@ export const AdminTournaments: React.FC = () => {
                                   )}
                                 </div>
 
-                                {/* Parejas */}
                                 <div className="space-y-1 text-xs">
                                   <div
                                     className={`flex items-center justify-between p-1 rounded-lg transition ${
-                                      m.winner === 1 ? 'bg-emerald-500/20 text-emerald-300 font-black' : 'text-slate-200'
+                                      m.winner === 1 ? 'bg-[#B7F229]/15 text-[#B7F229] font-bold' : 'text-slate-200'
                                     }`}
                                   >
                                     <div className="flex items-center gap-1.5 truncate">
                                       {m.seed1 && (
-                                        <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-slate-700 text-slate-300">
+                                        <span className="text-[9px] tabular-nums px-1 py-0.5 rounded bg-[#071220] text-slate-300">
                                           {m.seed1}
                                         </span>
                                       )}
                                       <span className="truncate">{m.team1}</span>
                                     </div>
-                                    <div className="flex items-center gap-1.5 font-mono font-bold ml-2">
+                                    <div className="flex items-center gap-1.5 tabular-nums font-bold ml-2">
                                       <span className="w-3 text-center">{m.set1Team1 ?? '-'}</span>
                                       <span className="w-3 text-center">{m.set2Team1 ?? '-'}</span>
                                       {m.set3Team1 ? <span className="w-3 text-center">{m.set3Team1}</span> : null}
@@ -1389,18 +1343,18 @@ export const AdminTournaments: React.FC = () => {
 
                                   <div
                                     className={`flex items-center justify-between p-1 rounded-lg transition ${
-                                      m.winner === 2 ? 'bg-emerald-500/20 text-emerald-300 font-black' : 'text-slate-400'
+                                      m.winner === 2 ? 'bg-[#B7F229]/15 text-[#B7F229] font-bold' : 'text-slate-400'
                                     }`}
                                   >
                                     <div className="flex items-center gap-1.5 truncate">
                                       {m.seed2 && (
-                                        <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-slate-700 text-slate-300">
+                                        <span className="text-[9px] tabular-nums px-1 py-0.5 rounded bg-[#071220] text-slate-300">
                                           {m.seed2}
                                         </span>
                                       )}
                                       <span className="truncate">{m.team2}</span>
                                     </div>
-                                    <div className="flex items-center gap-1.5 font-mono font-bold ml-2">
+                                    <div className="flex items-center gap-1.5 tabular-nums font-bold ml-2">
                                       <span className="w-3 text-center">{m.set1Team2 ?? '-'}</span>
                                       <span className="w-3 text-center">{m.set2Team2 ?? '-'}</span>
                                       {m.set3Team2 ? <span className="w-3 text-center">{m.set3Team2}</span> : null}
@@ -1408,8 +1362,8 @@ export const AdminTournaments: React.FC = () => {
                                   </div>
                                 </div>
 
-                                <div className="mt-2 pt-1.5 border-t border-slate-700/60 flex items-center justify-between text-[10px]">
-                                  <span className="text-slate-500 group-hover:text-emerald-400 transition flex items-center gap-1 font-semibold">
+                                <div className="mt-2 pt-1.5 border-t border-[#1A314D] flex items-center justify-between text-[10px]">
+                                  <span className="text-slate-400 group-hover:text-[#B7F229] transition flex items-center gap-1 font-semibold">
                                     <span>Ver Detalles</span>
                                     <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                                   </span>
@@ -1419,7 +1373,7 @@ export const AdminTournaments: React.FC = () => {
                                       e.stopPropagation();
                                       handleOpenScoreEditor(m);
                                     }}
-                                    className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 cursor-pointer"
+                                    className="text-[#B7F229] hover:text-[#c7f758] font-bold flex items-center gap-1 cursor-pointer"
                                   >
                                     <Edit3 className="w-3 h-3" />
                                     <span>Marcador</span>
@@ -1432,18 +1386,18 @@ export const AdminTournaments: React.FC = () => {
 
                       {/* CONECTOR CUARTOS -> SEMIFINAL */}
                       <div className="w-6 shrink-0 flex flex-col justify-around py-10 opacity-70">
-                        <div className="h-44 border-r-2 border-t-2 border-b-2 border-emerald-500/40 rounded-r-2xl" />
-                        <div className="h-44 border-r-2 border-t-2 border-b-2 border-emerald-500/40 rounded-r-2xl" />
+                        <div className="h-44 border-r-2 border-t-2 border-b-2 border-[#B7F229]/40 rounded-r-2xl" />
+                        <div className="h-44 border-r-2 border-t-2 border-b-2 border-[#B7F229]/40 rounded-r-2xl" />
                       </div>
 
                       {/* 2. SEMIFINALES */}
                       <div className="w-72 shrink-0 flex flex-col justify-between space-y-3">
-                        <div className="p-2.5 rounded-xl bg-slate-800/90 border border-slate-700/80 flex items-center justify-between text-xs">
-                          <span className="font-black uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-blue-400" />
+                        <div className="p-2.5 rounded-xl bg-[#0E2239] border border-[#1A314D] flex items-center justify-between text-xs">
+                          <span className="font-extrabold uppercase tracking-wider text-[#C4B5FD] flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-[#8B5CF6]" />
                             Semifinales
                           </span>
-                          <span className="text-[10px] text-slate-400 font-mono">2 Partidos</span>
+                          <span className="text-[10px] text-slate-400 tabular-nums">2 Partidos</span>
                         </div>
 
                         <div className="space-y-8 flex-1 flex flex-col justify-around py-8">
@@ -1453,48 +1407,48 @@ export const AdminTournaments: React.FC = () => {
                               <div
                                 key={m.id}
                                 onClick={() => setSelectedBracketMatchForDetail(m)}
-                                className={`p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border transition-all cursor-pointer group shadow-sm hover:border-blue-400 hover:shadow-blue-500/10 active:scale-[0.99] ${
+                                className={`p-3.5 rounded-2xl bg-[#0E2239] hover:bg-[#132A45] border transition-all cursor-pointer group shadow-sm hover:border-[#8B5CF6] active:scale-[0.99] ${
                                   m.status === 'live'
-                                    ? 'border-blue-400 ring-2 ring-blue-400/30'
-                                    : 'border-slate-700/80'
+                                    ? 'border-[#B7F229] ring-2 ring-[#B7F229]/25'
+                                    : 'border-[#1A314D]'
                                 }`}
                                 title="Haz clic para ver todos los detalles del partido"
                               >
-                                <div className="flex items-center justify-between text-[10px] font-mono border-b border-slate-700/60 pb-1 mb-1.5">
+                                <div className="flex items-center justify-between text-[10px] tabular-nums border-b border-[#1A314D] pb-1 mb-1.5">
                                   <span className="text-slate-400 flex items-center gap-1">
-                                    <Clock className="w-3 h-3 text-blue-400" />
+                                    <Clock className="w-3 h-3 text-[#C4B5FD]" />
                                     {m.scheduledTime}
                                   </span>
-                                  <span className="text-blue-400 font-bold">{m.courtName}</span>
+                                  <span className="text-[#C4B5FD] font-bold">{m.courtName}</span>
                                 </div>
 
                                 <div className="space-y-1 text-xs">
                                   <div
                                     className={`flex items-center justify-between p-1 rounded-lg transition ${
-                                      m.winner === 1 ? 'bg-blue-500/20 text-blue-300 font-black' : 'text-slate-200'
+                                      m.winner === 1 ? 'bg-[#8B5CF6]/20 text-[#C4B5FD] font-bold' : 'text-slate-200'
                                     }`}
                                   >
                                     <span className="truncate">{m.team1}</span>
-                                    <div className="flex items-center gap-1.5 font-mono font-bold ml-2">
+                                    <div className="flex items-center gap-1.5 tabular-nums font-bold ml-2">
                                       <span className="w-3 text-center">{m.set1Team1 ?? '-'}</span>
                                       <span className="w-3 text-center">{m.set2Team1 ?? '-'}</span>
                                     </div>
                                   </div>
                                   <div
                                     className={`flex items-center justify-between p-1 rounded-lg transition ${
-                                      m.winner === 2 ? 'bg-blue-500/20 text-blue-300 font-black' : 'text-slate-400'
+                                      m.winner === 2 ? 'bg-[#8B5CF6]/20 text-[#C4B5FD] font-bold' : 'text-slate-400'
                                     }`}
                                   >
                                     <span className="truncate">{m.team2}</span>
-                                    <div className="flex items-center gap-1.5 font-mono font-bold ml-2">
+                                    <div className="flex items-center gap-1.5 tabular-nums font-bold ml-2">
                                       <span className="w-3 text-center">{m.set1Team2 ?? '-'}</span>
                                       <span className="w-3 text-center">{m.set2Team2 ?? '-'}</span>
                                     </div>
                                   </div>
                                 </div>
 
-                                <div className="mt-2 pt-1.5 border-t border-slate-700/60 flex items-center justify-between text-[10px]">
-                                  <span className="text-slate-500 group-hover:text-blue-300 transition flex items-center gap-1 font-semibold">
+                                <div className="mt-2 pt-1.5 border-t border-[#1A314D] flex items-center justify-between text-[10px]">
+                                  <span className="text-slate-400 group-hover:text-[#C4B5FD] transition flex items-center gap-1 font-semibold">
                                     <span>Ver Detalles</span>
                                     <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                                   </span>
@@ -1504,7 +1458,7 @@ export const AdminTournaments: React.FC = () => {
                                       e.stopPropagation();
                                       handleOpenScoreEditor(m);
                                     }}
-                                    className="text-blue-400 hover:text-blue-300 font-bold flex items-center gap-1 cursor-pointer"
+                                    className="text-[#C4B5FD] hover:text-white font-bold flex items-center gap-1 cursor-pointer"
                                   >
                                     <Edit3 className="w-3 h-3" />
                                     <span>Marcador</span>
@@ -1517,17 +1471,17 @@ export const AdminTournaments: React.FC = () => {
 
                       {/* CONECTOR SEMIFINAL -> FINAL */}
                       <div className="w-6 shrink-0 flex flex-col justify-center py-20 opacity-70">
-                        <div className="h-64 border-r-2 border-t-2 border-b-2 border-amber-400/50 rounded-r-2xl" />
+                        <div className="h-64 border-r-2 border-t-2 border-b-2 border-[#8B5CF6]/50 rounded-r-2xl" />
                       </div>
 
                       {/* 3. GRAN FINAL */}
                       <div className="w-80 shrink-0 flex flex-col justify-between space-y-3">
-                        <div className="p-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-amber-600/20 border border-amber-500/40 flex items-center justify-between text-xs">
-                          <span className="font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                            <Trophy className="w-4 h-4 text-amber-400" />
+                        <div className="p-2.5 rounded-xl bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 flex items-center justify-between text-xs">
+                          <span className="font-extrabold uppercase tracking-wider text-white flex items-center gap-1.5">
+                            <Trophy className="w-4 h-4 text-[#B7F229]" />
                             Gran Final Oficial
                           </span>
-                          <span className="text-[10px] text-amber-400 font-mono font-bold">Trofeo FEP</span>
+                          <span className="text-[10px] text-[#C4B5FD] font-bold">Trofeo FEP</span>
                         </div>
 
                         <div className="flex-1 flex flex-col justify-center py-8">
@@ -1537,10 +1491,10 @@ export const AdminTournaments: React.FC = () => {
                               <div
                                 key={m.id}
                                 onClick={() => setSelectedBracketMatchForDetail(m)}
-                                className="p-5 rounded-3xl bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-900 border-2 border-amber-400/80 shadow-lg space-y-3 cursor-pointer group hover:border-amber-300 hover:shadow-amber-500/20 transition-all active:scale-[0.99]"
-                                title="Haz clic para ver todos los detalles del partido de la Final"
+                                className="p-5 rounded-3xl bg-gradient-to-br from-[#8B5CF6]/20 via-[#0E2239] to-[#071220] border-2 border-[#8B5CF6]/70 shadow-lg space-y-3 cursor-pointer group hover:border-[#B7F229] transition-all active:scale-[0.99]"
+                                title="Haz clic para ver todos los detalles de la Final"
                               >
-                                <div className="flex items-center justify-between text-[11px] text-amber-400 font-mono font-bold border-b border-amber-500/30 pb-2">
+                                <div className="flex items-center justify-between text-[11px] text-[#C4B5FD] tabular-nums font-bold border-b border-[#8B5CF6]/30 pb-2">
                                   <span className="flex items-center gap-1">
                                     <Clock className="w-3.5 h-3.5" />
                                     {m.scheduledTime}
@@ -1549,19 +1503,19 @@ export const AdminTournaments: React.FC = () => {
                                 </div>
 
                                 <div className="space-y-2 py-1">
-                                  <div className="flex items-center justify-between font-black text-white text-sm p-1.5 rounded-xl bg-amber-500/10">
+                                  <div className="flex items-center justify-between font-bold text-white text-sm p-1.5 rounded-xl bg-white/5">
                                     <span className="truncate">{m.team1}</span>
-                                    <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
+                                    <Trophy className="w-4 h-4 text-[#B7F229] shrink-0" />
                                   </div>
                                   <div className="flex items-center justify-between text-slate-300 text-sm p-1.5">
                                     <span className="truncate">{m.team2}</span>
-                                    <span className="font-mono text-slate-400">-</span>
+                                    <span className="tabular-nums text-slate-400">-</span>
                                   </div>
                                 </div>
 
-                                <div className="pt-2 border-t border-amber-500/30 flex items-center justify-between text-xs">
-                                  <span className="text-amber-300 group-hover:text-amber-200 transition font-bold flex items-center gap-1">
-                                    <span>Ficha Oficial de la Final</span>
+                                <div className="pt-2 border-t border-[#8B5CF6]/30 flex items-center justify-between text-xs">
+                                  <span className="text-[#C4B5FD] group-hover:text-white transition font-bold flex items-center gap-1">
+                                    <span>Ficha Oficial</span>
                                     <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                                   </span>
                                   <button
@@ -1570,7 +1524,7 @@ export const AdminTournaments: React.FC = () => {
                                       e.stopPropagation();
                                       handleOpenScoreEditor(m);
                                     }}
-                                    className="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 font-black text-[11px] hover:bg-amber-400 transition cursor-pointer flex items-center gap-1"
+                                    className="px-3 py-1.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-bold text-[11px] hover:bg-[#a6df17] transition cursor-pointer flex items-center gap-1"
                                   >
                                     <Edit3 className="w-3 h-3" />
                                     <span>Marcador</span>
@@ -1583,23 +1537,23 @@ export const AdminTournaments: React.FC = () => {
 
                       {/* 4. CAMPEONES / PODIO */}
                       <div className="w-64 shrink-0 flex flex-col justify-center">
-                        <div className="p-6 rounded-3xl bg-gradient-to-br from-amber-500/15 via-slate-800 to-slate-900 border border-amber-500/40 text-center space-y-3">
-                          <div className="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto ring-4 ring-amber-500/20">
+                        <div className="p-6 rounded-3xl bg-gradient-to-br from-[#B7F229]/15 via-[#0E2239] to-[#071220] border border-[#B7F229]/40 text-center space-y-3">
+                          <div className="w-14 h-14 rounded-2xl bg-[#B7F229]/20 text-[#B7F229] flex items-center justify-center mx-auto ring-4 ring-[#B7F229]/20">
                             <Trophy className="w-7 h-7" />
                           </div>
                           <div>
-                            <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-amber-400 block">
+                            <span className="text-[10px] uppercase font-bold tracking-wider text-[#B7F229] block">
                               Campeones Oficiales
                             </span>
-                            <div className="font-black text-white text-sm mt-1">
+                            <div className="font-extrabold text-white text-sm mt-1">
                               Carlos Méndez / Diego Soto
                             </div>
                             <span className="text-[11px] text-slate-400 mt-0.5 block">
                               1ª Categoría Masculina
                             </span>
                           </div>
-                          <div className="pt-2 border-t border-slate-700/80 text-[10px] font-mono text-emerald-400">
-                            Premio: 800 € + Trofeo Oro WPT
+                          <div className="pt-2 border-t border-[#1A314D] text-[10px] tabular-nums font-bold text-[#B7F229]">
+                            Premio: 800 € + Trofeo Oro
                           </div>
                         </div>
                       </div>
@@ -1611,12 +1565,12 @@ export const AdminTournaments: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {/* 1. Cuartos de Final */}
                   <div className="space-y-3">
-                    <div className="text-xs font-black uppercase tracking-wider text-slate-400 px-1 flex items-center justify-between">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400 px-1 flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#B7F229]" />
                         <span>{t('tournaments.roundQuarter', 'Cuartos de Final')}</span>
                       </div>
-                      <span className="text-[10px] text-slate-400 font-mono">4 Partidos</span>
+                      <span className="text-[10px] tabular-nums">4 Partidos</span>
                     </div>
 
                     {filteredCategoryBrackets
@@ -1625,27 +1579,25 @@ export const AdminTournaments: React.FC = () => {
                         <div
                           key={m.id}
                           onClick={() => setSelectedBracketMatchForDetail(m)}
-                          className={`p-4 rounded-2xl bg-white dark:bg-slate-900 border shadow-xs space-y-2.5 text-xs transition cursor-pointer hover:border-emerald-500/60 hover:shadow-md ${
-                            m.status === 'live'
-                              ? 'border-emerald-500 ring-2 ring-emerald-500/20'
-                              : 'border-slate-200 dark:border-slate-800'
+                          className={`${ADMIN_CARD_CLASS} p-4 shadow-xs space-y-2.5 text-xs transition cursor-pointer hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 hover:shadow-md ${
+                            m.status === 'live' ? 'ring-2 ring-[#B7F229]/40 border-[#B7F229]' : ''
                           }`}
                           title="Haz clic para ver la ficha del partido"
                         >
-                          <div className="flex items-center justify-between text-[11px] border-b border-slate-100 dark:border-slate-800 pb-1.5">
-                            <span className="text-slate-400 font-mono">{m.scheduledTime}</span>
+                          <div className="flex items-center justify-between text-[11px] border-b border-[#E5E7EB] dark:border-[#1A314D] pb-1.5">
+                            <span className="text-[#64748B] dark:text-slate-400 tabular-nums">{m.scheduledTime}</span>
                             <div className="flex items-center gap-1.5">
                               {m.status === 'live' ? (
-                                <span className="flex items-center gap-1 text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 animate-pulse">
+                                <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase text-[#0B1A2D] dark:text-[#B7F229]">
                                   <Radio className="w-3 h-3" />
                                   {t('tournaments.match_live', 'En Directo')}
                                 </span>
                               ) : m.status === 'completed' ? (
-                                <span className="text-[10px] font-bold text-slate-400">
+                                <span className="text-[10px] font-bold text-[#64748B] dark:text-slate-400">
                                   {t('tournaments.match_completed', 'Finalizado')}
                                 </span>
                               ) : (
-                                <span className="text-[10px] font-bold text-amber-500">
+                                <span className="text-[10px] font-bold text-[#8B5CF6] dark:text-[#C4B5FD]">
                                   {m.courtName}
                                 </span>
                               )}
@@ -1655,18 +1607,18 @@ export const AdminTournaments: React.FC = () => {
                           <div className="space-y-1.5 pt-0.5">
                             <div
                               className={`flex items-center justify-between p-1.5 rounded-lg ${
-                                m.winner === 1 ? 'bg-emerald-50 dark:bg-emerald-950/50 font-black' : ''
+                                m.winner === 1 ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 font-bold' : ''
                               }`}
                             >
                               <div className="flex items-center gap-1.5 truncate">
                                 {m.seed1 && (
-                                  <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                  <span className="text-[9px] tabular-nums px-1 py-0.5 rounded bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300">
                                     {m.seed1}
                                   </span>
                                 )}
-                                <span className="truncate text-slate-900 dark:text-white">{m.team1}</span>
+                                <span className="truncate text-[#0B1A2D] dark:text-white">{m.team1}</span>
                               </div>
-                              <div className="flex items-center gap-2 font-mono font-bold">
+                              <div className="flex items-center gap-2 tabular-nums font-bold">
                                 <span>{m.set1Team1 ?? '-'}</span>
                                 <span>{m.set2Team1 ?? '-'}</span>
                                 {m.set3Team1 ? <span>{m.set3Team1}</span> : null}
@@ -1675,18 +1627,18 @@ export const AdminTournaments: React.FC = () => {
 
                             <div
                               className={`flex items-center justify-between p-1.5 rounded-lg ${
-                                m.winner === 2 ? 'bg-emerald-50 dark:bg-emerald-950/50 font-black' : ''
+                                m.winner === 2 ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 font-bold' : ''
                               }`}
                             >
                               <div className="flex items-center gap-1.5 truncate">
                                 {m.seed2 && (
-                                  <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                  <span className="text-[9px] tabular-nums px-1 py-0.5 rounded bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300">
                                     {m.seed2}
                                   </span>
                                 )}
-                                <span className="truncate text-slate-700 dark:text-slate-300">{m.team2}</span>
+                                <span className="truncate text-[#64748B] dark:text-slate-300">{m.team2}</span>
                               </div>
-                              <div className="flex items-center gap-2 font-mono font-bold text-slate-500">
+                              <div className="flex items-center gap-2 tabular-nums font-bold text-[#64748B]">
                                 <span>{m.set1Team2 ?? '-'}</span>
                                 <span>{m.set2Team2 ?? '-'}</span>
                                 {m.set3Team2 ? <span>{m.set3Team2}</span> : null}
@@ -1694,8 +1646,8 @@ export const AdminTournaments: React.FC = () => {
                             </div>
                           </div>
 
-                          <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
-                            <span className="text-slate-400 hover:text-emerald-500 transition flex items-center gap-1 font-semibold">
+                          <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
+                            <span className="text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition flex items-center gap-1 font-semibold">
                               <span>Ficha de Partido</span>
                               <ChevronRight className="w-3 h-3" />
                             </span>
@@ -1705,7 +1657,7 @@ export const AdminTournaments: React.FC = () => {
                                 e.stopPropagation();
                                 handleOpenScoreEditor(m);
                               }}
-                              className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
+                              className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline flex items-center gap-1 cursor-pointer"
                             >
                               <Edit3 className="w-3 h-3" />
                               <span>{t('tournaments.edit_score', 'Anotar Marcador')}</span>
@@ -1717,12 +1669,12 @@ export const AdminTournaments: React.FC = () => {
 
                   {/* 2. Semifinales */}
                   <div className="space-y-3">
-                    <div className="text-xs font-black uppercase tracking-wider text-slate-400 px-1 flex items-center justify-between">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400 px-1 flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#8B5CF6]" />
                         <span>{t('tournaments.roundSemi', 'Semifinales')}</span>
                       </div>
-                      <span className="text-[10px] text-slate-400 font-mono">2 Partidos</span>
+                      <span className="text-[10px] tabular-nums">2 Partidos</span>
                     </div>
 
                     {filteredCategoryBrackets
@@ -1731,37 +1683,35 @@ export const AdminTournaments: React.FC = () => {
                         <div
                           key={m.id}
                           onClick={() => setSelectedBracketMatchForDetail(m)}
-                          className={`p-4 rounded-2xl bg-white dark:bg-slate-900 border shadow-xs space-y-2.5 text-xs transition cursor-pointer hover:border-blue-400 hover:shadow-md ${
-                            m.status === 'live'
-                              ? 'border-blue-400 ring-2 ring-blue-400/20'
-                              : 'border-slate-200 dark:border-slate-800'
+                          className={`${ADMIN_CARD_CLASS} p-4 shadow-xs space-y-2.5 text-xs transition cursor-pointer hover:border-[#8B5CF6]/60 hover:shadow-md ${
+                            m.status === 'live' ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20' : ''
                           }`}
                           title="Haz clic para ver la ficha del partido"
                         >
-                          <div className="flex items-center justify-between text-[11px] border-b border-slate-100 dark:border-slate-800 pb-1.5">
-                            <span className="text-slate-400 font-mono">{m.scheduledTime}</span>
-                            <span className="font-bold text-blue-500">{m.courtName}</span>
+                          <div className="flex items-center justify-between text-[11px] border-b border-[#E5E7EB] dark:border-[#1A314D] pb-1.5">
+                            <span className="text-[#64748B] dark:text-slate-400 tabular-nums">{m.scheduledTime}</span>
+                            <span className="font-bold text-[#8B5CF6] dark:text-[#C4B5FD]">{m.courtName}</span>
                           </div>
 
                           <div className="space-y-1.5 pt-0.5">
                             <div className="flex items-center justify-between p-1.5 rounded-lg">
-                              <span className="font-bold text-slate-900 dark:text-white truncate">{m.team1}</span>
-                              <div className="flex items-center gap-2 font-mono font-bold text-blue-500">
+                              <span className="font-bold text-[#0B1A2D] dark:text-white truncate">{m.team1}</span>
+                              <div className="flex items-center gap-2 tabular-nums font-bold text-[#8B5CF6] dark:text-[#C4B5FD]">
                                 <span>{m.set1Team1 ?? '-'}</span>
                                 <span>{m.set2Team1 ?? '-'}</span>
                               </div>
                             </div>
                             <div className="flex items-center justify-between p-1.5 rounded-lg">
-                              <span className="text-slate-600 dark:text-slate-300 truncate">{m.team2}</span>
-                              <div className="flex items-center gap-2 font-mono text-slate-400">
+                              <span className="text-[#64748B] dark:text-slate-300 truncate">{m.team2}</span>
+                              <div className="flex items-center gap-2 tabular-nums text-[#64748B]">
                                 <span>{m.set1Team2 ?? '-'}</span>
                                 <span>{m.set2Team2 ?? '-'}</span>
                               </div>
                             </div>
                           </div>
 
-                          <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
-                            <span className="text-slate-400 hover:text-blue-500 transition flex items-center gap-1 font-semibold">
+                          <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px]">
+                            <span className="text-[#64748B] hover:text-[#8B5CF6] transition flex items-center gap-1 font-semibold">
                               <span>Ficha de Partido</span>
                               <ChevronRight className="w-3 h-3" />
                             </span>
@@ -1771,7 +1721,7 @@ export const AdminTournaments: React.FC = () => {
                                 e.stopPropagation();
                                 handleOpenScoreEditor(m);
                               }}
-                              className="font-bold text-blue-500 hover:underline flex items-center gap-1 cursor-pointer"
+                              className="font-bold text-[#8B5CF6] dark:text-[#C4B5FD] hover:underline flex items-center gap-1 cursor-pointer"
                             >
                               <Edit3 className="w-3 h-3" />
                               <span>{t('tournaments.edit_score', 'Anotar Marcador')}</span>
@@ -1783,12 +1733,12 @@ export const AdminTournaments: React.FC = () => {
 
                   {/* 3. Gran Final */}
                   <div className="space-y-3">
-                    <div className="text-xs font-black uppercase tracking-wider text-slate-400 px-1 flex items-center justify-between">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400 px-1 flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#0B1A2D] dark:bg-white" />
                         <span>{t('tournaments.roundFinal', 'Gran Final')}</span>
                       </div>
-                      <span className="text-[10px] text-amber-500 font-bold">Trofeo Oficial</span>
+                      <span className="text-[10px] text-[#8B5CF6] dark:text-[#B7F229] font-bold">Trofeo Oficial</span>
                     </div>
 
                     {filteredCategoryBrackets
@@ -1797,26 +1747,26 @@ export const AdminTournaments: React.FC = () => {
                         <div
                           key={m.id}
                           onClick={() => setSelectedBracketMatchForDetail(m)}
-                          className="p-5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-white to-white dark:from-amber-950/20 dark:via-slate-900 dark:to-slate-900 border border-amber-300 dark:border-amber-800/80 shadow-sm space-y-3 text-xs cursor-pointer hover:border-amber-400 hover:shadow-md transition"
+                          className="p-5 rounded-[20px] bg-gradient-to-br from-[#8B5CF6]/10 via-white to-white dark:from-[#8B5CF6]/20 dark:via-[#0E2239] dark:to-[#0E2239] border border-[#8B5CF6]/40 shadow-sm space-y-3 text-xs cursor-pointer hover:border-[#8B5CF6] hover:shadow-md transition"
                           title="Haz clic para ver la ficha del partido"
                         >
-                          <div className="flex items-center justify-between text-[11px] text-amber-700 dark:text-amber-400 font-bold border-b border-amber-200 dark:border-amber-900/50 pb-1.5">
+                          <div className="flex items-center justify-between text-[11px] text-[#8B5CF6] dark:text-[#C4B5FD] font-bold border-b border-[#8B5CF6]/20 pb-1.5 tabular-nums">
                             <span>{m.scheduledTime}</span>
                             <span>{m.courtName}</span>
                           </div>
                           <div className="space-y-2 pt-0.5">
-                            <div className="flex items-center justify-between font-black text-slate-900 dark:text-white text-sm">
+                            <div className="flex items-center justify-between font-bold text-[#0B1A2D] dark:text-white text-sm">
                               <span className="truncate">{m.team1}</span>
-                              <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
+                              <Trophy className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229] shrink-0" />
                             </div>
-                            <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                            <div className="flex items-center justify-between text-[#64748B] dark:text-slate-300">
                               <span className="truncate">{m.team2}</span>
-                              <span className="font-mono text-slate-400">-</span>
+                              <span className="tabular-nums">-</span>
                             </div>
                           </div>
 
-                          <div className="pt-2 border-t border-amber-100 dark:border-amber-900/50 flex items-center justify-between text-[11px]">
-                            <span className="text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
+                          <div className="pt-2 border-t border-[#8B5CF6]/20 flex items-center justify-between text-[11px]">
+                            <span className="text-[#8B5CF6] dark:text-[#C4B5FD] font-bold flex items-center gap-1">
                               <span>Ficha de la Final</span>
                               <ChevronRight className="w-3 h-3" />
                             </span>
@@ -1826,7 +1776,7 @@ export const AdminTournaments: React.FC = () => {
                                 e.stopPropagation();
                                 handleOpenScoreEditor(m);
                               }}
-                              className="font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
+                              className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline flex items-center gap-1 cursor-pointer"
                             >
                               <Edit3 className="w-3 h-3" />
                               <span>{t('tournaments.edit_score', 'Anotar Marcador')}</span>
@@ -1842,46 +1792,68 @@ export const AdminTournaments: React.FC = () => {
 
           {/* CONTENIDO PESTAÑA DETALLE 3: PARTIDOS & HORARIOS */}
           {detailSubTab === 'schedule' && (
-            <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Programación Oficial de Cruces & Pistas
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={handleBlockCourtsInAgenda}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition cursor-pointer"
-                  >
-                    Sincronizar con Agenda de Reservas
-                  </button>
+            <div className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                  {[
+                    { id: 'all', label: `Todos (${brackets.length})` },
+                    { id: 'live', label: 'En Directo' },
+                    { id: 'scheduled', label: 'Programados' },
+                    { id: 'completed', label: 'Finalizados' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setScheduleStatusFilter(f.id as typeof scheduleStatusFilter)}
+                      className={`${ADMIN_CHIP_BASE} ${
+                        scheduleStatusFilter === f.id ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
                 </div>
 
-                <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                  {brackets.map((m) => (
-                    <div key={m.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex items-center gap-3">
-                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold font-mono text-[11px]">
+                <button
+                  type="button"
+                  onClick={handleBlockCourtsInAgenda}
+                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer shrink-0 self-start sm:self-auto"
+                >
+                  Sincronizar con Agenda
+                </button>
+              </div>
+
+              <div className={ADMIN_DIVIDER_LIST_CLASS}>
+                {brackets
+                  .filter((m) => scheduleStatusFilter === 'all' || m.status === scheduleStatusFilter)
+                  .map((m) => (
+                    <div
+                      key={m.id}
+                      onClick={() => setSelectedBracketMatchForDetail(m)}
+                      className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03] transition cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="px-2.5 py-1 rounded-lg bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-[11px] shrink-0">
                           {m.round}
                         </span>
-                        <div>
-                          <div className="font-bold text-slate-900 dark:text-white">
+                        <div className="min-w-0">
+                          <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
                             {m.team1} vs {m.team2}
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
                             {m.courtName} · {m.scheduledTime}
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold tabular-nums ${
                             m.status === 'completed'
-                              ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400'
+                              ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                               : m.status === 'live'
-                              ? 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-400'
-                              : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400'
+                              ? 'bg-[#8B5CF6] text-white'
+                              : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                           }`}
                         >
                           {m.status === 'completed'
@@ -1893,20 +1865,19 @@ export const AdminTournaments: React.FC = () => {
                       </div>
                     </div>
                   ))}
-                </div>
               </div>
             </div>
           )}
 
           {/* CONTENIDO PESTAÑA DETALLE 4: INSCRIPCIONES & PAREJAS */}
           {detailSubTab === 'inscriptions' && (
-            <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-[22px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+            <div className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
+              <div className={`${ADMIN_CARD_CLASS} flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 shadow-xs`}>
                 <div>
-                  <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                    Parejas Registradas en el Torneo ({registeredPairs.length})
+                  <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white tabular-nums">
+                    Parejas Registradas ({registeredPairs.length})
                   </h3>
-                  <p className="text-xs text-slate-500">Validación de cobros online y en recepción.</p>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">Validación de cobros online y en recepción.</p>
                 </div>
 
                 <button
@@ -1915,17 +1886,17 @@ export const AdminTournaments: React.FC = () => {
                     setSelectedTournamentForInscription(selectedTournament.id);
                     setIsInscriptionModalOpen(true);
                   }}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Añadir Pareja</span>
                 </button>
               </div>
 
-              <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+              <div className={`${ADMIN_CARD_CLASS} overflow-hidden shadow-xs`}>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-                    <thead className="bg-slate-50 dark:bg-slate-950 text-slate-400 font-bold border-b border-slate-200/80 dark:border-slate-800 text-[11px] uppercase tracking-wider">
+                  <table className="w-full text-left text-xs text-[#0B1A2D] dark:text-slate-200">
+                    <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[11px] uppercase tracking-wider">
                       <tr>
                         <th className="py-3 px-4">Jugador 1 (Capitán)</th>
                         <th className="py-3 px-4">Jugador 2</th>
@@ -1934,34 +1905,34 @@ export const AdminTournaments: React.FC = () => {
                         <th className="py-3 px-4">Canal</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                    <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
                       {registeredPairs.map((p) => (
-                        <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                        <tr key={p.id} className="hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03]">
                           <td className="py-3 px-4">
-                            <div className="font-bold text-slate-900 dark:text-white">{p.player1.name}</div>
-                            <div className="text-[11px] text-slate-400">{p.player1.email}</div>
+                            <div className="font-bold text-[#0B1A2D] dark:text-white">{p.player1.name}</div>
+                            <div className="text-[11px] text-[#64748B] dark:text-slate-400">{p.player1.email}</div>
                           </td>
                           <td className="py-3 px-4">
-                            <div className="font-bold text-slate-900 dark:text-white">{p.player2.name}</div>
-                            <div className="text-[11px] text-slate-400">{p.player2.email}</div>
+                            <div className="font-bold text-[#0B1A2D] dark:text-white">{p.player2.name}</div>
+                            <div className="text-[11px] text-[#64748B] dark:text-slate-400">{p.player2.email}</div>
                           </td>
                           <td className="py-3 px-4">
-                            <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                            <span className="font-bold text-[#8B5CF6] dark:text-[#C4B5FD]">
                               {p.category}
                             </span>
                           </td>
                           <td className="py-3 px-4">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                                 p.paymentStatus === 'paid'
-                                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
-                                  : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400'
+                                  ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
+                                  : 'bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]'
                               }`}
                             >
                               {p.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente Recepción'}
                             </span>
                           </td>
-                          <td className="py-3 px-4 font-mono uppercase text-[11px]">
+                          <td className="py-3 px-4 uppercase text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
                             {p.paymentMethod}
                           </td>
                         </tr>
@@ -1976,714 +1947,462 @@ export const AdminTournaments: React.FC = () => {
       )}
 
       {/* ======================================================================
-          MODAL: ANOTAR / EDITAR MARCADOR DE PARTIDO EN CUADRO
+          SHEET: ANOTAR / EDITAR MARCADOR DE PARTIDO EN CUADRO
           ====================================================================== */}
-      {editingScoreMatch && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl text-slate-900 dark:text-slate-100 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
-                  {t('tournaments.edit_score', 'Anotar Marcador')}
-                </h3>
-                <p className="text-[11px] text-slate-500">
-                  {editingScoreMatch.round} · {editingScoreMatch.category}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingScoreMatch(null)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveScore} className="space-y-4 text-xs">
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/60 dark:border-slate-800 space-y-3">
-                <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Pareja 1: <strong className="text-slate-900 dark:text-white">{editingScoreMatch.team1}</strong>
-                </div>
-                <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Pareja 2: <strong className="text-slate-900 dark:text-white">{editingScoreMatch.team2}</strong>
-                </div>
-              </div>
-
-              {/* Marcador por sets */}
-              <div className="grid grid-cols-3 gap-2.5 text-center">
-                <div className="space-y-1">
-                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Set 1</span>
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      min="0"
-                      max="7"
-                      value={scoreForm.set1Team1}
-                      onChange={(e) => setScoreForm({ ...scoreForm, set1Team1: Number(e.target.value) })}
-                      className="w-full min-h-[40px] text-center py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] font-mono font-bold"
-                    />
-                    <span>-</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max="7"
-                      value={scoreForm.set1Team2}
-                      onChange={(e) => setScoreForm({ ...scoreForm, set1Team2: Number(e.target.value) })}
-                      className="w-full min-h-[40px] text-center py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] font-mono font-bold"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Set 2</span>
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      min="0"
-                      max="7"
-                      value={scoreForm.set2Team1}
-                      onChange={(e) => setScoreForm({ ...scoreForm, set2Team1: Number(e.target.value) })}
-                      className="w-full min-h-[40px] text-center py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] font-mono font-bold"
-                    />
-                    <span>-</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max="7"
-                      value={scoreForm.set2Team2}
-                      onChange={(e) => setScoreForm({ ...scoreForm, set2Team2: Number(e.target.value) })}
-                      className="w-full min-h-[40px] text-center py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] font-mono font-bold"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Set 3 / STB</span>
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      min="0"
-                      max="15"
-                      value={scoreForm.set3Team1}
-                      onChange={(e) => setScoreForm({ ...scoreForm, set3Team1: Number(e.target.value) })}
-                      className="w-full min-h-[40px] text-center py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] font-mono font-bold"
-                    />
-                    <span>-</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max="15"
-                      value={scoreForm.set3Team2}
-                      onChange={(e) => setScoreForm({ ...scoreForm, set3Team2: Number(e.target.value) })}
-                      className="w-full min-h-[40px] text-center py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] font-mono font-bold"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Estado y Ganador */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Estado del Partido
-                  </label>
-                  <select
-                    value={scoreForm.status}
-                    onChange={(e) => setScoreForm({ ...scoreForm, status: e.target.value as any })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-bold"
-                  >
-                    <option value="completed">Finalizado</option>
-                    <option value="live">En Directo</option>
-                    <option value="scheduled">Programado</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Pareja Ganadora
-                  </label>
-                  <select
-                    value={scoreForm.winner}
-                    onChange={(e) => setScoreForm({ ...scoreForm, winner: Number(e.target.value) as 1 | 2 })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-bold"
-                  >
-                    <option value={1}>Pareja 1 (Avanza)</option>
-                    <option value={2}>Pareja 2 (Avanza)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingScoreMatch(null)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shadow-sm active:scale-95 cursor-pointer flex items-center gap-1.5"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>{t('tournaments.save_score', 'Guardar Resultado')}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================================
-          MODAL: INSCRIBIR PAREJA EN COMPETICIÓN (NIVEL 4 - HOJA / MODAL RESPONSIVE)
-          ====================================================================== */}
-      {isInscriptionModalOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/70 dark:bg-black/85 backdrop-blur-md p-0 sm:p-4 lg:p-6 overflow-hidden animate-in fade-in duration-200">
-          <div className="w-full sm:max-w-lg bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200/80 dark:border-[#1A314D] rounded-t-[28px] sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden">
-            {/* Tirador de arrastre táctil para móvil */}
-            <div className="w-12 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto my-2 sm:hidden shrink-0" />
-
-            {/* Cabecera Fija */}
-            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between shrink-0">
-              <div>
-                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
-                  Inscribir Pareja en Competición
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Asignación oficial en el cuadro del torneo
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsInscriptionModalOpen(false)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleRegisterPair} className="flex-1 overflow-y-auto overscroll-contain flex flex-col">
-              <div className="p-5 sm:p-6 space-y-4 text-xs flex-1">
-                {/* Selector de Torneo */}
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Torneo / Competición *
-                  </label>
-                  <select
-                    value={selectedTournamentForInscription}
-                    onChange={(e) => {
-                      setSelectedTournamentForInscription(e.target.value);
-                      const targetT = tournaments.find((t) => t.id === e.target.value);
-                      if (targetT && targetT.categories.length > 0) {
-                        setPairCategory(targetT.categories[0].name);
-                      }
-                    }}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
-                  >
-                    {tournaments.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.title} ({t.dates})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Selector Dinámico de Categoría del Torneo */}
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Categoría Específica *
-                  </label>
-                  <select
-                    value={pairCategory}
-                    onChange={(e) => setPairCategory(e.target.value)}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
-                  >
-                    {inscriptionAvailableCategories.map((cName) => (
-                      <option key={cName} value={cName}>
-                        {cName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Jugador 1 (Capitán / Titular)
-                  </label>
-                  <select
-                    value={player1Name}
-                    onChange={(e) => setPlayer1Name(e.target.value)}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
-                  >
-                    {clubMembers.map((m) => (
-                      <option key={m.name} value={m.name}>
-                        {m.name} (Nivel FEP: {m.level})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Jugador 2 (Compañero)
-                  </label>
-                  <select
-                    value={player2Name}
-                    onChange={(e) => setPlayer2Name(e.target.value)}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
-                  >
-                    {clubMembers.map((m) => (
-                      <option key={m.name} value={m.name}>
-                        {m.name} (Nivel FEP: {m.level})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Método de Pago de la Cuota
-                  </label>
-                  <select
-                    value={pairPaymentMethod}
-                    onChange={(e) => setPairPaymentMethod(e.target.value as any)}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
-                  >
-                    <option value="club">Pago en Recepción / Mostrador</option>
-                    <option value="online">Pasarela Online (Stripe Tarjeta / Bizum)</option>
-                    <option value="wallet">Monedero del Socio / Saldo Virtual</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Botonera Inferior Simétrica 50/50 */}
-              <div className="px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-[#1A314D] bg-white dark:bg-[#071220] shrink-0 grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsInscriptionModalOpen(false)}
-                  className="h-12 rounded-full border border-slate-200 dark:border-[#1A314D] bg-slate-50 dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="h-12 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-black text-xs transition shadow-sm cursor-pointer"
-                >
-                  Confirmar Inscripción
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================================
-          MODAL: CREAR NUEVA COMPETICIÓN OFICIAL (NIVEL 4 - HOJA / MODAL RESPONSIVE)
-          ====================================================================== */}
-      {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/70 dark:bg-black/85 backdrop-blur-md p-0 sm:p-4 lg:p-6 overflow-hidden animate-in fade-in duration-200">
-          <div className="w-full sm:max-w-xl bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200/80 dark:border-[#1A314D] rounded-t-[28px] sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden">
-            {/* Tirador táctil en móvil */}
-            <div className="w-12 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto my-2 sm:hidden shrink-0" />
-
-            {/* Cabecera Fija */}
-            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between shrink-0">
-              <div>
-                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
-                  Crear Nueva Competición Oficial
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Configuración de formato, categorías y calendario oficial
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsCreateModalOpen(false)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setIsCreateModalOpen(false);
-                triggerDemoToast(
-                  'Competición Creada',
-                  `"${newTitle || 'Torneo del Club'}" registrado en el calendario oficial.`,
-                  'success'
-                );
-              }}
-              className="flex-1 overflow-y-auto overscroll-contain flex flex-col"
+      <AdminTaskSheet
+        isOpen={Boolean(editingScoreMatch)}
+        onClose={() => setEditingScoreMatch(null)}
+        title={t('tournaments.edit_score', 'Anotar Marcador')}
+        subtitle={editingScoreMatch ? `${editingScoreMatch.round} · ${editingScoreMatch.category}` : undefined}
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setEditingScoreMatch(null)}
+              className={ADMIN_BTN_SECONDARY}
             >
-              <div className="p-5 sm:p-6 space-y-4 text-xs flex-1">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Título del Torneo *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    placeholder="ej. I Open Pádel San Mateo Invierno"
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Fechas de Celebración
-                  </label>
-                  <input
-                    type="text"
-                    value={newDates}
-                    onChange={(e) => setNewDates(e.target.value)}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-mono"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Formato
-                    </label>
-                    <select
-                      value={newFormat}
-                      onChange={(e) => setNewFormat(e.target.value as any)}
-                      className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229]"
-                    >
-                      <option value="elimination">Eliminación Directa</option>
-                      <option value="league">Liga / Round Robin</option>
-                      <option value="pozo">Formato Pozo Exprés</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Tarifa Inscripción (€)
-                    </label>
-                    <input
-                      type="number"
-                      value={newEntryFee}
-                      onChange={(e) => setNewEntryFee(parseFloat(e.target.value) || 0)}
-                      className="w-full min-h-[44px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-[#B7F229] font-mono font-bold"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Botonera Inferior Simétrica 50/50 */}
-              <div className="px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-[#1A314D] bg-white dark:bg-[#071220] shrink-0 grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(false)}
-                  className="h-12 rounded-full border border-slate-200 dark:border-[#1A314D] bg-slate-50 dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="h-12 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-black text-xs transition shadow-sm cursor-pointer"
-                >
-                  Publicar Competición
-                </button>
-              </div>
-            </form>
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="tournament-score-form"
+              className={`${ADMIN_BTN_PRIMARY} gap-1.5`}
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{t('tournaments.save_score', 'Guardar Resultado')}</span>
+            </button>
           </div>
-        </div>
-      )}
-
-      {/* ======================================================================
-          MODAL: CREAR NUEVO RANKING DEL CLUB
-          ====================================================================== */}
-      {isCreateRankingModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400">
-                  <Medal className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    {t('tournaments.modalNewRankingTitle', 'Crear Nuevo Ranking del Club')}
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Define la categoría, temporada y reglas de puntuación
-                  </p>
-                </div>
+        }
+      >
+        {editingScoreMatch && (
+          <form id="tournament-score-form" onSubmit={handleSaveScore} className="space-y-4 text-xs">
+            <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
+              <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">
+                Pareja 1: <strong className="text-[#0B1A2D] dark:text-white">{editingScoreMatch.team1}</strong>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsCreateRankingModalOpen(false)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">
+                Pareja 2: <strong className="text-[#0B1A2D] dark:text-white">{editingScoreMatch.team2}</strong>
+              </div>
             </div>
 
-            <form onSubmit={handleCreateRankingSubmit} className="space-y-3.5 text-xs">
+            <div className="grid grid-cols-3 gap-2.5 text-center">
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-bold text-[#64748B] dark:text-slate-400 block uppercase">Set 1</span>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min="0"
+                    max="7"
+                    value={scoreForm.set1Team1}
+                    onChange={(e) => setScoreForm({ ...scoreForm, set1Team1: Number(e.target.value) })}
+                    className={`${ADMIN_INPUT_CLASS} px-1.5 text-center tabular-nums font-bold`}
+                  />
+                  <span className="text-[#64748B]">-</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="7"
+                    value={scoreForm.set1Team2}
+                    onChange={(e) => setScoreForm({ ...scoreForm, set1Team2: Number(e.target.value) })}
+                    className={`${ADMIN_INPUT_CLASS} px-1.5 text-center tabular-nums font-bold`}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-bold text-[#64748B] dark:text-slate-400 block uppercase">Set 2</span>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min="0"
+                    max="7"
+                    value={scoreForm.set2Team1}
+                    onChange={(e) => setScoreForm({ ...scoreForm, set2Team1: Number(e.target.value) })}
+                    className={`${ADMIN_INPUT_CLASS} px-1.5 text-center tabular-nums font-bold`}
+                  />
+                  <span className="text-[#64748B]">-</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="7"
+                    value={scoreForm.set2Team2}
+                    onChange={(e) => setScoreForm({ ...scoreForm, set2Team2: Number(e.target.value) })}
+                    className={`${ADMIN_INPUT_CLASS} px-1.5 text-center tabular-nums font-bold`}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-bold text-[#64748B] dark:text-slate-400 block uppercase">Set 3 / STB</span>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min="0"
+                    max="15"
+                    value={scoreForm.set3Team1}
+                    onChange={(e) => setScoreForm({ ...scoreForm, set3Team1: Number(e.target.value) })}
+                    className={`${ADMIN_INPUT_CLASS} px-1.5 text-center tabular-nums font-bold`}
+                  />
+                  <span className="text-[#64748B]">-</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="15"
+                    value={scoreForm.set3Team2}
+                    onChange={(e) => setScoreForm({ ...scoreForm, set3Team2: Number(e.target.value) })}
+                    className={`${ADMIN_INPUT_CLASS} px-1.5 text-center tabular-nums font-bold`}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {t('tournaments.rankingName', 'Nombre del Ranking')} *
+                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                  Estado del Partido
                 </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="ej. Ranking General Pádel San Mateo 2026"
-                  value={newRankingForm.name}
-                  onChange={(e) => setNewRankingForm({ ...newRankingForm, name: e.target.value })}
-                  className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    {t('tournaments.rankingCategory', 'Categoría')}
-                  </label>
-                  <select
-                    value={newRankingForm.category}
-                    onChange={(e) => setNewRankingForm({ ...newRankingForm, category: e.target.value })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value="Absoluto">Absoluto General</option>
-                    <option value="Masculino Pro">Masculino 1ª Categoría (Pro)</option>
-                    <option value="Masculino 2ª">Masculino 2ª Categoría</option>
-                    <option value="Femenino">Femenino Oro</option>
-                    <option value="Mixto">Mixto Open</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    {t('tournaments.rankingSeason', 'Temporada / Edición')}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="ej. Temporada 2026"
-                    value={newRankingForm.season}
-                    onChange={(e) => setNewRankingForm({ ...newRankingForm, season: e.target.value })}
-                    className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[15px] px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsCreateRankingModalOpen(false)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
+                <select
+                  value={scoreForm.status}
+                  onChange={(e) => setScoreForm({ ...scoreForm, status: e.target.value as any })}
+                  className={`${ADMIN_INPUT_CLASS} font-semibold`}
                 >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-black transition shadow-sm active:scale-95 cursor-pointer"
-                >
-                  {t('tournaments.btnCreateRanking', 'Crear Ranking')}
-                </button>
+                  <option value="completed">Finalizado</option>
+                  <option value="live">En Directo</option>
+                  <option value="scheduled">Programado</option>
+                </select>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+
+              <div>
+                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                  Pareja Ganadora
+                </label>
+                <select
+                  value={scoreForm.winner}
+                  onChange={(e) => setScoreForm({ ...scoreForm, winner: Number(e.target.value) as 1 | 2 })}
+                  className={`${ADMIN_INPUT_CLASS} font-semibold`}
+                >
+                  <option value={1}>Pareja 1 (Avanza)</option>
+                  <option value={2}>Pareja 2 (Avanza)</option>
+                </select>
+              </div>
+            </div>
+          </form>
+        )}
+      </AdminTaskSheet>
 
       {/* ======================================================================
-          MODAL: DETALLES OFICIALES DEL PARTIDO DEL TORNEO (ACTA Y ESTADÍSTICAS)
+          SHEET: INSCRIBIR PAREJA EN COMPETICIÓN
           ====================================================================== */}
-      {selectedBracketMatchForDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 text-slate-900 dark:text-slate-100 max-h-[90vh] overflow-y-auto">
-            {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
-                    {selectedBracketMatchForDetail.round === 'Final' ? 'Gran Final Oficial' : selectedBracketMatchForDetail.round}
-                  </span>
-                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                    {selectedBracketMatchForDetail.category}
-                  </span>
-                  {selectedBracketMatchForDetail.status === 'live' ? (
-                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500 text-slate-950 animate-pulse">
-                      <Radio className="w-3 h-3" />
-                      En Juego
-                    </span>
-                  ) : selectedBracketMatchForDetail.status === 'completed' ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                      ✓ Finalizado
-                    </span>
-                  ) : (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400">
-                      Programado
-                    </span>
-                  )}
-                </div>
-                <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
-                  Acta Oficial de Partido — {selectedTournament.title}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedBracketMatchForDetail(null)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+      <AdminTaskSheet
+        isOpen={isInscriptionModalOpen}
+        onClose={() => setIsInscriptionModalOpen(false)}
+        title="Inscribir Pareja en Competición"
+        subtitle="Asignación oficial en el cuadro del torneo"
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setIsInscriptionModalOpen(false)}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="tournament-inscription-form"
+              className={ADMIN_BTN_PRIMARY}
+            >
+              Confirmar Inscripción
+            </button>
+          </div>
+        }
+      >
+        <form id="tournament-inscription-form" onSubmit={handleRegisterPair} className="space-y-4 text-xs">
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+              Torneo / Competición *
+            </label>
+            <select
+              value={selectedTournamentForInscription}
+              onChange={(e) => {
+                setSelectedTournamentForInscription(e.target.value);
+                const targetT = tournaments.find((item) => item.id === e.target.value);
+                if (targetT && targetT.categories.length > 0) {
+                  setPairCategory(targetT.categories[0].name);
+                }
+              }}
+              className={`${ADMIN_INPUT_CLASS} font-semibold`}
+            >
+              {tournaments.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title} ({item.dates})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+              Categoría Específica *
+            </label>
+            <select
+              value={pairCategory}
+              onChange={(e) => setPairCategory(e.target.value)}
+              className={`${ADMIN_INPUT_CLASS} font-semibold`}
+            >
+              {inscriptionAvailableCategories.map((cName) => (
+                <option key={cName} value={cName}>
+                  {cName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+              Jugador 1 (Capitán / Titular)
+            </label>
+            <select
+              value={player1Name}
+              onChange={(e) => setPlayer1Name(e.target.value)}
+              className={`${ADMIN_INPUT_CLASS} font-semibold`}
+            >
+              {clubMembers.map((m) => (
+                <option key={m.name} value={m.name}>
+                  {m.name} (Nivel FEP: {m.level})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+              Jugador 2 (Compañero)
+            </label>
+            <select
+              value={player2Name}
+              onChange={(e) => setPlayer2Name(e.target.value)}
+              className={`${ADMIN_INPUT_CLASS} font-semibold`}
+            >
+              {clubMembers.map((m) => (
+                <option key={m.name} value={m.name}>
+                  {m.name} (Nivel FEP: {m.level})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+              Método de Pago de la Cuota
+            </label>
+            <select
+              value={pairPaymentMethod}
+              onChange={(e) => setPairPaymentMethod(e.target.value as any)}
+              className={ADMIN_INPUT_CLASS}
+            >
+              <option value="club">Pago en Recepción / Mostrador</option>
+              <option value="online">Pasarela Online (Stripe Tarjeta / Bizum)</option>
+              <option value="wallet">Monedero del Socio / Saldo Virtual</option>
+            </select>
+          </div>
+        </form>
+      </AdminTaskSheet>
+
+      {/* ======================================================================
+          SHEET: CREAR NUEVA COMPETICIÓN OFICIAL
+          ====================================================================== */}
+      <AdminTaskSheet
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        title="Crear Nueva Competición Oficial"
+        subtitle="Configuración de formato, categorías y calendario oficial"
+        maxWidthClass="sm:max-w-xl"
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setIsCreateModalOpen(false)}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="tournament-create-form"
+              className={ADMIN_BTN_PRIMARY}
+            >
+              Publicar Competición
+            </button>
+          </div>
+        }
+      >
+        <form
+          id="tournament-create-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setIsCreateModalOpen(false);
+            triggerDemoToast(
+              'Competición Creada',
+              `"${newTitle || 'Torneo del Club'}" registrado en el calendario oficial.`,
+              'success'
+            );
+          }}
+          className="space-y-4 text-xs"
+        >
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+              Título del Torneo *
+            </label>
+            <input
+              type="text"
+              required
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="ej. I Open Pádel Invierno"
+              className={`${ADMIN_INPUT_CLASS} font-semibold`}
+            />
+          </div>
+
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+              Fechas de Celebración
+            </label>
+            <input
+              type="text"
+              value={newDates}
+              onChange={(e) => setNewDates(e.target.value)}
+              className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                Formato
+              </label>
+              <select
+                value={newFormat}
+                onChange={(e) => setNewFormat(e.target.value as any)}
+                className={ADMIN_INPUT_CLASS}
               >
-                <X className="w-5 h-5" />
-              </button>
+                <option value="elimination">Eliminación Directa</option>
+                <option value="league">Liga / Round Robin</option>
+                <option value="pozo">Formato Pozo Exprés</option>
+              </select>
             </div>
 
-            {/* MARCADOR OFICIAL Y ENFRENTAMIENTO */}
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Pareja 1 */}
-                <div className={`p-4 rounded-xl border transition ${
-                  selectedBracketMatchForDetail.winner === 1
-                    ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-500/50 shadow-xs'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
-                }`}>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">Pareja A</span>
-                    {selectedBracketMatchForDetail.seed1 && (
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        Cabeza Serie: {selectedBracketMatchForDetail.seed1}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={getPlayerAvatar(selectedBracketMatchForDetail.team1.split('/')[0])}
-                      alt={selectedBracketMatchForDetail.team1}
-                      className="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-500/30"
-                    />
-                    <div className="font-bold text-sm text-slate-900 dark:text-white leading-tight">
-                      {selectedBracketMatchForDetail.team1}
-                    </div>
-                  </div>
-                  {selectedBracketMatchForDetail.winner === 1 && (
-                    <div className="mt-3 pt-2 border-t border-emerald-500/20 text-xs font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                      <Trophy className="w-4 h-4 text-emerald-500" />
-                      <span>Ganadores del Encuentro</span>
-                    </div>
-                  )}
-                </div>
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                Tarifa Inscripción (€)
+              </label>
+              <input
+                type="number"
+                value={newEntryFee}
+                onChange={(e) => setNewEntryFee(parseFloat(e.target.value) || 0)}
+                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+              />
+            </div>
+          </div>
+        </form>
+      </AdminTaskSheet>
 
-                {/* Pareja 2 */}
-                <div className={`p-4 rounded-xl border transition ${
-                  selectedBracketMatchForDetail.winner === 2
-                    ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-500/50 shadow-xs'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
-                }`}>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">Pareja B</span>
-                    {selectedBracketMatchForDetail.seed2 && (
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        Cabeza Serie: {selectedBracketMatchForDetail.seed2}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={getPlayerAvatar(selectedBracketMatchForDetail.team2.split('/')[0])}
-                      alt={selectedBracketMatchForDetail.team2}
-                      className="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-500/30"
-                    />
-                    <div className="font-bold text-sm text-slate-900 dark:text-white leading-tight">
-                      {selectedBracketMatchForDetail.team2}
-                    </div>
-                  </div>
-                  {selectedBracketMatchForDetail.winner === 2 && (
-                    <div className="mt-3 pt-2 border-t border-emerald-500/20 text-xs font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                      <Trophy className="w-4 h-4 text-emerald-500" />
-                      <span>Ganadores del Encuentro</span>
-                    </div>
-                  )}
-                </div>
-              </div>
+      {/* ======================================================================
+          SHEET: CREAR NUEVO RANKING DEL CLUB
+          ====================================================================== */}
+      <AdminTaskSheet
+        isOpen={isCreateRankingModalOpen}
+        onClose={() => setIsCreateRankingModalOpen(false)}
+        title={t('tournaments.modalNewRankingTitle', 'Crear Nuevo Ranking del Club')}
+        subtitle="Define la categoría, temporada y reglas de puntuación"
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setIsCreateRankingModalOpen(false)}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="tournament-create-ranking-form"
+              className={ADMIN_BTN_PRIMARY}
+            >
+              {t('tournaments.btnCreateRanking', 'Crear Ranking')}
+            </button>
+          </div>
+        }
+      >
+        <form id="tournament-create-ranking-form" onSubmit={handleCreateRankingSubmit} className="space-y-4 text-xs">
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+              {t('tournaments.rankingName', 'Nombre del Ranking')} *
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="ej. Ranking General Pádel 2026"
+              value={newRankingForm.name}
+              onChange={(e) => setNewRankingForm({ ...newRankingForm, name: e.target.value })}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
 
-              {/* Tanteo Oficial por Sets */}
-              <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5">
-                <div className="text-[10px] uppercase font-bold text-slate-400 mb-2">Marcador Oficial por Sets:</div>
-                <div className="grid grid-cols-4 gap-2 text-center">
-                  <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 font-bold text-xs text-slate-500">Pareja</div>
-                  <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 font-bold text-xs text-slate-500">Set 1</div>
-                  <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 font-bold text-xs text-slate-500">Set 2</div>
-                  <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 font-bold text-xs text-slate-500">Set 3</div>
-
-                  <div className="p-2 text-left truncate font-bold text-xs">{selectedBracketMatchForDetail.team1}</div>
-                  <div className="p-2 font-mono font-black text-sm">{selectedBracketMatchForDetail.set1Team1 ?? '-'}</div>
-                  <div className="p-2 font-mono font-black text-sm">{selectedBracketMatchForDetail.set2Team1 ?? '-'}</div>
-                  <div className="p-2 font-mono font-black text-sm">{selectedBracketMatchForDetail.set3Team1 ?? '-'}</div>
-
-                  <div className="p-2 text-left truncate font-bold text-xs">{selectedBracketMatchForDetail.team2}</div>
-                  <div className="p-2 font-mono font-black text-sm text-slate-500">{selectedBracketMatchForDetail.set1Team2 ?? '-'}</div>
-                  <div className="p-2 font-mono font-black text-sm text-slate-500">{selectedBracketMatchForDetail.set2Team2 ?? '-'}</div>
-                  <div className="p-2 font-mono font-black text-sm text-slate-500">{selectedBracketMatchForDetail.set3Team2 ?? '-'}</div>
-                </div>
-              </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                {t('tournaments.rankingCategory', 'Categoría')}
+              </label>
+              <select
+                value={newRankingForm.category}
+                onChange={(e) => setNewRankingForm({ ...newRankingForm, category: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="Absoluto">Absoluto General</option>
+                <option value="Masculino Pro">Masculino 1ª Categoría (Pro)</option>
+                <option value="Masculino 2ª">Masculino 2ª Categoría</option>
+                <option value="Femenino">Femenino Oro</option>
+                <option value="Mixto">Mixto Open</option>
+              </select>
             </div>
 
-            {/* DETALLES OPERATIVOS & JUEZ ÁRBITRO */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
-                <span className="text-[10px] text-slate-400 font-bold block">Pista Asignada:</span>
-                <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1 mt-0.5">
-                  <MapPin className="w-3.5 h-3.5 text-emerald-500" />
-                  {selectedBracketMatchForDetail.courtName}
-                </span>
-              </div>
-
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
-                <span className="text-[10px] text-slate-400 font-bold block">Horario Oficial:</span>
-                <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1 mt-0.5">
-                  <Clock className="w-3.5 h-3.5 text-emerald-500" />
-                  {selectedBracketMatchForDetail.scheduledTime}
-                </span>
-              </div>
-
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
-                <span className="text-[10px] text-slate-400 font-bold block">Juez Árbitro FEP:</span>
-                <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1 mt-0.5">
-                  <Shield className="w-3.5 h-3.5 text-emerald-500" />
-                  R. Méndez (N2)
-                </span>
-              </div>
-
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
-                <span className="text-[10px] text-slate-400 font-bold block">Pelota Oficial:</span>
-                <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1 mt-0.5">
-                  <Award className="w-3.5 h-3.5 text-amber-500" />
-                  Bullpadel Next Pro
-                </span>
-              </div>
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                {t('tournaments.rankingSeason', 'Temporada / Edición')}
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="ej. Temporada 2026"
+                value={newRankingForm.season}
+                onChange={(e) => setNewRankingForm({ ...newRankingForm, season: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              />
             </div>
+          </div>
+        </form>
+      </AdminTaskSheet>
 
-            {/* ESTADÍSTICAS OFICIALES DEL ENCUENTRO */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-xs space-y-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Estadísticas del Encuentro (Puntos de Oro & Eficiencia):
-              </span>
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">Puntos de Oro</span>
-                  <span className="font-mono font-black text-sm text-emerald-600 dark:text-emerald-400">4 / 6 ganados</span>
-                </div>
-                <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">Breaks Convertidos</span>
-                  <span className="font-mono font-black text-sm text-slate-900 dark:text-white">5 de 9</span>
-                </div>
-                <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">Duración Real</span>
-                  <span className="font-mono font-black text-sm text-slate-900 dark:text-white">1h 28m</span>
-                </div>
-              </div>
-            </div>
-
-            {/* BOTONERA INFERIOR */}
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+      {/* ======================================================================
+          SHEET: DETALLES OFICIALES DEL PARTIDO DEL TORNEO (ACTA Y ESTADÍSTICAS)
+          ====================================================================== */}
+      <AdminTaskSheet
+        isOpen={Boolean(selectedBracketMatchForDetail)}
+        onClose={() => setSelectedBracketMatchForDetail(null)}
+        title={selectedBracketMatchForDetail ? `Acta Oficial — ${selectedTournament.title}` : 'Acta Oficial'}
+        subtitle={
+          selectedBracketMatchForDetail
+            ? `${selectedBracketMatchForDetail.round === 'Final' ? 'Gran Final Oficial' : selectedBracketMatchForDetail.round} · ${selectedBracketMatchForDetail.category}`
+            : undefined
+        }
+        maxWidthClass="sm:max-w-2xl"
+        footer={
+          selectedBracketMatchForDetail ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -2694,10 +2413,10 @@ export const AdminTournaments: React.FC = () => {
                       'info'
                     );
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] px-3.5 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
                 >
-                  <FileText className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Descargar Acta PDF</span>
+                  <FileText className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <span>Acta PDF</span>
                 </button>
 
                 <button
@@ -2709,14 +2428,21 @@ export const AdminTournaments: React.FC = () => {
                       'success'
                     );
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] px-3.5 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Share2 className="w-3.5 h-3.5 text-blue-500" />
-                  <span>Notificar Parejas</span>
+                  <Share2 className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <span>Notificar</span>
                 </button>
               </div>
 
               <div className="flex items-center gap-2 ml-auto">
+                <button
+                  type="button"
+                  onClick={() => setSelectedBracketMatchForDetail(null)}
+                  className="min-h-[44px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer"
+                >
+                  Cerrar
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -2724,51 +2450,210 @@ export const AdminTournaments: React.FC = () => {
                     setSelectedBracketMatchForDetail(null);
                     handleOpenScoreEditor(matchToEdit);
                   }}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition shadow-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>Modificar Marcador / Acta</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedBracketMatchForDetail(null)}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
-                >
-                  Cerrar
+                  <span>Modificar Marcador</span>
                 </button>
               </div>
             </div>
+          ) : undefined
+        }
+      >
+        {selectedBracketMatchForDetail && (
+          <div className="space-y-4 text-xs">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]">
+                {selectedBracketMatchForDetail.round === 'Final' ? 'Gran Final Oficial' : selectedBracketMatchForDetail.round}
+              </span>
+              <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
+                {selectedBracketMatchForDetail.category}
+              </span>
+              {selectedBracketMatchForDetail.status === 'live' ? (
+                <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#B7F229] text-[#0B1A2D]">
+                  <Radio className="w-3 h-3" />
+                  En Juego
+                </span>
+              ) : selectedBracketMatchForDetail.status === 'completed' ? (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300">
+                  Finalizado
+                </span>
+              ) : (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]">
+                  Programado
+                </span>
+              )}
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div
+                  className={`p-3.5 rounded-xl border transition ${
+                    selectedBracketMatchForDetail.winner === 1
+                      ? 'bg-white dark:bg-[#0E2239] border-[#B7F229] shadow-xs'
+                      : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-bold text-[#64748B] dark:text-slate-400 uppercase">Pareja A</span>
+                    {selectedBracketMatchForDetail.seed1 && (
+                      <span className="text-[10px] tabular-nums font-bold px-1.5 py-0.5 rounded bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300">
+                        Cabeza Serie: {selectedBracketMatchForDetail.seed1}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={getPlayerAvatar(selectedBracketMatchForDetail.team1.split('/')[0])}
+                      alt={selectedBracketMatchForDetail.team1}
+                      className="w-10 h-10 rounded-full object-cover ring-2 ring-[#E5E7EB] dark:ring-[#1A314D]"
+                    />
+                    <div className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-tight">
+                      {selectedBracketMatchForDetail.team1}
+                    </div>
+                  </div>
+                  {selectedBracketMatchForDetail.winner === 1 && (
+                    <div className="mt-3 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5">
+                      <Trophy className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229]" />
+                      <span>Ganadores del Encuentro</span>
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className={`p-3.5 rounded-xl border transition ${
+                    selectedBracketMatchForDetail.winner === 2
+                      ? 'bg-white dark:bg-[#0E2239] border-[#B7F229] shadow-xs'
+                      : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-bold text-[#64748B] dark:text-slate-400 uppercase">Pareja B</span>
+                    {selectedBracketMatchForDetail.seed2 && (
+                      <span className="text-[10px] tabular-nums font-bold px-1.5 py-0.5 rounded bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300">
+                        Cabeza Serie: {selectedBracketMatchForDetail.seed2}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={getPlayerAvatar(selectedBracketMatchForDetail.team2.split('/')[0])}
+                      alt={selectedBracketMatchForDetail.team2}
+                      className="w-10 h-10 rounded-full object-cover ring-2 ring-[#E5E7EB] dark:ring-[#1A314D]"
+                    />
+                    <div className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-tight">
+                      {selectedBracketMatchForDetail.team2}
+                    </div>
+                  </div>
+                  {selectedBracketMatchForDetail.winner === 2 && (
+                    <div className="mt-3 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5">
+                      <Trophy className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229]" />
+                      <span>Ganadores del Encuentro</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-3.5">
+                <div className="text-[10px] uppercase font-bold text-[#64748B] dark:text-slate-400 mb-2">
+                  Marcador Oficial por Sets
+                </div>
+                <div className="grid grid-cols-4 gap-2 text-center">
+                  <div className="p-2 rounded-lg bg-[#F5F7F8] dark:bg-[#071220] font-bold text-xs text-[#64748B] dark:text-slate-400">Pareja</div>
+                  <div className="p-2 rounded-lg bg-[#F5F7F8] dark:bg-[#071220] font-bold text-xs text-[#64748B] dark:text-slate-400">Set 1</div>
+                  <div className="p-2 rounded-lg bg-[#F5F7F8] dark:bg-[#071220] font-bold text-xs text-[#64748B] dark:text-slate-400">Set 2</div>
+                  <div className="p-2 rounded-lg bg-[#F5F7F8] dark:bg-[#071220] font-bold text-xs text-[#64748B] dark:text-slate-400">Set 3</div>
+
+                  <div className="p-2 text-left truncate font-bold text-xs text-[#0B1A2D] dark:text-white">{selectedBracketMatchForDetail.team1}</div>
+                  <div className="p-2 tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">{selectedBracketMatchForDetail.set1Team1 ?? '-'}</div>
+                  <div className="p-2 tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">{selectedBracketMatchForDetail.set2Team1 ?? '-'}</div>
+                  <div className="p-2 tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">{selectedBracketMatchForDetail.set3Team1 ?? '-'}</div>
+
+                  <div className="p-2 text-left truncate font-bold text-xs text-[#0B1A2D] dark:text-white">{selectedBracketMatchForDetail.team2}</div>
+                  <div className="p-2 tabular-nums font-bold text-sm text-[#64748B] dark:text-slate-400">{selectedBracketMatchForDetail.set1Team2 ?? '-'}</div>
+                  <div className="p-2 tabular-nums font-bold text-sm text-[#64748B] dark:text-slate-400">{selectedBracketMatchForDetail.set2Team2 ?? '-'}</div>
+                  <div className="p-2 tabular-nums font-bold text-sm text-[#64748B] dark:text-slate-400">{selectedBracketMatchForDetail.set3Team2 ?? '-'}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold block">Pista Asignada</span>
+                <span className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1 mt-0.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  {selectedBracketMatchForDetail.courtName}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold block">Horario Oficial</span>
+                <span className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1 mt-0.5 tabular-nums">
+                  <Clock className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  {selectedBracketMatchForDetail.scheduledTime}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold block">Juez Árbitro FEP</span>
+                <span className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1 mt-0.5">
+                  <Shield className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  R. Méndez (N2)
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold block">Pelota Oficial</span>
+                <span className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1 mt-0.5">
+                  <Award className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  Bullpadel Next Pro
+                </span>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs space-y-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 block">
+                Estadísticas del Encuentro
+              </span>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2.5 rounded-xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D]">
+                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Puntos de Oro</span>
+                  <span className="tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-[#B7F229]">4 / 6 ganados</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D]">
+                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Breaks Convertidos</span>
+                  <span className="tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">5 de 9</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D]">
+                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Duración Real</span>
+                  <span className="tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">1h 28m</span>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminTaskSheet>
 
       {/* ======================================================================
-          MODAL: VISUALIZADOR DE CARTEL OFICIAL
+          SHEET: VISUALIZADOR DE CARTEL OFICIAL
           ====================================================================== */}
-      {posterModalUrl && (
-        <div
-          onClick={() => setPosterModalUrl(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-w-2xl max-h-[90vh] bg-slate-900 rounded-3xl overflow-hidden border border-slate-800 shadow-2xl"
-          >
-            <button
-              type="button"
-              onClick={() => setPosterModalUrl(null)}
-              className="w-11 h-11 absolute top-3 right-3 rounded-full bg-slate-950/70 text-white hover:bg-slate-950 inline-flex items-center justify-center shrink-0 transition z-10 cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
+      <AdminTaskSheet
+        isOpen={Boolean(posterModalUrl)}
+        onClose={() => setPosterModalUrl(null)}
+        title="Cartel Oficial"
+        subtitle={selectedTournament?.title}
+        maxWidthClass="sm:max-w-2xl"
+      >
+        {posterModalUrl && (
+          <div className="rounded-2xl overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D]">
             <img
               src={posterModalUrl}
               alt="Cartel Oficial"
-              className="w-full h-auto max-h-[85vh] object-contain"
+              className="w-full h-auto max-h-[75vh] object-contain mx-auto"
             />
           </div>
-        </div>
-      )}
+        )}
+      </AdminTaskSheet>
     </div>
   );
 };

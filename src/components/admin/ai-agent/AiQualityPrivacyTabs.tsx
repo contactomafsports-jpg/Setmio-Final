@@ -63,7 +63,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
       <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-500" />
+            <AlertTriangle className="w-4 h-4 text-[#8B5CF6]" />
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
                 Para revisar ({pendingItems.length})
@@ -96,7 +96,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
 
                   <div className="flex items-center gap-2">
                     {typeof item.valoracion === 'number' && (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#6D28D9] dark:text-[#C4B5FD] tabular-nums">
                         <Star className="w-3.5 h-3.5" />
                         {item.valoracion}/5
                       </span>
@@ -104,8 +104,8 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                     <span
                       className={`text-[11px] font-bold ${
                         isFixed
-                          ? 'text-emerald-700 dark:text-emerald-400'
-                          : 'text-amber-700 dark:text-amber-400'
+                          ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                          : 'text-[#6D28D9] dark:text-[#C4B5FD]'
                       }`}
                     >
                       {isFixed ? 'Corregida y guardada' : 'Pendiente de revisión'}
@@ -134,7 +134,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
 
                 {isFixed && item.correccion_aplicada && (
                   <div className="p-3 rounded-[16px] bg-[#F0FCCF]/60 dark:bg-[#B7F229]/10 border border-[#B7F229]/50 text-xs flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-[#B7F229] shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] block">
                         Respuesta oficial guardada en conocimiento:
@@ -295,7 +295,7 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-2">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-[#B7F229]" />
+            <ShieldCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
             <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
               Datos mínimos necesarios
             </h3>
@@ -423,7 +423,7 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
                       onClick={() => onAnonymizeConversation(conv.id)}
                       className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] disabled:opacity-40 inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
-                      <UserX className="w-3.5 h-3.5 text-amber-600" />
+                      <UserX className="w-3.5 h-3.5 text-[#8B5CF6]" />
                       <span>{conv.anonimizada ? 'Anonimizada' : 'Anonimizar'}</span>
                     </button>
 

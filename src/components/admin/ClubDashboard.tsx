@@ -218,12 +218,15 @@ export const ClubDashboard: React.FC = () => {
           ====================================================================== */}
       <AdminSectionHeader
         title={`Hola, ${firstName}`}
-        variant="greeting"
+        compactTitle="Inicio"
+        eyebrow={currentTenant?.name}
+        variant="principal"
+        allowAllVenues={true}
         rightSlot={
           <button
             type="button"
             onClick={() => navigateAdmin('settings', '/gestion/ajustes')}
-            className="w-11 h-11 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
+            className="w-11 h-11 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
             title="Ajustes del club"
             aria-label="Ajustes del club"
           >

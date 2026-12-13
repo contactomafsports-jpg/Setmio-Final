@@ -3,20 +3,19 @@ import { useApp } from '../../../context/AppContext';
 import { AdminDashboard as ClubDashboard } from '../AdminDashboard';
 import { ProAthleteDashboard } from './ProAthleteDashboard';
 import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD_CLASS,
+  ADMIN_DIVIDER_LIST_CLASS,
+  AdminCollapsibleTitle,
+} from '../AdminUI';
+import {
   Trophy,
-  Award,
   Users,
-  DollarSign,
   Calendar,
-  Clock,
   TrendingUp,
-  Package,
-  ShoppingBag,
   Zap,
-  CheckCircle2,
-  FileText,
-  Video,
-  Download,
+  CreditCard,
 } from 'lucide-react';
 
 export const ContextualDashboard: React.FC = () => {
@@ -27,12 +26,12 @@ export const ContextualDashboard: React.FC = () => {
     return <ClubDashboard />;
   }
 
-  // 2. PRO_PLAYER DASHBOARD (Gestión integral del Jugador Profesional)
+  // 2. PRO_PLAYER DASHBOARD
   if (currentTenant.type === 'PRO_PLAYER') {
     return <ProAthleteDashboard />;
   }
 
-  // 3. COACH DASHBOARD (Datos 100% propios del profesor: clases impartidas, alumnos y cobros directos)
+  // 3. COACH DASHBOARD
   if (currentTenant.type === 'COACH') {
     const coachStats = currentTenant.coachStats || {
       certifications: ['Entrenador Nacional Nivel 2 FEP'],
@@ -79,122 +78,129 @@ export const ContextualDashboard: React.FC = () => {
     ];
 
     return (
-      <div className="space-y-8 text-slate-100 max-w-6xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-gradient-to-r from-blue-950/80 via-slate-900 to-slate-900 border border-blue-800/60 shadow-xl">
-          <div className="space-y-1">
-            <span className="text-xs font-bold text-blue-400 uppercase tracking-wider">
-              Panel de Entrenador & Academia Personal
-            </span>
-            <h2 className="text-2xl font-black text-white">{currentTenant.name}</h2>
-            <p className="text-xs text-slate-400">
-              Agenda de clases particulares, seguimiento de alumnos y balance de honorarios propios.
-            </p>
-          </div>
-
-          <button
-            onClick={() => triggerDemoToast('Nueva Clase Particular', 'Horario reservado para clase particular en demo.', 'success')}
-            className="min-h-[48px] px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 font-bold text-white text-xs shadow-lg transition cursor-pointer"
-          >
-            Añadir Clase a la Agenda
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
-            <span className="text-xs text-slate-400">Alumnos Activos</span>
-            <div className="text-3xl font-black text-blue-400 font-mono">{coachStats.activeStudents}</div>
-            <span className="text-[11px] text-emerald-400 font-semibold">+4 nuevos este mes</span>
-          </div>
-          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
-            <span className="text-xs text-slate-400">Horas Semanales</span>
-            <div className="text-3xl font-black text-white font-mono">{coachStats.weeklyLessons} h</div>
-            <span className="text-[11px] text-slate-400">Capacidad al 92%</span>
-          </div>
-          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
-            <span className="text-xs text-slate-400">Honorarios Directos (Mes)</span>
-            <div className="text-3xl font-black text-emerald-400 font-mono">2.150 €</div>
-            <span className="text-[11px] text-emerald-400 font-semibold">100% ingreso directo</span>
-          </div>
-          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
-            <span className="text-xs text-slate-400">Valoración Alumnos</span>
-            <div className="text-3xl font-black text-amber-400 font-mono">{coachStats.rating} / 5.0</div>
-            <span className="text-[11px] text-amber-400 font-semibold">Excelente · 48 reseñas</span>
-          </div>
-        </div>
-
-        {/* Sección 1: Clases Impartidas Recientes / Próximas */}
-        <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-blue-400" />
-              <span>Mis Próximas Clases Impartidas</span>
-            </h3>
+      <div className="max-w-7xl mx-auto pb-8 space-y-6 text-[#0B1A2D] dark:text-slate-100">
+        <AdminCollapsibleTitle
+          variant="principal"
+          eyebrow={currentTenant.name}
+          title="Panel de entrenador"
+          compactTitle="Inicio"
+          rightSlot={
             <button
-              onClick={() => setAdminTab('agenda')}
-              className="text-xs font-bold text-blue-400 hover:text-blue-300 transition"
+              type="button"
+              onClick={() => triggerDemoToast('Nueva Clase Particular', 'Horario reservado para clase particular en demo.', 'success')}
+              className={ADMIN_BTN_PRIMARY}
             >
-              Ver calendario completo →
+              Añadir clase
+            </button>
+          }
+        />
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Alumnos activos</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              {coachStats.activeStudents}
+            </div>
+            <span className="text-[11px] font-semibold text-[#8B5CF6]">+4 nuevos este mes</span>
+          </div>
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Horas semanales</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              {coachStats.weeklyLessons} h
+            </div>
+            <span className="text-[11px] text-[#64748B] dark:text-slate-400">Capacidad al 92%</span>
+          </div>
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Honorarios directos</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+              2.150 €
+            </div>
+            <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-semibold">100% ingreso directo</span>
+          </div>
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Valoración alumnos</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              {coachStats.rating} / 5.0
+            </div>
+            <span className="text-[11px] text-[#8B5CF6] font-semibold">48 reseñas</span>
+          </div>
+        </div>
+
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[18px] font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[#8B5CF6]" />
+              <span>Próximas clases impartidas</span>
+            </h2>
+            <button
+              type="button"
+              onClick={() => setAdminTab('agenda')}
+              className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+            >
+              Ver agenda →
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className={ADMIN_DIVIDER_LIST_CLASS}>
             {coachPrivateClasses.map((cls) => (
-              <div
-                key={cls.id}
-                className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 space-y-2.5"
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 font-bold text-[10px]">
-                    {cls.type}
+              <div key={cls.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[11px]">
+                      {cls.type}
+                    </span>
+                    <span className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">{cls.time}</span>
+                  </div>
+                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white">{cls.student}</div>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-1">{cls.topic}</p>
+                </div>
+                <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
+                  <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                    {cls.fee.toFixed(2)} €
                   </span>
-                  <span className="font-mono font-bold text-emerald-400">{cls.fee.toFixed(2)} €</span>
-                </div>
-                <div>
-                  <div className="font-extrabold text-white text-xs">{cls.student}</div>
-                  <div className="text-[11px] text-slate-400">{cls.time}</div>
-                </div>
-                <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
-                  {cls.topic}
-                </p>
-                <div className="pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400">Estado:</span>
-                  <span className={`font-bold ${cls.status === 'Cobrado' ? 'text-emerald-400' : 'text-amber-400'}`}>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                      cls.status === 'Cobrado'
+                        ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
+                        : 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                    }`}
+                  >
                     {cls.status}
                   </span>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </section>
 
-        {/* Sección 2: Cobros Directos del Profesor */}
-        <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
-              <DollarSign className="w-4 h-4 text-emerald-400" />
-              <span>Mis Cobros Directos de Alumnos</span>
-            </h3>
-            <span className="text-[11px] text-emerald-400 font-bold">Liquidación sin intermediación</span>
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[18px] font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+              <span>Cobros directos de alumnos</span>
+            </h2>
+            <span className="text-xs text-[#64748B] dark:text-slate-400 font-semibold">Liquidación directa</span>
           </div>
 
-          <div className="space-y-2">
+          <div className={ADMIN_DIVIDER_LIST_CLASS}>
             {coachDirectReceipts.map((rec) => (
-              <div
-                key={rec.id}
-                className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between text-xs"
-              >
-                <div>
-                  <div className="font-bold text-white">{rec.concept}</div>
-                  <div className="text-[10px] text-slate-400">{rec.date} · {rec.method}</div>
+              <div key={rec.id} className="p-4 flex items-center justify-between gap-3 text-xs">
+                <div className="min-w-0">
+                  <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{rec.concept}</div>
+                  <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
+                    {rec.date} · {rec.method}
+                  </div>
                 </div>
-                <div className="text-right">
-                  <span className="font-mono font-black text-emerald-400 text-sm">+{rec.amount.toFixed(2)} €</span>
-                  <div className="text-[9px] text-emerald-400 font-semibold">Directo a cuenta</div>
+                <div className="text-right shrink-0">
+                  <span className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] text-sm tabular-nums">
+                    +{rec.amount.toFixed(2)} €
+                  </span>
+                  <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-medium">Directo a cuenta</div>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       </div>
     );
   }
@@ -202,156 +208,134 @@ export const ContextualDashboard: React.FC = () => {
   // 4. ONLINE STORE DASHBOARD
   if (currentTenant.type === 'ONLINE_STORE') {
     return (
-      <div className="space-y-8 text-slate-100 max-w-6xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-gradient-to-r from-orange-950/80 via-slate-900 to-slate-900 border border-orange-800/60 shadow-xl">
-          <div className="space-y-1">
-            <span className="text-xs font-bold text-orange-400 uppercase tracking-wider">
-              Panel de Tienda Online & Fulfillment
-            </span>
-            <h2 className="text-2xl font-black text-white">{currentTenant.name}</h2>
-            <p className="text-xs text-slate-400">
-              Ventas ecommerce, stock en almacén y envíos 24h a toda la península.
-            </p>
-          </div>
+      <div className="max-w-7xl mx-auto pb-8 space-y-6 text-[#0B1A2D] dark:text-slate-100">
+        <AdminCollapsibleTitle
+          variant="principal"
+          eyebrow={currentTenant.name}
+          title="Tienda online"
+          compactTitle="Inicio"
+          rightSlot={
+            <button type="button" onClick={() => setAdminTab('shop')} className={ADMIN_BTN_PRIMARY}>
+              Gestionar catálogo
+            </button>
+          }
+        />
 
-          <button
-            onClick={() => setAdminTab('shop')}
-            className="min-h-[48px] px-5 py-2.5 rounded-full bg-orange-500 hover:bg-orange-400 font-bold text-slate-950 text-xs shadow-lg transition cursor-pointer"
-          >
-            Gestionar Catálogo de Palas
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
-            <span className="text-xs text-slate-400">Ventas este Mes (GMV)</span>
-            <div className="text-3xl font-black text-orange-400 font-mono">18.490 €</div>
-            <span className="text-[11px] text-emerald-400 font-semibold">+18% ventas</span>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Ventas mes (GMV)</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+              18.490 €
+            </div>
+            <span className="text-[11px] text-[#8B5CF6] font-semibold">+18% ventas</span>
           </div>
-          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
-            <span className="text-xs text-slate-400">Pedidos Enviados</span>
-            <div className="text-3xl font-black text-white font-mono">112</div>
-            <span className="text-[11px] text-slate-400">Ticket medio: 165 €</span>
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Pedidos enviados</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              112
+            </div>
+            <span className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">Ticket medio: 165 €</span>
           </div>
-          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
-            <span className="text-xs text-slate-400">Pendientes de Envío</span>
-            <div className="text-3xl font-black text-cyan-400 font-mono">6 pedidos</div>
-            <span className="text-[11px] text-cyan-400">Recogida GLS 17:00</span>
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Pendientes envío</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#8B5CF6] tabular-nums">
+              6 pedidos
+            </div>
+            <span className="text-[11px] text-[#64748B] dark:text-slate-400">Recogida 17:00</span>
           </div>
-          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
-            <span className="text-xs text-slate-400">Alertas de Bajo Stock</span>
-            <div className="text-3xl font-black text-rose-400 font-mono">2 modelos</div>
-            <span className="text-[11px] text-rose-400">Bullpadel Vertex 04</span>
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Stock bajo</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">
+              2 modelos
+            </div>
+            <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate block">Bullpadel Vertex 04</span>
           </div>
         </div>
       </div>
     );
   }
 
-  // 5. TOURNAMENT_ORGANIZER DASHBOARD (Competiciones, Ligas, Patrocinadores, Sedes)
+  // 5. TOURNAMENT_ORGANIZER DASHBOARD
   if (currentTenant.type === 'TOURNAMENT_ORGANIZER') {
     return (
-      <div className="space-y-8 text-slate-100 max-w-6xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-gradient-to-r from-purple-950/80 via-slate-900 to-slate-900 border border-purple-800/60 shadow-xl">
-          <div className="space-y-1">
-            <span className="text-xs font-bold text-purple-400 uppercase tracking-wider">
-              Panel del Organizador Oficial de Competiciones & Ligas
-            </span>
-            <h2 className="text-2xl font-black text-white">{currentTenant.name}</h2>
-            <p className="text-xs text-slate-400">
-              Gestión centralizada de torneos, cuadros eliminatorios, patrocinadores y asignación de sedes.
-            </p>
-          </div>
+      <div className="max-w-7xl mx-auto pb-8 space-y-6 text-[#0B1A2D] dark:text-slate-100">
+        <AdminCollapsibleTitle
+          variant="principal"
+          eyebrow={currentTenant.name}
+          title="Competiciones y ligas"
+          compactTitle="Inicio"
+          rightSlot={
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setAdminTab('matches')}
+                className={`${ADMIN_BTN_SECONDARY} hidden sm:inline-flex`}
+              >
+                Ligas y cuadros
+              </button>
+              <button type="button" onClick={() => setAdminTab('tournaments')} className={ADMIN_BTN_PRIMARY}>
+                Competiciones
+              </button>
+            </div>
+          }
+        />
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setAdminTab('tournaments')}
-              className="min-h-[48px] px-5 py-2.5 rounded-full bg-purple-600 hover:bg-purple-500 font-bold text-white text-xs shadow-lg transition cursor-pointer"
-            >
-              Gestionar Competiciones
-            </button>
-            <button
-              onClick={() => setAdminTab('matches')}
-              className="min-h-[48px] px-4 py-2.5 rounded-full bg-slate-800 hover:bg-slate-700 font-bold text-slate-200 text-xs transition cursor-pointer"
-            >
-              Ligas & Cuadros
-            </button>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Torneos en calendario</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#8B5CF6] tabular-nums">14 pruebas</div>
+            <span className="text-[11px] text-[#64748B] dark:text-slate-400">Circuito 2026</span>
+          </div>
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Parejas inscritas</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              380 parejas
+            </div>
+            <span className="text-[11px] text-[#8B5CF6] font-semibold">+45 esta semana</span>
+          </div>
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Bolsa de premios</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+              25.000 €
+            </div>
+            <span className="text-[11px] text-[#64748B] dark:text-slate-400">Premios anuales</span>
+          </div>
+          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Sedes vinculadas</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+              6 clubes
+            </div>
+            <span className="text-[11px] text-[#64748B] dark:text-slate-400">Instalaciones oficiales</span>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
-            <span className="text-xs text-slate-400">Torneos en Calendario</span>
-            <div className="text-3xl font-black text-purple-400 font-mono">14 Pruebas</div>
-            <span className="text-[11px] text-slate-400">Circuito Anual 2026</span>
-          </div>
-          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
-            <span className="text-xs text-slate-400">Parejas Inscritas Total</span>
-            <div className="text-3xl font-black text-white font-mono">380 parejas</div>
-            <span className="text-[11px] text-emerald-400 font-semibold">+45 esta semana</span>
-          </div>
-          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
-            <span className="text-xs text-slate-400">Bolsa de Premios Anual</span>
-            <div className="text-3xl font-black text-emerald-400 font-mono">25.000 €</div>
-            <span className="text-[11px] text-slate-400">Repartidos en premios</span>
-          </div>
-          <div className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 space-y-2">
-            <span className="text-xs text-slate-400">Sedes Vinculadas</span>
-            <div className="text-3xl font-black text-cyan-400 font-mono">6 Clubes</div>
-            <span className="text-[11px] text-cyan-400">Instalaciones oficiales</span>
-          </div>
-        </div>
-
-        {/* Módulos de Acceso Rápido del Organizador */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <button
-            onClick={() => setAdminTab('tournaments')}
-            className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 hover:border-purple-500 text-left transition space-y-2 group cursor-pointer"
-          >
-            <div className="w-10 h-10 rounded-full bg-purple-950 text-purple-400 flex items-center justify-center">
-              <Trophy className="w-5 h-5" />
-            </div>
-            <div className="font-extrabold text-sm text-white group-hover:text-purple-400 transition">Competiciones</div>
-            <div className="text-xs text-slate-400">Inscripciones, categorías y premios oficiales.</div>
-          </button>
-
-          <button
-            onClick={() => setAdminTab('matches')}
-            className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 hover:border-indigo-500 text-left transition space-y-2 group cursor-pointer"
-          >
-            <div className="w-10 h-10 rounded-full bg-indigo-950 text-indigo-400 flex items-center justify-center">
-              <TrendingUp className="w-5 h-5" />
-            </div>
-            <div className="font-extrabold text-sm text-white group-hover:text-indigo-400 transition">Ligas & Cuadros</div>
-            <div className="text-xs text-slate-400">Cuadros de eliminatorias y fases de grupos.</div>
-          </button>
-
-          <button
-            onClick={() => setAdminTab('customers')}
-            className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 hover:border-emerald-500 text-left transition space-y-2 group cursor-pointer"
-          >
-            <div className="w-10 h-10 rounded-full bg-emerald-950 text-emerald-400 flex items-center justify-center">
-              <Users className="w-5 h-5" />
-            </div>
-            <div className="font-extrabold text-sm text-white group-hover:text-emerald-400 transition">Patrocinadores</div>
-            <div className="text-xs text-slate-400">Marcas colaboradoras y acuerdos comerciales.</div>
-          </button>
-
-          <button
-            onClick={() => setAdminTab('courts_management')}
-            className="p-5 rounded-[20px] bg-slate-900 border border-slate-800 hover:border-cyan-500 text-left transition space-y-2 group cursor-pointer"
-          >
-            <div className="w-10 h-10 rounded-full bg-cyan-950 text-cyan-400 flex items-center justify-center">
-              <Zap className="w-5 h-5" />
-            </div>
-            <div className="font-extrabold text-sm text-white group-hover:text-cyan-400 transition">Sedes de Evento</div>
-            <div className="text-xs text-slate-400">Clubes colaboradores y asignación de pistas.</div>
-          </button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            { tab: 'tournaments' as const, icon: Trophy, title: 'Competiciones', desc: 'Inscripciones, categorías y premios oficiales.' },
+            { tab: 'matches' as const, icon: TrendingUp, title: 'Ligas y cuadros', desc: 'Cuadros eliminatorios y fases de grupos.' },
+            { tab: 'customers' as const, icon: Users, title: 'Patrocinadores', desc: 'Marcas colaboradoras y acuerdos comerciales.' },
+            { tab: 'courts_management' as const, icon: Zap, title: 'Sedes de evento', desc: 'Clubes colaboradores y asignación de pistas.' },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.tab}
+                type="button"
+                onClick={() => setAdminTab(item.tab)}
+                className={`${ADMIN_CARD_CLASS} p-4 text-left space-y-2 hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition cursor-pointer group`}
+              >
+                <div className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div className="font-bold text-sm text-[#0B1A2D] dark:text-white">{item.title}</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-400">{item.desc}</div>
+              </button>
+            );
+          })}
         </div>
       </div>
     );
   }
 
-  // Fallback to club dashboard
   return <ClubDashboard />;
 };

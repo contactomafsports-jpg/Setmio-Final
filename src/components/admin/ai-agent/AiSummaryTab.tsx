@@ -102,9 +102,9 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
     <div className="space-y-5">
       {/* Aviso superior si hay conversaciones esperando a una persona */}
       {waitingCount > 0 && (
-        <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-4 sm:p-5 border border-amber-300/80 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-4 sm:p-5 border border-[#8B5CF6]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 flex items-center justify-center text-[#8B5CF6] shrink-0">
               <AlertCircle className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -195,7 +195,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
         <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Pasadas a una persona</span>
-            <UserCheck className="w-4 h-4 text-amber-500" />
+            <UserCheck className="w-4 h-4 text-[#8B5CF6]" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white mt-2">
             {escalatedCount}
@@ -208,7 +208,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
         <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Reservas conseguidas</span>
-            <CalendarCheck className="w-4 h-4 text-emerald-600 dark:text-[#B7F229]" />
+            <CalendarCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white mt-2">
             {bookingsCount}
@@ -234,7 +234,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
         <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-4 sm:p-5 border border-slate-200/80 dark:border-[#1A314D]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Valoración</span>
-            <Star className="w-4 h-4 text-amber-500" />
+            <Star className="w-4 h-4 text-[#8B5CF6]" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white mt-2">
             {avgRating === '—' ? '—' : `${avgRating} / 5`}

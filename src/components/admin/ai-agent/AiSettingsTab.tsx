@@ -132,8 +132,8 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
   return (
     <div className="space-y-6">
       {!canManageSettings && (
-        <div className="bg-white dark:bg-[#0E2239] rounded-[16px] p-4 border border-amber-300/80 dark:border-amber-500/40 flex items-center gap-3 text-xs">
-          <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+        <div className="bg-white dark:bg-[#0E2239] rounded-[16px] p-4 border border-[#8B5CF6]/40 flex items-center gap-3 text-xs">
+          <Lock className="w-4 h-4 text-[#8B5CF6] shrink-0" />
           <span className="text-slate-600 dark:text-slate-300">
             Modo solo lectura: necesitas permiso de Propietario o Administrador para modificar canales, reglas o conocimiento del agente.
           </span>
@@ -168,10 +168,10 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                 : 'Sin conectar';
             const statusColor =
               ch.estado === 'conectado'
-                ? 'text-emerald-700 dark:text-emerald-400'
+                ? 'text-[#0B1A2D] dark:text-[#B7F229]'
                 : ch.estado === 'error'
                 ? 'text-rose-600 dark:text-rose-400'
-                : 'text-slate-500 dark:text-slate-400';
+                : 'text-[#64748B] dark:text-slate-400';
 
             return (
               <div
@@ -290,7 +290,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                   {guide.webhookPathTemplate}
                 </code>
               </span>
-              <span className="font-semibold text-amber-700 dark:text-amber-400">
+              <span className="font-semibold text-[#64748B] dark:text-slate-300">
                 Estado actual: pendiente de conectar (sin simulación)
               </span>
             </div>
@@ -442,7 +442,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
         <div className="space-y-4">
           <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/5 flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-amber-500" />
+              <ShieldAlert className="w-4 h-4 text-[#8B5CF6]" />
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                 Cuándo pasar a una persona
               </h2>

@@ -1,0 +1,514 @@
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
+import type { AdminTab } from '../../context/AppContext';
+
+export type AdminPageArchetype = 'principal' | 'secundaria' | 'detalle' | 'formulario';
+
+export function getAdminPageArchetype(
+  adminTab: AdminTab,
+  hasEmbeddedDetail = false
+): AdminPageArchetype {
+  if (
+    adminTab === 'new_booking' ||
+    adminTab === 'edit_booking' ||
+    adminTab === 'new_match' ||
+    adminTab === 'new_staff'
+  ) {
+    return 'formulario';
+  }
+  if (adminTab === 'booking_detail' || hasEmbeddedDetail) {
+    return 'detalle';
+  }
+  if (adminTab === 'dashboard') {
+    return 'principal';
+  }
+  return 'secundaria';
+}
+
+/* ============================================================================
+   DESIGN SYSTEM TOKENS (Official 6-color Setmio palette · Light & Dark)
+   ============================================================================ */
+
+export const ADMIN_CARD_CLASS =
+  'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px]';
+
+export const ADMIN_DIVIDER_LIST_CLASS =
+  'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden';
+
+export const ADMIN_INPUT_CLASS =
+  'w-full min-h-[46px] px-3.5 py-2.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[14px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors';
+
+export const ADMIN_SEARCH_INPUT_CLASS =
+  'w-full min-h-[44px] pl-10 pr-9 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors';
+
+export const ADMIN_BTN_PRIMARY =
+  'min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer';
+
+export const ADMIN_BTN_SECONDARY =
+  'min-h-[46px] px-5 py-2.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-sm inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer';
+
+export const ADMIN_BTN_ICON =
+  'w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0';
+
+export const ADMIN_CHIP_BASE =
+  'min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 border transition cursor-pointer select-none tabular-nums';
+
+export const ADMIN_CHIP_ACTIVE =
+  'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]';
+
+export const ADMIN_CHIP_INACTIVE =
+  'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:text-[#0B1A2D] dark:hover:text-white';
+
+export const ADMIN_TABS_TRACK =
+  'p-1 bg-[#E5E7EB]/60 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full flex items-center gap-1 select-none';
+
+export const ADMIN_TAB_ACTIVE =
+  'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs';
+
+export const ADMIN_TAB_INACTIVE =
+  'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white';
+
+/* ============================================================================
+   ADMIN SHELL CONTEXT (Scroll-collapsing header title & Detail back coordination)
+   ============================================================================ */
+
+interface AdminShellState {
+  stickyTitle: string;
+  isTitleCollapsed: boolean;
+  pageArchetype: AdminPageArchetype;
+  hasEmbeddedDetail: boolean;
+  backAction: (() => void) | null;
+}
+
+interface AdminShellContextValue extends AdminShellState {
+  setHeaderSync: (patch: Partial<AdminShellState>) => void;
+  setHasEmbeddedDetail: (active: boolean) => void;
+}
+
+const DEFAULT_SHELL_STATE: AdminShellState = {
+  stickyTitle: '',
+  isTitleCollapsed: false,
+  pageArchetype: 'principal',
+  hasEmbeddedDetail: false,
+  backAction: null,
+};
+
+const AdminShellContext = createContext<AdminShellContextValue>({
+  ...DEFAULT_SHELL_STATE,
+  setHeaderSync: () => {},
+  setHasEmbeddedDetail: () => {},
+});
+
+export const AdminShellProvider: React.FC<{
+  adminTab: AdminTab;
+  children: React.ReactNode;
+}> = ({ adminTab, children }) => {
+  const [state, setState] = useState<AdminShellState>(() => ({
+    ...DEFAULT_SHELL_STATE,
+    pageArchetype: getAdminPageArchetype(adminTab, false),
+  }));
+
+  useEffect(() => {
+    setState((prev) => ({
+      ...prev,
+      stickyTitle: '',
+      isTitleCollapsed: false,
+      hasEmbeddedDetail: false,
+      backAction: null,
+      pageArchetype: getAdminPageArchetype(adminTab, false),
+    }));
+  }, [adminTab]);
+
+  const setHeaderSync = (patch: Partial<AdminShellState>) => {
+    setState((prev) => {
+      const next: AdminShellState = { ...prev, ...patch };
+      next.pageArchetype = getAdminPageArchetype(adminTab, next.hasEmbeddedDetail);
+      return next;
+    });
+  };
+
+  const setHasEmbeddedDetail = (active: boolean) => {
+    setState((prev) => {
+      if (prev.hasEmbeddedDetail === active) return prev;
+      return {
+        ...prev,
+        hasEmbeddedDetail: active,
+        pageArchetype: getAdminPageArchetype(adminTab, active),
+      };
+    });
+  };
+
+  return (
+    <AdminShellContext.Provider
+      value={{
+        ...state,
+        setHeaderSync,
+        setHasEmbeddedDetail,
+      }}
+    >
+      {children}
+    </AdminShellContext.Provider>
+  );
+};
+
+export function useAdminShell() {
+  return useContext(AdminShellContext);
+}
+
+/**
+ * Registers a large in-flow page title (`principal` or `detalle`) so that scrolling past it
+ * smoothly reveals the compact title inside the fixed top bar without any layout jump (`sin salto`).
+ */
+export interface AdminCollapsibleTitleProps {
+  title: string;
+  compactTitle?: string;
+  eyebrow?: string;
+  badge?: React.ReactNode;
+  rightSlot?: React.ReactNode;
+  onBack?: () => void;
+  variant?: 'principal' | 'detalle';
+  className?: string;
+}
+
+export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
+  title,
+  compactTitle,
+  eyebrow,
+  badge,
+  rightSlot,
+  onBack,
+  variant = 'detalle',
+  className = '',
+}) => {
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+  const hasBack = Boolean(onBack);
+  const { setHeaderSync } = useAdminShell();
+
+  useEffect(() => {
+    setHeaderSync({
+      stickyTitle: compactTitle || title,
+      backAction: hasBack ? () => onBackRef.current?.() : null,
+      hasEmbeddedDetail: variant === 'detalle',
+    });
+    return () => {
+      setHeaderSync({
+        stickyTitle: '',
+        isTitleCollapsed: false,
+        backAction: null,
+        hasEmbeddedDetail: false,
+      });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, compactTitle, variant, hasBack]);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setHeaderSync({
+          isTitleCollapsed: !entry.isIntersecting && entry.boundingClientRect.top < 64,
+        });
+      },
+      {
+        root: null,
+        rootMargin: '-56px 0px 0px 0px',
+        threshold: 0,
+      }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div ref={sentinelRef} className={`flex items-start justify-between gap-3 ${className}`}>
+      <div className="min-w-0 flex-1 space-y-1">
+        {eyebrow && (
+          <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 block truncate">
+            {eyebrow}
+          </span>
+        )}
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <h1 className="text-[26px] sm:text-[28px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white break-words">
+            {title}
+          </h1>
+          {badge && <div className="shrink-0">{badge}</div>}
+        </div>
+      </div>
+      {rightSlot && <div className="shrink-0 flex items-center gap-2">{rightSlot}</div>}
+    </div>
+  );
+};
+
+/* ============================================================================
+   ARCHETYPE 5: SHEET TAREA CORTA (AdminTaskSheet)
+   Mobile bottom sheet / Desktop centered compact dialog
+   ============================================================================ */
+
+export interface AdminTaskSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  maxWidthClass?: string;
+}
+
+export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
+  isOpen,
+  onClose,
+  title,
+  subtitle,
+  children,
+  footer,
+  maxWidthClass = 'sm:max-w-lg',
+}) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const sheetNode = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-[105] flex items-end sm:items-center justify-center bg-[#071220]/70 backdrop-blur-xs p-0 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className={`w-full ${maxWidthClass} max-h-[90dvh] bg-white dark:bg-[#0E2239] border-t sm:border border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] sm:rounded-[24px] shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="w-10 h-1 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 sm:hidden shrink-0" />
+
+        <div className="px-5 py-3.5 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <h2 className="text-[17px] leading-snug font-bold text-[#0B1A2D] dark:text-white truncate">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="text-xs text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+                {subtitle}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
+            aria-label="Cerrar"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+          {children}
+        </div>
+
+        {footer && (
+          <div className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] shrink-0">
+            {footer}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return typeof document !== 'undefined' ? createPortal(sheetNode, document.body) : sheetNode;
+};
+
+/* ============================================================================
+   ARCHETYPE 6: MODAL CONFIRMACIÓN (AdminConfirmModal)
+   Centered confirmation modal for destructive or critical actions
+   ============================================================================ */
+
+export interface AdminConfirmModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  tone?: 'danger' | 'primary';
+  detailContent?: React.ReactNode;
+}
+
+export const AdminConfirmModal: React.FC<AdminConfirmModalProps> = ({
+  isOpen,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  confirmLabel = 'Confirmar',
+  cancelLabel = 'Cancelar',
+  tone = 'primary',
+  detailContent,
+}) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const isDanger = tone === 'danger';
+
+  const modalNode = (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-[115] flex items-center justify-center bg-[#071220]/75 backdrop-blur-xs p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[24px] shadow-2xl overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="p-5 sm:p-6 space-y-4">
+          <div className="flex items-start gap-3.5">
+            <div
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                isDanger
+                  ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
+                  : 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
+              }`}
+            >
+              {isDanger ? (
+                <AlertTriangle className="w-5 h-5" />
+              ) : (
+                <CheckCircle2 className="w-5 h-5" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white leading-snug">
+                {title}
+              </h3>
+              <p className="text-[13px] text-[#64748B] dark:text-slate-300 leading-relaxed">
+                {description}
+              </p>
+            </div>
+          </div>
+
+          {detailContent && (
+            <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs">
+              {detailContent}
+            </div>
+          )}
+
+          <div className="flex items-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 min-h-[46px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs cursor-pointer transition"
+            >
+              {cancelLabel}
+            </button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              className={`flex-1 min-h-[46px] px-4 rounded-full font-bold text-xs cursor-pointer transition ${
+                isDanger
+                  ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                  : 'bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D]'
+              }`}
+            >
+              {confirmLabel}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
+};
+
+/* ============================================================================
+   ARCHETYPE 4: FORMULARIO LARGO PIE FIJO (AdminFormFooter)
+   ============================================================================ */
+
+export interface AdminFormFooterProps {
+  summaryLeft?: React.ReactNode;
+  summaryRight?: React.ReactNode;
+  onCancel: () => void;
+  cancelLabel?: string;
+  submitLabel: string;
+  formId?: string;
+  onSubmitClick?: () => void;
+  disabled?: boolean;
+}
+
+export const AdminFormFooter: React.FC<AdminFormFooterProps> = ({
+  summaryLeft,
+  summaryRight,
+  onCancel,
+  cancelLabel = 'Cancelar',
+  submitLabel,
+  formId,
+  onSubmitClick,
+  disabled,
+}) => (
+  <footer className="fixed bottom-0 left-0 right-0 md:left-64 z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)]">
+    <div className="max-w-3xl mx-auto space-y-2.5">
+      {(summaryLeft || summaryRight) && (
+        <div className="flex items-center justify-between gap-2 text-[13px] min-w-0">
+          <div className="font-medium text-[#64748B] dark:text-slate-300 truncate">
+            {summaryLeft}
+          </div>
+          {summaryRight && (
+            <div className="font-extrabold text-[17px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
+              {summaryRight}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-3 w-full">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
+        >
+          {cancelLabel}
+        </button>
+        <button
+          type={formId ? 'submit' : 'button'}
+          form={formId}
+          onClick={onSubmitClick}
+          disabled={disabled}
+          className="w-full min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+        >
+          {submitLabel}
+        </button>
+      </div>
+    </div>
+  </footer>
+);

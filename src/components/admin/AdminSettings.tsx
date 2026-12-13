@@ -8,7 +8,6 @@ import {
   Moon,
   Laptop,
   Send,
-  X,
   Plus,
   RefreshCw,
   Eye,
@@ -18,6 +17,7 @@ import {
 } from 'lucide-react';
 import { AdminNotificationSettings } from './AdminNotificationSettings';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { AdminTaskSheet } from './AdminUI';
 
 export interface DaySchedule {
   day: string;
@@ -575,7 +575,7 @@ export const AdminSettings: React.FC = () => {
       {/* =====================================================================
           1. CABECERA LIMPIA Y SELECTOR DE SEDE UNIFICADO
           ===================================================================== */}
-      <AdminSectionHeader title="Configuración" />
+      <AdminSectionHeader title="Configuración" showVenueChip={false} />
 
       {/* Pestañas limpias con desplazamiento horizontal en móvil */}
       <div className="overflow-x-auto no-scrollbar border-b border-slate-200/80 dark:border-[#1A314D]">
@@ -697,7 +697,7 @@ export const AdminSettings: React.FC = () => {
                   id="club-vat"
                   value={defaultVat}
                   onChange={(e) => setDefaultVat(Number(e.target.value))}
-                  className={`${INPUT_CLASS} font-mono tabular-nums`}
+                  className={`${INPUT_CLASS} tabular-nums`}
                 >
                   <option value={21}>21% · General</option>
                   <option value={10}>10% · Reducido</option>
@@ -775,7 +775,7 @@ export const AdminSettings: React.FC = () => {
                   max={90}
                   value={bookingAdvanceDays}
                   onChange={(e) => setBookingAdvanceDays(parseInt(e.target.value, 10) || 7)}
-                  className={`${INPUT_CLASS} font-mono tabular-nums`}
+                  className={`${INPUT_CLASS} tabular-nums`}
                 />
                 <p className={SUBTEXT_CLASS}>Días visibles en calendario público.</p>
               </div>
@@ -791,7 +791,7 @@ export const AdminSettings: React.FC = () => {
                   max={72}
                   value={cancellationHours}
                   onChange={(e) => setCancellationHours(parseInt(e.target.value, 10) || 12)}
-                  className={`${INPUT_CLASS} font-mono tabular-nums`}
+                  className={`${INPUT_CLASS} tabular-nums`}
                 />
                 <p className={SUBTEXT_CLASS}>Antelación mínima sin penalización.</p>
               </div>
@@ -942,7 +942,7 @@ export const AdminSettings: React.FC = () => {
                             updated[idx] = { ...updated[idx], openTime: e.target.value };
                             setWeeklySchedule(updated);
                           }}
-                          className="w-full sm:w-28 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                          className="w-full sm:w-28 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         />
                       </div>
                       <div className="flex items-center gap-2">
@@ -956,7 +956,7 @@ export const AdminSettings: React.FC = () => {
                             updated[idx] = { ...updated[idx], closeTime: e.target.value };
                             setWeeklySchedule(updated);
                           }}
-                          className="w-full sm:w-28 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                          className="w-full sm:w-28 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         />
                       </div>
                     </div>
@@ -1005,7 +1005,7 @@ export const AdminSettings: React.FC = () => {
                       <div className="flex flex-wrap items-center gap-2 text-[#0B1A2D] dark:text-white font-semibold">
                         <span>{blk.courtName}</span>
                         <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                        <span className="tabular-nums text-slate-600 dark:text-slate-300">
                           {formatDateDdMmYyyy(blk.startDate)}
                           {blk.startDate !== blk.endDate && ` - ${formatDateDdMmYyyy(blk.endDate)}`} ({blk.startTime}–{blk.endTime})
                         </span>
@@ -1052,7 +1052,7 @@ export const AdminSettings: React.FC = () => {
                     <span className="text-slate-400 mx-2" aria-hidden="true">·</span>
                     <span className="text-slate-500 dark:text-slate-400">{gw.detail}</span>
                   </div>
-                  <span className="text-[11px] font-bold text-[#6e9e02] dark:text-[#B7F229] shrink-0">
+                  <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
                     {gw.state}
                   </span>
                 </div>
@@ -1290,7 +1290,7 @@ export const AdminSettings: React.FC = () => {
                       cancellationWindowHours: parseInt(e.target.value, 10) || 12,
                     })
                   }
-                  className={`${INPUT_CLASS} font-mono tabular-nums`}
+                  className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
 
@@ -1307,7 +1307,7 @@ export const AdminSettings: React.FC = () => {
                       cancellationPenaltyPercent: parseInt(e.target.value, 10) || 0,
                     })
                   }
-                  className={`${INPUT_CLASS} font-mono tabular-nums`}
+                  className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
 
@@ -1324,7 +1324,7 @@ export const AdminSettings: React.FC = () => {
                       memberCourtDiscountPercent: parseInt(e.target.value, 10) || 0,
                     })
                   }
-                  className={`${INPUT_CLASS} font-mono tabular-nums`}
+                  className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
 
@@ -1341,7 +1341,7 @@ export const AdminSettings: React.FC = () => {
                       memberMatchDiscountPercent: parseInt(e.target.value, 10) || 0,
                     })
                   }
-                  className={`${INPUT_CLASS} font-mono tabular-nums`}
+                  className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
 
@@ -1358,7 +1358,7 @@ export const AdminSettings: React.FC = () => {
                       memberShopDiscountPercent: parseInt(e.target.value, 10) || 0,
                     })
                   }
-                  className={`${INPUT_CLASS} font-mono tabular-nums`}
+                  className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
             </div>
@@ -1418,7 +1418,7 @@ export const AdminSettings: React.FC = () => {
                       <td className="py-3 pr-4 font-mono font-bold text-[#0B1A2D] dark:text-white">
                         {cp.code}
                       </td>
-                      <td className="py-3 px-4 font-mono font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
+                      <td className="py-3 px-4 font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
                         {cp.discountType === 'percent'
                           ? `${cp.discountValue}%`
                           : formatEuro(cp.discountValue)}
@@ -1489,7 +1489,7 @@ export const AdminSettings: React.FC = () => {
                       {v.classesCount} clases · Validez {v.validityDays} días
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 font-mono tabular-nums">
+                  <div className="flex items-center gap-3 tabular-nums">
                     <span className="font-bold text-[#0B1A2D] dark:text-white">
                       {formatEuro(v.price)}
                     </span>
@@ -1789,7 +1789,7 @@ export const AdminSettings: React.FC = () => {
                         flatRatePrice: parseFloat(e.target.value) || 0,
                       })
                     }
-                    className={`${INPUT_CLASS} font-mono tabular-nums`}
+                    className={`${INPUT_CLASS} tabular-nums`}
                   />
                 </div>
                 <div>
@@ -1805,7 +1805,7 @@ export const AdminSettings: React.FC = () => {
                         freeShippingThreshold: parseFloat(e.target.value) || 0,
                       })
                     }
-                    className={`${INPUT_CLASS} font-mono tabular-nums`}
+                    className={`${INPUT_CLASS} tabular-nums`}
                   />
                 </div>
               </div>
@@ -1832,7 +1832,7 @@ export const AdminSettings: React.FC = () => {
                           );
                           setShippingConfig({ ...shippingConfig, rates: updated });
                         }}
-                        className="w-24 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-right font-mono tabular-nums text-xs text-[#0B1A2D] dark:text-white"
+                        className="w-24 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-right tabular-nums text-xs text-[#0B1A2D] dark:text-white"
                       />
                       <span className="text-slate-400 font-bold">€</span>
                     </div>
@@ -1926,321 +1926,290 @@ export const AdminSettings: React.FC = () => {
       )}
 
       {/* =====================================================================
-          MODAL: BLOQUEO DE PISTAS
+          SHEET: BLOQUEO DE PISTAS
           ===================================================================== */}
-      {isLockoutModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                Programar Bloqueo de Pistas
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsLockoutModalOpen(false)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                aria-label="Cerrar"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateCourtBlock} className="space-y-4 text-xs">
-              <div>
-                <label className={LABEL_CLASS}>Pistas Afectadas</label>
-                <select
-                  value={newBlockForm.courtName}
-                  onChange={(e) => setNewBlockForm({ ...newBlockForm, courtName: e.target.value })}
-                  className={INPUT_CLASS}
-                >
-                  <option value="Todas las Pistas">Todas las Pistas del Club</option>
-                  {courts.map((c) => (
-                    <option key={c.id} value={c.name}>
-                      {c.name} ({c.courtType})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className={LABEL_CLASS}>Fecha Inicio</label>
-                  <input
-                    type="date"
-                    required
-                    value={newBlockForm.startDate}
-                    onChange={(e) => setNewBlockForm({ ...newBlockForm, startDate: e.target.value })}
-                    className={INPUT_CLASS}
-                  />
-                </div>
-                <div>
-                  <label className={LABEL_CLASS}>Fecha Fin</label>
-                  <input
-                    type="date"
-                    required
-                    value={newBlockForm.endDate}
-                    onChange={(e) => setNewBlockForm({ ...newBlockForm, endDate: e.target.value })}
-                    className={INPUT_CLASS}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className={LABEL_CLASS}>Hora Inicio</label>
-                  <input
-                    type="time"
-                    required
-                    value={newBlockForm.startTime}
-                    onChange={(e) => setNewBlockForm({ ...newBlockForm, startTime: e.target.value })}
-                    className={`${INPUT_CLASS} font-mono`}
-                  />
-                </div>
-                <div>
-                  <label className={LABEL_CLASS}>Hora Fin</label>
-                  <input
-                    type="time"
-                    required
-                    value={newBlockForm.endTime}
-                    onChange={(e) => setNewBlockForm({ ...newBlockForm, endTime: e.target.value })}
-                    className={`${INPUT_CLASS} font-mono`}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className={LABEL_CLASS}>Motivo</label>
-                <input
-                  type="text"
-                  required
-                  value={newBlockForm.reason}
-                  onChange={(e) => setNewBlockForm({ ...newBlockForm, reason: e.target.value })}
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsLockoutModalOpen(false)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold cursor-pointer"
-                >
-                  Confirmar Bloqueo
-                </button>
-              </div>
-            </form>
+      <AdminTaskSheet
+        isOpen={isLockoutModalOpen}
+        onClose={() => setIsLockoutModalOpen(false)}
+        title="Programar bloqueo de pistas"
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setIsLockoutModalOpen(false)}
+              className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="settings-lockout-form"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs cursor-pointer"
+            >
+              Confirmar Bloqueo
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form id="settings-lockout-form" onSubmit={handleCreateCourtBlock} className="space-y-4 text-xs">
+          <div>
+            <label className={LABEL_CLASS}>Pistas Afectadas</label>
+            <select
+              value={newBlockForm.courtName}
+              onChange={(e) => setNewBlockForm({ ...newBlockForm, courtName: e.target.value })}
+              className={INPUT_CLASS}
+            >
+              <option value="Todas las Pistas">Todas las Pistas del Club</option>
+              {courts
+                .filter((c) => !c.tenantId || c.tenantId === currentTenant.id)
+                .map((c) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name} ({c.courtType})
+                  </option>
+                ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={LABEL_CLASS}>Fecha Inicio</label>
+              <input
+                type="date"
+                required
+                value={newBlockForm.startDate}
+                onChange={(e) => setNewBlockForm({ ...newBlockForm, startDate: e.target.value })}
+                className={`${INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Fecha Fin</label>
+              <input
+                type="date"
+                required
+                value={newBlockForm.endDate}
+                onChange={(e) => setNewBlockForm({ ...newBlockForm, endDate: e.target.value })}
+                className={`${INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={LABEL_CLASS}>Hora Inicio</label>
+              <input
+                type="time"
+                required
+                value={newBlockForm.startTime}
+                onChange={(e) => setNewBlockForm({ ...newBlockForm, startTime: e.target.value })}
+                className={`${INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Hora Fin</label>
+              <input
+                type="time"
+                required
+                value={newBlockForm.endTime}
+                onChange={(e) => setNewBlockForm({ ...newBlockForm, endTime: e.target.value })}
+                className={`${INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className={LABEL_CLASS}>Motivo</label>
+            <input
+              type="text"
+              required
+              value={newBlockForm.reason}
+              onChange={(e) => setNewBlockForm({ ...newBlockForm, reason: e.target.value })}
+              className={INPUT_CLASS}
+            />
+          </div>
+        </form>
+      </AdminTaskSheet>
 
       {/* =====================================================================
-          MODAL: NUEVO CUPÓN
+          SHEET: NUEVO CUPÓN
           ===================================================================== */}
-      {showAddCouponModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                Nuevo Cupón de Descuento
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddCouponModal(false)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                aria-label="Cerrar"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateCoupon} className="space-y-4 text-xs">
-              <div>
-                <label className={LABEL_CLASS}>Código</label>
-                <input
-                  type="text"
-                  required
-                  value={newCouponForm.code}
-                  onChange={(e) =>
-                    setNewCouponForm({ ...newCouponForm, code: e.target.value.toUpperCase() })
-                  }
-                  placeholder="BIENVENIDA15"
-                  className={`${INPUT_CLASS} font-mono`}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className={LABEL_CLASS}>Tipo</label>
-                  <select
-                    value={newCouponForm.discountType}
-                    onChange={(e) =>
-                      setNewCouponForm({ ...newCouponForm, discountType: e.target.value as any })
-                    }
-                    className={INPUT_CLASS}
-                  >
-                    <option value="percent">Porcentaje (%)</option>
-                    <option value="fixed">Importe fijo (€)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className={LABEL_CLASS}>Valor</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={newCouponForm.discountValue}
-                    onChange={(e) =>
-                      setNewCouponForm({
-                        ...newCouponForm,
-                        discountValue: parseFloat(e.target.value) || 0,
-                      })
-                    }
-                    className={`${INPUT_CLASS} font-mono`}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className={LABEL_CLASS}>Ámbito</label>
-                <select
-                  value={newCouponForm.scope}
-                  onChange={(e) =>
-                    setNewCouponForm({ ...newCouponForm, scope: e.target.value as any })
-                  }
-                  className={INPUT_CLASS}
-                >
-                  <option value="global">Global</option>
-                  <option value="courts">Solo Pistas</option>
-                  <option value="shop">Solo Tienda</option>
-                </select>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddCouponModal(false)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold cursor-pointer"
-                >
-                  Crear Cupón
-                </button>
-              </div>
-            </form>
+      <AdminTaskSheet
+        isOpen={showAddCouponModal}
+        onClose={() => setShowAddCouponModal(false)}
+        title="Nuevo cupón de descuento"
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAddCouponModal(false)}
+              className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="settings-coupon-form"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs cursor-pointer"
+            >
+              Crear Cupón
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form id="settings-coupon-form" onSubmit={handleCreateCoupon} className="space-y-4 text-xs">
+          <div>
+            <label className={LABEL_CLASS}>Código</label>
+            <input
+              type="text"
+              required
+              value={newCouponForm.code}
+              onChange={(e) =>
+                setNewCouponForm({ ...newCouponForm, code: e.target.value.toUpperCase() })
+              }
+              placeholder="BIENVENIDA15"
+              className={`${INPUT_CLASS} font-mono`}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={LABEL_CLASS}>Tipo</label>
+              <select
+                value={newCouponForm.discountType}
+                onChange={(e) =>
+                  setNewCouponForm({ ...newCouponForm, discountType: e.target.value as any })
+                }
+                className={INPUT_CLASS}
+              >
+                <option value="percent">Porcentaje (%)</option>
+                <option value="fixed">Importe fijo (€)</option>
+              </select>
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Valor</label>
+              <input
+                type="number"
+                min={1}
+                value={newCouponForm.discountValue}
+                onChange={(e) =>
+                  setNewCouponForm({
+                    ...newCouponForm,
+                    discountValue: parseFloat(e.target.value) || 0,
+                  })
+                }
+                className={`${INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className={LABEL_CLASS}>Ámbito</label>
+            <select
+              value={newCouponForm.scope}
+              onChange={(e) =>
+                setNewCouponForm({ ...newCouponForm, scope: e.target.value as any })
+              }
+              className={INPUT_CLASS}
+            >
+              <option value="global">Global</option>
+              <option value="courts">Solo Pistas</option>
+              <option value="shop">Solo Tienda</option>
+            </select>
+          </div>
+        </form>
+      </AdminTaskSheet>
 
       {/* =====================================================================
-          MODAL: NUEVO BONO DE CLASES
+          SHEET: NUEVO BONO DE CLASES
           ===================================================================== */}
-      {showAddVoucherModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                Nuevo Bono de Clases
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddVoucherModal(false)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                aria-label="Cerrar"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateVoucher} className="space-y-4 text-xs">
-              <div>
-                <label className={LABEL_CLASS}>Título del Bono</label>
-                <input
-                  type="text"
-                  required
-                  value={newVoucherForm.title}
-                  onChange={(e) => setNewVoucherForm({ ...newVoucherForm, title: e.target.value })}
-                  placeholder="Bono 5 Clases Particulares"
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className={LABEL_CLASS}>Clases</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={newVoucherForm.classesCount}
-                    onChange={(e) =>
-                      setNewVoucherForm({
-                        ...newVoucherForm,
-                        classesCount: parseInt(e.target.value, 10) || 5,
-                      })
-                    }
-                    className={`${INPUT_CLASS} font-mono`}
-                  />
-                </div>
-                <div>
-                  <label className={LABEL_CLASS}>Precio (€)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={newVoucherForm.price}
-                    onChange={(e) =>
-                      setNewVoucherForm({
-                        ...newVoucherForm,
-                        price: parseFloat(e.target.value) || 0,
-                      })
-                    }
-                    className={`${INPUT_CLASS} font-mono`}
-                  />
-                </div>
-                <div>
-                  <label className={LABEL_CLASS}>Validez (días)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={newVoucherForm.validityDays}
-                    onChange={(e) =>
-                      setNewVoucherForm({
-                        ...newVoucherForm,
-                        validityDays: parseInt(e.target.value, 10) || 60,
-                      })
-                    }
-                    className={`${INPUT_CLASS} font-mono`}
-                  />
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddVoucherModal(false)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold cursor-pointer"
-                >
-                  Crear Bono
-                </button>
-              </div>
-            </form>
+      <AdminTaskSheet
+        isOpen={showAddVoucherModal}
+        onClose={() => setShowAddVoucherModal(false)}
+        title="Nuevo bono de clases"
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAddVoucherModal(false)}
+              className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="settings-voucher-form"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs cursor-pointer"
+            >
+              Crear Bono
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form id="settings-voucher-form" onSubmit={handleCreateVoucher} className="space-y-4 text-xs">
+          <div>
+            <label className={LABEL_CLASS}>Título del Bono</label>
+            <input
+              type="text"
+              required
+              value={newVoucherForm.title}
+              onChange={(e) => setNewVoucherForm({ ...newVoucherForm, title: e.target.value })}
+              placeholder="Bono 5 Clases Particulares"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className={LABEL_CLASS}>Clases</label>
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={newVoucherForm.classesCount}
+                onChange={(e) =>
+                  setNewVoucherForm({
+                    ...newVoucherForm,
+                    classesCount: parseInt(e.target.value, 10) || 5,
+                  })
+                }
+                className={`${INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Precio (€)</label>
+              <input
+                type="number"
+                min={1}
+                value={newVoucherForm.price}
+                onChange={(e) =>
+                  setNewVoucherForm({
+                    ...newVoucherForm,
+                    price: parseFloat(e.target.value) || 0,
+                  })
+                }
+                className={`${INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Validez (días)</label>
+              <input
+                type="number"
+                min={1}
+                value={newVoucherForm.validityDays}
+                onChange={(e) =>
+                  setNewVoucherForm({
+                    ...newVoucherForm,
+                    validityDays: parseInt(e.target.value, 10) || 60,
+                  })
+                }
+                className={`${INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+          </div>
+        </form>
+      </AdminTaskSheet>
     </div>
   );
 };

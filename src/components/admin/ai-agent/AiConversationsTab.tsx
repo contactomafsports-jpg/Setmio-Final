@@ -386,7 +386,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                       onClick={() => onMarkResolved(activeConv.id)}
                       className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                       <span>Marcar resuelta</span>
                     </button>
                   )}
@@ -467,7 +467,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                             IA del club
                           </span>
                         ) : (
-                          <span className="text-emerald-700 dark:text-[#B7F229] inline-flex items-center gap-1">
+                          <span className="text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
                             <UserCheck className="w-3 h-3" />
                             Persona del club · {msg.autor_nombre || 'Equipo'}
                           </span>
@@ -497,7 +497,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                 className="p-3.5 sm:p-4 border-t border-slate-100 dark:border-white/5 space-y-2"
               >
                 {activeConv.ia_pausada ? (
-                  <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                  <p className="text-[11px] font-medium text-[#6D28D9] dark:text-[#C4B5FD]">
                     IA detenida en esta conversación: tus mensajes se envían como persona del club (modo Demo local).
                   </p>
                 ) : (

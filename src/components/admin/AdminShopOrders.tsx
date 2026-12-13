@@ -14,8 +14,6 @@ import {
   Search,
   DollarSign,
   ArrowUpRight,
-  ArrowLeft,
-  X,
   Check,
   Tag,
   Boxes,
@@ -31,6 +29,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { AdminCollapsibleTitle, AdminFormFooter, AdminTaskSheet } from './AdminUI';
 import { formatEuro } from '../../lib/format';
 
 export interface ShopOrder {
@@ -201,7 +200,13 @@ const ProductThumb: React.FC<ProductThumbProps> = ({ src, alt, className = 'w-11
 };
 
 export const AdminShopOrders: React.FC = () => {
-  const { products, customers, triggerDemoToast, currentTenant, isMultiVenue, venues, navigateToPlayerProfile, addToCart } = useApp();
+  const { products, customers, triggerDemoToast, currentTenant, isMultiVenue, venues, selectedVenueId, navigateToPlayerProfile, addToCart } = useApp();
+  const realVenues = useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
+  const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const effectiveVenueId =
+    selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
+      : realVenues[0]?.id || 'venue-san-mateo';
 
   const shopCustomers: ShopCustomerOption[] = useMemo(
     () =>
@@ -290,7 +295,7 @@ export const AdminShopOrders: React.FC = () => {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'pendiente' | 'preparado' | 'entregado'>('all');
-  const [orderVenueFilter, setOrderVenueFilter] = useState<string>('all');
+  const [orderDateFilter, setOrderDateFilter] = useState<'all' | 'today' | 'yesterday' | 'older'>('all');
 
   // Gráfico interactivo de Evolución de Ingresos
   const [timeRange, setTimeRange] = useState<'month' | 'day'>('month');
@@ -302,7 +307,7 @@ export const AdminShopOrders: React.FC = () => {
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<ShopOrder | null>(null);
   const [stockModalProduct, setStockModalProduct] = useState<(Product & { venueStock?: Record<string, number> }) | null>(null);
   const [stockAdjustment, setStockAdjustment] = useState<number>(10);
-  const [stockAdjustmentVenue, setStockAdjustmentVenue] = useState<string>('venue-san-mateo');
+  const [stockAdjustmentVenue, setStockAdjustmentVenue] = useState<string>(effectiveVenueId);
   const [stockMinAlert, setStockMinAlert] = useState<number>(3);
 
   // Nuevo pedido (TPV)
@@ -311,8 +316,13 @@ export const AdminShopOrders: React.FC = () => {
   const [orderCart, setOrderCart] = useState<OrderItem[]>([]);
   const [orderPaymentMethod, setOrderPaymentMethod] = useState<'card' | 'cash' | 'wallet' | 'direct_debit'>('card');
   const [orderDiscount, setOrderDiscount] = useState<number>(0);
-  const [orderVenue, setOrderVenue] = useState<string>('venue-san-mateo');
+  const [orderVenue, setOrderVenue] = useState<string>(effectiveVenueId);
   const [lastCreatedOrderId, setLastCreatedOrderId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOrderVenue(effectiveVenueId);
+    setStockAdjustmentVenue(effectiveVenueId);
+  }, [effectiveVenueId]);
 
   // Formulario Nuevo Producto
   const [newProductForm, setNewProductForm] = useState({
@@ -322,7 +332,7 @@ export const AdminShopOrders: React.FC = () => {
     price: 180,
     costPrice: 110,
     stock: 8,
-    targetVenue: 'venue-san-mateo',
+    targetVenue: effectiveVenueId,
     imageUrl: padelRacketVertexImg,
     description: 'Pala oficial de competición con fibra de carbono 12K y tubular 100% de grafeno.',
   });
@@ -439,7 +449,7 @@ export const AdminShopOrders: React.FC = () => {
     });
   }, [productList, search, selectedCategory]);
 
-  // Filtrado de pedidos
+  // Filtrado de pedidos (sede operativa única + filtros locales de estado y fecha)
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
       const q = search.trim().toLowerCase();
@@ -450,10 +460,21 @@ export const AdminShopOrders: React.FC = () => {
         o.items.some((i) => i.productName.toLowerCase().includes(q));
 
       const matchStatus = orderStatusFilter === 'all' || o.status === orderStatusFilter;
-      const matchVenue = orderVenueFilter === 'all' || o.venueId === orderVenueFilter;
-      return matchSearch && matchStatus && matchVenue;
+      const matchVenue = !isMultiVenueActive || !o.venueId || o.venueId === effectiveVenueId;
+      let matchDate = true;
+      if (orderDateFilter !== 'all') {
+        const createdLower = (o.createdAt || '').toLowerCase();
+        if (orderDateFilter === 'today') {
+          matchDate = createdLower.includes('hoy') || createdLower.includes('ahora');
+        } else if (orderDateFilter === 'yesterday') {
+          matchDate = createdLower.includes('ayer');
+        } else if (orderDateFilter === 'older') {
+          matchDate = !createdLower.includes('hoy') && !createdLower.includes('ahora') && !createdLower.includes('ayer');
+        }
+      }
+      return matchSearch && matchStatus && matchVenue && matchDate;
     });
-  }, [orders, search, orderStatusFilter, orderVenueFilter]);
+  }, [orders, search, orderStatusFilter, orderDateFilter, isMultiVenueActive, effectiveVenueId]);
 
   const handleCreateProduct = (e: React.FormEvent) => {
     e.preventDefault();
@@ -626,138 +647,131 @@ export const AdminShopOrders: React.FC = () => {
   const pendingOrdersCount = orders.filter((o) => o.status === 'pendiente' || o.status === 'preparado').length;
 
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
+    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
       {/* ======================================================================
           1. CABECERA LIMPIA + MENÚ DESPLEGABLE "+" + SELECTOR DE SEDE UNIFICADO
           ====================================================================== */}
-      <AdminSectionHeader
-        title="Tienda"
-        rightSlot={
-          <div className="relative shrink-0" ref={actionMenuRef}>
+      {activeView === 'new_order' ? (
+        <AdminCollapsibleTitle
+          variant="detalle"
+          eyebrow="Tienda"
+          title="Nuevo pedido"
+          onBack={() => navigateTo('tienda', '/admin/tienda')}
+        />
+      ) : (
+        <>
+          <AdminSectionHeader
+            title="Tienda"
+            allowAllVenues={false}
+            rightSlot={
+              <div className="relative shrink-0" ref={actionMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsActionMenuOpen((prev) => !prev)}
+                  className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                  title="Nuevo Producto o Nuevo Pedido"
+                  aria-label="Nuevo Producto o Nuevo Pedido"
+                  aria-expanded={isActionMenuOpen}
+                >
+                  <Plus className="w-5 h-5 stroke-[2.5]" />
+                </button>
+
+                {isActionMenuOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsActionMenuOpen(false);
+                        setIsNewProductModalOpen(true);
+                      }}
+                      className="w-full min-h-[40px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
+                    >
+                      <Package className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                      <span>Nuevo Producto</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsActionMenuOpen(false);
+                        resetNewOrder();
+                        navigateTo('new_order', '/admin/tienda/pedidos/nuevo');
+                      }}
+                      className="w-full min-h-[40px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
+                    >
+                      <ShoppingBag className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                      <span>Nuevo Pedido</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            }
+          />
+
+          <div className="p-1 bg-[#E5E7EB]/60 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full grid grid-cols-2 gap-1 w-full text-xs sm:text-sm select-none shadow-2xs">
             <button
               type="button"
-              onClick={() => setIsActionMenuOpen((prev) => !prev)}
-              className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-              title="Nuevo Producto o Nuevo Pedido"
-              aria-label="Nuevo Producto o Nuevo Pedido"
-              aria-expanded={isActionMenuOpen}
+              onClick={() => navigateTo('tienda', '/admin/tienda')}
+              className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+                activeView === 'tienda'
+                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                  : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              }`}
             >
-              <Plus className="w-5 h-5 stroke-[2.5]" />
+              <ShoppingBag className="w-4 h-4 shrink-0" />
+              <span>Tienda</span>
             </button>
 
-            {isActionMenuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsActionMenuOpen(false);
-                    setIsNewProductModalOpen(true);
-                  }}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
-                >
-                  <Package className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <span>Nuevo Producto</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsActionMenuOpen(false);
-                    resetNewOrder();
-                    navigateTo('new_order', '/admin/tienda/pedidos/nuevo');
-                  }}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
-                >
-                  <ShoppingBag className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-                  <span>Nuevo Pedido</span>
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => navigateTo('pedidos', '/admin/tienda/pedidos')}
+              className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+                activeView === 'pedidos'
+                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+                  : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              }`}
+            >
+              <Receipt className="w-4 h-4 shrink-0" />
+              <span>Pedidos</span>
+              <span className="tabular-nums text-[11px] opacity-75">({orders.length})</span>
+            </button>
           </div>
-        }
-      />
-
-      {/* ====================================================================
-          2. SELECTOR SIMPLIFICADO DE DOS PESTAÑAS (ANCHO COMPLETO)
-          ==================================================================== */}
-      {activeView === 'new_order' ? (
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => navigateTo('tienda', '/admin/tienda')}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer shadow-2xs"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Volver a Tienda</span>
-          </button>
-          <span className="text-xs font-bold text-[#8B5CF6] dark:text-[#B7F229]">
-            Nuevo Pedido de Mostrador
-          </span>
-        </div>
-      ) : (
-        <div className="p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full grid grid-cols-2 gap-1 w-full text-xs sm:text-sm select-none shadow-2xs">
-          <button
-            type="button"
-            onClick={() => navigateTo('tienda', '/admin/tienda')}
-            className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-              activeView === 'tienda'
-                ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-            }`}
-          >
-            <ShoppingBag className="w-4 h-4 shrink-0" />
-            <span>Tienda</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigateTo('pedidos', '/admin/tienda/pedidos')}
-            className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-              activeView === 'pedidos'
-                ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-            }`}
-          >
-            <Receipt className="w-4 h-4 shrink-0" />
-            <span>Pedidos</span>
-            <span className="font-mono tabular-nums text-[11px] opacity-75">({orders.length})</span>
-          </button>
-        </div>
+        </>
       )}
 
       {/* ======================================================================
           VISTA 1: TIENDA (KPIS + GRÁFICO INTERACTIVO + TOP VENTAS + CATÁLOGO)
           ====================================================================== */}
       {activeView === 'tienda' && (
-        <div className="space-y-6 animate-in fade-in duration-150">
+        <div className="space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
           {/* KPIs Financieros Compactos (Paleta Setmio) */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
                   Facturación Mes
                 </span>
-                <TrendingUp className="w-4 h-4 text-[#82b805] dark:text-[#B7F229] shrink-0" />
+                <TrendingUp className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               </div>
-              <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums tracking-tight truncate">
+              <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums tracking-tight truncate">
                 {formatEuro(12450)}
               </div>
-              <div className="text-[11px] font-semibold text-[#82b805] dark:text-[#B7F229] flex items-center gap-1 truncate">
+              <div className="text-[11px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1 truncate">
                 <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
                 <span>+18,4% vs mes anterior</span>
               </div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
                   Ventas Hoy
                 </span>
                 <DollarSign className="w-4 h-4 text-[#8B5CF6] shrink-0" />
               </div>
-              <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight truncate">
+              <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight truncate">
                 {formatEuro(680)}
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+              <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium truncate">
                 8 pedidos completados
               </span>
             </div>
@@ -769,25 +783,25 @@ export const AdminShopOrders: React.FC = () => {
                 </span>
                 <Percent className="w-4 h-4 text-slate-400 shrink-0" />
               </div>
-              <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight truncate">
+              <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight truncate">
                 {formatEuro(87.6)}
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+              <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium truncate">
                 Margen medio 42%
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
                   Valor del Stock
                 </span>
                 <Boxes className="w-4 h-4 text-[#8B5CF6] shrink-0" />
               </div>
-              <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight truncate">
+              <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight truncate">
                 {formatEuro(totalCatalogValue)}
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+              <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium truncate">
                 {totalCatalogUnits} uds en almacén
               </span>
             </div>
@@ -842,11 +856,11 @@ export const AdminShopOrders: React.FC = () => {
                       {activeChartPoint.fullLabel}
                     </span>
                     <span className="text-slate-400">·</span>
-                    <span className="text-slate-500 dark:text-slate-400 font-mono tracking-normal tabular-nums shrink-0 whitespace-nowrap">
+                    <span className="text-[#64748B] dark:text-slate-400 tracking-normal tabular-nums shrink-0 whitespace-nowrap">
                       {activeChartPoint.orders}{' '}pedidos
                     </span>
                   </div>
-                  <span className="font-mono tabular-nums font-extrabold text-sm text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                  <span className="tabular-nums font-extrabold text-sm text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
                     {formatEuro(activeChartPoint.sales)}
                   </span>
                 </div>
@@ -876,7 +890,7 @@ export const AdminShopOrders: React.FC = () => {
                       {/* Tooltip flotante sobre la barra activa */}
                       {isSelected && (
                         <div
-                          className={`absolute -top-8 z-10 px-2 py-0.5 rounded-lg bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] font-mono tabular-nums text-[10px] font-bold shadow-sm whitespace-nowrap pointer-events-none ${tooltipPositionClass}`}
+                          className={`absolute -top-8 z-10 px-2 py-0.5 rounded-lg bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] tabular-nums text-[10px] font-bold shadow-sm whitespace-nowrap pointer-events-none ${tooltipPositionClass}`}
                         >
                           {formatEuro(d.sales)}
                         </div>
@@ -930,7 +944,7 @@ export const AdminShopOrders: React.FC = () => {
                       className="w-full py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3 text-left text-xs hover:bg-slate-50/70 dark:hover:bg-white/[0.02] rounded-xl px-1.5 -mx-1.5 transition cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="font-mono tabular-nums font-bold text-slate-400 dark:text-slate-500 w-5 text-center shrink-0">
+                        <span className="tabular-nums font-bold text-[#64748B] dark:text-slate-500 w-5 text-center shrink-0">
                           #{idx + 1}
                         </span>
                         <ProductThumb
@@ -943,13 +957,13 @@ export const AdminShopOrders: React.FC = () => {
                           <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
                             {item.name}
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
+                          <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums truncate">
                             {item.unitsSold} uds · Stock: {item.stock}
                           </div>
                         </div>
                       </div>
 
-                      <span className="font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                      <span className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
                         {formatEuro(item.revenue)}
                       </span>
                     </button>
@@ -1032,11 +1046,11 @@ export const AdminShopOrders: React.FC = () => {
                             category={p.category}
                             className="w-full h-40 rounded-xl"
                           />
-                          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 text-white font-mono font-bold text-[10px] uppercase backdrop-blur-xs">
+                          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 text-white font-bold text-[10px] uppercase backdrop-blur-xs">
                             {p.brand}
                           </span>
                           {isLowStock && (
-                            <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]">
+                            <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#8B5CF6] text-white font-bold text-[10px]">
                               Stock bajo
                             </span>
                           )}
@@ -1062,16 +1076,16 @@ export const AdminShopOrders: React.FC = () => {
 
                       <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] space-y-3">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-mono tabular-nums font-extrabold text-base text-[#0B1A2D] dark:text-[#B7F229]">
+                          <span className="tabular-nums font-extrabold text-base text-[#0B1A2D] dark:text-[#B7F229]">
                             {formatEuro(p.price)}
                           </span>
                           <span
-                            className={`font-mono tabular-nums font-bold ${
+                            className={`tabular-nums font-bold ${
                               isOut
                                 ? 'text-rose-600 dark:text-rose-400'
                                 : isLowStock
-                                ? 'text-amber-600 dark:text-amber-400'
-                                : 'text-slate-500 dark:text-slate-400'
+                                ? 'text-[#6D28D9] dark:text-[#C4B5FD]'
+                                : 'text-[#64748B] dark:text-slate-400'
                             }`}
                           >
                             {p.stock} uds
@@ -1118,36 +1132,36 @@ export const AdminShopOrders: React.FC = () => {
         <div className="space-y-6 animate-in fade-in duration-150 mb-8">
           {/* Métricas de Pedidos */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Pedidos</span>
-              <div className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-1">
+              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Total Pedidos</span>
+              <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
                 {orders.length}
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">Tickets emitidos</div>
+              <div className="text-[11px] text-[#64748B] dark:text-slate-400">Tickets emitidos</div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Pendientes / Prep.</span>
-              <div className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#8B5CF6]">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-1">
+              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Pendientes / Prep.</span>
+              <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#8B5CF6]">
                 {pendingOrdersCount}
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">Por entregar en mano</div>
+              <div className="text-[11px] text-[#64748B] dark:text-slate-400">Por entregar en mano</div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Facturación Pedidos</span>
-              <div className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-1">
+              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Facturación Pedidos</span>
+              <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
                 {formatEuro(orders.reduce((acc, o) => acc + o.totalAmount, 0))}
               </div>
-              <div className="text-[11px] text-[#82b805] dark:text-[#B7F229] font-semibold">100% cobrado</div>
+              <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-semibold">100% cobrado</div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Ticket Medio</span>
-              <div className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
+            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-1">
+              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Ticket Medio</span>
+              <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
                 {formatEuro(orders.reduce((acc, o) => acc + o.totalAmount, 0) / (orders.length || 1))}
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">Promedio por compra</div>
+              <div className="text-[11px] text-[#64748B] dark:text-slate-400">Promedio por compra</div>
             </div>
           </div>
 
@@ -1161,7 +1175,7 @@ export const AdminShopOrders: React.FC = () => {
                   placeholder="Buscar por Nº de pedido, cliente o producto..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
+                  className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs sm:text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
                 />
                 {search && (
                   <button
@@ -1175,18 +1189,17 @@ export const AdminShopOrders: React.FC = () => {
                 )}
               </div>
 
-              {isMultiVenue && (
-                <select
-                  value={orderVenueFilter}
-                  onChange={(e) => setOrderVenueFilter(e.target.value)}
-                  className="min-h-[44px] px-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
-                >
-                  <option value="all">Todas las Sedes</option>
-                  <option value="venue-san-mateo">Sede Central Narón</option>
-                  <option value="venue-coruna">Sede A Coruña</option>
-                  <option value="venue-santiago">Sede Santiago</option>
-                </select>
-              )}
+              <select
+                value={orderDateFilter}
+                onChange={(e) => setOrderDateFilter(e.target.value as typeof orderDateFilter)}
+                aria-label="Filtrar pedidos por fecha"
+                className="min-h-[44px] px-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] shadow-2xs"
+              >
+                <option value="all">Fecha: Todas</option>
+                <option value="today">Hoy</option>
+                <option value="yesterday">Ayer</option>
+                <option value="older">Anteriores</option>
+              </select>
             </div>
 
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x">
@@ -1203,7 +1216,7 @@ export const AdminShopOrders: React.FC = () => {
                   className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                     orderStatusFilter === st.id
                       ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
-                      : 'bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                      : 'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
                   {st.label}
@@ -1238,9 +1251,9 @@ export const AdminShopOrders: React.FC = () => {
                   ) : (
                     filteredOrders.map((o) => (
                       <tr key={o.id} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition">
-                        <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                        <td className="py-3.5 px-4 tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                           <div>{o.id}</div>
-                          <div className="text-[10px] text-slate-400 font-normal">{o.createdAt}</div>
+                          <div className="text-[10px] text-[#64748B] font-normal">{o.createdAt}</div>
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
@@ -1261,7 +1274,7 @@ export const AdminShopOrders: React.FC = () => {
                           <div className="space-y-0.5 max-w-[220px]">
                             {o.items.map((it, idx) => (
                               <div key={idx} className="text-slate-600 dark:text-slate-300 truncate">
-                                <strong className="text-[#0B1A2D] dark:text-white font-mono tabular-nums">{it.quantity}x</strong> {it.productName}
+                                <strong className="text-[#0B1A2D] dark:text-white tabular-nums">{it.quantity}x</strong> {it.productName}
                               </div>
                             ))}
                           </div>
@@ -1269,7 +1282,7 @@ export const AdminShopOrders: React.FC = () => {
                         <td className="py-3.5 px-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
                           {o.venueName || 'Sede Central'}
                         </td>
-                        <td className="py-3.5 px-3 text-right font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-white whitespace-nowrap">
+                        <td className="py-3.5 px-3 text-right tabular-nums font-extrabold text-[#0B1A2D] dark:text-white whitespace-nowrap">
                           {formatEuro(o.totalAmount)}
                         </td>
                         <td className="py-3.5 px-3 whitespace-nowrap text-slate-600 dark:text-slate-400">
@@ -1284,10 +1297,12 @@ export const AdminShopOrders: React.FC = () => {
                             onChange={(e) => handleUpdateOrderStatus(o.id, e.target.value as ShopOrder['status'])}
                             className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase cursor-pointer border ${
                               o.status === 'entregado'
-                                ? 'bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/50'
+                                ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/50'
                                 : o.status === 'preparado'
-                                ? 'bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD] border-[#8B5CF6]/30'
-                                : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
+                                ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD] border-[#8B5CF6]/30'
+                                : o.status === 'cancelado'
+                                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60'
+                                : 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
                             }`}
                           >
                             <option value="pendiente">Pendiente</option>
@@ -1322,11 +1337,11 @@ export const AdminShopOrders: React.FC = () => {
         <div className="space-y-6 animate-in fade-in duration-150 mb-8">
           {lastCreatedOrderId ? (
             <div className="p-8 rounded-3xl bg-white dark:bg-[#0E2239] border border-[#B7F229]/60 text-center space-y-4 max-w-xl mx-auto shadow-lg">
-              <div className="w-16 h-16 rounded-2xl bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#82b805] dark:text-[#B7F229] mx-auto flex items-center justify-center border border-[#B7F229]/40">
+              <div className="w-16 h-16 rounded-2xl bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] mx-auto flex items-center justify-center border border-[#B7F229]/40">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <div>
-                <span className="text-xs uppercase font-bold text-[#82b805] dark:text-[#B7F229] font-mono tracking-wider">
+                <span className="text-xs uppercase font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums tracking-wider">
                   Ticket Registrado: {lastCreatedOrderId}
                 </span>
                 <h2 className="text-xl font-bold text-[#0B1A2D] dark:text-white mt-1">
@@ -1448,7 +1463,7 @@ export const AdminShopOrders: React.FC = () => {
                               <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
                                 {product.name}
                               </div>
-                              <div className="text-[11px] text-slate-500 font-mono tabular-nums">
+                              <div className="text-[11px] text-[#64748B] tabular-nums">
                                 {formatEuro(product.price)} · Stock: {product.stock}
                               </div>
                             </div>
@@ -1538,7 +1553,7 @@ export const AdminShopOrders: React.FC = () => {
                     <Receipt className="w-4 h-4 text-[#8B5CF6]" />
                     <span>Resumen del Pedido</span>
                   </h3>
-                  <span className="text-xs font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                  <span className="text-xs tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                     {orderCart.reduce((a, b) => a + b.quantity, 0)} uds
                   </span>
                 </div>
@@ -1557,13 +1572,13 @@ export const AdminShopOrders: React.FC = () => {
                             <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
                               {item.product.name}
                             </div>
-                            <div className="text-[10px] text-slate-400 font-mono tabular-nums">
+                            <div className="text-[10px] text-[#64748B] tabular-nums">
                               {formatEuro(item.product.price)} / ud
                             </div>
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                            <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
                               {formatEuro(item.product.price * item.quantity)}
                             </span>
                             <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#071220] rounded-lg p-0.5 border border-slate-200 dark:border-[#1A314D]">
@@ -1584,7 +1599,7 @@ export const AdminShopOrders: React.FC = () => {
                               >
                                 -
                               </button>
-                              <span className="w-5 text-center font-mono tabular-nums font-bold">{item.quantity}</span>
+                              <span className="w-5 text-center tabular-nums font-bold">{item.quantity}</span>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1605,20 +1620,20 @@ export const AdminShopOrders: React.FC = () => {
                     </div>
 
                     <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] space-y-2 text-xs">
-                      <div className="flex items-center justify-between text-slate-500">
+                      <div className="flex items-center justify-between text-[#64748B]">
                         <span>Descuento (€):</span>
                         <input
                           type="number"
                           min="0"
                           value={orderDiscount}
                           onChange={(e) => setOrderDiscount(Number(e.target.value))}
-                          className="w-24 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono tabular-nums text-right"
+                          className="w-24 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] tabular-nums text-right"
                         />
                       </div>
 
                       <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-[#1A314D] text-sm font-bold">
                         <span>Total a Cobrar:</span>
-                        <span className="text-xl font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
+                        <span className="text-xl tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
                           {formatEuro(
                             Math.max(
                               0,
@@ -1642,126 +1657,42 @@ export const AdminShopOrders: React.FC = () => {
               </div>
             </div>
           )}
+          {!lastCreatedOrderId && orderCart.length > 0 && (
+            <AdminFormFooter
+              summaryLeft={`${orderCart.reduce((a, b) => a + b.quantity, 0)} uds · ${orderCustomerType === 'member' && selectedCustomer ? selectedCustomer.name : 'Cliente Mostrador'}`}
+              summaryRight={formatEuro(
+                Math.max(
+                  0,
+                  orderCart.reduce((a, b) => a + b.product.price * b.quantity, 0) - orderDiscount
+                )
+              )}
+              onCancel={() => navigateTo('tienda', '/admin/tienda')}
+              submitLabel="Cobrar y Emitir Ticket"
+              onSubmitClick={handleCompleteOrder}
+            />
+          )}
         </div>
       )}
 
       {/* =====================================================================
-          MODAL: FICHA DE PRODUCTO
+          SHEET: FICHA DE PRODUCTO
           ===================================================================== */}
-      {selectedProductDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2">
-                <Tag className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Ficha del Producto
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedProductDetail(null)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-6">
-              <div className="sm:col-span-5 space-y-3">
-                <div className="relative">
-                  <ProductThumb
-                    src={selectedProductDetail.imageUrl}
-                    alt={selectedProductDetail.name}
-                    category={selectedProductDetail.category}
-                    className="w-full h-56 rounded-2xl"
-                  />
-                  <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-[#0B1A2D]/85 text-white font-mono font-bold text-[10px] uppercase">
-                    {selectedProductDetail.brand}
-                  </span>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] text-xs space-y-1">
-                  <div className="flex items-center justify-between text-slate-500 text-[11px] font-semibold">
-                    <span>Rentabilidad</span>
-                    <span className="text-[#82b805] dark:text-[#B7F229]">Margen Bruto</span>
-                  </div>
-                  <div className="flex items-center justify-between font-mono tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">
-                    <span>Coste: {formatEuro(getProductCost(selectedProductDetail.price), 0)}</span>
-                    <span className="text-[#82b805] dark:text-[#B7F229]">
-                      ~{getProductMarginPercent(selectedProductDetail.price)}%
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="sm:col-span-7 space-y-4">
-                <div>
-                  <h2 className="text-xl font-bold text-[#0B1A2D] dark:text-white">
-                    {selectedProductDetail.name}
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    {selectedProductDetail.description}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D]">
-                  <div>
-                    <span className="text-[11px] text-slate-500 font-semibold block">PVP con IVA</span>
-                    <span className="text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                      {formatEuro(selectedProductDetail.price)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] text-slate-500 font-semibold block">Stock Total</span>
-                    <span className="text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
-                      {selectedProductDetail.stock} uds
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-2 text-xs">
-                  <div className="flex items-center gap-1.5 font-bold text-[#0B1A2D] dark:text-white">
-                    <Building2 className="w-4 h-4 text-[#8B5CF6]" />
-                    <span>Stock por Sede</span>
-                  </div>
-                  <div className="divide-y divide-slate-100 dark:divide-[#1A314D] rounded-xl border border-slate-200/70 dark:border-[#1A314D] px-3">
-                    {[
-                      { id: 'venue-san-mateo', name: 'Sede Central Narón', defaultVal: Math.ceil(selectedProductDetail.stock * 0.6) },
-                      { id: 'venue-coruna', name: 'Sede A Coruña', defaultVal: Math.floor(selectedProductDetail.stock * 0.25) },
-                      { id: 'venue-santiago', name: 'Sede Santiago', defaultVal: Math.max(0, selectedProductDetail.stock - Math.ceil(selectedProductDetail.stock * 0.6) - Math.floor(selectedProductDetail.stock * 0.25)) },
-                    ].map((v) => (
-                      <div key={v.id} className="py-2 flex items-center justify-between">
-                        <span className="text-slate-600 dark:text-slate-300 font-medium">{v.name}</span>
-                        <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                          {selectedProductDetail.venueStock?.[v.id] ?? v.defaultVal} uds
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {selectedProductDetail.specs && (
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    {Object.entries(selectedProductDetail.specs).map(([k, val]) => (
-                      <div key={k} className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D]">
-                        <span className="text-[10px] text-slate-400 block">{k}</span>
-                        <span className="font-bold text-[#0B1A2D] dark:text-slate-200">{val}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-2">
+      <AdminTaskSheet
+        isOpen={Boolean(selectedProductDetail)}
+        onClose={() => setSelectedProductDetail(null)}
+        title={selectedProductDetail?.name || 'Ficha del producto'}
+        subtitle={selectedProductDetail ? `${selectedProductDetail.brand} · ${formatEuro(selectedProductDetail.price)}` : undefined}
+        maxWidthClass="sm:max-w-2xl"
+        footer={
+          selectedProductDetail ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setStockModalProduct(selectedProductDetail);
                   setStockAdjustment(10);
                 }}
-                className="min-h-[44px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+                className="min-h-[44px] py-2 px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
               >
                 <Boxes className="w-4 h-4 text-[#8B5CF6]" />
                 <span>Ajustar Stock</span>
@@ -1771,7 +1702,7 @@ export const AdminShopOrders: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedProductDetail(null)}
-                  className="min-h-[48px] py-2.5 px-5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
+                  className="min-h-[44px] py-2 px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold text-xs transition cursor-pointer"
                 >
                   Cerrar
                 </button>
@@ -1782,331 +1713,386 @@ export const AdminShopOrders: React.FC = () => {
                     setSelectedProductDetail(null);
                     handleStartSaleWithProduct(p);
                   }}
-                  className="min-h-[48px] py-2.5 px-5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-2"
+                  className="min-h-[44px] py-2 px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-2"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   <span>Vender</span>
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* =====================================================================
-          MODAL: TICKET DETALLADO DE PEDIDO
-          ===================================================================== */}
-      {selectedOrderDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="relative w-full max-w-lg bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2">
-                <Receipt className="w-5 h-5 text-[#8B5CF6]" />
-                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Ticket #{selectedOrderDetail.id}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedOrderDetail(null)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="p-4 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Cliente:</span>
-                  <strong className="text-[#0B1A2D] dark:text-white">{selectedOrderDetail.customerName}</strong>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Sede:</span>
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">{selectedOrderDetail.venueName || 'Sede Central'}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Fecha:</span>
-                  <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">{selectedOrderDetail.createdAt}</span>
-                </div>
-              </div>
-
-              <div className="divide-y divide-slate-100 dark:divide-[#1A314D] rounded-[18px] border border-slate-200/70 dark:border-[#1A314D] px-3.5">
-                {selectedOrderDetail.items.map((item, idx) => (
-                  <div key={idx} className="py-2.5 flex items-center justify-between">
-                    <div>
-                      <span className="font-bold text-[#0B1A2D] dark:text-white">
-                        {item.quantity}x {item.productName}
-                      </span>
-                      <div className="text-[10px] text-slate-400 font-mono tabular-nums">
-                        {formatEuro(item.unitPrice)} / ud
-                      </div>
-                    </div>
-                    <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                      {formatEuro(item.subtotal)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="pt-2 flex items-center justify-between text-sm font-bold">
-                <span>Total Abonado:</span>
-                <span className="text-xl font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
-                  {formatEuro(selectedOrderDetail.totalAmount)}
+          ) : undefined
+        }
+      >
+        {selectedProductDetail && (
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-5">
+            <div className="sm:col-span-5 space-y-3">
+              <div className="relative">
+                <ProductThumb
+                  src={selectedProductDetail.imageUrl}
+                  alt={selectedProductDetail.name}
+                  category={selectedProductDetail.category}
+                  className="w-full h-52 rounded-2xl"
+                />
+                <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-[#0B1A2D]/85 text-white font-bold text-[10px] uppercase">
+                  {selectedProductDetail.brand}
                 </span>
               </div>
 
-              <div className="pt-2 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    window.print();
-                    triggerDemoToast('Imprimiendo Ticket', `Ticket ${selectedOrderDetail.id} enviado a la impresora.`, 'info');
-                  }}
-                  className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold transition flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>Imprimir</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerDemoToast('Enviado por WhatsApp', `Copia del ticket enviada a ${selectedOrderDetail.customerName}.`, 'success');
-                  }}
-                  className="flex-1 min-h-[48px] py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold transition flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Share2 className="w-4 h-4" />
-                  <span>WhatsApp</span>
-                </button>
+              <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs space-y-1">
+                <div className="flex items-center justify-between text-[#64748B] text-[11px] font-semibold">
+                  <span>Rentabilidad</span>
+                  <span className="text-[#0B1A2D] dark:text-[#B7F229]">Margen Bruto</span>
+                </div>
+                <div className="flex items-center justify-between tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">
+                  <span>Coste: {formatEuro(getProductCost(selectedProductDetail.price), 0)}</span>
+                  <span className="text-[#0B1A2D] dark:text-[#B7F229]">
+                    ~{getProductMarginPercent(selectedProductDetail.price)}%
+                  </span>
+                </div>
               </div>
+            </div>
+
+            <div className="sm:col-span-7 space-y-4">
+              <p className="text-xs text-[#64748B] dark:text-slate-400">
+                {selectedProductDetail.description}
+              </p>
+
+              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                <div>
+                  <span className="text-[11px] text-[#64748B] font-semibold block">PVP con IVA</span>
+                  <span className="text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
+                    {formatEuro(selectedProductDetail.price)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-[#64748B] font-semibold block">Stock Total</span>
+                  <span className="text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                    {selectedProductDetail.stock} uds
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <div className="flex items-center gap-1.5 font-bold text-[#0B1A2D] dark:text-white">
+                  <Building2 className="w-4 h-4 text-[#8B5CF6]" />
+                  <span>Stock por Sede</span>
+                </div>
+                <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] rounded-xl border border-[#E5E7EB] dark:border-[#1A314D] px-3">
+                  {[
+                    { id: 'venue-san-mateo', name: 'Sede Central Narón', defaultVal: Math.ceil(selectedProductDetail.stock * 0.6) },
+                    { id: 'venue-coruna', name: 'Sede A Coruña', defaultVal: Math.floor(selectedProductDetail.stock * 0.25) },
+                    { id: 'venue-santiago', name: 'Sede Santiago', defaultVal: Math.max(0, selectedProductDetail.stock - Math.ceil(selectedProductDetail.stock * 0.6) - Math.floor(selectedProductDetail.stock * 0.25)) },
+                  ].map((v) => (
+                    <div key={v.id} className="py-2 flex items-center justify-between">
+                      <span className="text-[#64748B] dark:text-slate-300 font-medium">{v.name}</span>
+                      <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                        {selectedProductDetail.venueStock?.[v.id] ?? v.defaultVal} uds
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {selectedProductDetail.specs && (
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {Object.entries(selectedProductDetail.specs).map(([k, val]) => (
+                    <div key={k} className="p-2.5 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                      <span className="text-[10px] text-[#64748B] block">{k}</span>
+                      <span className="font-bold text-[#0B1A2D] dark:text-slate-200">{val}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminTaskSheet>
 
       {/* =====================================================================
-          MODAL: NUEVO PRODUCTO
+          SHEET: TICKET DETALLADO DE PEDIDO
           ===================================================================== */}
-      {isNewProductModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="relative w-full max-w-lg bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2">
-                <Package className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Nuevo Producto
-                </h3>
-              </div>
+      <AdminTaskSheet
+        isOpen={Boolean(selectedOrderDetail)}
+        onClose={() => setSelectedOrderDetail(null)}
+        title={selectedOrderDetail ? `Ticket #${selectedOrderDetail.id}` : 'Ticket de pedido'}
+        subtitle={selectedOrderDetail ? `${selectedOrderDetail.customerName} · ${selectedOrderDetail.createdAt}` : undefined}
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          selectedOrderDetail ? (
+            <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setIsNewProductModalOpen(false)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                onClick={() => {
+                  window.print();
+                  triggerDemoToast('Imprimiendo Ticket', `Ticket ${selectedOrderDetail.id} enviado a la impresora.`, 'info');
+                }}
+                className="flex-1 min-h-[46px] py-2 px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <Printer className="w-4 h-4" />
+                <span>Imprimir</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerDemoToast('Enviado por WhatsApp', `Copia del ticket enviada a ${selectedOrderDetail.customerName}.`, 'success');
+                }}
+                className="flex-1 min-h-[46px] py-2 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>WhatsApp</span>
               </button>
             </div>
+          ) : undefined
+        }
+      >
+        {selectedOrderDetail && (
+          <div className="space-y-3 text-xs">
+            <div className="p-4 rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[#64748B]">Cliente:</span>
+                <strong className="text-[#0B1A2D] dark:text-white">{selectedOrderDetail.customerName}</strong>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#64748B]">Sede:</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-300">{selectedOrderDetail.venueName || 'Sede Central'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#64748B]">Fecha:</span>
+                <span className="tabular-nums text-slate-700 dark:text-slate-300">{selectedOrderDetail.createdAt}</span>
+              </div>
+            </div>
 
-            <form onSubmit={handleCreateProduct} className="space-y-3.5 text-xs">
+            <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] rounded-[18px] border border-[#E5E7EB] dark:border-[#1A314D] px-3.5">
+              {selectedOrderDetail.items.map((item, idx) => (
+                <div key={idx} className="py-2.5 flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-[#0B1A2D] dark:text-white">
+                      {item.quantity}x {item.productName}
+                    </span>
+                    <div className="text-[10px] text-[#64748B] tabular-nums">
+                      {formatEuro(item.unitPrice)} / ud
+                    </div>
+                  </div>
+                  <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                    {formatEuro(item.subtotal)}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2 flex items-center justify-between text-sm font-bold">
+              <span>Total Abonado:</span>
+              <span className="text-xl tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
+                {formatEuro(selectedOrderDetail.totalAmount)}
+              </span>
+            </div>
+          </div>
+        )}
+      </AdminTaskSheet>
+
+      {/* =====================================================================
+          SHEET: NUEVO PRODUCTO
+          ===================================================================== */}
+      <AdminTaskSheet
+        isOpen={isNewProductModalOpen}
+        onClose={() => setIsNewProductModalOpen(false)}
+        title="Nuevo producto"
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setIsNewProductModalOpen(false)}
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold text-xs transition cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="shop-new-product-form"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
+            >
+              Guardar Producto
+            </button>
+          </div>
+        }
+      >
+        <form id="shop-new-product-form" onSubmit={handleCreateProduct} className="space-y-3.5 text-xs">
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Nombre del Producto *
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="Ej: Siux Diablo Revolution 3 Pro"
+              value={newProductForm.name}
+              onChange={(e) => setNewProductForm({ ...newProductForm, name: e.target.value })}
+              className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Marca</label>
+              <input
+                type="text"
+                required
+                value={newProductForm.brand}
+                onChange={(e) => setNewProductForm({ ...newProductForm, brand: e.target.value })}
+                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Categoría</label>
+              <select
+                value={newProductForm.category}
+                onChange={(e) => setNewProductForm({ ...newProductForm, category: e.target.value as Product['category'] })}
+                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              >
+                <option value="palas">Palas</option>
+                <option value="zapatillas">Calzado</option>
+                <option value="ropa">Textil</option>
+                <option value="accesorios">Pelotas & Accesorios</option>
+                <option value="paleteros">Paleteros</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">PVP (€)</label>
+              <input
+                type="number"
+                step="0.5"
+                value={newProductForm.price}
+                onChange={(e) => setNewProductForm({ ...newProductForm, price: Number(e.target.value) })}
+                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Coste (€)</label>
+              <input
+                type="number"
+                step="0.5"
+                value={newProductForm.costPrice}
+                onChange={(e) => setNewProductForm({ ...newProductForm, costPrice: Number(e.target.value) })}
+                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Stock</label>
+              <input
+                type="number"
+                min="0"
+                value={newProductForm.stock}
+                onChange={(e) => setNewProductForm({ ...newProductForm, stock: Number(e.target.value) })}
+                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              />
+            </div>
+          </div>
+
+          {isMultiVenue && (
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Sede Inicial</label>
+              <select
+                value={newProductForm.targetVenue}
+                onChange={(e) => setNewProductForm({ ...newProductForm, targetVenue: e.target.value })}
+                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white"
+              >
+                {realVenues.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.shortName || v.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </form>
+      </AdminTaskSheet>
+
+      {/* =====================================================================
+          SHEET: AJUSTE DE STOCK MULTI-SEDE
+          ===================================================================== */}
+      <AdminTaskSheet
+        isOpen={Boolean(stockModalProduct)}
+        onClose={() => setStockModalProduct(null)}
+        title="Ajuste de stock"
+        subtitle={stockModalProduct?.name}
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setStockModalProduct(null)}
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold text-xs transition cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveStock}
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
+            >
+              Confirmar
+            </button>
+          </div>
+        }
+      >
+        {stockModalProduct && (
+          <div className="space-y-3 text-xs">
+            <div className="p-3 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between">
+              <span className="text-[#64748B] truncate pr-2">{stockModalProduct.name}</span>
+              <span className="tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white shrink-0">
+                {stockModalProduct.stock} uds
+              </span>
+            </div>
+
+            {isMultiVenue && (
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Sede</label>
+                <select
+                  value={stockAdjustmentVenue}
+                  onChange={(e) => setStockAdjustmentVenue(e.target.value)}
+                  className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white"
+                >
+                  {realVenues.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.shortName || v.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Nombre del Producto *
+                  Unidades (+ / -)
                 </label>
                 <input
-                  type="text"
-                  required
-                  placeholder="Ej: Siux Diablo Revolution 3 Pro"
-                  value={newProductForm.name}
-                  onChange={(e) => setNewProductForm({ ...newProductForm, name: e.target.value })}
-                  className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  type="number"
+                  value={stockAdjustment}
+                  onChange={(e) => setStockAdjustment(Number(e.target.value))}
+                  className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-[#0B1A2D] dark:text-white"
                 />
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Marca</label>
-                  <input
-                    type="text"
-                    required
-                    value={newProductForm.brand}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, brand: e.target.value })}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Categoría</label>
-                  <select
-                    value={newProductForm.category}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, category: e.target.value as Product['category'] })}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  >
-                    <option value="palas">Palas</option>
-                    <option value="zapatillas">Calzado</option>
-                    <option value="ropa">Textil</option>
-                    <option value="accesorios">Pelotas & Accesorios</option>
-                    <option value="paleteros">Paleteros</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">PVP (€)</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={newProductForm.price}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, price: Number(e.target.value) })}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Coste (€)</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={newProductForm.costPrice}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, costPrice: Number(e.target.value) })}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Stock</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={newProductForm.stock}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, stock: Number(e.target.value) })}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                </div>
-              </div>
-
-              {isMultiVenue && (
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Sede Inicial</label>
-                  <select
-                    value={newProductForm.targetVenue}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, targetVenue: e.target.value })}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white"
-                  >
-                    <option value="venue-san-mateo">Sede Central Narón</option>
-                    <option value="venue-coruna">Sede A Coruña</option>
-                    <option value="venue-santiago">Sede Santiago</option>
-                  </select>
-                </div>
-              )}
-
-              <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsNewProductModalOpen(false)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold transition cursor-pointer"
-                >
-                  Guardar Producto
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* =====================================================================
-          MODAL: AJUSTE DE STOCK MULTI-SEDE
-          ===================================================================== */}
-      {stockModalProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2">
-                <Boxes className="w-5 h-5 text-[#8B5CF6]" />
-                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white truncate">
-                  Ajuste de Stock
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setStockModalProduct(null)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-between">
-                <span className="text-slate-500 truncate pr-2">{stockModalProduct.name}</span>
-                <span className="font-mono tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white shrink-0">
-                  {stockModalProduct.stock} uds
-                </span>
-              </div>
-
-              {isMultiVenue && (
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Sede</label>
-                  <select
-                    value={stockAdjustmentVenue}
-                    onChange={(e) => setStockAdjustmentVenue(e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white"
-                  >
-                    <option value="venue-san-mateo">Sede Central Narón</option>
-                    <option value="venue-coruna">Sede A Coruña</option>
-                    <option value="venue-santiago">Sede Santiago</option>
-                  </select>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Unidades (+ / -)
-                  </label>
-                  <input
-                    type="number"
-                    value={stockAdjustment}
-                    onChange={(e) => setStockAdjustment(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] font-mono tabular-nums text-[#0B1A2D] dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Alerta mínima
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={stockMinAlert}
-                    onChange={(e) => setStockMinAlert(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] font-mono tabular-nums text-[#0B1A2D] dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setStockModalProduct(null)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveStock}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold transition cursor-pointer"
-                >
-                  Confirmar
-                </button>
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Alerta mínima
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  value={stockMinAlert}
+                  onChange={(e) => setStockMinAlert(Number(e.target.value))}
+                  className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-[#0B1A2D] dark:text-white"
+                />
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminTaskSheet>
     </div>
   );
 };

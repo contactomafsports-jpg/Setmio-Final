@@ -18,6 +18,12 @@ import {
   MapPin,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import {
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
+  AdminTaskSheet,
+} from './AdminUI';
 import { formatEuro, getTodayIso, isSameIsoDate } from '../../lib/format';
 import {
   buildClubAdminPath,
@@ -101,6 +107,7 @@ export const AdminAgenda: React.FC = () => {
   const setCurrentDate = setAgendaDate;
   const [isGridTransitioning, setIsGridTransitioning] = useState(false);
   const [selectedCourtInfo, setSelectedCourtInfo] = useState<Court | null>(null);
+  const [agendaStatusFilter, setAgendaStatusFilter] = useState<'all' | 'confirmed' | 'pending' | 'completed'>('all');
   const [nowMinutes, setNowMinutes] = useState<number>(() => {
     const now = new Date();
     return now.getHours() * 60 + now.getMinutes();
@@ -201,13 +208,23 @@ export const AdminAgenda: React.FC = () => {
     return venues && venues.length > 1 ? venues : INITIAL_VENUES;
   }, [venues]);
 
+  const concreteVenues = useMemo(
+    () => availableVenues.filter((v) => v.id !== 'all'),
+    [availableVenues]
+  );
+
+  const effectiveAgendaVenueId = useMemo(() => {
+    if (selectedVenueId && selectedVenueId !== 'all') return selectedVenueId;
+    return concreteVenues[0]?.id || 'venue-san-mateo';
+  }, [selectedVenueId, concreteVenues]);
+
   const displayedCourts = useMemo(() => {
     const ordered = [...courts].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-    if (selectedVenueId === 'all') return ordered;
+    if (concreteVenues.length <= 1) return ordered;
     return ordered.filter(
-      (c) => c.venueId === selectedVenueId || (!c.venueId && selectedVenueId === 'venue-san-mateo')
+      (c) => c.venueId === effectiveAgendaVenueId || (!c.venueId && effectiveAgendaVenueId === 'venue-san-mateo')
     );
-  }, [courts, selectedVenueId]);
+  }, [courts, concreteVenues.length, effectiveAgendaVenueId]);
 
   const dayBookings = useMemo(() => {
     return bookings
@@ -215,15 +232,15 @@ export const AdminAgenda: React.FC = () => {
         if (b.status === 'canceled') return false;
         const bDate = b.startTime.includes('T') ? b.startTime.split('T')[0] : b.startTime.slice(0, 10);
         if (bDate !== currentDate) return false;
-        if (selectedVenueId !== 'all') {
+        if (concreteVenues.length > 1) {
           const court = courts.find((c) => c.id === b.courtId);
           const venue = b.venueId || court?.venueId || 'venue-san-mateo';
-          if (venue !== selectedVenueId) return false;
+          if (venue !== effectiveAgendaVenueId) return false;
         }
         return true;
       })
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-  }, [bookings, currentDate, selectedVenueId, courts]);
+  }, [bookings, currentDate, concreteVenues.length, effectiveAgendaVenueId, courts]);
 
   const bookingsByCourt = useMemo(() => {
     const map = new Map<string, Booking[]>();
@@ -351,6 +368,24 @@ export const AdminAgenda: React.FC = () => {
     return slotMins + SLOT_MINUTES <= nowMinutes;
   };
 
+  const filteredDayBookings = useMemo(() => {
+    if (agendaStatusFilter === 'all') return dayBookings;
+    return dayBookings.filter((b) => {
+      const bookingCode = resolveBookingStatus(b, Date.now()).code;
+      const paymentCode = resolvePaymentStatus(b).code;
+      if (agendaStatusFilter === 'confirmed') {
+        return bookingCode === 'confirmed' || bookingCode === 'in_progress';
+      }
+      if (agendaStatusFilter === 'pending') {
+        return paymentCode === 'pending' || paymentCode === 'partially_paid';
+      }
+      if (agendaStatusFilter === 'completed') {
+        return bookingCode === 'completed';
+      }
+      return true;
+    });
+  }, [dayBookings, agendaStatusFilter]);
+
   const previewBookings = useMemo(() => {
     const tierForBooking = (b: Booking) => {
       const code = resolveBookingStatus(b, Date.now()).code;
@@ -358,14 +393,14 @@ export const AdminAgenda: React.FC = () => {
       if (code === 'confirmed') return 1;
       return 2;
     };
-    return [...dayBookings]
+    return [...filteredDayBookings]
       .sort((a, b) => {
         const diff = tierForBooking(a) - tierForBooking(b);
         if (diff !== 0) return diff;
         return a.startTime.localeCompare(b.startTime);
       })
-      .slice(0, 4);
-  }, [dayBookings]);
+      .slice(0, 6);
+  }, [filteredDayBookings]);
 
   const selectedCourtStats = useMemo(() => {
     if (!selectedCourtInfo) return null;
@@ -390,15 +425,16 @@ export const AdminAgenda: React.FC = () => {
       {/* 1. CABECERA ESTÁNDAR (28px) + BOTÓN PRIMARIO + (48px) */}
       <AdminSectionHeader
         title={t('agenda.title', 'Reservas')}
+        allowAllVenues={false}
         rightSlot={
           <button
             type="button"
             onClick={() => handleNewBooking()}
-            className="w-12 h-12 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva reserva"
             aria-label="Nueva reserva"
           >
-            <Plus className="w-[22px] h-[22px] stroke-[2.5]" />
+            <Plus className="w-5 h-5 stroke-[2.5]" />
           </button>
         }
       />
@@ -476,35 +512,6 @@ export const AdminAgenda: React.FC = () => {
             {displayedCourts.length} {displayedCourts.length === 1 ? 'pista' : 'pistas'} · desliza →
           </span>
         </div>
-
-        {/* Selector rápido de sede en carrusel horizontal sin recorte */}
-        {availableVenues.length > 1 && (
-          <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
-            <div className="flex items-center gap-1.5 overflow-x-auto snap-x snap-mandatory pb-1 scrollbar-none pr-4 sm:pr-0">
-              {availableVenues.map((v) => {
-                const count =
-                  v.id === 'all'
-                    ? courts.length
-                    : courts.filter((c) => c.venueId === v.id).length;
-                const isSelected = selectedVenueId === v.id;
-                return (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => setSelectedVenueId(v.id)}
-                    className={`snap-start min-h-[38px] px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer border tabular-nums ${
-                      isSelected
-                        ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                        : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-slate-200 dark:border-[#1A314D] hover:border-[#0B1A2D]/40'
-                    }`}
-                  >
-                    {v.id === 'all' ? `Todas · ${count}` : `${cleanVenueShortName(v.shortName, v.id)} · ${count}`}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         <div className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
           <div
@@ -646,8 +653,8 @@ export const AdminAgenda: React.FC = () => {
 
                       {isGridTransitioning ? (
                         <div className="absolute inset-1.5 pointer-events-none space-y-6 p-1 motion-reduce:hidden">
-                          <div className="h-24 rounded-xl bg-slate-100/80 dark:bg-[#132A45]/60 animate-pulse" />
-                          <div className="h-28 rounded-xl bg-slate-100/60 dark:bg-[#132A45]/40 animate-pulse mt-16" />
+                          <div className="h-24 rounded-xl bg-slate-100/80 dark:bg-[#132A45]/60" />
+                          <div className="h-28 rounded-xl bg-slate-100/60 dark:bg-[#132A45]/40 mt-16" />
                         </div>
                       ) : (
                         courtBookings.map((booking) => {
@@ -799,27 +806,50 @@ export const AdminAgenda: React.FC = () => {
           </button>
         </div>
 
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+          {[
+            { id: 'all' as const, label: 'Todas' },
+            { id: 'confirmed' as const, label: 'Confirmadas' },
+            { id: 'pending' as const, label: 'Pendientes' },
+            { id: 'completed' as const, label: 'Finalizadas' },
+          ].map((chip) => {
+            const active = agendaStatusFilter === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setAgendaStatusFilter(chip.id)}
+                className={`${ADMIN_CHIP_BASE} ${active ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE}`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+
         {isGridTransitioning ? (
-          <div className="space-y-2.5 motion-reduce:hidden">
+          <div className="space-y-2.5">
             {[1, 2].map((i) => (
               <div
                 key={i}
-                className="h-20 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] animate-pulse"
+                className="h-20 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D]"
               />
             ))}
           </div>
-        ) : dayBookings.length === 0 ? (
-          <div className="py-10 px-6 text-center bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-            <Calendar className="w-8 h-8 mx-auto text-slate-400 dark:text-slate-500" />
+        ) : previewBookings.length === 0 ? (
+          <div className="py-10 px-6 text-center bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+            <Calendar className="w-8 h-8 mx-auto text-[#64748B] dark:text-slate-400" />
             <div className="space-y-1">
               <p className="text-[15px] font-bold text-[#0B1A2D] dark:text-white">
-                No hay reservas para este día
+                No hay reservas para este filtro
               </p>
               <p className="text-[13px] text-[#64748B] dark:text-slate-400">
-                Todas las pistas están disponibles en esta fecha y sede.
+                {agendaStatusFilter === 'all'
+                  ? 'Todas las pistas están disponibles en esta fecha y sede.'
+                  : 'Prueba cambiando el filtro de estado o revisa el listado completo.'}
               </p>
             </div>
-            {!isPastDate && (
+            {!isPastDate && agendaStatusFilter === 'all' && (
               <button
                 type="button"
                 onClick={() => handleNewBooking()}
@@ -845,23 +875,48 @@ export const AdminAgenda: React.FC = () => {
       </section>
 
       {/* ======================================================================
-          5. SHEET INFORMATIVO DE PISTA (AL TOCAR CABECERA DE COLUMNA)
+          5. SHEET TAREA CORTA: FICHA DE PISTA
           ====================================================================== */}
-      {selectedCourtInfo && selectedCourtStats && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Información de ${cleanCourtDisplayName(selectedCourtInfo.name)}`}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-        >
-          <div
-            className="fixed inset-0 bg-[#071220]/65 backdrop-blur-xs animate-in fade-in duration-200 motion-reduce:animate-none"
-            onClick={() => setSelectedCourtInfo(null)}
-          />
-
-          <div className="relative z-10 w-full sm:max-w-md bg-white dark:bg-[#0E2239] rounded-t-[28px] sm:rounded-[28px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xl overflow-hidden animate-in slide-in-from-bottom-5 duration-[280ms] motion-reduce:animate-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
-            {/* Imagen de pista */}
-            <div className="relative h-40 w-full bg-[#0B1A2D] overflow-hidden">
+      <AdminTaskSheet
+        isOpen={Boolean(selectedCourtInfo && selectedCourtStats)}
+        onClose={() => setSelectedCourtInfo(null)}
+        title={selectedCourtInfo ? cleanCourtDisplayName(selectedCourtInfo.name) : 'Pista'}
+        subtitle={
+          selectedCourtInfo && selectedCourtStats
+            ? `${selectedCourtStats.venueLabel} · ${formatEuro(selectedCourtInfo.hourlyRate)}/h`
+            : undefined
+        }
+        maxWidthClass="sm:max-w-md"
+        footer={
+          selectedCourtInfo && (
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSelectedCourtInfo(null)}
+                className="min-h-[46px] px-4 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#071220] text-[#0B1A2D] dark:text-white font-bold text-sm hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+              >
+                Cerrar
+              </button>
+              <button
+                type="button"
+                disabled={isPastDate}
+                onClick={() => {
+                  const cId = selectedCourtInfo.id;
+                  setSelectedCourtInfo(null);
+                  handleNewBooking(cId);
+                }}
+                className="min-h-[46px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm inline-flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>Nueva reserva</span>
+              </button>
+            </div>
+          )
+        }
+      >
+        {selectedCourtInfo && selectedCourtStats && (
+          <div className="space-y-4">
+            <div className="relative h-36 w-full rounded-[18px] bg-[#0B1A2D] overflow-hidden">
               <SetmioMediaSlot
                 src={selectedCourtInfo.photoUrl}
                 alt={cleanCourtDisplayName(selectedCourtInfo.name)}
@@ -870,102 +925,63 @@ export const AdminAgenda: React.FC = () => {
                 isPanoramic={selectedCourtInfo.isPanoramic}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/85 via-transparent to-[#0B1A2D]/30" />
-              <button
-                type="button"
-                onClick={() => setSelectedCourtInfo(null)}
-                className="absolute top-3 right-3 w-11 h-11 rounded-full bg-[#0B1A2D]/75 text-white hover:bg-[#0B1A2D] flex items-center justify-center transition cursor-pointer"
-                aria-label="Cerrar ficha de pista"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-white">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-[#B7F229] flex items-center gap-1">
-                    <MapPin className="w-3 h-3 shrink-0" />
-                    <span className="truncate">{selectedCourtStats.venueLabel}</span>
-                  </div>
-                  <h3 className="text-[20px] leading-tight font-bold truncate">
-                    {cleanCourtDisplayName(selectedCourtInfo.name)}
-                  </h3>
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-sm text-[12px] font-bold tabular-nums shrink-0">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/80 via-transparent to-transparent" />
+              <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between gap-2 text-white">
+                <span className="text-xs font-semibold text-[#B7F229] inline-flex items-center gap-1 truncate">
+                  <MapPin className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{selectedCourtStats.venueLabel}</span>
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-xs text-xs font-bold tabular-nums shrink-0">
                   {formatEuro(selectedCourtInfo.hourlyRate)}/h
                 </span>
               </div>
             </div>
 
-            <div className="p-4 space-y-4">
-              {/* Especificaciones + Ocupación del día */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-3">
-                  <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block">
-                    Superficie
-                  </span>
-                  <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white truncate block mt-0.5">
-                    {getShortSurfaceLabel(selectedCourtInfo.courtType)}
-                  </span>
-                </div>
-
-                <div className="rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-3">
-                  <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block">
-                    Ocupación
-                  </span>
-                  <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white tabular-nums block mt-0.5">
-                    {selectedCourtStats.occupancyPct}% · {selectedCourtStats.count} res.
-                  </span>
-                </div>
-
-                <div className="rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] p-3">
-                  <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block">
-                    Iluminación
-                  </span>
-                  <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1 mt-0.5">
-                    <Zap className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-                    <span>{selectedCourtInfo.isLightOn ? 'Activa' : 'Auto'}</span>
-                  </span>
-                </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3">
+                <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block">
+                  Superficie
+                </span>
+                <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white truncate block mt-0.5">
+                  {getShortSurfaceLabel(selectedCourtInfo.courtType)}
+                </span>
               </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[12px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
-                  <span>Uso en {formattedDayTitleLabel}</span>
-                  <span>{selectedCourtStats.bookedHours} h reservadas</span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-[#071220] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
-                    style={{ width: `${Math.max(4, selectedCourtStats.occupancyPct)}%` }}
-                  />
-                </div>
+              <div className="rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3">
+                <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block">
+                  Ocupación
+                </span>
+                <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white tabular-nums block mt-0.5">
+                  {selectedCourtStats.occupancyPct}% · {selectedCourtStats.count} res.
+                </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setSelectedCourtInfo(null)}
-                  className="min-h-[48px] px-4 rounded-full border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#071220] text-[#0B1A2D] dark:text-white font-bold text-[14px] hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
-                >
-                  Cerrar
-                </button>
-                <button
-                  type="button"
-                  disabled={isPastDate}
-                  onClick={() => {
-                    const cId = selectedCourtInfo.id;
-                    setSelectedCourtInfo(null);
-                    handleNewBooking(cId);
-                  }}
-                  className="min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] disabled:opacity-50 text-[#0B1A2D] font-extrabold text-[14px] inline-flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
-                >
-                  <Plus className="w-4 h-4 stroke-[2.5]" />
-                  <span>Nueva reserva</span>
-                </button>
+              <div className="rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3">
+                <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 block">
+                  Iluminación
+                </span>
+                <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1 mt-0.5">
+                  <Zap className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                  <span>{selectedCourtInfo.isLightOn ? 'Activa' : 'Auto'}</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[12px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                <span>Uso en {formattedDayTitleLabel}</span>
+                <span>{selectedCourtStats.bookedHours} h reservadas</span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-[#F5F7F8] dark:bg-[#071220] overflow-hidden border border-[#E5E7EB]/60 dark:border-[#1A314D]">
+                <div
+                  className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
+                  style={{ width: `${Math.max(4, selectedCourtStats.occupancyPct)}%` }}
+                />
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminTaskSheet>
     </div>
   );
 };

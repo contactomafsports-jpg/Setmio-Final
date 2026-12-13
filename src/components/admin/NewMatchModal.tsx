@@ -1,16 +1,16 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OpenMatch } from '../../types/database';
 import { formatDateDdMmYyyy, formatEuro } from '../../lib/format';
 import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
 import {
-  ArrowLeft,
   X,
   Users,
   Shield,
   UserCheck,
   Check,
 } from 'lucide-react';
+import { AdminFormFooter, useAdminShell } from './AdminUI';
 
 export interface NewMatchModalProps {
   isOpen: boolean;
@@ -85,6 +85,25 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
         document.body.style.overflow = originalOverflow;
       };
     }
+  }, [isOpen, isPage]);
+
+  const { setHeaderSync } = useAdminShell();
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!isOpen || !isPage) return;
+    setHeaderSync({
+      stickyTitle: 'Nueva partida',
+      backAction: () => onCloseRef.current(),
+    });
+    return () => {
+      setHeaderSync({
+        stickyTitle: '',
+        backAction: null,
+      });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, isPage]);
 
   // Filter courts by venue
@@ -197,34 +216,17 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
   const formContent = (
     <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100">
-      {isPage ? (
-        <header className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
-            title="Volver a Partidas"
-            aria-label="Volver a Partidas"
-          >
-            <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
-          </button>
+      {!isPage && (
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3.5">
           <div className="min-w-0 flex-1">
-            <h1 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
-              Nueva partida
-            </h1>
-          </div>
-        </header>
-      ) : (
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#1A314D] pb-3.5">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-[24px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
+            <h2 className="text-[22px] leading-[28px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
               Nueva partida
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#0E2239] inline-flex items-center justify-center transition cursor-pointer shrink-0"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] inline-flex items-center justify-center transition cursor-pointer shrink-0"
             title="Cerrar"
             aria-label="Cerrar"
           >
@@ -621,42 +623,45 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
         </section>
       </form>
 
-      {/* Sticky Bottom Summary & Confirm Bar */}
-      <div
-        className={
-          isPage
-            ? 'fixed bottom-0 left-0 right-0 md:left-64 z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)]'
-            : 'sticky bottom-0 z-20 pt-3 border-t border-slate-200 dark:border-[#1A314D] bg-white/95 dark:bg-[#071220]/95'
-        }
-      >
-        <div className="max-w-7xl mx-auto space-y-2.5">
-          <div className="flex items-center justify-between gap-2 text-[13px] min-w-0">
-            <span className="font-medium text-[#64748B] dark:text-slate-300 truncate">
-              {venueLabel} · {courtLabel} · {formatDateDdMmYyyy(matchDate)} · {matchTime} ({matchDuration}&apos;)
-            </span>
-            <span className="font-extrabold text-[16px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
-              {formatEuro(pricePerPlayer)} / plaza
-            </span>
-          </div>
+      {isPage ? (
+        <AdminFormFooter
+          summaryLeft={`${venueLabel} · ${courtLabel} · ${formatDateDdMmYyyy(matchDate)} · ${matchTime} (${matchDuration}')`}
+          summaryRight={`${formatEuro(pricePerPlayer)} / plaza`}
+          onCancel={onClose}
+          submitLabel="Publicar partida"
+          formId="new-match-form"
+        />
+      ) : (
+        <div className="sticky bottom-0 z-20 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white/95 dark:bg-[#071220]/95">
+          <div className="max-w-7xl mx-auto space-y-2.5">
+            <div className="flex items-center justify-between gap-2 text-[13px] min-w-0">
+              <span className="font-medium text-[#64748B] dark:text-slate-300 truncate">
+                {venueLabel} · {courtLabel} · {formatDateDdMmYyyy(matchDate)} · {matchTime} ({matchDuration}&apos;)
+              </span>
+              <span className="font-extrabold text-[16px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
+                {formatEuro(pricePerPlayer)} / plaza
+              </span>
+            </div>
 
-          <div className="grid grid-cols-2 gap-3 w-full">
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-full min-h-[52px] px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] inline-flex items-center justify-center"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="new-match-form"
-              className="w-full min-h-[52px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[14.5px] border border-transparent shadow-sm transition active:scale-[0.99] cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
-            >
-              Publicar partida
-            </button>
+            <div className="grid grid-cols-2 gap-3 w-full">
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form="new-match-form"
+                className="w-full min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+              >
+                Publicar partida
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 

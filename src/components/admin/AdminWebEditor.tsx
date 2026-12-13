@@ -16,7 +16,6 @@ import {
   Layers,
   Check,
   Edit3,
-  X,
   Globe,
   Upload,
   Image as ImageIcon,
@@ -31,6 +30,7 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { AdminTaskSheet } from './AdminUI';
 
 export interface PublicPageConfigItem {
   id: string;
@@ -532,17 +532,18 @@ export const AdminWebEditor: React.FC = () => {
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
       <AdminSectionHeader
         title="Marca Blanca"
+        showVenueChip={false}
         titleBadge={
           <span
             className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
               publishStatus === 'published'
                 ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/50'
-                : 'bg-slate-100 dark:bg-[#0E2239] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#1A314D]'
+                : 'bg-slate-100 dark:bg-[#0E2239] text-slate-600 dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
             }`}
           >
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                publishStatus === 'published' ? 'bg-[#6e9e02] dark:bg-[#B7F229]' : 'bg-slate-400'
+                publishStatus === 'published' ? 'bg-[#0B1A2D] dark:bg-[#B7F229]' : 'bg-slate-400'
               }`}
             />
             <span>{publishStatus === 'published' ? 'Publicado' : 'Borrador'}</span>
@@ -653,7 +654,7 @@ export const AdminWebEditor: React.FC = () => {
                       Sin logotipo subido se muestra el emblema tipográfico PÁD.
                     </p>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400 shrink-0">SVG · PNG</span>
+                  <span className="text-[10px] font-semibold text-slate-400 shrink-0">SVG · PNG</span>
                 </div>
 
                 {/* Logo row */}
@@ -793,7 +794,7 @@ export const AdminWebEditor: React.FC = () => {
                       Colores, Tipografía & Modo Visual
                     </h2>
                   </div>
-                  <span className="text-[11px] font-mono text-slate-400">CSS / HEX</span>
+                  <span className="text-[11px] font-semibold text-slate-400">CSS / HEX</span>
                 </div>
 
                 <div className="divide-y divide-slate-100 dark:divide-[#1A314D] border-y border-slate-100 dark:border-[#1A314D]">
@@ -1022,7 +1023,7 @@ export const AdminWebEditor: React.FC = () => {
                       type="text"
                       value={badgeText}
                       onChange={(e) => handleHeroFieldChange('badgeText', e.target.value)}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-mono uppercase text-[#0B1A2D] dark:text-white"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-semibold uppercase text-[#0B1A2D] dark:text-white"
                     />
                   </div>
 
@@ -1081,7 +1082,7 @@ export const AdminWebEditor: React.FC = () => {
                       Tarifas Públicas de Pistas (€/hora)
                     </h2>
                   </div>
-                  <span className="text-[11px] font-mono text-slate-400">
+                  <span className="text-[11px] tabular-nums font-semibold text-slate-400">
                     {sanMateoCourts.length} pistas
                   </span>
                 </div>
@@ -1110,7 +1111,7 @@ export const AdminWebEditor: React.FC = () => {
                             setDraftRates((prev) => ({ ...prev, [court.id]: e.target.value }));
                             setPublishStatus('draft_pending');
                           }}
-                          className="w-16 min-h-[38px] px-2 py-1 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-right font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-white"
+                          className="w-16 min-h-[38px] px-2 py-1 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-right tabular-nums font-bold text-[#0B1A2D] dark:text-white"
                         />
                         <span className="text-[10px] text-slate-400">€</span>
                       </div>
@@ -1235,7 +1236,7 @@ export const AdminWebEditor: React.FC = () => {
                     Reordena, oculta o edita textos e imágenes de cada sección.
                   </p>
                 </div>
-                <span className="text-xs font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/20 dark:bg-[#B7F229]/15 px-2.5 py-1 rounded-full border border-[#B7F229]/40 shrink-0">
+                <span className="text-xs tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/20 dark:bg-[#B7F229]/15 px-2.5 py-1 rounded-full border border-[#B7F229]/40 shrink-0">
                   {pagesList.filter((p) => p.isVisible).length} / {pagesList.length}
                 </span>
               </div>
@@ -1252,7 +1253,7 @@ export const AdminWebEditor: React.FC = () => {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3 min-w-0">
-                        <span className="w-6 h-6 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-mono text-xs flex items-center justify-center font-bold shrink-0 mt-0.5">
+                        <span className="w-6 h-6 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 tabular-nums text-xs flex items-center justify-center font-bold shrink-0 mt-0.5">
                           {idx + 1}
                         </span>
                         <div className="min-w-0">
@@ -1260,7 +1261,7 @@ export const AdminWebEditor: React.FC = () => {
                             <span className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
                               {page.name}
                             </span>
-                            <span className="text-[10px] font-mono text-slate-400">/{page.id}</span>
+                            <span className="text-[10px] text-slate-400">/{page.id}</span>
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
                             {page.title}
@@ -1373,12 +1374,12 @@ export const AdminWebEditor: React.FC = () => {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-6 h-6 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 font-mono text-xs flex items-center justify-center font-bold shrink-0">
+                          <span className="w-6 h-6 rounded-lg bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 tabular-nums text-xs flex items-center justify-center font-bold shrink-0">
                             {idx + 1}
                           </span>
                           <div className="min-w-0">
                             <div className="text-xs font-bold truncate">{block.title}</div>
-                            <div className="text-[10px] text-slate-400 font-mono truncate">
+                            <div className="text-[10px] text-slate-400 truncate">
                               {block.type}
                             </div>
                           </div>
@@ -1481,7 +1482,7 @@ export const AdminWebEditor: React.FC = () => {
                 Vista Previa: <strong className="text-[#0B1A2D] dark:text-[#B7F229]">{previewPage?.name}</strong>
               </span>
             </span>
-            <span className="font-mono text-[11px]">
+            <span className="tabular-nums text-[11px]">
               {previewDevice === 'desktop' ? '1440 px' : '390 px'}
             </span>
           </div>
@@ -1640,7 +1641,7 @@ export const AdminWebEditor: React.FC = () => {
                         <div className="font-bold text-[11px] flex items-center justify-between gap-2">
                           <span className="truncate">{b.title}</span>
                           <span
-                            className="text-[9px] font-mono shrink-0"
+                            className="text-[9px] font-bold shrink-0"
                             style={{ color: isPreviewDark ? safeAccentHex : safePrimaryHex }}
                           >
                             activo
@@ -1669,139 +1670,23 @@ export const AdminWebEditor: React.FC = () => {
         </div>
       </div>
 
-      {/* Modal edición página */}
-      {editingPage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-xl bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 sm:p-7 shadow-2xl text-[#0B1A2D] dark:text-slate-100 space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2">
-                <Edit3 className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <div>
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                    Editar Página: {editingPage.name}
-                  </h3>
-                  <span className="text-[10px] font-mono text-slate-400">Ruta: /{editingPage.id}</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingPageId(null)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Título Principal *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={editingPage.title}
-                  onChange={(e) => handleUpdatePageField(editingPage.id, 'title', e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Subtítulo Descriptivo
-                </label>
-                <textarea
-                  rows={2}
-                  value={editingPage.subtitle}
-                  onChange={(e) => handleUpdatePageField(editingPage.id, 'subtitle', e.target.value)}
-                  className="w-full px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Etiqueta Superior
-                  </label>
-                  <input
-                    type="text"
-                    value={editingPage.badge}
-                    onChange={(e) => handleUpdatePageField(editingPage.id, 'badge', e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-mono text-xs uppercase"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Texto del Botón (CTA)
-                  </label>
-                  <input
-                    type="text"
-                    value={editingPage.ctaText}
-                    onChange={(e) => handleUpdatePageField(editingPage.id, 'ctaText', e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white text-xs font-bold"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#1A314D]">
-                <label className="block font-bold text-slate-700 dark:text-slate-300">
-                  Imagen de Cabecera
-                </label>
-                <div className="flex items-center gap-3">
-                  {editingPage.heroImage && (
-                    <img
-                      src={editingPage.heroImage}
-                      alt="Vista previa"
-                      referrerPolicy="no-referrer"
-                      className="w-24 h-16 rounded-xl object-cover border border-slate-200 dark:border-[#1A314D] shrink-0"
-                    />
-                  )}
-                  <input
-                    type="url"
-                    value={editingPage.heroImage}
-                    onChange={(e) => handleUpdatePageField(editingPage.id, 'heroImage', e.target.value)}
-                    className="flex-1 min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-mono text-[11px]"
-                  />
-                </div>
-
-                <div className="space-y-1.5 pt-2">
-                  <span className="text-[11px] font-bold text-slate-400 block">
-                    Fotografías del Club:
-                  </span>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {PRESET_SPORTS_IMAGES.map((img) => (
-                      <button
-                        key={img.name}
-                        type="button"
-                        onClick={() => handleUpdatePageField(editingPage.id, 'heroImage', img.url)}
-                        className={`p-1.5 rounded-[16px] border text-left flex items-center gap-2 transition cursor-pointer ${
-                          editingPage.heroImage === img.url
-                            ? 'bg-[#0B1A2D]/5 dark:bg-[#B7F229]/10 border-[#0B1A2D] dark:border-[#B7F229]'
-                            : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D]'
-                        }`}
-                      >
-                        <img
-                          src={img.url}
-                          alt=""
-                          referrerPolicy="no-referrer"
-                          className="w-8 h-8 rounded-lg object-cover shrink-0"
-                        />
-                        <span className="text-[10px] font-bold truncate">{img.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between">
+      {/* Sheet edición página */}
+      <AdminTaskSheet
+        isOpen={Boolean(editingPage)}
+        onClose={() => setEditingPageId(null)}
+        title={editingPage ? `Editar Página: ${editingPage.name}` : 'Editar página'}
+        subtitle={editingPage ? `Ruta: /${editingPage.id}` : undefined}
+        maxWidthClass="sm:max-w-xl"
+        footer={
+          editingPage ? (
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setPreviewPageId(editingPage.id);
                   setEditingPageId(null);
                 }}
-                className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <Eye className="w-3.5 h-3.5" />
                 <span>Previsualizar</span>
@@ -1813,14 +1698,118 @@ export const AdminWebEditor: React.FC = () => {
                   setEditingPageId(null);
                   triggerDemoToast('Sección actualizada', `Cambios aplicados a "${editingPage.name}".`, 'success');
                 }}
-                className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold text-xs shadow-2xs transition cursor-pointer"
+                className="min-h-[46px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-2xs transition cursor-pointer"
               >
                 Listo
               </button>
             </div>
+          ) : undefined
+        }
+      >
+        {editingPage && (
+          <div className="space-y-4 text-xs">
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Título Principal *
+              </label>
+              <input
+                type="text"
+                required
+                value={editingPage.title}
+                onChange={(e) => handleUpdatePageField(editingPage.id, 'title', e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-bold"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Subtítulo Descriptivo
+              </label>
+              <textarea
+                rows={2}
+                value={editingPage.subtitle}
+                onChange={(e) => handleUpdatePageField(editingPage.id, 'subtitle', e.target.value)}
+                className="w-full px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white text-xs"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Etiqueta Superior
+                </label>
+                <input
+                  type="text"
+                  value={editingPage.badge}
+                  onChange={(e) => handleUpdatePageField(editingPage.id, 'badge', e.target.value)}
+                  className="w-full min-h-[44px] px-3 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-semibold text-xs uppercase"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Texto del Botón (CTA)
+                </label>
+                <input
+                  type="text"
+                  value={editingPage.ctaText}
+                  onChange={(e) => handleUpdatePageField(editingPage.id, 'ctaText', e.target.value)}
+                  className="w-full min-h-[44px] px-3 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white text-xs font-bold"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+              <label className="block font-bold text-slate-700 dark:text-slate-300">
+                Imagen de Cabecera
+              </label>
+              <div className="flex items-center gap-3">
+                {editingPage.heroImage && (
+                  <img
+                    src={editingPage.heroImage}
+                    alt="Vista previa"
+                    referrerPolicy="no-referrer"
+                    className="w-24 h-16 rounded-xl object-cover border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
+                  />
+                )}
+                <input
+                  type="url"
+                  value={editingPage.heroImage}
+                  onChange={(e) => handleUpdatePageField(editingPage.id, 'heroImage', e.target.value)}
+                  className="flex-1 min-h-[44px] px-3 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-mono text-[11px]"
+                />
+              </div>
+
+              <div className="space-y-1.5 pt-2">
+                <span className="text-[11px] font-bold text-[#64748B] block">
+                  Fotografías del Club:
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {PRESET_SPORTS_IMAGES.map((img) => (
+                    <button
+                      key={img.name}
+                      type="button"
+                      onClick={() => handleUpdatePageField(editingPage.id, 'heroImage', img.url)}
+                      className={`p-1.5 rounded-[16px] border text-left flex items-center gap-2 transition cursor-pointer ${
+                        editingPage.heroImage === img.url
+                          ? 'bg-[#0B1A2D]/5 dark:bg-[#B7F229]/10 border-[#0B1A2D] dark:border-[#B7F229]'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D]'
+                      }`}
+                    >
+                      <img
+                        src={img.url}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="w-8 h-8 rounded-lg object-cover shrink-0"
+                      />
+                      <span className="text-[10px] font-bold truncate">{img.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminTaskSheet>
     </div>
   );
 };

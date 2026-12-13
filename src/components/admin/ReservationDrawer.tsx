@@ -41,6 +41,7 @@ import {
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
+import { AdminCollapsibleTitle, AdminConfirmModal } from './AdminUI';
 
 export interface ReservationDrawerParticipant {
   name: string;
@@ -1184,125 +1185,49 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
         </div>
       )}
 
-        {/* MODAL CONFIRMACIÓN DE ELIMINACIÓN */}
-        {isDeleteConfirmOpen && (
-          <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-slate-950/75 p-0 sm:p-4 backdrop-blur-sm">
-            <div className="w-full sm:max-w-md bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
-              <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white truncate">Eliminar Reserva</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{reservation.courtName} · {reservation.creatorName}</p>
+        <AdminConfirmModal
+          isOpen={isDeleteConfirmOpen}
+          onClose={() => setIsDeleteConfirmOpen(false)}
+          onConfirm={handleConfirmDelete}
+          title="Eliminar reserva"
+          description={`¿Seguro que deseas eliminar permanentemente la reserva de ${reservation.creatorName} en ${reservation.courtName}? La pista quedará libre de inmediato.`}
+          confirmLabel="Eliminar definitivamente"
+          tone="danger"
+        />
+
+        <AdminConfirmModal
+          isOpen={isCancelConfirmModalOpen}
+          onClose={() => setIsCancelConfirmModalOpen(false)}
+          onConfirm={handleExecuteCancellation}
+          title="Confirmar cancelación"
+          description="Revisa el impacto según la política de cancelación del club antes de liberar la pista."
+          confirmLabel="Confirmar cancelación"
+          cancelLabel="Volver"
+          tone="danger"
+          detailContent={
+            <div className="space-y-2">
+              <div className="font-bold text-[#0B1A2D] dark:text-white">
+                {reservation.courtName} · {venueDisplayName}
+              </div>
+              <div className="text-[#64748B] dark:text-slate-400 tabular-nums">
+                {formattedExplicitDate} · {cleanTimeSlot} · {formatEuro(baseTargetAmount)}
+              </div>
+              {cancellationRefundType === 'no_refund' ? (
+                <div className="font-semibold text-rose-600 dark:text-rose-400">
+                  Política sin devolución: se anulará la reserva sin reembolso.
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setIsDeleteConfirmOpen(false)}
-                  className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
-                  aria-label="Cerrar"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="px-5 py-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                ¿Seguro que deseas eliminar permanentemente esta reserva? La pista quedará libre de inmediato en la agenda.
-              </div>
-              <div className="px-5 py-3.5 border-t border-slate-100 dark:border-[#1A314D] flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsDeleteConfirmOpen(false)}
-                  className="min-h-[48px] px-4 rounded-full bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmDelete}
-                  className="flex-1 min-h-[48px] px-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm cursor-pointer"
-                >
-                  Eliminar definitivamente
-                </button>
-              </div>
+              ) : isFreeCancellationWindow ? (
+                <div className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                  Cancelación gratuita ({hoursUntilMatch.toFixed(1)} h restantes) · Reembolso: {formatEuro(refundAmount)}
+                </div>
+              ) : (
+                <div className="font-semibold text-[#8B5CF6] tabular-nums">
+                  Fuera de plazo ({cancellationPenaltyPercent}% retención) · Retención {formatEuro(retentionAmount)} · Reembolso {formatEuro(refundAmount)}
+                </div>
+              )}
             </div>
-          </div>
-        )}
-
-        {/* MODAL CANCELACIÓN SEGÚN POLÍTICAS */}
-        {isCancelConfirmModalOpen && (
-          <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-slate-950/75 p-0 sm:p-4 backdrop-blur-sm">
-            <div className="w-full sm:max-w-md bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
-              <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">Confirmar Cancelación</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Política de cancelación del club</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsCancelConfirmModalOpen(false)}
-                  className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
-                  aria-label="Cerrar"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="px-5 py-4 space-y-3 text-xs overflow-y-auto">
-                <div className="space-y-1">
-                  <div className="font-bold text-[#0B1A2D] dark:text-white">
-                    {reservation.courtName} · {venueDisplayName}
-                  </div>
-                  <div className="text-slate-500 dark:text-slate-400 tabular-nums">
-                    {formattedExplicitDate} · {cleanTimeSlot} · {formatEuro(baseTargetAmount)}
-                  </div>
-                </div>
-
-                {cancellationRefundType === 'no_refund' ? (
-                  <div className="p-3 rounded-[16px] bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 space-y-1">
-                    <div className="font-bold flex items-center gap-1.5">
-                      <AlertTriangle className="w-4 h-4 shrink-0" />
-                      <span>Política sin devolución</span>
-                    </div>
-                    <p className="text-[11px]">Se anulará la reserva y se liberará la pista sin reembolso.</p>
-                  </div>
-                ) : isFreeCancellationWindow ? (
-                  <div className="p-3 rounded-[16px] bg-[#B7F229]/20 border border-[#B7F229]/50 text-[#0B1A2D] dark:text-[#B7F229] space-y-1">
-                    <div className="font-bold flex items-center gap-1.5">
-                      <Check className="w-4 h-4 shrink-0" strokeWidth={2.5} />
-                      <span>Cancelación gratuita ({hoursUntilMatch.toFixed(1)} h restantes)</span>
-                    </div>
-                    <div className="font-bold tabular-nums">Reembolso al monedero: {formatEuro(refundAmount)}</div>
-                  </div>
-                ) : (
-                  <div className="p-3 rounded-[16px] bg-[#8B5CF6]/12 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white space-y-1">
-                    <div className="font-bold flex items-center gap-1.5">
-                      <Info className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-                      <span>Fuera de plazo ({cancellationPenaltyPercent}% retención)</span>
-                    </div>
-                    <div className="flex justify-between tabular-nums text-xs pt-1">
-                      <span>Retención: {formatEuro(retentionAmount)}</span>
-                      <span>Reembolso: {formatEuro(refundAmount)}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="px-5 py-3.5 border-t border-slate-100 dark:border-[#1A314D] flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsCancelConfirmModalOpen(false)}
-                  className="min-h-[48px] px-4 rounded-full bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs cursor-pointer"
-                >
-                  Volver
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExecuteCancellation}
-                  className="flex-1 min-h-[48px] px-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm cursor-pointer"
-                >
-                  Confirmar cancelación
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+          }
+        />
 
         {/* MODAL JUGADOR: EDITAR MI PLAZA */}
         {isPlayerEditModalOpen && (
@@ -1624,37 +1549,22 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   if (isPage) {
     const pageContent = (
       <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 pb-28 sm:pb-24 space-y-4">
-        {/* Cabecera Secundaria: Atrás 44px + Título 24px 1 línea */}
-        <header className="flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
-              title="Volver"
-              aria-label="Volver"
-            >
-              <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
-            </button>
-            <div className="min-w-0 flex-1">
-              <span className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 block truncate">
-                Detalle de reserva
+        <AdminCollapsibleTitle
+          variant="detalle"
+          eyebrow={`${courtShort} · ${formattedExplicitDate} · ${cleanTimeSlot}`}
+          title={reservation.creatorName}
+          compactTitle={`${courtShort} · ${reservation.creatorName}`}
+          onBack={onClose}
+          badge={
+            showOperationalStatusBadge ? (
+              <span
+                className={`inline-flex items-center px-2.5 py-1 rounded-full border text-[11.5px] font-bold shrink-0 ${unifiedBookingStatus.badgeClass}`}
+              >
+                {unifiedBookingStatus.label}
               </span>
-              <h1 className="text-[24px] leading-[30px] font-bold tracking-tight text-[#0B1A2D] dark:text-white truncate whitespace-nowrap">
-                {reservation.creatorName}
-              </h1>
-            </div>
-          </div>
-
-          {showOperationalStatusBadge && (
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11.5px] font-bold shrink-0 ${unifiedBookingStatus.badgeClass}`}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${unifiedBookingStatus.dotClass}`} />
-              <span>{unifiedBookingStatus.label}</span>
-            </span>
-          )}
-        </header>
+            ) : undefined
+          }
+        />
 
         {detailSections}
 

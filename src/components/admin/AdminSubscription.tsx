@@ -7,10 +7,19 @@ import {
   Calendar,
   Download,
   Building2,
-  X,
   ArrowUpRight,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import {
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_TABS_TRACK,
+  ADMIN_TAB_ACTIVE,
+  ADMIN_TAB_INACTIVE,
+  AdminTaskSheet,
+} from './AdminUI';
 import { formatEuro } from '../../lib/format';
 
 export const AdminSubscription: React.FC = () => {
@@ -101,12 +110,13 @@ export const AdminSubscription: React.FC = () => {
           ===================================================================== */}
       <AdminSectionHeader
         title="Suscripción"
+        showVenueChip={false}
         rightSlot={
           <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setIsPaymentModalOpen(true)}
-              className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-[#1A314D] flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs"
               title="Actualizar Método de Pago"
             >
               <CreditCard className="w-3.5 h-3.5 shrink-0" />
@@ -131,7 +141,7 @@ export const AdminSubscription: React.FC = () => {
       {/* =====================================================================
           2. TARJETA PRINCIPAL DE PLAN ACTUAL + CONSUMO SUTIL
           ===================================================================== */}
-      <section className="p-5 sm:p-6 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+      <section className={`p-5 sm:p-6 ${ADMIN_CARD_CLASS} shadow-2xs grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start`}>
         {/* Resumen del Plan */}
         <div className="lg:col-span-7 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -139,61 +149,61 @@ export const AdminSubscription: React.FC = () => {
               <span className="px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold uppercase tracking-wide">
                 {currentPlan.name}
               </span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#6e9e02] dark:bg-[#B7F229]" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] dark:bg-[#B7F229]" />
                 <span>Suscripción activa</span>
               </span>
             </div>
 
-            <span className="text-xs font-mono text-slate-400">
+            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
               {billingCycle === 'yearly' ? 'Facturación anual' : 'Facturación mensual'}
             </span>
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight">
+              <span className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight">
                 {formatEuro(getDisplayPrice(currentPlan.priceMonthly))}
               </span>
-              <span className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+              <span className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 font-medium">
                 / mes + IVA
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+            <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-xl">
               {currentPlan.description}
             </p>
           </div>
 
           {/* Metadatos en fila limpia con divisores sutiles */}
-          <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+          <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300">
               <Calendar className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
-                Renovación: <strong className="text-[#0B1A2D] dark:text-white">01/10/2026</strong>
+                Renovación: <strong className="text-[#0B1A2D] dark:text-white tabular-nums">01/10/2026</strong>
               </span>
             </div>
-            <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+            <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300">
               <CreditCard className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
-                {cardBrand} ···· <strong className="text-[#0B1A2D] dark:text-white font-mono">{cardLast4}</strong>
+                {cardBrand} ···· <strong className="text-[#0B1A2D] dark:text-white tabular-nums">{cardLast4}</strong>
               </span>
             </div>
-            <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+            <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300">
               <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
-                CIF: <strong className="text-[#0B1A2D] dark:text-white font-mono">B-15900000</strong>
+                CIF: <strong className="text-[#0B1A2D] dark:text-white tabular-nums">B-15900000</strong>
               </span>
             </div>
           </div>
         </div>
 
         {/* Consumo de Recursos con Líneas Finas */}
-        <div className="lg:col-span-5 lg:border-l lg:border-slate-100 lg:dark:border-[#1A314D] lg:pl-7 space-y-4">
+        <div className="lg:col-span-5 lg:border-l lg:border-[#E5E7EB] lg:dark:border-[#1A314D] lg:pl-7 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
               Límites de Uso
             </h2>
-            <span className="text-xs font-mono tracking-normal text-slate-500 dark:text-slate-400">
+            <span className="text-xs tabular-nums text-[#64748B] dark:text-slate-400">
               Hasta {currentPlan.maxCourts}{' '}pistas
             </span>
           </div>
@@ -202,10 +212,10 @@ export const AdminSubscription: React.FC = () => {
             {usageMetrics.map((metric) => (
               <div key={metric.id} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-600 dark:text-slate-300">
+                  <span className="font-medium text-[#64748B] dark:text-slate-300">
                     {metric.label}
                   </span>
-                  <span className="font-mono font-bold text-[#0B1A2D] dark:text-white tabular-nums">
+                  <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
                     {metric.valueLabel}
                   </span>
                 </div>
@@ -239,14 +249,12 @@ export const AdminSubscription: React.FC = () => {
             </p>
           </div>
 
-          <div className="inline-flex items-center p-1 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold self-start sm:self-auto">
+          <div className={`${ADMIN_TABS_TRACK} text-xs self-start sm:self-auto`}>
             <button
               type="button"
               onClick={() => setBillingCycle('monthly')}
-              className={`min-h-[36px] px-3.5 py-1.5 rounded-full transition cursor-pointer ${
-                billingCycle === 'monthly'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-bold transition cursor-pointer ${
+                billingCycle === 'monthly' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
               }`}
             >
               Mensual
@@ -254,14 +262,12 @@ export const AdminSubscription: React.FC = () => {
             <button
               type="button"
               onClick={() => setBillingCycle('yearly')}
-              className={`min-h-[36px] px-3.5 py-1.5 rounded-full transition cursor-pointer flex items-center gap-1.5 ${
-                billingCycle === 'yearly'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                billingCycle === 'yearly' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
               }`}
             >
               <span>Anual</span>
-              <span className="text-[10px] font-mono text-[#6e9e02] dark:text-[#B7F229]">-15%</span>
+              <span className="text-[10px] tabular-nums text-[#8B5CF6] dark:text-[#B7F229]">-15%</span>
             </button>
           </div>
         </div>
@@ -274,10 +280,10 @@ export const AdminSubscription: React.FC = () => {
             return (
               <div
                 key={p.id}
-                className={`p-5 rounded-[22px] border flex flex-col justify-between space-y-5 transition ${
+                className={`p-5 rounded-[20px] border flex flex-col justify-between space-y-5 transition ${
                   isCurrent
                     ? 'bg-white dark:bg-[#0E2239] border-[#0B1A2D] dark:border-[#B7F229] shadow-sm'
-                    : 'bg-white dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-600 shadow-2xs'
+                    : 'bg-white dark:bg-[#0E2239] border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#64748B]/60 dark:hover:border-slate-600 shadow-2xs'
                 }`}
               >
                 <div>
@@ -288,15 +294,15 @@ export const AdminSubscription: React.FC = () => {
                         Actual
                       </span>
                     ) : p.badge ? (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D] font-bold">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] font-bold">
                         {p.badge}
                       </span>
                     ) : null}
                   </div>
 
-                  <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums mt-2.5">
+                  <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums mt-2.5">
                     {formatEuro(displayPrice)}{' '}
-                    <span className="text-xs font-sans font-normal text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-normal text-[#64748B] dark:text-slate-400">
                       / mes
                     </span>
                   </div>
@@ -376,37 +382,37 @@ export const AdminSubscription: React.FC = () => {
       {/* =====================================================================
           4. HISTORIAL DE FACTURAS DE SOFTWARE (LISTA LIMPIA SIN CAJAS DOBLES)
           ===================================================================== */}
-      <section className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs overflow-hidden mb-8">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-2">
+      <section className={`${ADMIN_CARD_CLASS} shadow-2xs overflow-hidden mb-8`}>
+        <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
               Facturas de Suscripción
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
               Recibos mensuales de tu licencia Setmio.
             </p>
           </div>
-          <span className="text-[11px] font-mono text-slate-400">PDF</span>
+          <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-400">PDF</span>
         </div>
 
-        <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+        <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
           {invoices.map((inv) => (
             <div
               key={inv.id}
-              className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs hover:bg-slate-50/70 dark:hover:bg-[#132A45]/40 transition"
+              className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="font-mono font-bold text-[#0B1A2D] dark:text-white shrink-0">
+                <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white shrink-0">
                   {inv.id}
                 </span>
-                <span className="text-slate-500 dark:text-slate-400 shrink-0">{inv.date}</span>
-                <span className="text-slate-600 dark:text-slate-300 hidden sm:inline truncate">
+                <span className="tabular-nums text-[#64748B] dark:text-slate-400 shrink-0">{inv.date}</span>
+                <span className="text-[#64748B] dark:text-slate-300 hidden sm:inline truncate">
                   {inv.plan}
                 </span>
               </div>
 
               <div className="flex items-center justify-between sm:justify-end gap-3">
-                <span className="font-mono font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                <span className="font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
                   {inv.amount}
                 </span>
                 <div className="flex items-center gap-2">
@@ -418,7 +424,7 @@ export const AdminSubscription: React.FC = () => {
                     onClick={() =>
                       triggerDemoToast('Factura descargada', `Descargando PDF de ${inv.id}.`, 'info')
                     }
-                    className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer"
+                    className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-[#F5F7F8] dark:hover:bg-[#071220] transition cursor-pointer"
                     title="Descargar PDF"
                     aria-label={`Descargar factura ${inv.id}`}
                   >
@@ -432,106 +438,89 @@ export const AdminSubscription: React.FC = () => {
       </section>
 
       {/* =====================================================================
-          MODAL: ACTUALIZAR MÉTODO DE PAGO
+          SHEET: ACTUALIZAR MÉTODO DE PAGO
           ===================================================================== */}
-      {isPaymentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/75 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
-                  Actualizar Método de Pago
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsPaymentModalOpen(false)}
-                className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                aria-label="Cerrar"
+      <AdminTaskSheet
+        isOpen={isPaymentModalOpen}
+        onClose={() => setIsPaymentModalOpen(false)}
+        title="Actualizar Método de Pago"
+        subtitle="Tarjeta corporativa vinculada a la suscripción mensual"
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setIsPaymentModalOpen(false)}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              Cancelar
+            </button>
+            <button type="submit" form="subscription-payment-form" className={ADMIN_BTN_PRIMARY}>
+              Guardar Tarjeta
+            </button>
+          </div>
+        }
+      >
+        <form id="subscription-payment-form" onSubmit={handleSavePaymentMethod} className="space-y-3.5 text-xs">
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              Titular de la Tarjeta
+            </label>
+            <input
+              type="text"
+              required
+              value={cardHolder}
+              onChange={(e) => setCardHolder(e.target.value)}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+                Red
+              </label>
+              <select
+                value={cardBrand}
+                onChange={(e) => setCardBrand(e.target.value)}
+                className={ADMIN_INPUT_CLASS}
               >
-                <X className="w-5 h-5" />
-              </button>
+                <option value="Mastercard">Mastercard</option>
+                <option value="Visa">Visa</option>
+              </select>
             </div>
 
-            <form onSubmit={handleSavePaymentMethod} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Titular de la Tarjeta
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={cardHolder}
-                  onChange={(e) => setCardHolder(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                />
-              </div>
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+                Últimos 4
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={4}
+                pattern="\d{4}"
+                value={cardLast4}
+                onChange={(e) => setCardLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+              />
+            </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Red
-                  </label>
-                  <select
-                    value={cardBrand}
-                    onChange={(e) => setCardBrand(e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  >
-                    <option value="Mastercard">Mastercard</option>
-                    <option value="Visa">Visa</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Últimos 4
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={4}
-                    pattern="\d{4}"
-                    value={cardLast4}
-                    onChange={(e) => setCardLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-mono focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Caducidad
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={cardExpiry}
-                    onChange={(e) => setCardExpiry(e.target.value)}
-                    placeholder="09/28"
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white font-mono focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsPaymentModalOpen(false)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold transition cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold transition shadow-2xs cursor-pointer"
-                >
-                  Guardar Tarjeta
-                </button>
-              </div>
-            </form>
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+                Caducidad
+              </label>
+              <input
+                type="text"
+                required
+                value={cardExpiry}
+                onChange={(e) => setCardExpiry(e.target.value)}
+                placeholder="09/28"
+                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+              />
+            </div>
           </div>
-        </div>
-      )}
+        </form>
+      </AdminTaskSheet>
     </div>
   );
 };

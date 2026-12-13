@@ -14,15 +14,20 @@ import {
   GraduationCap,
   Activity,
   ChevronRight,
-  ArrowLeft,
   Edit3,
   Trash2,
-  X,
   Phone,
   Mail,
   Award,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import {
+  AdminCollapsibleTitle,
+  AdminConfirmModal,
+  AdminFormFooter,
+  AdminTaskSheet,
+  useAdminShell,
+} from './AdminUI';
 import { formatDateDdMmYyyy, formatEuro, formatQuantity, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 
@@ -280,11 +285,6 @@ export const AdminStaff: React.FC = () => {
     currentTenant,
     venues,
     selectedVenueId,
-    selectedVenue,
-    setSelectedVenueId,
-    isConsolidatedView,
-    isClubOpen,
-    toggleClubOpenState,
     isMultiVenue,
     academyGroups,
     auditLogs,
@@ -373,9 +373,9 @@ export const AdminStaff: React.FC = () => {
   );
 
   const staffMatchesActiveVenue = (s: StaffMember) => {
-    if (!isMultiVenueActive || isConsolidatedView || selectedVenueId === 'all') return true;
+    if (!isMultiVenueActive) return true;
     const assigned = s.venueIds?.length ? s.venueIds : [s.venueId];
-    return assigned.includes('all') || assigned.includes(selectedVenueId) || s.venueId === selectedVenueId;
+    return assigned.includes('all') || assigned.includes(effectiveVenueId) || s.venueId === effectiveVenueId;
   };
 
   // Filtrado de Personal sincronizado con selector estándar de sede
@@ -391,17 +391,16 @@ export const AdminStaff: React.FC = () => {
         s.roleTitle.toLowerCase().includes(term);
       return matchesVenue && matchesRole && matchesSearch;
     });
-  }, [staffList, isMultiVenueActive, isConsolidatedView, selectedVenueId, roleFilter, searchQuery]);
+  }, [staffList, isMultiVenueActive, effectiveVenueId, roleFilter, searchQuery]);
 
   // Filtrado de Turnos sincronizado con selector estándar de sede
   const filteredShifts = useMemo(() => {
     return shifts.filter((s) => {
-      const matchesVenue =
-        !isMultiVenueActive || isConsolidatedView || selectedVenueId === 'all' || s.venueId === selectedVenueId;
+      const matchesVenue = !isMultiVenueActive || s.venueId === effectiveVenueId;
       const matchesStaff = selectedCoachForCalendar === 'all' || s.staffId === selectedCoachForCalendar;
       return matchesVenue && matchesStaff;
     });
-  }, [shifts, isMultiVenueActive, isConsolidatedView, selectedVenueId, selectedCoachForCalendar]);
+  }, [shifts, isMultiVenueActive, effectiveVenueId, selectedCoachForCalendar]);
 
   // Filtrado de Logs de Auditoría
   const filteredAuditLogs = useMemo(() => {
@@ -424,7 +423,7 @@ export const AdminStaff: React.FC = () => {
   // KPIs sincronizados con sede activa
   const venueScopedStaff = useMemo(
     () => staffList.filter(staffMatchesActiveVenue),
-    [staffList, isMultiVenueActive, isConsolidatedView, selectedVenueId]
+    [staffList, isMultiVenueActive, effectiveVenueId]
   );
   const activeStaffCount = venueScopedStaff.filter((s) => s.status === 'active').length;
   const coachesCount = venueScopedStaff.filter((s) => s.role === 'COACH' || s.role === ('HEAD_COACH' as any)).length;
@@ -677,56 +676,49 @@ export const AdminStaff: React.FC = () => {
           const detailShifts = shifts.filter((sh) => sh.staffId === selectedStaffDetail.id);
 
           return (
-            <div className="space-y-6 sm:space-y-7 mb-8 animate-in fade-in duration-150">
-              {/* Barra superior de retorno y acciones */}
-              <div className="flex flex-wrap items-center justify-between gap-3 mt-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedStaffDetailId(null)}
-                  className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer shadow-2xs"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Volver a Personal</span>
-                </button>
+            <div className="space-y-6 sm:space-y-7 mb-8 animate-in fade-in duration-150 motion-reduce:animate-none">
+              <AdminCollapsibleTitle
+                variant="detalle"
+                eyebrow="Personal"
+                title={selectedStaffDetail.name}
+                onBack={() => setSelectedStaffDetailId(null)}
+                rightSlot={
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenAssignModal(selectedStaffDetail)}
+                      className="min-h-[40px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer flex items-center gap-1.5"
+                    >
+                      <GraduationCap className="w-4 h-4 text-[#64748B] dark:text-[#B7F229]" />
+                      <span className="hidden sm:inline">Asignar Grupos</span>
+                    </button>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenAssignModal(selectedStaffDetail)}
-                    className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer flex items-center gap-1.5"
-                  >
-                    <GraduationCap className="w-4 h-4 text-slate-500 dark:text-[#B7F229]" />
-                    <span>Asignar Grupos</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleOpenCreateShiftModal(selectedStaffDetail.id)}
-                    className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Nuevo Turno</span>
-                  </button>
-                </div>
-              </div>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCreateShiftModal(selectedStaffDetail.id)}
+                      className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Nuevo Turno</span>
+                    </button>
+                  </div>
+                }
+              />
 
               {/* Cabecera del Perfil */}
-              <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                 <div className="flex items-center gap-4 min-w-0">
                   <img
                     src={selectedStaffDetail.avatarUrl}
                     alt={selectedStaffDetail.name}
                     referrerPolicy="no-referrer"
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-slate-200 dark:border-[#1A314D] shrink-0"
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
                   />
                   <div className="min-w-0 space-y-1">
-                    <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-                      {selectedStaffDetail.name}
-                    </h1>
-                    <p className="text-sm font-medium text-slate-600 dark:text-slate-300 truncate">
+                    <p className="text-sm font-bold text-[#0B1A2D] dark:text-white truncate">
                       {selectedStaffDetail.roleTitle}
                     </p>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B] dark:text-slate-400">
                       <span className="inline-flex items-center gap-1">
                         <Building2 className="w-3.5 h-3.5" />
                         {selectedStaffDetail.venueName}
@@ -744,7 +736,7 @@ export const AdminStaff: React.FC = () => {
                         <>
                           <span aria-hidden="true">·</span>
                           <span className="inline-flex items-center gap-1">
-                            <Award className="w-3.5 h-3.5 text-[#82b805] dark:text-[#B7F229]" />
+                            <Award className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                             {selectedStaffDetail.certifications}
                           </span>
                         </>
@@ -754,7 +746,7 @@ export const AdminStaff: React.FC = () => {
                 </div>
 
                 {/* Selector rápido de estado operativo */}
-                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full self-start sm:self-center shrink-0">
+                <div className="flex items-center gap-1 p-1 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full self-start sm:self-center shrink-0">
                   {[
                     { id: 'active', label: 'En Turno' },
                     { id: 'break', label: 'Descanso' },
@@ -771,9 +763,9 @@ export const AdminStaff: React.FC = () => {
                             ? st.id === 'active'
                               ? 'bg-[#B7F229] text-[#0B1A2D] shadow-xs'
                               : st.id === 'break'
-                              ? 'bg-amber-400 text-[#0B1A2D] shadow-xs'
+                              ? 'bg-[#8B5CF6] text-white shadow-xs'
                               : 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                            : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
                         }`}
                       >
                         {st.label}
@@ -803,7 +795,7 @@ export const AdminStaff: React.FC = () => {
                       <span className="text-slate-500 dark:text-slate-400 flex items-center gap-2 shrink-0">
                         <Phone className="w-3.5 h-3.5" /> Teléfono
                       </span>
-                      <span className="font-mono tabular-nums font-medium text-[#0B1A2D] dark:text-slate-200">
+                      <span className="tabular-nums font-medium text-[#0B1A2D] dark:text-slate-200">
                         {selectedStaffDetail.phone}
                       </span>
                     </div>
@@ -815,7 +807,7 @@ export const AdminStaff: React.FC = () => {
                     </div>
                     <div className="py-3 flex items-center justify-between gap-3">
                       <span className="text-slate-500 dark:text-slate-400 shrink-0">Jornada & Tarifa</span>
-                      <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                      <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                         {selectedStaffDetail.weeklyHours}h/sem
                         {selectedStaffDetail.hourlyRate !== undefined && ` · ${formatEuro(selectedStaffDetail.hourlyRate)}/h`}
                       </span>
@@ -852,7 +844,7 @@ export const AdminStaff: React.FC = () => {
                               {g.schedule || 'Horario oficial'} · {g.currentStudents}/{g.maxStudents} alumnos
                             </div>
                           </div>
-                          <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                          <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
                             {g.monthlyFee} €/mes
                           </span>
                         </div>
@@ -898,10 +890,10 @@ export const AdminStaff: React.FC = () => {
                       <tbody className="divide-y divide-slate-100 dark:divide-[#1A314D]">
                         {detailShifts.map((shift) => (
                           <tr key={shift.id} className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition">
-                            <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            <td className="py-3.5 px-4 tabular-nums font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
                               {formatDateDdMmYyyy(shift.date)}
                             </td>
-                            <td className="py-3.5 px-4 font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                            <td className="py-3.5 px-4 tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                               {shift.startTime} - {shift.endTime}
                             </td>
                             <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
@@ -916,10 +908,10 @@ export const AdminStaff: React.FC = () => {
                               <span
                                 className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide ${
                                   shift.status === 'active'
-                                    ? 'bg-[#F0FCCF] dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                    ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                                     : shift.status === 'completed'
                                     ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                                    : 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
+                                    : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD]'
                                 }`}
                               >
                                 {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
@@ -964,6 +956,7 @@ export const AdminStaff: React.FC = () => {
               ====================================================================== */}
           <AdminSectionHeader
             title="Personal"
+            allowAllVenues={false}
             rightSlot={
               <div className="relative shrink-0" ref={actionMenuRef}>
                 <button
@@ -977,7 +970,7 @@ export const AdminStaff: React.FC = () => {
                 </button>
 
                 {isActionMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none">
                     <button
                       type="button"
                       onClick={() => {
@@ -991,7 +984,7 @@ export const AdminStaff: React.FC = () => {
                           );
                         }
                       }}
-                      className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                      className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                     >
                       <span>Añadir Personal</span>
                     </button>
@@ -1001,7 +994,7 @@ export const AdminStaff: React.FC = () => {
                         setIsActionMenuOpen(false);
                         handleOpenCreateShiftModal();
                       }}
-                      className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
+                      className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                     >
                       <span>Nuevo Turno</span>
                     </button>
@@ -1015,52 +1008,52 @@ export const AdminStaff: React.FC = () => {
               2. KPIS DE PERSONAL Y AUDITORÍA
               ====================================================================== */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
                 Plantilla Total
               </span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight">
+              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight">
                 {venueScopedStaff.length}
               </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium tracking-normal flex items-center gap-1.5 truncate">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#82b805] dark:text-[#B7F229] shrink-0" />
+              <span className="text-xs text-[#64748B] dark:text-slate-400 font-medium tracking-normal flex items-center gap-1.5 truncate">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                 <span>{formatQuantity(activeStaffCount, 'activo hoy', 'activos hoy')}</span>
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
                 Profesores
               </span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight">
+              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight">
                 {coachesCount}
               </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              <span className="text-xs text-[#64748B] dark:text-slate-400 truncate">
                 Docencia y competición
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
                 Turnos Hoy
               </span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums tracking-tight">
+              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight">
                 {todayShiftsCount}
               </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              <span className="text-xs text-[#64748B] dark:text-slate-400 truncate">
                 Cuadrante activo
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
+              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
                 Auditoría
               </span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums tracking-tight">
+              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums tracking-tight">
                 {totalAuditActionsCount}
               </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
-                <Activity className="w-3.5 h-3.5 text-[#82b805] dark:text-[#B7F229] shrink-0" />
+              <span className="text-xs text-[#64748B] dark:text-slate-400 flex items-center gap-1.5 truncate">
+                <Activity className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
                 <span>Trazabilidad activa</span>
               </span>
             </div>
@@ -1212,10 +1205,10 @@ export const AdminStaff: React.FC = () => {
                     <span
                       className={`px-2.5 py-1 rounded-md text-[10px] font-bold tracking-wide whitespace-nowrap ${
                         staff.status === 'active'
-                          ? 'bg-[#F0FCCF] dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                          ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                           : staff.status === 'break'
-                          ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
-                          : 'bg-slate-100 dark:bg-[#071220] text-slate-500 dark:text-slate-400'
+                          ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD]'
+                          : 'bg-slate-100 dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
                       }`}
                     >
                       {staff.status === 'active' ? 'En Turno' : staff.status === 'break' ? 'Descanso' : 'Fuera'}
@@ -1302,10 +1295,10 @@ export const AdminStaff: React.FC = () => {
                           <div>{shift.staffName}</div>
                           <div className="text-[10px] text-slate-400 font-normal">{shift.roleTitle}</div>
                         </td>
-                        <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                        <td className="py-3.5 px-4 tabular-nums font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
                           {formatDateDdMmYyyy(shift.date)}
                         </td>
-                        <td className="py-3.5 px-4 font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                        <td className="py-3.5 px-4 tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                           {shift.startTime} - {shift.endTime}
                         </td>
                         <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
@@ -1320,10 +1313,10 @@ export const AdminStaff: React.FC = () => {
                           <span
                             className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide ${
                               shift.status === 'active'
-                                ? 'bg-[#F0FCCF] dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                                 : shift.status === 'completed'
                                 ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                                : 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
+                                : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD]'
                             }`}
                           >
                             {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
@@ -1450,14 +1443,14 @@ export const AdminStaff: React.FC = () => {
                         key={log.id}
                         className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition"
                       >
-                        <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-slate-500 whitespace-nowrap">
+                        <td className="py-3.5 px-4 tabular-nums font-bold text-slate-500 whitespace-nowrap">
                           {log.timestamp}
                         </td>
                         <td className="py-3.5 px-4 font-bold text-[#0B1A2D] dark:text-white whitespace-nowrap">
                           {log.actor}
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-mono text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 text-[10px] font-bold">
                             {log.role}
                           </span>
                         </td>
@@ -1563,7 +1556,7 @@ export const AdminStaff: React.FC = () => {
                                   {g.schedule || 'Martes y Jueves'} · Máx {g.maxStudents} alumnos
                                 </div>
                               </div>
-                              <span className="font-mono tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                              <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
                                 {g.monthlyFee} €/mes
                               </span>
                             </div>
@@ -1581,405 +1574,326 @@ export const AdminStaff: React.FC = () => {
       )}
 
       {/* ======================================================================
-          MODAL 2: CREAR / EDITAR TURNO LABORAL
+          SHEET 2: CREAR / EDITAR TURNO LABORAL
           ====================================================================== */}
-      {isShiftModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-[#B7F229]">
-                  <Clock className="w-4 h-4" />
-                </div>
-                <h3 className="font-bold text-base text-[#0B1A2D] dark:text-white">
-                  {editingShiftId ? 'Editar Turno Laboral' : 'Planificar Turno Laboral'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsShiftModalOpen(false);
-                  setEditingShiftId(null);
-                }}
-                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveShift} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Empleado / Profesor Asignado
-                </label>
-                <select
-                  value={shiftStaffId}
-                  onChange={(e) => setShiftStaffId(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white"
-                >
-                  {staffList.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} — {s.roleTitle}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {isMultiVenue && (
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Sede del Turno
-                  </label>
-                  <select
-                    value={shiftVenueId}
-                    onChange={(e) => setShiftVenueId(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white"
-                  >
-                    {venues
-                      .filter((v) => v.id !== 'all')
-                      .map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.name} ({v.shortName})
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Fecha</label>
-                  <input
-                    type="date"
-                    required
-                    value={shiftDate}
-                    onChange={(e) => setShiftDate(e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Inicio</label>
-                  <input
-                    type="time"
-                    required
-                    value={shiftStartTime}
-                    onChange={(e) => setShiftStartTime(e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-mono font-bold text-[#0B1A2D] dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Fin</label>
-                  <input
-                    type="time"
-                    required
-                    value={shiftEndTime}
-                    onChange={(e) => setShiftEndTime(e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-mono font-bold text-[#0B1A2D] dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Función / Puesto Asignado
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { id: 'clases_pista', label: 'Clases en Pista' },
-                    { id: 'recepcion', label: 'Recepción & TPV' },
-                    { id: 'coordinacion', label: 'Coordinación' },
-                    { id: 'cierre', label: 'Cierre & Domótica' },
-                  ].map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setShiftType(f.id as any)}
-                      className={`min-h-[44px] p-2.5 rounded-[15px] text-xs font-bold transition border text-left cursor-pointer ${
-                        shiftType === f.id
-                          ? 'bg-[#0B1A2D] dark:bg-[#B7F229] border-[#0B1A2D] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
-                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {editingShiftId && (
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Estado del Turno
-                  </label>
-                  <select
-                    value={shiftStatus}
-                    onChange={(e) => setShiftStatus(e.target.value as StaffShift['status'])}
-                    className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white"
-                  >
-                    <option value="scheduled">Programado</option>
-                    <option value="active">En Curso</option>
-                    <option value="completed">Completado</option>
-                  </select>
-                </div>
-              )}
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Notas / Instrucciones del Turno
-                </label>
-                <input
-                  type="text"
-                  placeholder="Ej. Revisar luces pista 4 y arqueo de caja..."
-                  value={shiftNotes}
-                  onChange={(e) => setShiftNotes(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsShiftModalOpen(false);
-                    setEditingShiftId(null);
-                  }}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full text-slate-500 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs"
-                >
-                  {editingShiftId ? 'Actualizar Turno' : 'Guardar Turno'}
-                </button>
-              </div>
-            </form>
+      <AdminTaskSheet
+        isOpen={isShiftModalOpen}
+        onClose={() => {
+          setIsShiftModalOpen(false);
+          setEditingShiftId(null);
+        }}
+        title={editingShiftId ? 'Editar turno laboral' : 'Planificar turno laboral'}
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setIsShiftModalOpen(false);
+                setEditingShiftId(null);
+              }}
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] transition cursor-pointer text-xs"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="staff-shift-form"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
+            >
+              {editingShiftId ? 'Actualizar Turno' : 'Guardar Turno'}
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form id="staff-shift-form" onSubmit={handleSaveShift} className="space-y-3 text-xs">
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Empleado / Profesor Asignado
+            </label>
+            <select
+              value={shiftStaffId}
+              onChange={(e) => setShiftStaffId(e.target.value)}
+              className="w-full min-h-[44px] px-3.5 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white"
+            >
+              {staffList.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} — {s.roleTitle}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {isMultiVenue && (
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Sede del Turno
+              </label>
+              <select
+                value={shiftVenueId}
+                onChange={(e) => setShiftVenueId(e.target.value)}
+                className="w-full min-h-[44px] px-3.5 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white"
+              >
+                {realVenues.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name} ({v.shortName})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Fecha</label>
+              <input
+                type="date"
+                required
+                value={shiftDate}
+                onChange={(e) => setShiftDate(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Inicio</label>
+              <input
+                type="time"
+                required
+                value={shiftStartTime}
+                onChange={(e) => setShiftStartTime(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs tabular-nums font-bold text-[#0B1A2D] dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Fin</label>
+              <input
+                type="time"
+                required
+                value={shiftEndTime}
+                onChange={(e) => setShiftEndTime(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs tabular-nums font-bold text-[#0B1A2D] dark:text-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Función / Puesto Asignado
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { id: 'clases_pista', label: 'Clases en Pista' },
+                { id: 'recepcion', label: 'Recepción & TPV' },
+                { id: 'coordinacion', label: 'Coordinación' },
+                { id: 'cierre', label: 'Cierre & Domótica' },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setShiftType(f.id as any)}
+                  className={`min-h-[44px] p-2.5 rounded-[15px] text-xs font-bold transition border text-left cursor-pointer ${
+                    shiftType === f.id
+                      ? 'bg-[#0B1A2D] dark:bg-[#B7F229] border-[#0B1A2D] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
+                      : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {editingShiftId && (
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Estado del Turno
+              </label>
+              <select
+                value={shiftStatus}
+                onChange={(e) => setShiftStatus(e.target.value as StaffShift['status'])}
+                className="w-full min-h-[44px] px-3.5 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white"
+              >
+                <option value="scheduled">Programado</option>
+                <option value="active">En Curso</option>
+                <option value="completed">Completado</option>
+              </select>
+            </div>
+          )}
+
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Notas / Instrucciones del Turno
+            </label>
+            <input
+              type="text"
+              placeholder="Ej. Revisar luces pista 4 y arqueo de caja..."
+              value={shiftNotes}
+              onChange={(e) => setShiftNotes(e.target.value)}
+              className="w-full min-h-[44px] px-3.5 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white"
+            />
+          </div>
+        </form>
+      </AdminTaskSheet>
 
       {/* ======================================================================
           MODAL CONFIRMACIÓN ELIMINAR TURNO
           ====================================================================== */}
-      {shiftToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <h3 className="font-bold text-base text-[#0B1A2D] dark:text-white">
-                Eliminar Turno
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShiftToDelete(null)}
-                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              ¿Confirmas que deseas eliminar el turno de{' '}
-              <strong className="text-[#0B1A2D] dark:text-white">{shiftToDelete.staffName}</strong> para el{' '}
-              <span className="font-mono font-bold">{shiftToDelete.date}</span> ({shiftToDelete.startTime} -{' '}
-              {shiftToDelete.endTime})?
-            </p>
-
-            <div className="pt-2 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShiftToDelete(null)}
-                className="min-h-[48px] px-5 py-2.5 rounded-full text-slate-500 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer text-xs"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDeleteShift}
-                className="min-h-[48px] px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold transition cursor-pointer shadow-2xs text-xs"
-              >
-                Eliminar Turno
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AdminConfirmModal
+        isOpen={Boolean(shiftToDelete)}
+        onClose={() => setShiftToDelete(null)}
+        onConfirm={handleConfirmDeleteShift}
+        title="Eliminar turno"
+        description={
+          shiftToDelete
+            ? `¿Confirmas que deseas eliminar el turno de ${shiftToDelete.staffName} para el ${formatDateDdMmYyyy(shiftToDelete.date)} (${shiftToDelete.startTime} - ${shiftToDelete.endTime})?`
+            : ''
+        }
+        confirmLabel="Eliminar Turno"
+        tone="danger"
+      />
 
       {/* ======================================================================
-          MODAL 3: ASIGNAR GRUPOS A PROFESOR
+          SHEET 3: ASIGNAR GRUPOS A PROFESOR
           ====================================================================== */}
-      {selectedStaffForAssignment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2.5">
-                <GraduationCap className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <h3 className="font-bold text-base text-[#0B1A2D] dark:text-white">
-                  Asignar Cursos a {selectedStaffForAssignment.name}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedStaffForAssignment(null)}
-                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2 text-xs">
-              <p className="text-slate-500 dark:text-slate-400 text-[11px]">
-                Selecciona los grupos y cursos de la escuela que serán impartidos por este profesor:
-              </p>
-
-              <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
-                {academyGroups.map((g) => {
-                  const isChecked = assignedGroupsTemp.includes(g.id);
-                  return (
-                    <label
-                      key={g.id}
-                      className={`flex items-center justify-between p-3 rounded-xl border transition cursor-pointer select-none ${
-                        isChecked
-                          ? 'bg-[#F0FCCF]/60 dark:bg-[#B7F229]/15 border-[#B7F229] text-[#0B1A2D] dark:text-white font-bold'
-                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setAssignedGroupsTemp((prev) => [...prev, g.id]);
-                            } else {
-                              setAssignedGroupsTemp((prev) => prev.filter((id) => id !== g.id));
-                            }
-                          }}
-                          className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
-                        />
-                        <div>
-                          <div className="font-bold">{g.name}</div>
-                          <div className="text-[10px] text-slate-400 font-normal">
-                            {g.schedule || 'Horario oficial'} · Cuota: {g.monthlyFee}€/mes
-                          </div>
-                        </div>
-                      </div>
-                      <span className="text-[10px] font-mono tabular-nums font-bold text-slate-400">
-                        {g.currentStudents}/{g.maxStudents} alumnos
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setSelectedStaffForAssignment(null)}
-                className="min-h-[48px] px-5 py-2.5 rounded-full text-slate-500 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer text-xs"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveAssignments}
-                className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
-              >
-                Guardar Asignaciones
-              </button>
-            </div>
+      <AdminTaskSheet
+        isOpen={Boolean(selectedStaffForAssignment)}
+        onClose={() => setSelectedStaffForAssignment(null)}
+        title={selectedStaffForAssignment ? `Asignar cursos a ${selectedStaffForAssignment.name}` : 'Asignar cursos'}
+        subtitle="Selecciona los grupos de escuela vinculados a su perfil docente"
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedStaffForAssignment(null)}
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] transition cursor-pointer text-xs"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveAssignments}
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
+            >
+              Guardar Asignaciones
+            </button>
           </div>
-        </div>
-      )}
-
-      {/* ======================================================================
-          MODAL 4: EDITAR SEDES ASIGNADAS DE UN EMPLEADO (1, VARIAS O TODAS)
-          ====================================================================== */}
-      {editingVenuesStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2.5">
-                <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <h3 className="font-bold text-base text-[#0B1A2D] dark:text-white">
-                  Sedes de {editingVenuesStaff.name}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingVenuesStaff(null)}
-                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
+        }
+      >
+        <div className="space-y-1.5 text-xs">
+          {academyGroups.map((g) => {
+            const isChecked = assignedGroupsTemp.includes(g.id);
+            return (
+              <label
+                key={g.id}
+                className={`flex items-center justify-between p-3 rounded-xl border transition cursor-pointer select-none ${
+                  isChecked
+                    ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 border-[#B7F229] text-[#0B1A2D] dark:text-white font-bold'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-700 dark:text-slate-300'
+                }`}
               >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2 rounded-2xl border border-slate-200 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] p-3">
-              <label className="flex items-center gap-2.5 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer py-1.5">
-                <input
-                  type="checkbox"
-                  checked={editStaffVenueIds.includes('all')}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      setEditStaffVenueIds(['all']);
-                    } else {
-                      setEditStaffVenueIds([realVenues[0]?.id || 'venue-san-mateo']);
-                    }
-                  }}
-                  className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
-                />
-                <span>Todas las sedes ({realVenues.length})</span>
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setAssignedGroupsTemp((prev) => [...prev, g.id]);
+                      } else {
+                        setAssignedGroupsTemp((prev) => prev.filter((id) => id !== g.id));
+                      }
+                    }}
+                    className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                  />
+                  <div>
+                    <div className="font-bold">{g.name}</div>
+                    <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-normal">
+                      {g.schedule || 'Horario oficial'} · Cuota: {g.monthlyFee}€/mes
+                    </div>
+                  </div>
+                </div>
+                <span className="text-[10px] tabular-nums font-bold text-[#64748B] dark:text-slate-400">
+                  {g.currentStudents}/{g.maxStudents} alumnos
+                </span>
               </label>
+            );
+          })}
+        </div>
+      </AdminTaskSheet>
 
-              <div className="grid grid-cols-1 gap-1.5 pt-2 border-t border-slate-200/70 dark:border-[#1A314D]">
-                {realVenues.map((v) => {
-                  const checked = editStaffVenueIds.includes('all') || editStaffVenueIds.includes(v.id);
-                  return (
-                    <label
-                      key={v.id}
-                      className="flex items-center gap-2.5 text-sm font-medium text-[#0B1A2D] dark:text-slate-200 cursor-pointer py-1.5"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) => {
-                          const allRealIds = realVenues.map((rv) => rv.id);
-                          const current = editStaffVenueIds.includes('all') ? allRealIds : editStaffVenueIds;
-                          const next = e.target.checked
-                            ? Array.from(new Set([...current, v.id]))
-                            : current.filter((id) => id !== v.id);
-                          if (next.length === 0) return;
-                          setEditStaffVenueIds(next.length >= allRealIds.length ? ['all'] : next);
-                        }}
-                        className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
-                      />
-                      <span>{v.shortName || v.name}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
+      {/* ======================================================================
+          SHEET 4: EDITAR SEDES ASIGNADAS DE UN EMPLEADO
+          ====================================================================== */}
+      <AdminTaskSheet
+        isOpen={Boolean(editingVenuesStaff)}
+        onClose={() => setEditingVenuesStaff(null)}
+        title={editingVenuesStaff ? `Sedes de ${editingVenuesStaff.name}` : 'Sedes asignadas'}
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditingVenuesStaff(null)}
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] transition cursor-pointer text-xs sm:text-sm"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveStaffVenues}
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs sm:text-sm"
+            >
+              Guardar sedes
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-2 rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] p-3">
+          <label className="flex items-center gap-2.5 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer py-1.5">
+            <input
+              type="checkbox"
+              checked={editStaffVenueIds.includes('all')}
+              onChange={(e) => {
+                if (e.target.checked) {
+                  setEditStaffVenueIds(['all']);
+                } else {
+                  setEditStaffVenueIds([realVenues[0]?.id || 'venue-san-mateo']);
+                }
+              }}
+              className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+            />
+            <span>Todas las sedes ({realVenues.length})</span>
+          </label>
 
-            <div className="pt-2 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingVenuesStaff(null)}
-                className="min-h-[48px] px-5 py-2.5 rounded-full text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer text-xs sm:text-sm"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveStaffVenues}
-                className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a3db20] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs sm:text-sm"
-              >
-                Guardar sedes
-              </button>
-            </div>
+          <div className="grid grid-cols-1 gap-1.5 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+            {realVenues.map((v) => {
+              const checked = editStaffVenueIds.includes('all') || editStaffVenueIds.includes(v.id);
+              return (
+                <label
+                  key={v.id}
+                  className="flex items-center gap-2.5 text-sm font-medium text-[#0B1A2D] dark:text-slate-200 cursor-pointer py-1.5"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) => {
+                      const allRealIds = realVenues.map((rv) => rv.id);
+                      const current = editStaffVenueIds.includes('all') ? allRealIds : editStaffVenueIds;
+                      const next = e.target.checked
+                        ? Array.from(new Set([...current, v.id]))
+                        : current.filter((id) => id !== v.id);
+                      if (next.length === 0) return;
+                      setEditStaffVenueIds(next.length >= allRealIds.length ? ['all'] : next);
+                    }}
+                    className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                  />
+                  <span>{v.shortName || v.name}</span>
+                </label>
+              );
+            })}
           </div>
         </div>
-      )}
+      </AdminTaskSheet>
     </div>
   );
 };
@@ -2100,27 +2014,33 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
     handleBack();
   };
 
+  const { setHeaderSync } = useAdminShell();
+  const handleBackRef = useRef(handleBack);
+  handleBackRef.current = handleBack;
+
+  useEffect(() => {
+    setHeaderSync({
+      stickyTitle: 'Nuevo empleado',
+      backAction: () => handleBackRef.current(),
+    });
+    return () => {
+      setHeaderSync({
+        stickyTitle: '',
+        backAction: null,
+      });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 space-y-5">
-      {/* Cabecera secundaria pantalla completa (sin toggle tema ni truncate) */}
-      <header className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={handleBack}
-          className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer active:scale-95 shrink-0"
-          title="Volver a Personal"
-          aria-label="Volver a Personal"
-        >
-          <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
-        </button>
-        <div className="min-w-0 flex-1">
-          <span className="text-[12.5px] sm:text-[13px] font-medium text-[#64748B] dark:text-slate-400 block">
-            {currentTenant?.name || 'Centro de Pádel San Mateo'}
-          </span>
-          <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-            Nuevo empleado
-          </h1>
-        </div>
+      <header className="space-y-0.5">
+        <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 block">
+          Personal
+        </span>
+        <h1 className="text-[26px] sm:text-[28px] leading-[1.18] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+          Nuevo empleado
+        </h1>
       </header>
 
       <form
@@ -2186,7 +2106,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                 type="tel"
                 value={newStaffPhone}
                 onChange={(e) => setNewStaffPhone(e.target.value)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-mono text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               />
             </div>
           </div>
@@ -2301,7 +2221,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                 step="1"
                 value={newStaffHourlyRate}
                 onChange={(e) => setNewStaffHourlyRate(e.target.value)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] tabular-nums font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               />
             </div>
             <div>
@@ -2329,43 +2249,20 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                 type="number"
                 value={newStaffWeeklyHours}
                 onChange={(e) => setNewStaffWeeklyHours(e.target.value)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] tabular-nums font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
               />
             </div>
           </div>
         </section>
       </form>
 
-      {/* Barra inferior fija de resumen y confirmación */}
-      <div className="fixed bottom-0 left-0 right-0 md:left-64 z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)]">
-        <div className="max-w-7xl mx-auto space-y-2.5">
-          <div className="flex items-center justify-between gap-2 text-[13px] min-w-0">
-            <span className="font-medium text-[#64748B] dark:text-slate-300 truncate">
-              {newStaffName.trim() || 'Nuevo empleado'} · {newStaffRoleTitle} · {resolvedVenueSummary || currentTenant.shortName}
-            </span>
-            <span className="font-mono font-extrabold text-[16px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
-              {newStaffWeeklyHours} h/sem
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 w-full">
-            <button
-              type="button"
-              onClick={handleBack}
-              className="w-full min-h-[48px] px-5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-[14px] border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] inline-flex items-center justify-center"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="new-staff-form"
-              className="w-full min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[14.5px] border border-transparent shadow-sm transition active:scale-[0.99] cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
-            >
-              Confirmar empleado
-            </button>
-          </div>
-        </div>
-      </div>
+      <AdminFormFooter
+        formId="new-staff-form"
+        summaryLeft={`${newStaffName.trim() || 'Nuevo empleado'} · ${newStaffRoleTitle}${resolvedVenueSummary ? ` · ${resolvedVenueSummary}` : ''}`}
+        summaryRight={`${newStaffWeeklyHours} h/sem`}
+        onCancel={handleBack}
+        submitLabel="Confirmar empleado"
+      />
     </div>
   );
 };
