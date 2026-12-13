@@ -335,7 +335,7 @@ export function ProOverviewPage({
                 </CorporateEyebrow>
               </div>
 
-              <h1 className="text-[28px] sm:text-5xl lg:text-[50px] font-extrabold tracking-tight text-white leading-[1.06] font-display">
+              <h1 className="text-[30px] sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-white leading-[1.06] font-display">
                 {heroTitleLines.map((line, idx) => (
                   <span
                     key={`${line}-${idx}`}

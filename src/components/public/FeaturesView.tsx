@@ -869,8 +869,9 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
       {/* 1. HERO MÓDULOS PRO — MIGAS ALTAS, PANEL OSCURO SEPARADO CON MOCKUP CORTO DEGRADADO, ÍNDICE EN PRIMERA PANTALLA Y ESPACIO BARRA INFERIOR */}
-      <section className="border-b border-slate-200/80 dark:border-white/[0.10] pt-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:pt-4 lg:pb-10">
-        <CorporateContainer className="space-y-5 sm:space-y-6">
+      <section className="border-b border-slate-200/80 dark:border-white/[0.10] pt-3 pb-3 sm:pt-4 sm:pb-3.5">
+        <CorporateContainer>
+          <div className="space-y-5 sm:space-y-6">
           <nav aria-label={common.breadcrumbs.ariaLabel} className="flex flex-wrap items-center gap-1.5 text-xs min-w-0">
             <a
               href="/"
@@ -954,7 +955,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                       e.preventDefault();
                       navigate('/pro', 'pro');
                     }}
-                    className="pointer-events-auto inline-flex min-h-[40px] sm:min-h-[38px] items-center gap-2 rounded-full bg-white text-[#0B1A2D] hover:bg-[#B7F229] border border-white/30 px-3.5 text-xs font-semibold shadow-md transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
+                    className="pointer-events-auto inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1 -ms-1.5 text-xs font-medium text-white/80 hover:text-[#B7F229] hover:bg-white/[0.08] transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
                   >
                     <ArrowLeft className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
                     <span>{copy.backToProLabel}</span>
@@ -1108,9 +1109,10 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                 })}
             </div>
           </div>
+          </div>
 
           {/* Category Filters — Single-Row Horizontal Snap Slider Without Counts */}
-          <div className="relative -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div className="relative -mx-4 px-4 sm:mx-0 sm:px-0 mt-7 sm:mt-8">
             <div
               ref={filterStripRef}
               onScroll={syncFilterScrollFade}
@@ -1151,7 +1153,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
       </section>
 
       {/* 2. UNIFORM MODULE CARDS CATALOG */}
-      <section className="py-10 sm:py-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.10]">
+      <section className="pt-4 pb-10 sm:pt-4 sm:pb-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.10]">
         <CorporateContainer className="space-y-8">
           <div
             className={`grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch transition-opacity duration-200 ease-out motion-reduce:transition-none ${

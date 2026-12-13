@@ -76,9 +76,9 @@ export const PrivateMobileNav: React.FC<PrivateMobileNavProps> = ({
   return (
     <nav
       aria-label="Navegación principal de club"
-      className="md:hidden fixed bottom-[max(12px,env(safe-area-inset-bottom))] inset-x-[12px] z-40 rounded-[26px] bg-[#0B1A2D] dark:bg-[#071220] border border-white/10 dark:border-[#1A314D] shadow-[0_14px_34px_rgba(11,26,45,0.34)] dark:shadow-[0_16px_38px_rgba(0,0,0,0.55)]"
+      className="md:hidden fixed bottom-[max(12px,env(safe-area-inset-bottom))] inset-x-0 mx-auto w-[min(492px,calc(100%-32px))] z-40 rounded-[26px] bg-[#0B1A2D]/95 dark:bg-[#071220]/95 backdrop-blur-md border border-white/[0.14] dark:border-white/[0.11] shadow-[0_14px_34px_rgba(11,26,45,0.28),inset_0_1px_0_rgba(255,255,255,0.08)] dark:shadow-[0_18px_40px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.06)]"
     >
-      <div className="relative h-[68px] max-w-lg mx-auto px-1.5 grid grid-cols-5 items-center">
+      <div className="relative h-[68px] px-1.5 grid grid-cols-5 items-center">
         {/* Indicador deslizante de pestaña activa (píldora blanca al 14%, radio 14px, 240ms) */}
         <div
           aria-hidden="true"

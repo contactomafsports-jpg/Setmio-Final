@@ -383,7 +383,7 @@ export function ParaJugadoresPage({
 
               <p
                 style={reducedMotion ? undefined : { transitionDelay: '220ms' }}
-                className={`text-sm sm:text-base lg:text-[17px] text-white/90 leading-relaxed max-w-xl sm:line-clamp-2 ${revealClass(
+                className={`text-sm sm:text-base lg:text-[17px] text-white/90 leading-relaxed max-w-xl ${revealClass(
                   heroEntered
                 )}`}
               >
