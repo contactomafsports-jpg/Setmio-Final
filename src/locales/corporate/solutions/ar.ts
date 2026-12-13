@@ -105,15 +105,20 @@ export const AR_SOLUTIONS: SolutionsCopy = {
     calloutDesc:
       'اكتشف Setmio Pro لحجوزات دون عمولات، وأتمتة ذكية للملعب، وهوية بيضاء خاصة متصلة بلاعبيك.',
     calloutCta: 'تعرّف على Setmio Pro',
+    closingTitle: 'أسئلة قبل أن تبدأ',
+    closingSubtitle:
+      'أنشئ حسابك المجاني أو اسأل المساعد عن الأسعار وربط ناديك والإحصائيات.',
+    closingPrimaryCta: 'إنشاء حساب Player',
+    closingSecondaryCta: 'اسأل المساعد',
   },
   mockupMeta: {
     clubes: {
-      domain: 'panel.clubpadelsanmateo.com',
+      domain: 'panel.tuclubdepadel.es',
       label: 'لوحة النادي · الجدول والهوية البيضاء',
       contextTag: 'الهوية البيضاء للنادي',
     },
     escuelas: {
-      domain: 'academy.clubpadelsanmateo.com',
+      domain: 'academy.tuclubdepadel.es',
       label: 'مصفوفة التدريب · المجموعات والتقييمات',
       contextTag: 'المجموعات والمستويات والحضور',
     },
@@ -149,8 +154,8 @@ export const AR_SOLUTIONS: SolutionsCopy = {
     },
   },
   mockupLabels: {
-    clubsGreeting: 'مرحباً، ماتيو',
-    clubsSub: 'نادي بادل سان ماتيو · جدول اليوم',
+    clubsGreeting: 'مرحباً، أليكس',
+    clubsSub: 'Tu Club de Pádel · جدول اليوم',
     clubsBadge: '6 ملاعب متزامنة',
     clubsOcc: 'نسبة الإشغال اليوم',
     clubsSplit: 'الدفع المقسم',

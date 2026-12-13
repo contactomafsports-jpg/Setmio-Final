@@ -103,6 +103,10 @@ export interface SolutionsCopy {
     calloutTitle: string;
     calloutDesc: string;
     calloutCta: string;
+    closingTitle: string;
+    closingSubtitle: string;
+    closingPrimaryCta: string;
+    closingSecondaryCta: string;
   };
   mockupMeta: Record<SetmioProSegmentId, LocalizedSolutionMockupMeta>;
   mockupLabels: {
@@ -275,15 +279,20 @@ const ES_SOLUTIONS: SolutionsCopy = {
     calloutDesc:
       'Descubre Setmio Pro para reservas sin comisiones, domótica y marca blanca propia conectada con tus jugadores.',
     calloutCta: 'Conoce Setmio Pro',
+    closingTitle: 'Dudas antes de empezar',
+    closingSubtitle:
+      'Crea tu cuenta gratuita o pregunta al asistente por precios, vinculación con tu club y estadísticas.',
+    closingPrimaryCta: 'Crear mi cuenta Player',
+    closingSecondaryCta: 'Preguntar al asistente',
   },
   mockupMeta: {
     clubes: {
-      domain: 'panel.clubpadelsanmateo.es',
+      domain: 'panel.tuclubdepadel.es',
       label: 'Panel del Club · Cuadrante y Marca Blanca',
       contextTag: 'Marca blanca del club',
     },
     escuelas: {
-      domain: 'escuela.clubpadelsanmateo.es',
+      domain: 'escuela.tuclubdepadel.es',
       label: 'Matriz Docente · Grupos y Evaluaciones',
       contextTag: 'Grupos, niveles y asistencia',
     },
@@ -319,8 +328,8 @@ const ES_SOLUTIONS: SolutionsCopy = {
     },
   },
   mockupLabels: {
-    clubsGreeting: 'Hola, Mateo',
-    clubsSub: 'Club Pádel San Mateo · Cuadrante hoy',
+    clubsGreeting: 'Hola, Alex',
+    clubsSub: 'Tu Club de Pádel · Cuadrante hoy',
     clubsBadge: '6 pistas sincronizadas',
     clubsOcc: 'Ocupación hoy',
     clubsSplit: 'Pago dividido',
@@ -1481,15 +1490,20 @@ const EN_SOLUTIONS: SolutionsCopy = {
     calloutDesc:
       'Discover Setmio Pro for zero-commission court bookings, smart automation and your own white-label club app.',
     calloutCta: 'Explore Setmio Pro',
+    closingTitle: 'Questions before you start',
+    closingSubtitle:
+      'Create your free account or ask our assistant about pricing, club linking, and match stats.',
+    closingPrimaryCta: 'Create my Player account',
+    closingSecondaryCta: 'Ask the assistant',
   },
   mockupMeta: {
     clubes: {
-      domain: 'panel.sanmateopadel.com',
+      domain: 'panel.tuclubdepadel.es',
       label: 'Club Dashboard · Grid & White-Label',
       contextTag: 'Club white-label brand',
     },
     escuelas: {
-      domain: 'academy.sanmateopadel.com',
+      domain: 'academy.tuclubdepadel.es',
       label: 'Academy Matrix · Groups & Assessments',
       contextTag: 'Groups, levels & roll-call',
     },
@@ -1525,8 +1539,8 @@ const EN_SOLUTIONS: SolutionsCopy = {
     },
   },
   mockupLabels: {
-    clubsGreeting: 'Hi, Mateo',
-    clubsSub: 'San Mateo Padel Club · Today’s grid',
+    clubsGreeting: 'Hi, Alex',
+    clubsSub: 'Tu Club de Pádel · Today’s grid',
     clubsBadge: '6 synced courts',
     clubsOcc: 'Today occupancy',
     clubsSplit: 'Split pay',

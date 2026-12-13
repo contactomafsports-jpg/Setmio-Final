@@ -481,7 +481,7 @@ export function ProOverviewPage({
                       </div>
                       <div className="flex items-start gap-1.5 min-w-0 min-h-[1.25rem]">
                         <span className="w-4 h-4 rounded-md bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] text-[9px] font-black flex items-center justify-center shrink-0 mt-0.5">
-                          C
+                          T
                         </span>
                         <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-white leading-tight">
                           {platformCopy.whiteLabel.sampleClubName} · {ex.sampleWord}
@@ -494,13 +494,15 @@ export function ProOverviewPage({
                     </div>
                   </div>
 
-                  <div className="rounded-xl bg-[#F5F7F8] dark:bg-[#0B1A2D]/70 border border-[#E5E7EB] dark:border-white/[0.12] px-3.5 py-2.5 flex items-center justify-between gap-2 text-[11px] font-mono text-[#64748B] dark:text-white/75">
+                  <div className="rounded-xl bg-[#F5F7F8] dark:bg-[#0B1A2D]/70 border border-[#E5E7EB] dark:border-white/[0.12] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#64748B] dark:text-white/75">
                     <span className="flex items-center gap-2 min-w-0">
                       <Globe className="w-3.5 h-3.5 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
-                      <span className="truncate">{platformCopy.publicWeb.domainPreview}</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-white break-all sm:whitespace-nowrap">
+                        {platformCopy.publicWeb.domainPreview}
+                      </span>
                     </span>
-                    <span className="text-[10px] font-sans font-semibold shrink-0">
-                      {platformCopy.publicWeb.title}
+                    <span className="text-[10px] font-sans font-semibold text-[#64748B] dark:text-white/75 shrink-0">
+                      {ex.sampleWord}
                     </span>
                   </div>
                 </div>

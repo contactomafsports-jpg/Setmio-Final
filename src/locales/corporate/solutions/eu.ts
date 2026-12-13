@@ -105,15 +105,20 @@ export const EU_SOLUTIONS: SolutionsCopy = {
     calloutDesc:
       'Ezagutu Setmio Pro komisiorik gabeko erreserbetarako, domotikarako eta zure jokalariekin konektatutako marka zurirako.',
     calloutCta: 'Ezagutu Setmio Pro',
+    closingTitle: 'Hasi aurreko zalantzak',
+    closingSubtitle:
+      'Sortu doako kontua edo galdetu laguntzaileari prezioez, klubarekin lotzeaz eta estatistikez.',
+    closingPrimaryCta: 'Nire Player kontua sortu',
+    closingSecondaryCta: 'Laguntzaileari galdetu',
   },
   mockupMeta: {
     clubes: {
-      domain: 'panela.clubpadelsanmateo.eus',
+      domain: 'panela.tuclubdepadel.es',
       label: 'Klubeko Panela · Koadrantea eta Marka Zuria',
       contextTag: 'Klubaren marka zuria',
     },
     escuelas: {
-      domain: 'eskola.clubpadelsanmateo.eus',
+      domain: 'eskola.tuclubdepadel.es',
       label: 'Irakasle Matrizea · Taldeak eta Ebaluazioak',
       contextTag: 'Taldeak, mailak eta asistentzia',
     },
@@ -149,8 +154,8 @@ export const EU_SOLUTIONS: SolutionsCopy = {
     },
   },
   mockupLabels: {
-    clubsGreeting: 'Kaixo, Mateo',
-    clubsSub: 'Club Padel San Mateo · Gaurko koadrantea',
+    clubsGreeting: 'Kaixo, Alex',
+    clubsSub: 'Tu Club de Pádel · Gaurko koadrantea',
     clubsBadge: '6 pista sinkronizatuta',
     clubsOcc: 'Gaurko okupazioa',
     clubsSplit: 'Ordainketa zatitua',

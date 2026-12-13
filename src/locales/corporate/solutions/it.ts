@@ -105,15 +105,20 @@ export const IT_SOLUTIONS: SolutionsCopy = {
     calloutDesc:
       'Scopri Setmio Pro per prenotazioni senza commissioni, domotica campi e app white-label per i tuoi soci.',
     calloutCta: 'Scopri Setmio Pro',
+    closingTitle: 'Dubbi prima di iniziare',
+    closingSubtitle:
+      'Crea il tuo account gratuito o chiedi all’assistente di prezzi, collegamento al tuo club e statistiche.',
+    closingPrimaryCta: 'Crea il mio account Player',
+    closingSecondaryCta: 'Chiedi all’assistente',
   },
   mockupMeta: {
     clubes: {
-      domain: 'panel.sanmateopadel.it',
+      domain: 'panel.tuclubdepadel.es',
       label: 'Pannello Circolo · Tabellone e White-Label',
       contextTag: 'White-label del circolo',
     },
     escuelas: {
-      domain: 'accademia.sanmateopadel.it',
+      domain: 'accademia.tuclubdepadel.es',
       label: 'Matrice Scuola · Gruppi e Valutazioni',
       contextTag: 'Gruppi, livelli e appello',
     },
@@ -149,8 +154,8 @@ export const IT_SOLUTIONS: SolutionsCopy = {
     },
   },
   mockupLabels: {
-    clubsGreeting: 'Ciao, Mateo',
-    clubsSub: 'San Mateo Padel Club · Tabellone oggi',
+    clubsGreeting: 'Ciao, Alex',
+    clubsSub: 'Tu Club de Pádel · Tabellone oggi',
     clubsBadge: '6 campi sincronizzati',
     clubsOcc: 'Occupazione oggi',
     clubsSplit: 'Pagamento diviso',

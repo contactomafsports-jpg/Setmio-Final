@@ -265,7 +265,18 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
+    const trackParam = params.get('track');
     const planParam = params.get('plan');
+
+    if (trackParam === 'player' || planParam === 'player' || planParam === 'jugador') {
+      updateDraft({
+        urlPlan: null,
+        ecosystemTrack: 'player',
+        selectedRole: 'player',
+      });
+      return;
+    }
+
     if (planParam) {
       if (planParam === 'coach') {
         updateDraft({

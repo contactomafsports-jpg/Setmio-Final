@@ -213,13 +213,13 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         'El administrador del club ve Setmio. Su personal y sus clientes solo ven la marca de su club, nunca Setmio. Tu web, tu portal y tu app de marca blanca para tus clientes (distinta de Setmio Player).',
       adminLabel: 'Administrador del club',
       clubViewLabel: 'Personal y clientes',
-      sampleClubName: 'Club Pádel San Mateo',
+      sampleClubName: 'Tu Club de Pádel',
     },
     publicWeb: {
       title: 'Web pública del club o profesional',
       description:
         'Tu club o tu perfil con su propia web pública, con tus colores, tu dominio y tus reservas.',
-      domainPreview: 'clubpadelsanmateo.es',
+      domainPreview: 'tuclubdepadel.es',
       sampleHeading: 'Reserva tu pista sin intermediarios',
     },
     aiAgentCard: {
@@ -345,7 +345,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     ],
     laptopMockup: {
       imageUrl: '',
-      clubName: 'Club Pádel San Mateo',
+      clubName: 'Tu Club de Pádel',
       title: 'Resumen del club',
       bookingsTodayLabel: 'Reservas hoy',
       bookingsTodayValue: '42',

@@ -119,6 +119,15 @@ export interface CorporateCommonCopy {
     demoResponse: string;
     demoCtaLabel: string;
     defaultResponse: string;
+    playerWelcome: string;
+    playerPrompts: string[];
+    playerPricingResponse: string;
+    playerClubResponse: string;
+    playerStatsResponse: string;
+    playerSignupResponse: string;
+    playerSignupCtaLabel: string;
+    playerPricingCtaLabel: string;
+    playerDefaultResponse: string;
   };
   roleModal: {
     closeAria: string;
@@ -334,6 +343,20 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       demoResponse: 'Te enseñamos Setmio Pro y Setmio Player en directo adaptados al tamaño de tu club o proyecto.',
       demoCtaLabel: 'Solicitar demo guiada',
       defaultResponse: 'Puedo ayudarte con Setmio Pro (marca blanca para clubes y escuelas), domótica y accesos, precios o agendar una demo.',
+      playerWelcome: '¡Hola! Soy el Asistente IA de Setmio. Pregúntame sobre el precio de Setmio Player, cómo vincularte con tu club o qué estadísticas incluye.',
+      playerPrompts: [
+        'Precio de Player',
+        'Vincular mi club',
+        'Estadísticas',
+        'Crear cuenta Player',
+      ],
+      playerPricingResponse: 'Setmio Player parte de un plan Gratis (0 €) con calendario personal, historial de resultados y conexión directa con tus clubes. Los niveles Plus (métricas de juego y parejas) y Premium (análisis completo con IA) ultiman condiciones de lanzamiento.',
+      playerClubResponse: 'Puedes vincular tu perfil de Setmio Player con tus clubes habituales para acceder a su web de reservas sin intermediarios, gestionar tu monedero o bonos y ver el PIN de acceso y luces.',
+      playerStatsResponse: 'Registras tus partidos, sets y rachas, analizas tu rendimiento con cada compañero y en drive o revés, consultas tu historial frente a rivales y recibes recomendaciones tácticas de IA.',
+      playerSignupResponse: 'Tu cuenta en Setmio Player parte de Gratis (0 €) con acceso inmediato al registro guiado.',
+      playerSignupCtaLabel: 'Crear mi cuenta Player',
+      playerPricingCtaLabel: 'Ver precios Player',
+      playerDefaultResponse: 'Puedo explicarte el precio de Setmio Player (desde 0 €), cómo vincularte con tu club o el detalle de estadísticas de partidos y parejas.',
     },
     roleModal: {
       closeAria: 'Cerrar selector de demos',
@@ -545,6 +568,20 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       demoResponse: 'Ensinámosche Setmio Pro e Setmio Player en directo adaptados ao tamaño do teu club ou proxecto.',
       demoCtaLabel: 'Solicitar demo guiada',
       defaultResponse: 'Podo axudarche con Setmio Pro (marca branca para clubs e escolas), domótica e accesos, prezos ou axendar unha demo.',
+      playerWelcome: 'Ola! Son o Asistente IA de Setmio. Pregúntame polo prezo de Setmio Player, como vincularte co teu club ou que estatísticas inclúe.',
+      playerPrompts: [
+        'Prezo de Player',
+        'Vincular o meu club',
+        'Estatísticas',
+        'Crear conta Player',
+      ],
+      playerPricingResponse: 'Setmio Player parte dun plan Gratis (0 €) con calendario persoal, historial de resultados e conexión directa cos teus clubs. Os niveis Plus (métricas de xogo e parellas) e Premium (análise completa con IA) ultiman condicións de lanzamento.',
+      playerClubResponse: 'Podes vincular o teu perfil de Setmio Player cos teus clubs habituais para acceder á súa web de reservas sen intermediarios, xestionar moedeiro ou bonos e ver o PIN de acceso e luces.',
+      playerStatsResponse: 'Rexistras partidos, sets e rachas, analizas o teu rendemento con cada compañeiro e en dereita ou revés, consultas o historial fronte a rivais e recibes recomendacións tácticas con IA.',
+      playerSignupResponse: 'A túa conta en Setmio Player parte de Gratis (0 €) con acceso inmediato ao rexistro guiado.',
+      playerSignupCtaLabel: 'Crear a miña conta Player',
+      playerPricingCtaLabel: 'Ver prezos Player',
+      playerDefaultResponse: 'Podo explicarche o prezo de Setmio Player (dende 0 €), como vincularte co teu club ou o detalle de estatísticas de partidos e parellas.',
     },
     roleModal: {
       closeAria: 'Pechar selector de demos',
@@ -717,6 +754,20 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       demoResponse: 'Let us walk you through Setmio Pro and Setmio Player live, tailored to your club courts and workflow.',
       demoCtaLabel: 'Request guided demo',
       defaultResponse: 'I can help you with Setmio Pro white-label software, court automation & access, pricing, or scheduling a live demo.',
+      playerWelcome: 'Hi! I am the Setmio AI Assistant. Ask me about Setmio Player pricing, linking your clubs, or what match stats are included.',
+      playerPrompts: [
+        'Player pricing',
+        'Link my club',
+        'Match stats',
+        'Create Player account',
+      ],
+      playerPricingResponse: 'Setmio Player starts with a Free plan (0 €) including your match calendar, result history, and direct club connection. Plus (partner & match analytics) and Premium (full AI assistant insights) are finalizing launch terms.',
+      playerClubResponse: 'Link your Setmio Player profile with your regular clubs to jump straight to their white-label booking page, manage your wallet or passes, and access your entry & lighting PIN.',
+      playerStatsResponse: 'Track matches, sets, and winning streaks, compare performance by partner and forehand/backhand side, review rival head-to-heads, and receive tactical AI insights.',
+      playerSignupResponse: 'Your Setmio Player account starts at Free (0 €) with guided onboarding.',
+      playerSignupCtaLabel: 'Create my Player account',
+      playerPricingCtaLabel: 'View Player pricing',
+      playerDefaultResponse: 'I can help with Setmio Player plans (starting at 0 €), linking your profile with your club, or match & partner analytics.',
     },
     roleModal: {
       closeAria: 'Close demo selector',
@@ -889,6 +940,20 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       demoResponse: 'Mostramos a Setmio Pro e a Setmio Player ao vivo, ajustadas ao número de campos do seu clube.',
       demoCtaLabel: 'Pedir demo guiada',
       defaultResponse: 'Posso ajudar com marca branca Setmio Pro, domótica e acessos, preços ou agendar uma demo.',
+      playerWelcome: 'Olá! Sou o Assistente IA da Setmio. Pergunte sobre os preços da Setmio Player, como associar o seu clube ou que estatísticas inclui.',
+      playerPrompts: [
+        'Preços Player',
+        'Associar clube',
+        'Estatísticas',
+        'Criar conta Player',
+      ],
+      playerPricingResponse: 'A Setmio Player começa com um plano Grátis (0 €) com calendário pessoal, histórico de resultados e ligação direta aos seus clubes. Os níveis Plus (métricas de jogo e duplas) e Premium (análise completa com IA) estão a finalizar condições de lançamento.',
+      playerClubResponse: 'Pode associar o seu perfil Setmio Player aos seus clubes habituais para aceder às reservas sem intermediários, consultar carteira ou pacotes e obter o PIN de entrada e luzes.',
+      playerStatsResponse: 'Regista jogos, sets e séries de vitórias, analisa o rendimento por parceiro e lado (direita/esquerda), consulta o histórico com adversários e recebe recomendações táticas de IA.',
+      playerSignupResponse: 'A sua conta Setmio Player começa em Grátis (0 €) com registo guiado imediato.',
+      playerSignupCtaLabel: 'Criar a minha conta Player',
+      playerPricingCtaLabel: 'Ver preços Player',
+      playerDefaultResponse: 'Posso esclarecer os planos Setmio Player (desde 0 €), como ligar o perfil ao seu clube ou as estatísticas de jogos e parceiros.',
     },
     roleModal: {
       closeAria: 'Fechar seletor de demos',
@@ -1061,6 +1126,20 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       demoResponse: 'Nous vous présentons Setmio Pro et Setmio Player en direct selon la configuration de votre club.',
       demoCtaLabel: 'Demander une démo',
       defaultResponse: 'Je peux vous renseigner sur la marque blanche Setmio Pro, la domotique, les tarifs ou planifier une démo.',
+      playerWelcome: 'Bonjour ! Je suis l’Assistant IA Setmio. Interrogez-moi sur le tarif de Setmio Player, l’association avec votre club ou les statistiques incluses.',
+      playerPrompts: [
+        'Tarifs Player',
+        'Associer mon club',
+        'Statistiques',
+        'Créer un compte Player',
+      ],
+      playerPricingResponse: 'Setmio Player démarre avec une offre Gratuite (0 €) incluant calendrier personnel, historique des matchs et connexion directe aux clubs. Les formules Plus et Premium finalisent leurs conditions de lancement.',
+      playerClubResponse: 'Associez votre profil Setmio Player à vos clubs habituels pour accéder à leur portail de réservation, suivre votre portefeuille ou vos carnets et obtenir votre code PIN d’accès.',
+      playerStatsResponse: 'Suivez vos matchs, sets et séries, analysez vos performances selon vos partenaires et côtés de jeu, consultez vos duels et recevez des recommandations tactiques par IA.',
+      playerSignupResponse: 'Votre compte Setmio Player commence gratuitement (0 €) avec une inscription guidée immédiate.',
+      playerSignupCtaLabel: 'Créer mon compte Player',
+      playerPricingCtaLabel: 'Voir tarifs Player',
+      playerDefaultResponse: 'Je peux vous renseigner sur les tarifs Setmio Player (dès 0 €), le lien avec vos clubs ou le détail de vos statistiques.',
     },
     roleModal: {
       closeAria: 'Fermer le sélecteur de démos',
@@ -1233,6 +1312,20 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       demoResponse: 'Wir zeigen Ihnen Setmio Pro und Setmio Player live, abgestimmt auf die Plätze Ihres Clubs.',
       demoCtaLabel: 'Geführte Demo anfragen',
       defaultResponse: 'Ich helfe Ihnen zu Setmio Pro White-Label, Platzautomation & Zutritt, Preisen oder einer Live-Demo.',
+      playerWelcome: 'Hallo! Ich bin der Setmio KI-Assistent. Fragen Sie nach Preisen für Setmio Player, der Club-Verknüpfung oder den enthaltenen Match-Statistiken.',
+      playerPrompts: [
+        'Player-Preise',
+        'Club verknüpfen',
+        'Statistiken',
+        'Player-Konto erstellen',
+      ],
+      playerPricingResponse: 'Setmio Player startet im kostenlosen Tarif (0 €) mit Match-Kalender, Ergebnishistorie und direkter Club-Verbindung. Plus und Premium schließen derzeit die Launch-Konditionen ab.',
+      playerClubResponse: 'Verknüpfen Sie Ihr Setmio-Player-Profil direkt mit Ihren Clubs, um ohne Umwege Plätze zu buchen, Guthaben einzusehen und Ihren Tür- sowie Licht-PIN zu nutzen.',
+      playerStatsResponse: 'Verfolgen Sie Matches, Sätze und Siegesserien, analysieren Sie Ihre Bilanz nach Partner und Seite (Vorhand/Rückhand) und erhalten Sie taktische KI-Hinweise.',
+      playerSignupResponse: 'Ihr Setmio-Player-Konto startet kostenlos (0 €) mit geführter Registrierung.',
+      playerSignupCtaLabel: 'Mein Player-Konto erstellen',
+      playerPricingCtaLabel: 'Player-Preise ansehen',
+      playerDefaultResponse: 'Ich helfe Ihnen gern zu Setmio-Player-Tarifen (ab 0 €), zur Club-Verknüpfung oder zu Ihren Spielstatistiken.',
     },
     roleModal: {
       closeAria: 'Demo-Auswahl schließen',
@@ -1405,6 +1498,20 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       demoResponse: 'Ti mostriamo Setmio Pro e Setmio Player dal vivo sul setup del tuo circolo o progetto.',
       demoCtaLabel: 'Richiedi demo guidata',
       defaultResponse: 'Posso aiutarti su white-label Setmio Pro, domotica e accessi, prezzi o per richiedere una demo.',
+      playerWelcome: 'Ciao! Sono l’Assistente IA di Setmio. Chiedimi dei prezzi di Setmio Player, come collegarti al tuo circolo o delle statistiche incluse.',
+      playerPrompts: [
+        'Prezzi Player',
+        'Collega il circolo',
+        'Statistiche',
+        'Crea account Player',
+      ],
+      playerPricingResponse: 'Setmio Player parte dal piano Gratis (0 €) con calendario personale, storico risultati e collegamento ai tuoi club. Plus e Premium stanno completando le condizioni di lancio.',
+      playerClubResponse: 'Collega il tuo profilo Setmio Player ai tuoi circoli per prenotare campi dal portale ufficiale, usare il borsellino e ricevere il PIN per porte e fari LED.',
+      playerStatsResponse: 'Registra partite, set e serie positive, analizza il rendimento per compagno e lato (destra o rovescio), consulta gli scontri diretti e ricevi indicazioni tattiche IA.',
+      playerSignupResponse: 'Il tuo account Setmio Player parte da Gratis (0 €) con attivazione guidata.',
+      playerSignupCtaLabel: 'Crea il mio account Player',
+      playerPricingCtaLabel: 'Vedi prezzi Player',
+      playerDefaultResponse: 'Posso aiutarti su prezzi di Setmio Player (da 0 €), collegamento al tuo circolo o dettagli sulle statistiche di gioco.',
     },
     roleModal: {
       closeAria: 'Chiudi selettore demo',
@@ -1577,6 +1684,20 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       demoResponse: 'T’ensenyem Setmio Pro i Setmio Player en directe adaptats a les pistes del teu club.',
       demoCtaLabel: 'Sol·licitar demo guiada',
       defaultResponse: 'Puc ajudar-te amb la marca blanca Setmio Pro, domòtica i accessos, preus o sol·licitar una demo.',
+      playerWelcome: 'Hola! Soc l’Assistent IA de Setmio. Pregunta’m pel preu de Setmio Player, com vincular-te amb el teu club o quines estadístiques inclou.',
+      playerPrompts: [
+        'Preu de Player',
+        'Vincular el meu club',
+        'Estadístiques',
+        'Crear compte Player',
+      ],
+      playerPricingResponse: 'Setmio Player parteix d’un pla Gratis (0 €) amb calendari personal, historial de resultats i connexió directa amb els teus clubs. Els nivells Plus i Premium ultimen condicions de llançament.',
+      playerClubResponse: 'Pots vincular el teu perfil de Setmio Player amb els teus clubs habituals per accedir al seu web de reserves, consultar el moneder o abonaments i veure el teu PIN d’accés.',
+      playerStatsResponse: 'Registres partits, sets i ratxes, analitzes el teu rendiment per company i costat (dreta o revés), revises l’historial contra rivals i reps recomanacions tàctiques amb IA.',
+      playerSignupResponse: 'El teu compte a Setmio Player parteix de Gratis (0 €) amb registre guiat immediat.',
+      playerSignupCtaLabel: 'Crear el meu compte Player',
+      playerPricingCtaLabel: 'Veure preus Player',
+      playerDefaultResponse: 'Puc explicar-te els plans de Setmio Player (des de 0 €), com vincular-te amb el teu club o el detall d’estadístiques de partits i parelles.',
     },
     roleModal: {
       closeAria: 'Tancar selector de demos',
@@ -1749,6 +1870,20 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       demoResponse: 'Setmio Pro eta Setmio Player zuzenean erakusten dizkizugu zure klubaren funtzionamendura egokituta.',
       demoCtaLabel: 'Demo gidatua eskatu',
       defaultResponse: 'Setmio Pro marka zuriaz, domotikaz, prezioez edo demo bat antolatzeaz lagun zaitzaket.',
+      playerWelcome: 'Kaixo! Setmioko IA Laguntzailea naiz. Galdetu Setmio Player-en prezioaz, zure klubarekin lotzeaz edo sartutako estatistikez.',
+      playerPrompts: [
+        'Player prezioa',
+        'Kluba lotu',
+        'Estatistikak',
+        'Player kontua sortu',
+      ],
+      playerPricingResponse: 'Setmio Player Doan (0 €) planarekin hasten da, egutegi pertsonalarekin, emaitzen historialarekin eta klubekiko loturarekin. Plus eta Premium mailek merkaturatze-baldintzak ixten ari dira.',
+      playerClubResponse: 'Lotu zure Setmio Player profila zure ohiko klubekin bitartekaririk gabe erreserbatzeko, diru-zorroa edo bonuak ikusteko eta sarbideko PIN kodea jasotzeko.',
+      playerStatsResponse: 'Erregistratu partidak, setak eta boladak, aztertu kide bakoitzarekin eta eskuin/errebesean duzun errendimendua, eta jaso IA bidezko gomendio taktikoak.',
+      playerSignupResponse: 'Zure Setmio Player kontua Doan (0 €) mailatik hasten da, erregistro gidatuarekin.',
+      playerSignupCtaLabel: 'Nire Player kontua sortu',
+      playerPricingCtaLabel: 'Player prezioak ikusi',
+      playerDefaultResponse: 'Setmio Player-en prezioez (0 €-tik aurrera), klubarekin lotzeaz edo partida eta bikoteen estatistikez lagun zaitzaket.',
     },
     roleModal: {
       closeAria: 'Demo hautatzailea itxi',
@@ -1921,6 +2056,20 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       demoResponse: 'T’ensenyem Setmio Pro i Setmio Player en directe adaptats a les pistes del teu club.',
       demoCtaLabel: 'Sol·licitar demo guiada',
       defaultResponse: 'Puc ajudar-te amb la marca blanca Setmio Pro, domòtica i accessos, preus o sol·licitar una demo.',
+      playerWelcome: 'Hola! Sóc l’Assistent IA de Setmio. Pregunta’m pel preu de Setmio Player, com vincular-te amb el teu club o quines estadístiques inclou.',
+      playerPrompts: [
+        'Preu de Player',
+        'Vincular el meu club',
+        'Estadístiques',
+        'Crear compte Player',
+      ],
+      playerPricingResponse: 'Setmio Player partix d’un pla Gratis (0 €) amb calendari personal, historial de resultats i connexió directa amb els teus clubs. Els nivells Plus i Premium ultimen condicions de llançament.',
+      playerClubResponse: 'Pots vincular el teu perfil de Setmio Player amb els teus clubs habituals per a accedir al seu web de reserves, gestionar el moneder o abonaments i vore el teu PIN d’accés.',
+      playerStatsResponse: 'Registres partits, sets i ratxes, analitzes el teu rendiment per company i costat (dreta o revés), revises l’historial contra rivals i reps recomanacions tàctiques amb IA.',
+      playerSignupResponse: 'El teu compte en Setmio Player partix de Gratis (0 €) amb registre guiat immediat.',
+      playerSignupCtaLabel: 'Crear el meu compte Player',
+      playerPricingCtaLabel: 'Vore preus Player',
+      playerDefaultResponse: 'Puc explicar-te els plans de Setmio Player (des de 0 €), com vincular-te amb el teu club o el detall d’estadístiques de partits i parelles.',
     },
     roleModal: {
       closeAria: 'Tancar selector de demos',
@@ -2093,6 +2242,20 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       demoResponse: 'نعرض لك Setmio Pro و Setmio Player بشكل مباشر ومخصص لحجم ناديك وملاعبك.',
       demoCtaLabel: 'طلب عرض تجريبي',
       defaultResponse: 'يمكنني مساعدتك حول الهوية البيضاء في Setmio Pro أو أتمتة الملاعب أو الأسعار أو حجز عرض تجريبي.',
+      playerWelcome: 'مرحباً! أنا المساعد الذكي لـ Setmio. اسألني عن سعر Setmio Player، أو كيفية ربط حسابك بناديك، أو الإحصائيات المتاحة.',
+      playerPrompts: [
+        'سعر Player',
+        'ربط النادي',
+        'الإحصائيات',
+        'إنشاء حساب Player',
+      ],
+      playerPricingResponse: 'يبدأ Setmio Player بباقة مجانية (0 €) تشمل التقويم الشخصي وسجل النتائج والاتصال المباشر بأنديتك. وتُستكمل حالياً شروط الإطلاق لباقتي Plus وPremium.',
+      playerClubResponse: 'يمكنك ربط ملفك في Setmio Player بأنديتك المعتادة للدخول مباشرة إلى موقع الحجز الخاص بها وإدارة المحفظة ومعرفة رمز PIN للدخول والإضاءة.',
+      playerStatsResponse: 'تسجل مبارياتك والمجموعات وسلاسل الفوز، وتحلل أداءك مع كل شريك وفي جهة اليمين أو اليسار، وتتابع سجلك أمام المنافسين مع توصيات الذكاء الاصطناعي.',
+      playerSignupResponse: 'حسابك في Setmio Player يبدأ مجاناً (0 €) مع تسجيل موجّه وسريع.',
+      playerSignupCtaLabel: 'إنشاء حساب Player',
+      playerPricingCtaLabel: 'عرض أسعار Player',
+      playerDefaultResponse: 'يمكنني توضيح خطط Setmio Player (تبدأ من 0 €)، أو طريقة ربط حسابك بالنادي، أو تفاصيل إحصائيات المباريات والشركاء.',
     },
     roleModal: {
       closeAria: 'إغلاق محدد العروض',

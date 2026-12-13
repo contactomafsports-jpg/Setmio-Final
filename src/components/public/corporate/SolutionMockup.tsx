@@ -760,11 +760,11 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
       <div className="px-4 sm:px-6 py-3 bg-[#0B1A2D] dark:bg-[#0B1A2D] border-b border-white/[0.12] flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" aria-hidden="true" />
-          <span className="font-semibold text-white truncate">{meta.label}</span>
+          <span className="font-semibold text-white">{meta.label}</span>
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-slate-300 min-w-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300">
           <span className="hidden sm:inline">{meta.contextTag}</span>
-          <span className="font-mono text-[#B7F229] truncate">{meta.domain}</span>
+          <span className="font-mono text-[#B7F229] break-all sm:whitespace-nowrap">{meta.domain}</span>
         </div>
       </div>
 

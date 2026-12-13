@@ -105,15 +105,20 @@ export const DE_SOLUTIONS: SolutionsCopy = {
     calloutDesc:
       'Entdecken Sie Setmio Pro für provisionsfreie Platzbuchungen, Smart-Court-Steuerung und eigene White-Label-App.',
     calloutCta: 'Setmio Pro entdecken',
+    closingTitle: 'Fragen vor dem Start',
+    closingSubtitle:
+      'Erstelle dein kostenloses Konto oder frage den Assistenten nach Preisen, Club-Verknüpfung und Statistiken.',
+    closingPrimaryCta: 'Mein Player-Konto erstellen',
+    closingSecondaryCta: 'Assistenten fragen',
   },
   mockupMeta: {
     clubes: {
-      domain: 'panel.sanmateopadel.de',
+      domain: 'panel.tuclubdepadel.es',
       label: 'Club-Dashboard · Plan & White-Label',
       contextTag: 'Club White-Label-Marke',
     },
     escuelas: {
-      domain: 'akademie.sanmateopadel.de',
+      domain: 'akademie.tuclubdepadel.es',
       label: 'Akademie-Matrix · Gruppen & Bewertungen',
       contextTag: 'Gruppen, Level & Anwesenheit',
     },
@@ -149,8 +154,8 @@ export const DE_SOLUTIONS: SolutionsCopy = {
     },
   },
   mockupLabels: {
-    clubsGreeting: 'Hallo, Mateo',
-    clubsSub: 'San Mateo Padel Club · Heutiger Plan',
+    clubsGreeting: 'Hallo, Alex',
+    clubsSub: 'Tu Club de Pádel · Heutiger Plan',
     clubsBadge: '6 vernetzte Plätze',
     clubsOcc: 'Auslastung heute',
     clubsSplit: 'Geteilte Zahlung',

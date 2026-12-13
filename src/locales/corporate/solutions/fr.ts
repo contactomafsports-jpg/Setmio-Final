@@ -105,15 +105,20 @@ export const FR_SOLUTIONS: SolutionsCopy = {
     calloutDesc:
       'Découvrez Setmio Pro pour des réservations sans commission, la domotique des terrains et votre application en marque blanche.',
     calloutCta: 'Découvrir Setmio Pro',
+    closingTitle: 'Des questions avant de commencer',
+    closingSubtitle:
+      'Créez votre compte gratuit ou interrogez l’assistant sur les tarifs, le lien avec votre club et vos statistiques.',
+    closingPrimaryCta: 'Créer mon compte Player',
+    closingSecondaryCta: 'Demander à l’assistant',
   },
   mockupMeta: {
     clubes: {
-      domain: 'panel.sanmateopadel.fr',
+      domain: 'panel.tuclubdepadel.es',
       label: 'Tableau Club · Planning & Marque Blanche',
       contextTag: 'Marque blanche du club',
     },
     escuelas: {
-      domain: 'academie.sanmateopadel.fr',
+      domain: 'academie.tuclubdepadel.es',
       label: 'Matrice Académie · Groupes & Évaluations',
       contextTag: 'Groupes, niveaux & appels',
     },
@@ -149,8 +154,8 @@ export const FR_SOLUTIONS: SolutionsCopy = {
     },
   },
   mockupLabels: {
-    clubsGreeting: 'Bonjour, Mateo',
-    clubsSub: 'San Mateo Padel Club · Planning du jour',
+    clubsGreeting: 'Bonjour, Alex',
+    clubsSub: 'Tu Club de Pádel · Planning du jour',
     clubsBadge: '6 terrains synchronisés',
     clubsOcc: 'Occupation du jour',
     clubsSplit: 'Paiement partagé',

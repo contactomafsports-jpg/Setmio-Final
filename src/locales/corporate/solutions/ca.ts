@@ -105,15 +105,20 @@ export const CA_SOLUTIONS: SolutionsCopy = {
     calloutDesc:
       'Descobreix Setmio Pro per a reserves sense comissions, domòtica i marca blanca pròpia connectada amb els teus jugadors.',
     calloutCta: 'Coneix Setmio Pro',
+    closingTitle: 'Dubtes abans de començar',
+    closingSubtitle:
+      'Crea el teu compte gratuït o pregunta a l’assistent sobre preus, vinculació amb el teu club i estadístiques.',
+    closingPrimaryCta: 'Crear el meu compte Player',
+    closingSecondaryCta: 'Preguntar a l’assistent',
   },
   mockupMeta: {
     clubes: {
-      domain: 'panel.clubpadelsanmateo.cat',
+      domain: 'panel.tuclubdepadel.es',
       label: 'Tauler del Club · Quadrant i Marca Blanca',
       contextTag: 'Marca blanca del club',
     },
     escuelas: {
-      domain: 'escola.clubpadelsanmateo.cat',
+      domain: 'escola.tuclubdepadel.es',
       label: 'Matriu Docent · Grups i Avaluacions',
       contextTag: 'Grups, nivells i assistència',
     },
@@ -149,8 +154,8 @@ export const CA_SOLUTIONS: SolutionsCopy = {
     },
   },
   mockupLabels: {
-    clubsGreeting: 'Hola, Mateo',
-    clubsSub: 'Club Pàdel San Mateo · Quadrant avui',
+    clubsGreeting: 'Hola, Alex',
+    clubsSub: 'Tu Club de Pádel · Quadrant avui',
     clubsBadge: '6 pistes sincronitzades',
     clubsOcc: 'Ocupació avui',
     clubsSplit: 'Pagament dividit',

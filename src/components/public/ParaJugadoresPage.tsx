@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Link2,
   Smartphone,
+  Sparkles,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -512,8 +513,56 @@ export function ParaJugadoresPage({
         </CorporateContainer>
       </section>
 
-      {/* 3. DISCREET CLUB CALLOUT */}
-      <section className="py-10 sm:py-14">
+      {/* 3. CIERRE COMPACTO PLAYER — ANTES DEL BLOQUE PRO */}
+      <section className="pt-10 sm:pt-14 pb-3 sm:pb-4">
+        <CorporateContainer>
+          <FeaturesRevealBlock reducedMotion={reducedMotion}>
+            <div className="rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.05] border border-[#E5E7EB] dark:border-white/[0.14] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 text-start">
+              <div className="space-y-2 max-w-xl min-w-0">
+                <CorporateEyebrow accent="violet">{p.eyebrow}</CorporateEyebrow>
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white font-display leading-snug">
+                  {p.closingTitle}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
+                  {p.closingSubtitle}
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 shrink-0">
+                <a
+                  href="/registro/paso-1?track=player"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/registro/paso-1?track=player', 'register_step_1');
+                  }}
+                  className="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#8B5CF6] bg-[#8B5CF6] hover:bg-[#8B5CF6]/90 text-white font-semibold text-sm px-6 py-2.5 shadow-sm shadow-[#8B5CF6]/20 transition-[transform,background-color] duration-200 ease-out md:hover:-translate-y-[1px] motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer active:scale-[0.98] whitespace-nowrap"
+                >
+                  <span>{p.closingPrimaryCta}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.dispatchEvent(
+                      new CustomEvent('setmio:open-corporate-ai', {
+                        detail: { context: 'player' },
+                      })
+                    );
+                  }}
+                  className="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-white dark:bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-2.5 transition-colors duration-200 motion-reduce:transition-none cursor-pointer active:scale-[0.98] whitespace-nowrap"
+                >
+                  <Sparkles className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229] shrink-0" />
+                  <span>{p.closingSecondaryCta}</span>
+                </button>
+              </div>
+            </div>
+          </FeaturesRevealBlock>
+        </CorporateContainer>
+      </section>
+
+      {/* 4. DISCREET CLUB CALLOUT (SECONDARY CROSS-SELL) */}
+      <section className="pt-3 sm:pt-4 pb-10 sm:pb-14">
         <CorporateContainer>
           <FeaturesRevealBlock reducedMotion={reducedMotion}>
             <div className="rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-start">

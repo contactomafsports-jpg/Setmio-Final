@@ -128,13 +128,13 @@ const ES_HOME: LocalizedHomeOverlay = {
         'El administrador del club ve Setmio. Su personal y sus clientes solo ven la marca de su club, nunca Setmio. Tu web, tu portal y tu app de marca blanca para tus clientes (distinta de Setmio Player).',
       adminLabel: 'Administrador del club',
       clubViewLabel: 'Personal y clientes',
-      sampleClubName: 'Club Pádel San Mateo',
+      sampleClubName: 'Tu Club de Pádel',
     },
     publicWeb: {
       title: 'Web pública del club o profesional',
       description:
         'Tu club o tu perfil con su propia web pública, con tus colores, tu dominio y tus reservas.',
-      domainPreview: 'clubpadelsanmateo.es',
+      domainPreview: 'tuclubdepadel.es',
       sampleHeading: 'Reserva tu pista sin intermediarios',
     },
     aiAgentCard: {
@@ -183,7 +183,7 @@ const ES_HOME: LocalizedHomeOverlay = {
   proSection: {
     title: 'Setmio Pro. Todo lo que necesita tu club, en una plataforma.',
     laptopMockup: {
-      clubName: 'Club Pádel San Mateo',
+      clubName: 'Tu Club de Pádel',
       title: 'Resumen del club',
       bookingsTodayLabel: 'Reservas hoy',
       bookingsTodayValue: '42',
@@ -260,7 +260,7 @@ const ES_HOME: LocalizedHomeOverlay = {
     sampleDataToday: 'Datos de ejemplo · Hoy',
     sampleWord: 'Ejemplo',
     exampleAppClub: 'Ejemplo · App Club',
-    helloMateo: 'Hola, Mateo',
+    helloMateo: 'Hola, Alex',
     paidBadge: 'PAGADO',
     bookCourtBtn: 'Reservar pista',
     schoolBtn: 'Escuela',
@@ -289,7 +289,7 @@ const ES_HOME: LocalizedHomeOverlay = {
     modalTitle: 'Solicita tu registro en Setmio Pro',
     modalSubtitle: 'Configuración guiada e implantación asistida adaptada a tu organización.',
     orgNameLabel: 'Nombre de la organización o club',
-    orgNamePlaceholder: 'ej. Club Pádel San Mateo',
+    orgNamePlaceholder: 'ej. Tu Club de Pádel',
     subdomainLabel: 'Subdominio inicial',
     subdomainPlaceholder: 'tuclub',
     courtsCountLabel: 'Número de pistas',
@@ -342,12 +342,12 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         description: 'O administrador do club ve Setmio. O seu persoal e os seus clientes só ven a marca do club, nunca Setmio. A túa web, portal e app de marca branca para clientes (distinta de Setmio Player).',
         adminLabel: 'Administrador do club',
         clubViewLabel: 'Persoal e clientes',
-        sampleClubName: 'Club Pádel San Mateo',
+        sampleClubName: 'Tu Club de Pádel',
       },
       publicWeb: {
         title: 'Web pública do club ou profesional',
         description: 'O teu club ou perfil coa súa propia web pública, coas túas cores, dominio e reservas.',
-        domainPreview: 'clubpadelsanmateo.es',
+        domainPreview: 'tuclubdepadel.es',
         sampleHeading: 'Reserva a túa pista sen intermediarios',
       },
       aiAgentCard: {
@@ -384,7 +384,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     proSection: {
       title: 'Setmio Pro. Todo o que precisa o teu club, nunha plataforma.',
       laptopMockup: {
-        clubName: 'Club Pádel San Mateo',
+        clubName: 'Tu Club de Pádel',
         title: 'Resumo do club',
         bookingsTodayLabel: 'Reservas hoxe',
         bookingsTodayValue: '42',
@@ -460,7 +460,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       sampleDataToday: 'Datos de exemplo · Hoxe',
       sampleWord: 'Exemplo',
       exampleAppClub: 'Exemplo · App Club',
-      helloMateo: 'Ola, Mateo',
+      helloMateo: 'Ola, Alex',
       paidBadge: 'PAGADO',
       bookCourtBtn: 'Reservar pista',
       schoolBtn: 'Escola',
@@ -489,7 +489,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       modalTitle: 'Solicita o teu rexistro en Setmio Pro',
       modalSubtitle: 'Configuración guiada e implantación asistida adaptada á túa organización.',
       orgNameLabel: 'Nome da organización ou club',
-      orgNamePlaceholder: 'ex. Club Pádel San Mateo',
+      orgNamePlaceholder: 'ex. Tu Club de Pádel',
       subdomainLabel: 'Subdominio inicial',
       subdomainPlaceholder: 'oteuclub',
       courtsCountLabel: 'Número de pistas',
@@ -539,12 +539,12 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         description: 'Club admins see Setmio. Your staff and members only see your club brand, never Setmio. Your own website, portal, and branded app (separate from Setmio Player).',
         adminLabel: 'Club Administrator',
         clubViewLabel: 'Staff & members',
-        sampleClubName: 'Club Pádel San Mateo',
+        sampleClubName: 'Tu Club de Pádel',
       },
       publicWeb: {
         title: 'Public website for club or pro',
         description: 'Your club or profile with its own public site, your brand colors, custom domain, and direct bookings.',
-        domainPreview: 'clubpadelsanmateo.es',
+        domainPreview: 'tuclubdepadel.es',
         sampleHeading: 'Book your court directly',
       },
       aiAgentCard: {
@@ -581,7 +581,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     proSection: {
       title: 'Setmio Pro. Everything your club needs in a single platform.',
       laptopMockup: {
-        clubName: 'Club Pádel San Mateo',
+        clubName: 'Tu Club de Pádel',
         title: 'Club Overview',
         bookingsTodayLabel: 'Bookings today',
         bookingsTodayValue: '42',
@@ -657,7 +657,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       sampleDataToday: 'Sample data · Today',
       sampleWord: 'Sample',
       exampleAppClub: 'Sample · Club App',
-      helloMateo: 'Hi, Mateo',
+      helloMateo: 'Hi, Alex',
       paidBadge: 'PAID',
       bookCourtBtn: 'Book court',
       schoolBtn: 'Academy',
@@ -686,7 +686,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       modalTitle: 'Request your Setmio Pro onboarding',
       modalSubtitle: 'Guided setup and assisted launch tailored to your organization.',
       orgNameLabel: 'Club or organization name',
-      orgNamePlaceholder: 'e.g. San Mateo Padel Club',
+      orgNamePlaceholder: 'e.g. Tu Club de Pádel',
       subdomainLabel: 'Initial subdomain',
       subdomainPlaceholder: 'yourclub',
       courtsCountLabel: 'Number of courts',
@@ -736,12 +736,12 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         description: 'O administrador vê Setmio. A tua equipa e os teus clientes veem apenas a marca do clube, nunca Setmio. O teu site, portal e app próprios (distintos da Setmio Player).',
         adminLabel: 'Administrador do clube',
         clubViewLabel: 'Equipa e clientes',
-        sampleClubName: 'Club Pádel San Mateo',
+        sampleClubName: 'Tu Club de Pádel',
       },
       publicWeb: {
         title: 'Site público do clube ou profissional',
         description: 'O teu clube ou perfil com site público próprio, cores, domínio e reservas diretas.',
-        domainPreview: 'clubpadelsanmateo.es',
+        domainPreview: 'tuclubdepadel.es',
         sampleHeading: 'Reserva o teu campo sem intermediários',
       },
       aiAgentCard: {
@@ -778,7 +778,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     proSection: {
       title: 'Setmio Pro. Tudo o que o teu clube precisa, numa só plataforma.',
       laptopMockup: {
-        clubName: 'Club Pádel San Mateo',
+        clubName: 'Tu Club de Pádel',
         title: 'Resumo do clube',
         bookingsTodayLabel: 'Reservas hoje',
         bookingsTodayValue: '42',
@@ -854,7 +854,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       sampleDataToday: 'Dados de exemplo · Hoje',
       sampleWord: 'Exemplo',
       exampleAppClub: 'Exemplo · App Clube',
-      helloMateo: 'Olá, Mateo',
+      helloMateo: 'Olá, Alex',
       paidBadge: 'PAGO',
       bookCourtBtn: 'Reservar campo',
       schoolBtn: 'Escola',
@@ -933,12 +933,12 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         description: 'L’administrateur voit Setmio. Votre équipe et vos membres ne voient que la marque de votre club, jamais Setmio. Votre site et votre app dédiée (distincte de Setmio Player).',
         adminLabel: 'Administrateur du club',
         clubViewLabel: 'Équipe et clients',
-        sampleClubName: 'Club Pádel San Mateo',
+        sampleClubName: 'Tu Club de Pádel',
       },
       publicWeb: {
         title: 'Site public du club ou pro',
         description: 'Votre club ou profil dispose de son propre site public à vos couleurs, avec votre domaine et vos réservations.',
-        domainPreview: 'clubpadelsanmateo.es',
+        domainPreview: 'tuclubdepadel.es',
         sampleHeading: 'Réservez votre piste sans intermédiaires',
       },
       aiAgentCard: {
@@ -975,7 +975,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     proSection: {
       title: 'Setmio Pro. Tout ce dont votre club a besoin, sur une seule plateforme.',
       laptopMockup: {
-        clubName: 'Club Pádel San Mateo',
+        clubName: 'Tu Club de Pádel',
         title: 'Aperçu du club',
         bookingsTodayLabel: 'Réservations aujourd’hui',
         bookingsTodayValue: '42',
@@ -1051,7 +1051,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       sampleDataToday: 'Données exemple · Aujourd’hui',
       sampleWord: 'Exemple',
       exampleAppClub: 'Exemple · App Club',
-      helloMateo: 'Bonjour, Mateo',
+      helloMateo: 'Bonjour, Alex',
       paidBadge: 'PAYÉ',
       bookCourtBtn: 'Réserver une piste',
       schoolBtn: 'Académie',
@@ -1130,12 +1130,12 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         description: 'Der Club-Admin sieht Setmio. Dein Team und deine Kunden sehen nur deine Clubmarke – nie Setmio. Eigene Website und eigene App (getrennt von Setmio Player).',
         adminLabel: 'Club-Administrator',
         clubViewLabel: 'Team & Mitglieder',
-        sampleClubName: 'Club Pádel San Mateo',
+        sampleClubName: 'Tu Club de Pádel',
       },
       publicWeb: {
         title: 'Öffentliche Club- oder Profi-Website',
         description: 'Dein Club oder Profil mit eigener öffentlicher Website, deinen Farben, deiner Domain und Buchungen.',
-        domainPreview: 'clubpadelsanmateo.es',
+        domainPreview: 'tuclubdepadel.es',
         sampleHeading: 'Platz direkt ohne Umwege buchen',
       },
       aiAgentCard: {
@@ -1172,7 +1172,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     proSection: {
       title: 'Setmio Pro. Alles, was dein Club braucht, auf einer Plattform.',
       laptopMockup: {
-        clubName: 'Club Pádel San Mateo',
+        clubName: 'Tu Club de Pádel',
         title: 'Club-Übersicht',
         bookingsTodayLabel: 'Buchungen heute',
         bookingsTodayValue: '42',
@@ -1248,7 +1248,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       sampleDataToday: 'Beispieldaten · Heute',
       sampleWord: 'Beispiel',
       exampleAppClub: 'Beispiel · Club-App',
-      helloMateo: 'Hallo, Mateo',
+      helloMateo: 'Hallo, Alex',
       paidBadge: 'BEZAHLT',
       bookCourtBtn: 'Platz buchen',
       schoolBtn: 'Akademie',
@@ -1327,12 +1327,12 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         description: 'L’amministratore vede Setmio. Staff e clienti vedono solo il brand del club, mai Setmio. Sito, portale e app dedicata (distinta da Setmio Player).',
         adminLabel: 'Amministratore club',
         clubViewLabel: 'Staff e clienti',
-        sampleClubName: 'Club Pádel San Mateo',
+        sampleClubName: 'Tu Club de Pádel',
       },
       publicWeb: {
         title: 'Sito pubblico del club o professionista',
         description: 'Il tuo club o profilo con sito pubblico dedicato, i tuoi colori, dominio e prenotazioni dirette.',
-        domainPreview: 'clubpadelsanmateo.es',
+        domainPreview: 'tuclubdepadel.es',
         sampleHeading: 'Prenota il campo senza intermediari',
       },
       aiAgentCard: {
@@ -1369,7 +1369,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     proSection: {
       title: 'Setmio Pro. Tutto ciò che serve al tuo club in una piattaforma.',
       laptopMockup: {
-        clubName: 'Club Pádel San Mateo',
+        clubName: 'Tu Club de Pádel',
         title: 'Riepilogo del club',
         bookingsTodayLabel: 'Prenotazioni oggi',
         bookingsTodayValue: '42',
@@ -1445,7 +1445,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       sampleDataToday: 'Dati esempio · Oggi',
       sampleWord: 'Esempio',
       exampleAppClub: 'Esempio · App Club',
-      helloMateo: 'Ciao, Mateo',
+      helloMateo: 'Ciao, Alex',
       paidBadge: 'PAGATO',
       bookCourtBtn: 'Prenota campo',
       schoolBtn: 'Scuola',
@@ -1524,12 +1524,12 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         description: 'L’administrador del club veu Setmio. El teu personal i clients només veuen la marca del club, mai Setmio. Web, portal i app propis (distinta de Setmio Player).',
         adminLabel: 'Administrador del club',
         clubViewLabel: 'Personal i clients',
-        sampleClubName: 'Club Pádel San Mateo',
+        sampleClubName: 'Tu Club de Pádel',
       },
       publicWeb: {
         title: 'Web pública del club o professional',
         description: 'El teu club o perfil amb web pública pròpia, colors, domini i reserves directes.',
-        domainPreview: 'clubpadelsanmateo.es',
+        domainPreview: 'tuclubdepadel.es',
         sampleHeading: 'Reserva la teva pista sense intermediaris',
       },
       aiAgentCard: {
@@ -1566,7 +1566,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     proSection: {
       title: 'Setmio Pro. Tot el que necessita el teu club, en una plataforma.',
       laptopMockup: {
-        clubName: 'Club Pádel San Mateo',
+        clubName: 'Tu Club de Pádel',
         title: 'Resum del club',
         bookingsTodayLabel: 'Reserves avui',
         bookingsTodayValue: '42',
@@ -1642,7 +1642,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       sampleDataToday: 'Dades d’exemple · Avui',
       sampleWord: 'Exemple',
       exampleAppClub: 'Exemple · App Club',
-      helloMateo: 'Hola, Mateo',
+      helloMateo: 'Hola, Alex',
       paidBadge: 'PAGAT',
       bookCourtBtn: 'Reservar pista',
       schoolBtn: 'Escola',
@@ -1721,12 +1721,12 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         description: 'Klubeko administratzaileak Setmio ikusten du. Langileek eta bezeroek klubaren marka bakarrik ikusten dute, inoiz ez Setmio (Setmio Playerretik bereizia).',
         adminLabel: 'Klubeko administratzailea',
         clubViewLabel: 'Langileak eta bezeroak',
-        sampleClubName: 'Club Pádel San Mateo',
+        sampleClubName: 'Tu Club de Pádel',
       },
       publicWeb: {
         title: 'Klubaren edo profesionalaren web publikoa',
         description: 'Zure kluba edo profila bere web publikoarekin, koloreekin, domeinuarekin eta zuzeneko erreserbekin.',
-        domainPreview: 'clubpadelsanmateo.es',
+        domainPreview: 'tuclubdepadel.es',
         sampleHeading: 'Erreserbatu pista bitartekaririk gabe',
       },
       aiAgentCard: {
@@ -1763,7 +1763,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     proSection: {
       title: 'Setmio Pro. Zure klubak behar duen guztia, plataforma bakarrean.',
       laptopMockup: {
-        clubName: 'Club Pádel San Mateo',
+        clubName: 'Tu Club de Pádel',
         title: 'Klubaren laburpena',
         bookingsTodayLabel: 'Gaurko erreserbak',
         bookingsTodayValue: '42',
@@ -1839,7 +1839,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       sampleDataToday: 'Adibide datuak · Gaur',
       sampleWord: 'Adibidea',
       exampleAppClub: 'Adibidea · Klub App',
-      helloMateo: 'Kaixo, Mateo',
+      helloMateo: 'Kaixo, Alex',
       paidBadge: 'ORDAINDUA',
       bookCourtBtn: 'Pista erreserbatu',
       schoolBtn: 'Eskola',
@@ -1918,12 +1918,12 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         description: 'L’administrador del club veu Setmio. El teu personal i clients només veuen la marca del club, mai Setmio. La teua web, portal i app propis (distinta de Setmio Player).',
         adminLabel: 'Administrador del club',
         clubViewLabel: 'Personal i clients',
-        sampleClubName: 'Club Pádel San Mateo',
+        sampleClubName: 'Tu Club de Pádel',
       },
       publicWeb: {
         title: 'Web pública del club o professional',
         description: 'El teu club o perfil amb web pública pròpia, colors, domini i reserves directes.',
-        domainPreview: 'clubpadelsanmateo.es',
+        domainPreview: 'tuclubdepadel.es',
         sampleHeading: 'Reserva la teua pista sense intermediaris',
       },
       aiAgentCard: {
@@ -1960,7 +1960,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     proSection: {
       title: 'Setmio Pro. Tot el que necessita el teu club, en una plataforma.',
       laptopMockup: {
-        clubName: 'Club Pádel San Mateo',
+        clubName: 'Tu Club de Pádel',
         title: 'Resum del club',
         bookingsTodayLabel: 'Reserves hui',
         bookingsTodayValue: '42',
@@ -2036,7 +2036,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       sampleDataToday: 'Dades d’exemple · Hui',
       sampleWord: 'Exemple',
       exampleAppClub: 'Exemple · App Club',
-      helloMateo: 'Hola, Mateo',
+      helloMateo: 'Hola, Alex',
       paidBadge: 'PAGAT',
       bookCourtBtn: 'Reservar pista',
       schoolBtn: 'Escola',
@@ -2115,12 +2115,12 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
         description: 'يرى مدير النادي Setmio، بينما يرى فريقك وعملاؤك علامة ناديك فقط دون ظهور Setmio. موقعك وتطبيقك الخاص (منفصل عن Setmio Player).',
         adminLabel: 'مدير النادي',
         clubViewLabel: 'الفريق والعملاء',
-        sampleClubName: 'Club Pádel San Mateo',
+        sampleClubName: 'Tu Club de Pádel',
       },
       publicWeb: {
         title: 'موقع عام للنادي أو المدرب',
         description: 'موقع إلكتروني خاص بناديك أو ملفك الاحترافي بألوانك ونطاقك وحجوزاتك المباشرة.',
-        domainPreview: 'clubpadelsanmateo.es',
+        domainPreview: 'tuclubdepadel.es',
         sampleHeading: 'احجز ملعبك مباشرة دون وسطاء',
       },
       aiAgentCard: {
@@ -2157,7 +2157,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     proSection: {
       title: 'Setmio Pro. كل ما يحتاجه ناديك في منصة واحدة.',
       laptopMockup: {
-        clubName: 'Club Pádel San Mateo',
+        clubName: 'Tu Club de Pádel',
         title: 'ملخص النادي',
         bookingsTodayLabel: 'حجوزات اليوم',
         bookingsTodayValue: '42',
@@ -2233,7 +2233,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       sampleDataToday: 'بيانات مثال · اليوم',
       sampleWord: 'مثال',
       exampleAppClub: 'مثال · تطبيق النادي',
-      helloMateo: 'مرحباً، ماتيو',
+      helloMateo: 'مرحباً، أليكس',
       paidBadge: 'مدفوع',
       bookCourtBtn: 'احجز ملعباً',
       schoolBtn: 'الأكاديمية',
@@ -2262,7 +2262,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       modalTitle: 'اطلب تفعيل حسابك في Setmio Pro',
       modalSubtitle: 'إعداد موجه وتنفيذ مساعَد مخصص لمؤسستك.',
       orgNameLabel: 'اسم النادي أو المؤسسة',
-      orgNamePlaceholder: 'مثال: نادي سان ماتيو للبادل',
+      orgNamePlaceholder: 'مثال: Tu Club de Pádel',
       subdomainLabel: 'النطاق الفرعي المبدئي',
       subdomainPlaceholder: 'yourclub',
       courtsCountLabel: 'عدد الملاعب',

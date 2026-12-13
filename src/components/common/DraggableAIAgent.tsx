@@ -18,6 +18,9 @@ import {
   Cpu,
   Tag,
   ArrowRight,
+  Link2,
+  BarChart3,
+  UserPlus,
 } from 'lucide-react';
 import { getCorporateCommon } from '../../locales/corporate';
 import { SetmioSymbol } from './SetmioLogo';
@@ -53,6 +56,7 @@ export const DraggableAIAgent: React.FC = () => {
   const aiModalCopy = getCorporateCommon(language).aiModal;
 
   const [isOpen, setIsOpen] = useState(false);
+  const [aiContext, setAiContext] = useState<'corporate' | 'player'>('corporate');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [inputText, setInputText] = useState('');
   const [promptsDismissed, setPromptsDismissed] = useState(false);
@@ -68,6 +72,14 @@ export const DraggableAIAgent: React.FC = () => {
       cta?: { label: string; path: string; page: PublicPage };
     }>
   >(() => [{ id: 'corp-welcome', sender: 'assistant', text: aiModalCopy.welcome }]);
+  const [playerMessages, setPlayerMessages] = useState<
+    Array<{
+      id: string;
+      sender: 'user' | 'assistant';
+      text: string;
+      cta?: { label: string; path: string; page: PublicPage };
+    }>
+  >(() => [{ id: 'player-welcome', sender: 'assistant', text: aiModalCopy.playerWelcome }]);
   const [position, setPosition] = useState<{ x: number; y: number }>({ x: 24, y: 88 });
   const [isDragging, setIsDragging] = useState(false);
   const dragRef = useRef<{ startX: number; startY: number; posX: number; posY: number }>({
@@ -86,7 +98,14 @@ export const DraggableAIAgent: React.FC = () => {
         ? [{ id: 'corp-welcome', sender: 'assistant', text: aiModalCopy.welcome }]
         : prev.map((m) => (m.id === 'corp-welcome' ? { ...m, text: aiModalCopy.welcome } : m))
     );
-  }, [language, aiModalCopy.welcome]);
+    setPlayerMessages((prev) =>
+      prev.length === 0
+        ? [{ id: 'player-welcome', sender: 'assistant', text: aiModalCopy.playerWelcome }]
+        : prev.map((m) =>
+            m.id === 'player-welcome' ? { ...m, text: aiModalCopy.playerWelcome } : m
+          )
+    );
+  }, [language, aiModalCopy.welcome, aiModalCopy.playerWelcome]);
 
   const widgetMode = currentTenant.settings.chatWidgetMode || 'both';
 
@@ -139,11 +158,29 @@ export const DraggableAIAgent: React.FC = () => {
     };
   }, [isPublicCorporate]);
 
-  // Listen for top-bar AI toggle event on public corporate pages
+  // Listen for top-bar AI toggle or contextual open events on public corporate pages
   useEffect(() => {
-    const handleToggleCorporateAi = () => setIsOpen((prev) => !prev);
+    const handleToggleCorporateAi = () => {
+      setIsOpen((prev) => {
+        if (!prev) {
+          setAiContext('corporate');
+        }
+        return !prev;
+      });
+    };
+    const handleOpenCorporateAi = (event: Event) => {
+      const detail = (event as CustomEvent<{ context?: 'corporate' | 'player' }>).detail;
+      const targetContext = detail?.context === 'player' ? 'player' : 'corporate';
+      setAiContext(targetContext);
+      setPromptsDismissed(false);
+      setIsOpen(true);
+    };
     window.addEventListener('setmio:toggle-corporate-ai', handleToggleCorporateAi);
-    return () => window.removeEventListener('setmio:toggle-corporate-ai', handleToggleCorporateAi);
+    window.addEventListener('setmio:open-corporate-ai', handleOpenCorporateAi);
+    return () => {
+      window.removeEventListener('setmio:toggle-corporate-ai', handleToggleCorporateAi);
+      window.removeEventListener('setmio:open-corporate-ai', handleOpenCorporateAi);
+    };
   }, []);
 
   // Auto scroll internal chat container & lock background scroll only while fullscreen/modal is open
@@ -164,7 +201,7 @@ export const DraggableAIAgent: React.FC = () => {
         document.body.style.overflow = '';
       };
     }
-  }, [aiMessages, corpMessages, isOpen, isPublicCorporate]);
+  }, [aiMessages, corpMessages, playerMessages, aiContext, isOpen, isPublicCorporate]);
 
   // Close corporate modal on Escape
   useEffect(() => {
@@ -232,11 +269,82 @@ export const DraggableAIAgent: React.FC = () => {
 
   const sendCorporateAiMessage = (
     text: string,
-    hint?: 'pricing' | 'pro' | 'domotica' | 'demo' | 'player'
+    hint?:
+      | 'pricing'
+      | 'pro'
+      | 'domotica'
+      | 'demo'
+      | 'player'
+      | 'player_pricing'
+      | 'player_club'
+      | 'player_stats'
+      | 'player_signup'
   ) => {
     const trimmed = text.trim();
     if (!trimmed) return;
     const lower = trimmed.toLowerCase();
+    const now = Date.now();
+
+    if (aiContext === 'player') {
+      let reply = aiModalCopy.playerDefaultResponse;
+      let cta: { label: string; path: string; page: PublicPage } | undefined;
+
+      if (
+        hint === 'player_signup' ||
+        /crear|cuenta|conta|account|regist|alta|sign|inscri|erstell|sortu|إنشاء/.test(lower)
+      ) {
+        reply = aiModalCopy.playerSignupResponse;
+        cta = {
+          label: aiModalCopy.playerSignupCtaLabel,
+          path: '/registro/paso-1?track=player',
+          page: 'register_step_1',
+        };
+      } else if (
+        hint === 'player_pricing' ||
+        /precio|prezo|preu|preço|prezzo|price|preis|tarif|gratis|plus|premium|coste|cuota|سعر|أسعار/.test(
+          lower
+        )
+      ) {
+        reply = aiModalCopy.playerPricingResponse;
+        cta = {
+          label: aiModalCopy.playerPricingCtaLabel,
+          path: '/precios?producto=player',
+          page: 'pricing',
+        };
+      } else if (
+        hint === 'player_club' ||
+        /club|vincular|pin|monedero|bono|reserva|associar|associer|verknüpf|collega|lotu|نادي|ربط/.test(
+          lower
+        )
+      ) {
+        reply = aiModalCopy.playerClubResponse;
+        cta = {
+          label: aiModalCopy.playerSignupCtaLabel,
+          path: '/registro/paso-1?track=player',
+          page: 'register_step_1',
+        };
+      } else if (
+        hint === 'player_stats' ||
+        /estad|estat|stat|nivel|level|pareja|dupla|rival|golpe|video|ia|coach|entren|إحصائ/.test(
+          lower
+        )
+      ) {
+        reply = aiModalCopy.playerStatsResponse;
+        cta = {
+          label: aiModalCopy.playerSignupCtaLabel,
+          path: '/registro/paso-1?track=player',
+          page: 'register_step_1',
+        };
+      }
+
+      setPlayerMessages((prev) => [
+        ...prev,
+        { id: `pu-${now}`, sender: 'user', text: trimmed },
+        { id: `pa-${now + 1}`, sender: 'assistant', text: reply, cta },
+      ]);
+      return;
+    }
+
     let reply = aiModalCopy.defaultResponse;
     let cta: { label: string; path: string; page: PublicPage } | undefined;
 
@@ -272,7 +380,6 @@ export const DraggableAIAgent: React.FC = () => {
       reply = aiModalCopy.proResponse;
     }
 
-    const now = Date.now();
     setCorpMessages((prev) => [
       ...prev,
       { id: `u-${now}`, sender: 'user', text: trimmed },
@@ -296,8 +403,8 @@ export const DraggableAIAgent: React.FC = () => {
     if (isPublicCorporate) {
       return {
         title: aiModalCopy.title,
-        badge: 'Setmio Pro & Player',
-        subtitle: aiModalCopy.subtitle,
+        badge: aiContext === 'player' ? 'Setmio Player' : 'Setmio Pro & Player',
+        subtitle: aiContext === 'player' ? 'Setmio Player' : aiModalCopy.subtitle,
       };
     }
     if (currentView === 'player') {
@@ -315,7 +422,8 @@ export const DraggableAIAgent: React.FC = () => {
   };
 
   const headerInfo = getAgentHeader();
-  const hasUserSentCorporateMsg = corpMessages.some((msg) => msg.sender === 'user');
+  const activePublicMessages = aiContext === 'player' ? playerMessages : corpMessages;
+  const hasUserSentCorporateMsg = activePublicMessages.some((msg) => msg.sender === 'user');
   const showQuickPrompts = !promptsDismissed && !hasUserSentCorporateMsg;
 
   return (
@@ -473,7 +581,7 @@ export const DraggableAIAgent: React.FC = () => {
               ref={corpMessagesScrollRef}
               className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3 text-[13px] tabular-nums bg-white dark:bg-[#0B1A2D]"
             >
-              {corpMessages.map((msg) => (
+              {activePublicMessages.map((msg) => (
                 <div
                   key={msg.id}
                   className={`flex gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
@@ -512,33 +620,58 @@ export const DraggableAIAgent: React.FC = () => {
             {showQuickPrompts && (
               <div className="px-4 pt-2.5 pb-1.5 bg-[#F5F7F8] dark:bg-white/[0.04] border-t border-[#E5E7EB] dark:border-white/[0.12] flex items-center gap-2 shrink-0">
                 <div className="flex-1 min-w-0 flex flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5">
-                  {aiModalCopy.prompts.slice(0, 4).map((promptText, idx) => {
-                    const hints: Array<'pricing' | 'pro' | 'domotica' | 'demo'> = [
-                      'pricing',
-                      'pro',
-                      'domotica',
-                      'demo',
-                    ];
-                    const Icon =
-                      idx === 0
-                        ? Tag
-                        : idx === 1
-                        ? ShieldCheck
-                        : idx === 2
-                        ? Cpu
-                        : CalendarCheck;
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => sendCorporateAiMessage(promptText, hints[idx])}
-                        className="shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-white/[0.14] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] hover:bg-[#B7F229]/15 dark:hover:bg-[#B7F229]/15 text-[11px] font-semibold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
-                      >
-                        <Icon className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                        <span>{promptText}</span>
-                      </button>
-                    );
-                  })}
+                  {aiContext === 'player'
+                    ? aiModalCopy.playerPrompts.slice(0, 4).map((promptText, idx) => {
+                        const hints: Array<
+                          'player_pricing' | 'player_club' | 'player_stats' | 'player_signup'
+                        > = ['player_pricing', 'player_club', 'player_stats', 'player_signup'];
+                        const Icon =
+                          idx === 0
+                            ? Tag
+                            : idx === 1
+                            ? Link2
+                            : idx === 2
+                            ? BarChart3
+                            : UserPlus;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => sendCorporateAiMessage(promptText, hints[idx])}
+                            className="shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-white/[0.14] hover:border-[#8B5CF6] dark:hover:border-[#B7F229] hover:bg-[#8B5CF6]/10 dark:hover:bg-[#B7F229]/15 text-[11px] font-semibold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
+                          >
+                            <Icon className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#B7F229] shrink-0" />
+                            <span>{promptText}</span>
+                          </button>
+                        );
+                      })
+                    : aiModalCopy.prompts.slice(0, 4).map((promptText, idx) => {
+                        const hints: Array<'pricing' | 'pro' | 'domotica' | 'demo'> = [
+                          'pricing',
+                          'pro',
+                          'domotica',
+                          'demo',
+                        ];
+                        const Icon =
+                          idx === 0
+                            ? Tag
+                            : idx === 1
+                            ? ShieldCheck
+                            : idx === 2
+                            ? Cpu
+                            : CalendarCheck;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => sendCorporateAiMessage(promptText, hints[idx])}
+                            className="shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-white/[0.14] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] hover:bg-[#B7F229]/15 dark:hover:bg-[#B7F229]/15 text-[11px] font-semibold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
+                          >
+                            <Icon className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                            <span>{promptText}</span>
+                          </button>
+                        );
+                      })}
                 </div>
                 <button
                   type="button"

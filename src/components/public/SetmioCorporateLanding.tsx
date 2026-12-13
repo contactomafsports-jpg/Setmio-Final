@@ -1033,7 +1033,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
             </p>
           </RevealBlock>
 
-          {/* Pieza visual principal: panel de gestión Club Pádel San Mateo / Hola, Mateo + App Club */}
+          {/* Pieza visual principal: panel de gestión Tu Club de Pádel / Hola, Alex + App Club */}
           <RevealBlock>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
               {/* Portátil: Resumen del club fiel a ClubDashboard */}
@@ -1295,7 +1295,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   </div>
                   <div className="flex items-start gap-1.5 min-w-0 min-h-[1.25rem]">
                     <span className="w-4 h-4 rounded-md bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] text-[9px] font-black flex items-center justify-center shrink-0 mt-0.5">
-                      C
+                      T
                     </span>
                     <span className="text-[11px] font-bold text-[#0B1A2D] dark:text-white leading-tight">
                       {platformCopy.whiteLabel.sampleClubName} · {ex.sampleWord}
@@ -1323,10 +1323,10 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               </div>
 
               <div className="rounded-2xl bg-white dark:bg-[#0B1A2D]/85 border border-[#E5E7EB] dark:border-white/[0.14] overflow-hidden">
-                <div className="px-3.5 py-2 border-b border-[#E5E7EB] dark:border-white/[0.12] flex items-center justify-between gap-2 text-[11px] font-mono text-[#64748B] dark:text-white/75">
+                <div className="px-3.5 py-2 border-b border-[#E5E7EB] dark:border-white/[0.12] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#64748B] dark:text-white/75">
                   <div className="flex items-center gap-2 min-w-0">
                     <Globe className="w-3.5 h-3.5 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
-                    <span className="truncate">{platformCopy.publicWeb.domainPreview}</span>
+                    <span className="break-all sm:whitespace-nowrap">{platformCopy.publicWeb.domainPreview}</span>
                   </div>
                   <span className="text-[10px] font-sans font-semibold text-[#64748B] dark:text-white/70 shrink-0">
                     {ex.sampleWord}
