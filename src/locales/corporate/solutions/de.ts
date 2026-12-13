@@ -52,10 +52,10 @@ export const DE_SOLUTIONS: SolutionsCopy = {
     eyebrow: 'Setmio Player · Persönlicher Spielerbereich',
     title: 'Analysieren Sie Ihr Spiel, Ihre Partner und verbinden Sie sich direkt mit Ihren Clubs.',
     subtitle:
-      'Setmio Player konzentriert sich auf Ihre Leistung auf dem Court: Match-Statistiken, Partner- und Gegneranalysen, KI-Trainingscoach und direkte Verknüpfung mit Ihren Clubs.',
+      'Organisiere deine Matches, verfolge deinen Fortschritt und vernetze dich mit deiner Community. Bei Bedarf buchst du Plätze im Club.',
     primaryCta: 'Setmio Player öffnen',
     secondaryCta: 'Demo entdecken',
-    mediaAlt: 'Padel-Spieler frontal mit Schläger in einem offenen Glascourt',
+    mediaAlt: 'Padel-Spieler beim echten Volley auf einem Outdoor-Glascourt bei natürlichem Tageslicht',
     mediaFallback: 'Setmio Player · Individuelle Leistung',
     pillarsEyebrow: 'Funktionen von Setmio Player',
     pillarsTitle: 'Entwickelt für Ihren sportlichen Fortschritt – ganz ohne Werberauschen.',

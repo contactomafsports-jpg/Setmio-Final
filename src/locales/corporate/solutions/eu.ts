@@ -52,10 +52,10 @@ export const EU_SOLUTIONS: SolutionsCopy = {
     eyebrow: 'Setmio Player · Jokalariaren Gune Pertsonala',
     title: 'Aztertu zure jokoa, bikoteak eta konektatu zuzenean zure klubekin.',
     subtitle:
-      'Setmio Player jokalariaren benetako errendimenduan oinarritzen da: partida-estatistikak, kide eta aurkarien analisia, IA bidezko entrenatzaile laguntzailea eta zure klubekiko lotura zuzena.',
+      'Antolatu zure partidak, jarraitu zure bilakaera eta konektatu zure komunitatearekin. Eta behar duzunean, erreserbatu pista zure klubetan.',
     primaryCta: 'Sartu Setmio Player-era',
     secondaryCta: 'Arakatu demoa',
-    mediaAlt: 'Padel jokalaria aurrez pala eskuan duela ateak irekita dituen kristalezko pista batean',
+    mediaAlt: 'Padel jokalaria kanpoko kristalezko pistan argi naturalarekin benetako boleoa jotzen',
     mediaFallback: 'Setmio Player · Banakako Errendimendua',
     pillarsEyebrow: 'Setmio Player-en gaitasunak',
     pillarsTitle: 'Zure pistako aurrerapenerako diseinatua, zarata komertzialik gabe.',

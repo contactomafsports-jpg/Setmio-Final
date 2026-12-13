@@ -52,10 +52,10 @@ export const VA_SOLUTIONS: SolutionsCopy = {
     eyebrow: 'Setmio Player · Espai Personal del Jugador',
     title: 'Analitza el teu joc, les teues parelles i connecta directe amb els teus clubs.',
     subtitle:
-      'Setmio Player se centra en el rendiment real del jugador: estadístiques de partit, anàlisi de companys i rivals, assistent d’entrenador amb IA i enllaç directe amb els teus clubs.',
+      'Organitza els teus partits, seguix la teva evolució i connecta amb la teva comunitat. I quan ho necessites, reserva pista als teus clubs.',
     primaryCta: 'Accedir a Setmio Player',
     secondaryCta: 'Explorar demo',
-    mediaAlt: 'Jugador de pàdel de front amb la pala dins d’una pista de vidre amb les portes obertes',
+    mediaAlt: 'Jugador de pàdel executant una volea real en pista exterior de vidre amb llum natural',
     mediaFallback: 'Setmio Player · Rendiment Individual',
     pillarsEyebrow: 'Capacitats de Setmio Player',
     pillarsTitle: 'Dissenyat per a la teua progressió en pista, sense soroll comercial.',

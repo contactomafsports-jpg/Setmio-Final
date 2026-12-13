@@ -52,10 +52,10 @@ export const GL_SOLUTIONS: SolutionsCopy = {
     eyebrow: 'Setmio Player · Espazo Persoal do Xogador',
     title: 'Analiza o teu xogo, as túas parellas e conecta directo cos teus clubs.',
     subtitle:
-      'Setmio Player está centrado no rendemento real do xogador: estatísticas de partido, análise de compañeiros e rivais, asistente de adestrador con IA e ligazón directa coas instalacións onde competes e adestras.',
+      'Organiza os teus partidos, segue a túa evolución e conecta coa túa comunidade. E cando o precises, reserva pista nos teus clubs.',
     primaryCta: 'Acceder a Setmio Player',
     secondaryCta: 'Explorar demo',
-    mediaAlt: 'Xogador de pádel de fronte coa súa pa dentro dunha pista de cristal coas portas abertas',
+    mediaAlt: 'Xogador de pádel executando unha volea real en pista exterior de cristal con luz natural',
     mediaFallback: 'Setmio Player · Rendemento Individual',
     pillarsEyebrow: 'Capacidades de Setmio Player',
     pillarsTitle: 'Deseñado para a túa progresión en pista, sen ruído comercial.',

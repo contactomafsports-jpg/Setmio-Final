@@ -154,7 +154,7 @@ const renderLangFlag = (code: SupportedLanguage) => {
 
 let hasPlayedHeaderEntrance = false;
 type HeroHeaderStage = 'top' | 'blur' | 'solid';
-type MobileDrawerGroup = 'pro' | 'player' | null;
+type MobileDrawerGroup = 'pro' | null;
 
 function getContextDrawerGroup(
   page: PublicPage,
@@ -163,14 +163,6 @@ function getContextDrawerGroup(
 ): MobileDrawerGroup {
   const params = new URLSearchParams(search);
   const productParam = params.get('producto');
-  if (
-    page === 'players_app' ||
-    pathname === '/para-jugadores' ||
-    pathname === '/player' ||
-    (page === 'pricing' && productParam === 'player')
-  ) {
-    return 'player';
-  }
   if (
     page === 'pro' ||
     page === 'solutions' ||
@@ -206,10 +198,6 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
   const [mobileOpenGroup, setMobileOpenGroup] = useState<MobileDrawerGroup>(() => {
     if (typeof window === 'undefined') return null;
     return getContextDrawerGroup(publicPage, window.location.search, window.location.pathname);
-  });
-  const [isPlayerCapabilitiesActive, setIsPlayerCapabilitiesActive] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.location.hash === '#capacidades';
   });
   const [currentSearch, setCurrentSearch] = useState<string>(() =>
     typeof window === 'undefined' ? '' : window.location.search
@@ -337,63 +325,25 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const computeCapabilitiesActive = () => {
-      const pathname = window.location.pathname;
-      const isPlayerRoute =
-        publicPage === 'players_app' || pathname === '/para-jugadores' || pathname === '/player';
-      if (!isPlayerRoute) {
-        setIsPlayerCapabilitiesActive(false);
-        return;
-      }
-      if (window.location.hash === '#capacidades') {
-        setIsPlayerCapabilitiesActive(true);
-        return;
-      }
-      const capEl = document.getElementById('capacidades');
-      if (capEl) {
-        const threshold = Math.min(260, window.innerHeight * 0.45);
-        setIsPlayerCapabilitiesActive(capEl.getBoundingClientRect().top <= threshold);
-        return;
-      }
-      setIsPlayerCapabilitiesActive(false);
-    };
-
     const syncLocationContext = () => {
       setCurrentSearch(window.location.search);
       setMobileOpenGroup(
         getContextDrawerGroup(publicPage, window.location.search, window.location.pathname)
       );
-      computeCapabilitiesActive();
     };
 
     syncLocationContext();
 
-    const handlePlayerSectionEvent = (event: Event) => {
-      const detail = (event as CustomEvent<{ section?: 'overview' | 'capacidades' }>).detail;
-      if (detail?.section === 'capacidades') {
-        setIsPlayerCapabilitiesActive(true);
-      } else if (detail?.section === 'overview') {
-        setIsPlayerCapabilitiesActive(false);
-      }
-    };
-
     window.addEventListener('popstate', syncLocationContext);
     window.addEventListener('hashchange', syncLocationContext);
-    window.addEventListener('setmio:player-section-active', handlePlayerSectionEvent);
     return () => {
       window.removeEventListener('popstate', syncLocationContext);
       window.removeEventListener('hashchange', syncLocationContext);
-      window.removeEventListener('setmio:player-section-active', handlePlayerSectionEvent);
     };
   }, [publicPage, mobileOpen]);
 
   const navigate = (path: string, page?: PublicPage, event?: React.MouseEvent) => {
     event?.preventDefault();
-    if (path === '/para-jugadores') {
-      setIsPlayerCapabilitiesActive(false);
-    } else if (path === '/para-jugadores#capacidades') {
-      setIsPlayerCapabilitiesActive(true);
-    }
     closeAll();
     navigateCorporateRoute(path, page || publicPage, setPublicPage, 'instant');
   };
@@ -447,11 +397,8 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
 
   const pricingProductParam = new URLSearchParams(currentSearch).get('producto');
   const isProPricingActive = publicPage === 'pricing' && pricingProductParam === 'pro';
-  const isPlayerPricingActive = publicPage === 'pricing' && pricingProductParam === 'player';
   const isGeneralPricingActive =
     publicPage === 'pricing' && pricingProductParam !== 'pro' && pricingProductParam !== 'player';
-  const isPlayerOverviewActive = publicPage === 'players_app' && !isPlayerCapabilitiesActive;
-  const isPlayerCapsNavActive = publicPage === 'players_app' && isPlayerCapabilitiesActive;
 
   const isOverHero = publicPage === 'home' && heroHeaderStage !== 'solid' && !mobileOpen;
   const isHeroTop = publicPage === 'home' && heroHeaderStage === 'top' && !mobileOpen;
@@ -984,68 +931,22 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                       )}
                     </div>
 
-                    {/* Setmio Player Sub-accordion */}
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setMobileOpenGroup((prev) => (prev === 'player' ? null : 'player'))
-                        }
-                        className={`${mobileLinkClass(publicPage === 'players_app')} cursor-pointer`}
-                        aria-expanded={mobileOpenGroup === 'player'}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-[#8B5CF6] shrink-0" aria-hidden="true" />
-                          <span>{common.nav.setmioPlayerTitle}</span>
-                        </span>
-                        <ChevronDown
-                          className={`w-4 h-4 text-[#64748B] dark:text-white/55 transition-transform duration-200 shrink-0 ${
-                            mobileOpenGroup === 'player' ? 'rotate-180 text-[#8B5CF6]' : ''
-                          }`}
-                        />
-                      </button>
-
-                      {mobileOpenGroup === 'player' && (
-                        <div className="mt-1 mb-1 ms-3 ps-3.5 border-s-2 border-[#8B5CF6]/70 space-y-0.5">
-                          <a
-                            href="/para-jugadores"
-                            onClick={(e) => navigate('/para-jugadores', 'players_app', e)}
-                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
-                              isPlayerOverviewActive
-                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-white'
-                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
-                            }`}
-                          >
-                            <span>{common.nav.overview}</span>
-                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
-                          </a>
-                          <a
-                            href="/para-jugadores#capacidades"
-                            onClick={(e) => navigate('/para-jugadores#capacidades', 'players_app', e)}
-                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
-                              isPlayerCapsNavActive
-                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
-                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
-                            }`}
-                          >
-                            <span>{common.nav.playerCapabilities}</span>
-                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
-                          </a>
-                          <a
-                            href="/precios?producto=player"
-                            onClick={(e) => navigate('/precios?producto=player', 'pricing', e)}
-                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
-                              isPlayerPricingActive
-                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-white'
-                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
-                            }`}
-                          >
-                            <span>{common.nav.playerPricing}</span>
-                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
-                          </a>
-                        </div>
-                      )}
-                    </div>
+                    {/* Direct Setmio Player Row -> /para-jugadores with violet accent */}
+                    <a
+                      href="/para-jugadores"
+                      onClick={(e) => navigate('/para-jugadores', 'players_app', e)}
+                      className={`w-full min-h-[44px] flex items-center justify-between py-3.5 px-2.5 rounded-xl text-[15px] border transition-colors ${
+                        publicPage === 'players_app'
+                          ? 'font-bold bg-[#8B5CF6]/[0.10] dark:bg-[#8B5CF6]/20 border-[#8B5CF6]/55 text-[#0B1A2D] dark:text-white'
+                          : 'font-semibold border-transparent text-[#0B1A2D] dark:text-white hover:bg-[#8B5CF6]/[0.06] dark:hover:bg-[#8B5CF6]/15 hover:border-[#8B5CF6]/30'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="w-2 h-2 rounded-full bg-[#8B5CF6] shrink-0" aria-hidden="true" />
+                        <span>{common.nav.setmioPlayerTitle}</span>
+                      </span>
+                      <ArrowRight className="w-4 h-4 text-[#8B5CF6] shrink-0 rtl:rotate-180" />
+                    </a>
                   </div>
 
                   {/* Explorar Section: Precios, Blog, Contacto (zero duplicates) */}

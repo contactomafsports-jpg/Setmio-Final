@@ -92,6 +92,7 @@ const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
   ];
 
   const offsetIndex = activeIndex >= 0 ? activeIndex : 0;
+  const isPlayerActive = activeIndex === 2;
 
   return (
     <nav
@@ -99,7 +100,7 @@ const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
       className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-30 mx-auto max-w-md lg:hidden pointer-events-none"
     >
       <div className="pointer-events-auto relative rounded-full bg-[#0B1A2D]/95 backdrop-blur-md border border-white/[0.16] p-1 shadow-[0_12px_30px_rgba(11,26,45,0.42)]">
-        {/* Sliding lime active pill (240ms cubic-bezier) */}
+        {/* Sliding active pill: violet on Player, lime on Inicio/Pro/Precios (240ms cubic-bezier) */}
         <div
           aria-hidden="true"
           className="absolute inset-1 pointer-events-none grid grid-cols-4"
@@ -109,7 +110,11 @@ const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
               transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
               transform: `translateX(${(isRtl ? -1 : 1) * offsetIndex * 100}%)`,
             }}
-            className={`h-full w-full rounded-full bg-[#B7F229] shadow-[0_4px_12px_rgba(183,242,41,0.22)] transition-[transform,opacity] duration-[240ms] motion-reduce:transition-none ${
+            className={`h-full w-full rounded-full transition-[transform,opacity,background-color,box-shadow] duration-[240ms] motion-reduce:transition-none ${
+              isPlayerActive
+                ? 'bg-[#8B5CF6] shadow-[0_4px_14px_rgba(139,92,246,0.38)]'
+                : 'bg-[#B7F229] shadow-[0_4px_12px_rgba(183,242,41,0.22)]'
+            } ${
               activeIndex >= 0 ? 'opacity-100' : 'opacity-0'
             }`}
           />
@@ -130,7 +135,9 @@ const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
                 aria-current={isActive ? 'page' : undefined}
                 className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
                   isActive
-                    ? 'text-[#0B1A2D] font-bold'
+                    ? isPlayerActive
+                      ? 'text-white font-bold'
+                      : 'text-[#0B1A2D] font-bold'
                     : 'text-white/80 hover:text-white font-medium'
                 }`}
               >

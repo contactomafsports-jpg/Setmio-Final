@@ -52,10 +52,10 @@ export const IT_SOLUTIONS: SolutionsCopy = {
     eyebrow: 'Setmio Player · Spazio Personale del Giocatore',
     title: 'Analizza il tuo gioco, i tuoi compagni e collegati direttamente ai tuoi circoli.',
     subtitle:
-      'Setmio Player mette al centro le prestazioni in campo: statistiche dei match, analisi di compagni e avversari, coach IA e collegamento diretto ai circoli dove giochi.',
+      'Organizza le tue partite, segui i tuoi progressi e connettiti con la tua community. E quando vuoi, prenota un campo nei tuoi club.',
     primaryCta: 'Accedi a Setmio Player',
     secondaryCta: 'Esplora demo',
-    mediaAlt: 'Giocatore di padel frontale con racchetta dentro un campo in vetro aperto',
+    mediaAlt: 'Giocatore di padel in azione mentre colpisce una volée in campo esterno alla luce naturale',
     mediaFallback: 'Setmio Player · Prestazione Individuale',
     pillarsEyebrow: 'Capacità di Setmio Player',
     pillarsTitle: 'Progettato per la tua crescita in campo, senza distrazioni commerciali.',

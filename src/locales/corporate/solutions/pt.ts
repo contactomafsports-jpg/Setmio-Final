@@ -52,10 +52,10 @@ export const PT_SOLUTIONS: SolutionsCopy = {
     eyebrow: 'Setmio Player · Espaço Pessoal do Jogador',
     title: 'Analise o seu jogo, as suas duplas e ligue-se diretamente aos seus clubes.',
     subtitle:
-      'O Setmio Player foca-se no desempenho real em campo: estatísticas de jogo, análise de parceiros e adversários, assistente técnico com IA e ligação direta aos clubes onde joga e treina.',
+      'Organize os seus jogos, acompanhe a sua evolução e ligue-se à sua comunidade. E quando precisar, reserve campo nos seus clubes.',
     primaryCta: 'Aceder ao Setmio Player',
     secondaryCta: 'Explorar demo',
-    mediaAlt: 'Jogador de padel de frente com a sua raquete num campo de vidro aberto',
+    mediaAlt: 'Jogador de padel a executar um vólei real num campo exterior de vidro com luz natural',
     mediaFallback: 'Setmio Player · Desempenho Individual',
     pillarsEyebrow: 'Capacidades do Setmio Player',
     pillarsTitle: 'Concebido para a sua evolução em campo, sem ruído comercial.',
