@@ -1,13 +1,13 @@
 import type { SolutionsCopy } from '../solutionsCopy';
 
 export const AR_SOLUTIONS: SolutionsCopy = {
-  hubPageTitle: 'الحلول | Setmio Pro و Setmio Player',
+  hubPageTitle: 'ملفات Pro | Setmio Pro',
   detailPageTitleSuffix: 'Setmio Pro',
-  breadcrumbSolutions: 'الحلول',
-  heroEyebrow: 'منظومة Setmio',
-  heroTitle: 'كل ملف في البادل بأداته الخاصة والمتصلة.',
+  breadcrumbSolutions: 'ملفات Pro',
+  heroEyebrow: 'Setmio Pro · ملفات Pro',
+  heroTitle: 'ملفات Pro لكل كيان في عالم البادل الاحترافي.',
   heroSubtitle:
-    'ثمانية حلول متخصصة داخل Setmio Pro لإدارة الأندية والملاعب والبطولات بالهوية البيضاء، إلى جانب Setmio Player المخصص للاعبين.',
+    'ثمانية ملفات متخصصة داخل Setmio Pro لإدارة الأندية والأكاديميات والمدربين والبطولات والاتحادات بهويتك البيضاء الخاصة.',
   ecosystemEyebrow: 'Setmio Pro · 8 ملفات احترافية',
   ecosystemTitle: 'اختر ملفك لاستعراض مسار العمل الكامل.',
   ecosystemNote: '0% عمولة على الحجوزات',

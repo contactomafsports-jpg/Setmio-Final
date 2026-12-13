@@ -203,6 +203,15 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 </li>
                 <li>
                   <a
+                    href="/para-jugadores#capacidades"
+                    onClick={(e) => navigateTo('/para-jugadores#capacidades', 'players_app', e)}
+                    className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/80 hover:text-[#B7F229] transition-colors text-start cursor-pointer"
+                  >
+                    {common.footer.playerCapabilitiesLink}
+                  </a>
+                </li>
+                <li>
+                  <a
                     href="/precios?producto=player"
                     onClick={(e) => navigateTo('/precios?producto=player', 'pricing', e)}
                     className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-[#B7F229] transition-colors text-start cursor-pointer"
@@ -244,7 +253,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                   onClick={(e) => navigateTo('/soluciones', 'solutions', e)}
                   className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
-                  {common.nav.solutions}
+                  {common.nav.solutionsByProfile}
                 </a>
               </li>
               <li>
@@ -253,7 +262,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                   onClick={(e) => navigateTo('/funcionalidades', 'features', e)}
                   className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
-                  {common.nav.features}
+                  {common.nav.modules}
                 </a>
               </li>
               <li>

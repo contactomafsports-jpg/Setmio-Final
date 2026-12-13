@@ -187,7 +187,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
       highlight: 'Pro',
       subtitle: 'Para clubes, escuelas, entrenadores, torneos y profesionales del pádel.',
       valueLine: '',
-      ctaLabel: 'Explorar soluciones',
+      ctaLabel: 'Conocer Setmio Pro',
       imageUrl: '/media/setmio-pro-fondo.jpg',
       imageAlt: 'Club de pádel real al atardecer con pistas azules, cristales y focos encendidos',
     },
@@ -549,6 +549,10 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
             ? base.splitCards.pro.subtitle
             : partial.splitCards?.pro?.subtitle || base.splitCards.pro.subtitle,
         valueLine: '',
+        ctaLabel:
+          partial.splitCards?.pro?.ctaLabel === 'Explorar soluciones'
+            ? base.splitCards.pro.ctaLabel
+            : partial.splitCards?.pro?.ctaLabel || base.splitCards.pro.ctaLabel,
       },
       player: {
         ...base.splitCards.player,

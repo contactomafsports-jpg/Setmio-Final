@@ -177,11 +177,11 @@ export function ProOverviewPage({
 
                 {/* Live Setmio Pro interface preview strip overlaid cleanly at bottom */}
                 <div className="sm:absolute sm:bottom-4 sm:inset-x-4 rounded-none sm:rounded-2xl bg-[#0B1A2D] sm:bg-[#0B1A2D]/95 sm:backdrop-blur-md border-t sm:border border-white/[0.16] p-4 sm:p-4.5 text-white space-y-3">
-                  <div className="flex items-center justify-between gap-3 border-b border-white/[0.12] pb-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-white/[0.12] pb-2.5">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
                       <SetmioLogo variant="horizontal" theme="dark" size="xs" showSubtitle={false} />
                       <span className="hidden sm:inline text-white/30">|</span>
-                      <span className="text-[11px] font-semibold text-white/80 truncate">
+                      <span className="text-[11px] font-semibold text-white/85 leading-snug">
                         {laptopMockup.clubName}
                       </span>
                     </div>
@@ -190,30 +190,30 @@ export function ProOverviewPage({
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div className="rounded-xl bg-white/[0.06] border border-white/[0.12] px-3 py-2">
-                      <div className="text-[10px] text-white/70 truncate">
+                  <div className="grid grid-cols-1 min-[440px]:grid-cols-3 gap-2 sm:gap-2.5">
+                    <div className="rounded-xl bg-white/[0.06] border border-white/[0.12] px-2.5 sm:px-3 py-2 min-w-0">
+                      <div className="text-[11px] text-white/75 leading-snug">
                         {laptopMockup.bookingsTodayLabel}
                       </div>
-                      <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-white mt-0.5">
+                      <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-white mt-0.5 leading-tight">
                         {laptopMockup.bookingsTodayValue}
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-white/[0.06] border border-white/[0.12] px-3 py-2">
-                      <div className="text-[10px] text-white/70 truncate">
+                    <div className="rounded-xl bg-white/[0.06] border border-white/[0.12] px-2.5 sm:px-3 py-2 min-w-0">
+                      <div className="text-[11px] text-white/75 leading-snug">
                         {laptopMockup.activePlayersLabel}
                       </div>
-                      <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-white mt-0.5">
+                      <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-white mt-0.5 leading-tight">
                         {laptopMockup.activePlayersValue}
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-white/[0.06] border border-white/[0.12] px-3 py-2">
-                      <div className="text-[10px] text-white/70 truncate">
+                    <div className="rounded-xl bg-white/[0.06] border border-white/[0.12] px-2.5 sm:px-3 py-2 min-w-0">
+                      <div className="text-[11px] text-white/75 leading-snug">
                         {laptopMockup.monthlyRevenueLabel}
                       </div>
-                      <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-[#B7F229] mt-0.5 truncate">
+                      <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-[#B7F229] mt-0.5 leading-tight">
                         {laptopMockup.monthlyRevenueValue}
                       </div>
                     </div>

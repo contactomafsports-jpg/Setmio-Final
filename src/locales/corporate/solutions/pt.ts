@@ -1,13 +1,13 @@
 import type { SolutionsCopy } from '../solutionsCopy';
 
 export const PT_SOLUTIONS: SolutionsCopy = {
-  hubPageTitle: 'Soluções | Setmio Pro e Setmio Player',
+  hubPageTitle: 'Perfis Pro | Setmio Pro',
   detailPageTitleSuffix: 'Setmio Pro',
-  breadcrumbSolutions: 'Soluções',
-  heroEyebrow: 'Ecossistema Setmio',
-  heroTitle: 'Cada perfil do padel com a sua própria ferramenta ligada.',
+  breadcrumbSolutions: 'Perfis Pro',
+  heroEyebrow: 'Setmio Pro · Perfis Pro',
+  heroTitle: 'Perfis Pro para cada estrutura do padel profissional.',
   heroSubtitle:
-    'Oito soluções especializadas no Setmio Pro para gerir entidades, campos e competições em marca branca, em conjunto com o Setmio Player para o jogador.',
+    'Oito perfis especializados no Setmio Pro para gerir clubes, escolas, treinadores, eventos e entidades em marca branca própria.',
   ecosystemEyebrow: 'Setmio Pro · 8 perfis profissionais',
   ecosystemTitle: 'Escolha o seu perfil para ver o fluxo completo.',
   ecosystemNote: '0% de comissão por reserva',

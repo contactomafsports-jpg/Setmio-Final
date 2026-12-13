@@ -154,18 +154,23 @@ const renderLangFlag = (code: SupportedLanguage) => {
 
 let hasPlayedHeaderEntrance = false;
 type HeroHeaderStage = 'top' | 'blur' | 'solid';
+type MobileDrawerGroup = 'pro' | 'player' | null;
+
+function getContextDrawerGroup(page: PublicPage, search: string, pathname: string): 'pro' | 'player' {
+  const params = new URLSearchParams(search);
+  const productParam = params.get('producto');
+  if (
+    page === 'players_app' ||
+    pathname === '/para-jugadores' ||
+    pathname === '/player' ||
+    (page === 'pricing' && productParam === 'player')
+  ) {
+    return 'player';
+  }
+  return 'pro';
+}
 
 export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: CorporateHeaderProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [solutionsOpen, setSolutionsOpen] = useState(false);
-  const [mobileProOpen, setMobileProOpen] = useState(true);
-  const [mobilePlayerOpen, setMobilePlayerOpen] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
-  const [heroHeaderStage, setHeroHeaderStage] = useState<HeroHeaderStage>('top');
-
-  const solutionsRef = useRef<HTMLDivElement>(null);
-  const langRef = useRef<HTMLDivElement>(null);
-
   const {
     language,
     setLanguage,
@@ -174,6 +179,25 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     publicPage,
     setPublicPage,
   } = useApp();
+
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [solutionsOpen, setSolutionsOpen] = useState(false);
+  const [mobileOpenGroup, setMobileOpenGroup] = useState<MobileDrawerGroup>(() => {
+    if (typeof window === 'undefined') return 'pro';
+    return getContextDrawerGroup(publicPage, window.location.search, window.location.pathname);
+  });
+  const [isPlayerCapabilitiesActive, setIsPlayerCapabilitiesActive] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.hash === '#capacidades';
+  });
+  const [currentSearch, setCurrentSearch] = useState<string>(() =>
+    typeof window === 'undefined' ? '' : window.location.search
+  );
+  const [langOpen, setLangOpen] = useState(false);
+  const [heroHeaderStage, setHeroHeaderStage] = useState<HeroHeaderStage>('top');
+
+  const solutionsRef = useRef<HTMLDivElement>(null);
+  const langRef = useRef<HTMLDivElement>(null);
 
   const [headerEntered, setHeaderEntered] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -289,8 +313,66 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileOpen, langOpen]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const computeCapabilitiesActive = () => {
+      const pathname = window.location.pathname;
+      const isPlayerRoute =
+        publicPage === 'players_app' || pathname === '/para-jugadores' || pathname === '/player';
+      if (!isPlayerRoute) {
+        setIsPlayerCapabilitiesActive(false);
+        return;
+      }
+      if (window.location.hash === '#capacidades') {
+        setIsPlayerCapabilitiesActive(true);
+        return;
+      }
+      const capEl = document.getElementById('capacidades');
+      if (capEl) {
+        const threshold = Math.min(260, window.innerHeight * 0.45);
+        setIsPlayerCapabilitiesActive(capEl.getBoundingClientRect().top <= threshold);
+        return;
+      }
+      setIsPlayerCapabilitiesActive(false);
+    };
+
+    const syncLocationContext = () => {
+      setCurrentSearch(window.location.search);
+      setMobileOpenGroup(
+        getContextDrawerGroup(publicPage, window.location.search, window.location.pathname)
+      );
+      computeCapabilitiesActive();
+    };
+
+    syncLocationContext();
+
+    const handlePlayerSectionEvent = (event: Event) => {
+      const detail = (event as CustomEvent<{ section?: 'overview' | 'capacidades' }>).detail;
+      if (detail?.section === 'capacidades') {
+        setIsPlayerCapabilitiesActive(true);
+      } else if (detail?.section === 'overview') {
+        setIsPlayerCapabilitiesActive(false);
+      }
+    };
+
+    window.addEventListener('popstate', syncLocationContext);
+    window.addEventListener('hashchange', syncLocationContext);
+    window.addEventListener('setmio:player-section-active', handlePlayerSectionEvent);
+    return () => {
+      window.removeEventListener('popstate', syncLocationContext);
+      window.removeEventListener('hashchange', syncLocationContext);
+      window.removeEventListener('setmio:player-section-active', handlePlayerSectionEvent);
+    };
+  }, [publicPage, mobileOpen]);
+
   const navigate = (path: string, page?: PublicPage, event?: React.MouseEvent) => {
     event?.preventDefault();
+    if (path === '/para-jugadores') {
+      setIsPlayerCapabilitiesActive(false);
+    } else if (path === '/para-jugadores#capacidades') {
+      setIsPlayerCapabilitiesActive(true);
+    }
     closeAll();
     navigateCorporateRoute(path, page || publicPage, setPublicPage, 'instant');
   };
@@ -341,6 +423,14 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     publicPage === 'solution_teams' ||
     publicPage === 'solution_pro_players' ||
     publicPage === 'solution_event_organizers';
+
+  const pricingProductParam = new URLSearchParams(currentSearch).get('producto');
+  const isProPricingActive = publicPage === 'pricing' && pricingProductParam === 'pro';
+  const isPlayerPricingActive = publicPage === 'pricing' && pricingProductParam === 'player';
+  const isGeneralPricingActive =
+    publicPage === 'pricing' && pricingProductParam !== 'pro' && pricingProductParam !== 'player';
+  const isPlayerOverviewActive = publicPage === 'players_app' && !isPlayerCapabilitiesActive;
+  const isPlayerCapsNavActive = publicPage === 'players_app' && isPlayerCapabilitiesActive;
 
   const isOverHero = publicPage === 'home' && heroHeaderStage !== 'solid' && !mobileOpen;
   const isHeroTop = publicPage === 'home' && heroHeaderStage === 'top' && !mobileOpen;
@@ -757,7 +847,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
       {/* Full-Height Opaque Mobile Navigation Drawer */}
       {mobileOpen && (
         <div
-          className="fixed inset-x-0 top-16 bottom-0 z-40 flex h-[calc(100dvh-4rem)] flex-col bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white lg:hidden"
+          className="fixed inset-x-0 top-16 bottom-0 z-[45] flex flex-col overflow-hidden bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label={common.nav.mobileMenu}
@@ -765,7 +855,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
           <>
               {/* Smooth Internal Scrollable Links Area (always clears pinned CTA footer) */}
               <nav
-                className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth px-4 sm:px-6 py-3 pb-12"
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth px-4 sm:px-6 pt-2.5 pb-8 scroll-pb-8"
                 aria-label={common.nav.mobileMenu}
               >
                 <div className="divide-y divide-[#E5E7EB]/85 dark:divide-white/[0.1]">
@@ -780,7 +870,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                     </a>
                   </div>
 
-                  {/* Productos Hierarchy: Setmio Pro + Setmio Player */}
+                  {/* Productos Hierarchy: Setmio Pro + Setmio Player (exclusive single open accordion) */}
                   <div className="py-2.5 space-y-1.5">
                     <div className="px-2.5 pt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-white/60">
                       {common.nav.products}
@@ -790,9 +880,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                     <div>
                       <button
                         type="button"
-                        onClick={() => setMobileProOpen((v) => !v)}
+                        onClick={() =>
+                          setMobileOpenGroup((prev) => (prev === 'pro' ? null : 'pro'))
+                        }
                         className={`${mobileLinkClass(isProGroupActive)} cursor-pointer`}
-                        aria-expanded={mobileProOpen}
+                        aria-expanded={mobileOpenGroup === 'pro'}
                       >
                         <span className="flex items-center gap-2">
                           <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" aria-hidden="true" />
@@ -800,12 +892,12 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                         </span>
                         <ChevronDown
                           className={`w-4 h-4 text-[#64748B] dark:text-white/55 transition-transform duration-200 shrink-0 ${
-                            mobileProOpen ? 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]' : ''
+                            mobileOpenGroup === 'pro' ? 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]' : ''
                           }`}
                         />
                       </button>
 
-                      {mobileProOpen && (
+                      {mobileOpenGroup === 'pro' && (
                         <div className="mt-1 mb-2 ms-3 ps-3.5 border-s-2 border-[#B7F229]/70 dark:border-[#B7F229]/60 space-y-0.5">
                           <a
                             href="/pro"
@@ -835,7 +927,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                             href="/funcionalidades"
                             onClick={(e) => navigate('/funcionalidades', 'features', e)}
                             className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
-                              publicPage === 'features'
+                              publicPage === 'features' || publicPage.startsWith('module_')
                                 ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
                                 : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
                             }`}
@@ -858,7 +950,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                           <a
                             href="/precios?producto=pro"
                             onClick={(e) => navigate('/precios?producto=pro', 'pricing', e)}
-                            className="min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05] transition-colors"
+                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
+                              isProPricingActive
+                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
+                            }`}
                           >
                             <span>{common.nav.proPricing}</span>
                             <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
@@ -871,9 +967,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                     <div>
                       <button
                         type="button"
-                        onClick={() => setMobilePlayerOpen((v) => !v)}
+                        onClick={() =>
+                          setMobileOpenGroup((prev) => (prev === 'player' ? null : 'player'))
+                        }
                         className={`${mobileLinkClass(publicPage === 'players_app')} cursor-pointer`}
-                        aria-expanded={mobilePlayerOpen}
+                        aria-expanded={mobileOpenGroup === 'player'}
                       >
                         <span className="flex items-center gap-2">
                           <span className="w-2 h-2 rounded-full bg-[#8B5CF6] shrink-0" aria-hidden="true" />
@@ -881,18 +979,18 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                         </span>
                         <ChevronDown
                           className={`w-4 h-4 text-[#64748B] dark:text-white/55 transition-transform duration-200 shrink-0 ${
-                            mobilePlayerOpen ? 'rotate-180 text-[#8B5CF6]' : ''
+                            mobileOpenGroup === 'player' ? 'rotate-180 text-[#8B5CF6]' : ''
                           }`}
                         />
                       </button>
 
-                      {mobilePlayerOpen && (
+                      {mobileOpenGroup === 'player' && (
                         <div className="mt-1 mb-1 ms-3 ps-3.5 border-s-2 border-[#8B5CF6]/70 space-y-0.5">
                           <a
                             href="/para-jugadores"
                             onClick={(e) => navigate('/para-jugadores', 'players_app', e)}
                             className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
-                              publicPage === 'players_app'
+                              isPlayerOverviewActive
                                 ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-white'
                                 : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
                             }`}
@@ -903,7 +1001,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                           <a
                             href="/para-jugadores#capacidades"
                             onClick={(e) => navigate('/para-jugadores#capacidades', 'players_app', e)}
-                            className="min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05] transition-colors"
+                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
+                              isPlayerCapsNavActive
+                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
+                            }`}
                           >
                             <span>{common.nav.playerCapabilities}</span>
                             <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
@@ -911,7 +1013,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                           <a
                             href="/precios?producto=player"
                             onClick={(e) => navigate('/precios?producto=player', 'pricing', e)}
-                            className="min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05] transition-colors"
+                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
+                              isPlayerPricingActive
+                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-white'
+                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
+                            }`}
                           >
                             <span>{common.nav.playerPricing}</span>
                             <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
@@ -921,105 +1027,48 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                     </div>
                   </div>
 
-                  <div className="py-1">
-                    <a
-                      href="/soluciones"
-                      onClick={(e) => navigate('/soluciones', 'solutions', e)}
-                      className={mobileLinkClass(isSolutionsActive)}
-                    >
-                      <span>{common.nav.solutions}</span>
-                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-white/55 shrink-0 rtl:rotate-180" />
-                    </a>
-                  </div>
+                  {/* Explorar Section: Precios, Blog, Contacto (zero duplicates) */}
+                  <div className="py-2.5 space-y-1">
+                    <div className="px-2.5 pt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-white/60">
+                      {common.nav.explore}
+                    </div>
 
-                  <div className="py-1">
-                    <a
-                      href="/funcionalidades"
-                      onClick={(e) => navigate('/funcionalidades', 'features', e)}
-                      className={mobileLinkClass(publicPage === 'features')}
-                    >
-                      <span>{common.nav.features}</span>
-                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
-                    </a>
-                  </div>
-
-                  <div className="py-1">
-                    <a
-                      href="/domotica"
-                      onClick={(e) => navigate('/domotica', 'modules', e)}
-                      className={mobileLinkClass(publicPage === 'modules')}
-                    >
-                      <span>{common.nav.domotica}</span>
-                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
-                    </a>
-                  </div>
-
-                  <div className="py-1">
                     <a
                       href="/precios"
                       onClick={(e) => navigate('/precios', 'pricing', e)}
-                      className={mobileLinkClass(publicPage === 'pricing')}
+                      className={mobileLinkClass(isGeneralPricingActive)}
                     >
                       <span>{common.nav.pricing}</span>
-                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-white/55 shrink-0 rtl:rotate-180" />
                     </a>
-                  </div>
 
-                  <div className="py-1">
                     <a
                       href="/blog"
                       onClick={(e) => navigate('/blog', 'blog', e)}
                       className={mobileLinkClass(publicPage === 'blog' || publicPage === 'article')}
                     >
                       <span>{common.nav.blog}</span>
-                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-white/55 shrink-0 rtl:rotate-180" />
                     </a>
-                  </div>
 
-                  <div className="py-1">
                     <a
                       href="/contacto"
                       onClick={(e) => navigate('/contacto', 'contact', e)}
                       className={mobileLinkClass(publicPage === 'contact')}
                     >
                       <span>{common.nav.contact}</span>
-                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0 rtl:rotate-180" />
-                    </a>
-                  </div>
-
-                  {/* Mobile Drawer Language Trigger — opens the exact same unified single-column panel */}
-                  <div className="py-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileOpen(false);
-                        setLangOpen(true);
-                      }}
-                      className={`${mobileLinkClass(false)} cursor-pointer`}
-                      aria-expanded={langOpen}
-                      aria-label={common.selectLanguage}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <span>{common.languageLabel}</span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F7F8] dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-white/[0.14] px-2.5 py-0.5 text-xs font-semibold text-[#0B1A2D] dark:text-white">
-                          {renderLangFlag(currentLangOption.code)}
-                          <span>
-                            {currentLangOption.code === 'ar' ? 'العربية' : currentLangOption.name}
-                          </span>
-                        </span>
-                      </span>
                       <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-white/55 shrink-0 rtl:rotate-180" />
-                    </button>
+                    </a>
                   </div>
                 </div>
               </nav>
 
-              {/* Pinned Bottom Action Dock */}
-              <div className="shrink-0 border-t border-[#E5E7EB] dark:border-white/[0.12] bg-[#F5F7F8] dark:bg-[#0B1A2D] px-4 sm:px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2.5">
+              {/* Pinned Bottom Action Dock (compact so scrollable rows stay unobstructed) */}
+              <div className="shrink-0 border-t border-[#E5E7EB] dark:border-white/[0.12] bg-[#F5F7F8] dark:bg-[#0B1A2D] px-4 sm:px-6 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] space-y-2">
                 <a
                   href="/registro/paso-1"
                   onClick={handleRegisterClick}
-                  className="w-full min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] px-6 py-2.5 text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <span>{common.nav.register}</span>
                   <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
@@ -1036,7 +1085,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                       navigate('/demo', 'demo');
                     }
                   }}
-                  className="w-full min-h-[44px] rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white px-6 py-2.5 text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <span>{common.nav.demo}</span>
                 </a>
@@ -1052,7 +1101,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                       navigate('/login', 'login');
                     }
                   }}
-                  className="w-full min-h-[44px] py-2 text-sm font-semibold text-[#0B1A2D] dark:text-white hover:underline flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] py-1.5 text-sm font-semibold text-[#0B1A2D] dark:text-white hover:underline flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>{common.nav.access}</span>
                   <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />

@@ -171,13 +171,13 @@ export interface SolutionsCopy {
 }
 
 const ES_SOLUTIONS: SolutionsCopy = {
-  hubPageTitle: 'Soluciones | Setmio Pro y Setmio Player',
+  hubPageTitle: 'Perfiles Pro | Setmio Pro',
   detailPageTitleSuffix: 'Setmio Pro',
-  breadcrumbSolutions: 'Soluciones',
-  heroEyebrow: 'Ecosistema Setmio',
-  heroTitle: 'Cada perfil del pádel con su propia herramienta conectada.',
+  breadcrumbSolutions: 'Perfiles Pro',
+  heroEyebrow: 'Setmio Pro · Perfiles Pro',
+  heroTitle: 'Perfiles Pro para cada estructura del pádel profesional.',
   heroSubtitle:
-    'Ocho soluciones especializadas dentro de Setmio Pro para gestionar entidades, pistas y competiciones bajo marca blanca, junto a Setmio Player para el jugador.',
+    'Ocho perfiles especializados dentro de Setmio Pro para gestionar clubes, escuelas, profesores, eventos y entidades bajo tu propia marca blanca.',
   ecosystemEyebrow: 'Setmio Pro · 8 perfiles profesionales',
   ecosystemTitle: 'Elige tu perfil para ver su flujo completo.',
   ecosystemNote: '0% de comisiones por reserva',
@@ -1377,13 +1377,13 @@ const ES_SOLUTIONS: SolutionsCopy = {
 };
 
 const EN_SOLUTIONS: SolutionsCopy = {
-  hubPageTitle: 'Solutions | Setmio Pro & Setmio Player',
+  hubPageTitle: 'Pro Profiles | Setmio Pro',
   detailPageTitleSuffix: 'Setmio Pro',
-  breadcrumbSolutions: 'Solutions',
-  heroEyebrow: 'Setmio Ecosystem',
-  heroTitle: 'Every padel stakeholder with a tailored connected platform.',
+  breadcrumbSolutions: 'Pro Profiles',
+  heroEyebrow: 'Setmio Pro · Pro Profiles',
+  heroTitle: 'Pro Profiles for every professional padel organization.',
   heroSubtitle:
-    'Eight specialized solutions inside Setmio Pro to run facilities, coaching, federations and competitions under your own white-label brand, alongside Setmio Player for players.',
+    'Eight specialized profiles inside Setmio Pro to run clubs, academies, coaches, events, and federations under your own white-label brand.',
   ecosystemEyebrow: 'Setmio Pro · 8 professional profiles',
   ecosystemTitle: 'Choose your profile to see the full workflow.',
   ecosystemNote: '0% booking commission',

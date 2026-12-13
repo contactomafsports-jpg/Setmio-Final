@@ -104,7 +104,7 @@ const ES_HOME: LocalizedHomeOverlay = {
       highlight: 'Pro',
       subtitle: 'Para clubes, escuelas, entrenadores, torneos y profesionales del pádel.',
       valueLine: '',
-      ctaLabel: 'Explorar soluciones',
+      ctaLabel: 'Conocer Setmio Pro',
       imageAlt: 'Club de pádel real al atardecer con pistas azules, cristales y focos encendidos',
     },
     player: {
@@ -328,7 +328,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       imageAlt: 'Pista de pádel contemporánea xestionada con Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Para clubs, escolas, adestradores, torneos e profesionais do pádel.', valueLine: '', ctaLabel: 'Explorar solucións', imageAlt: 'Club de pádel real ao solpor con pistas azuis e focos acendidos' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Para clubs, escolas, adestradores, torneos e profesionais do pádel.', valueLine: '', ctaLabel: 'Coñecer Setmio Pro', imageAlt: 'Club de pádel real ao solpor con pistas azuis e focos acendidos' },
       player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Para xogadores que queren organizarse, mellorar e conectar, xoguen onde xoguen.', valueLine: '', ctaLabel: 'Coñecer Setmio Player', imageAlt: 'Xogador de pádel mirando á rede con pelota no aire' },
     },
     platformSection: {
@@ -525,7 +525,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       imageAlt: 'Modern padel court managed with Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'For clubs, academies, coaches, tournaments, and padel professionals.', valueLine: '', ctaLabel: 'Explore solutions', imageAlt: 'Padel club at dusk with blue courts and floodlights' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'For clubs, academies, coaches, tournaments, and padel professionals.', valueLine: '', ctaLabel: 'Discover Setmio Pro', imageAlt: 'Padel club at dusk with blue courts and floodlights' },
       player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'For players who want to organize, improve, and connect—wherever they play.', valueLine: '', ctaLabel: 'Discover Setmio Player', imageAlt: 'Padel player looking over the net with ball mid-air' },
     },
     platformSection: {
@@ -722,7 +722,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       imageAlt: 'Campo de padel contemporâneo gerido com a Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Para clubes, escolas, treinadores, torneios e profissionais do padel.', valueLine: '', ctaLabel: 'Explorar soluções', imageAlt: 'Clube de padel ao entardecer com campos azuis e holofotes acesos' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Para clubes, escolas, treinadores, torneios e profissionais do padel.', valueLine: '', ctaLabel: 'Conhecer Setmio Pro', imageAlt: 'Clube de padel ao entardecer com campos azuis e holofotes acesos' },
       player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Para jogadores que querem organizar-se, melhorar e conectar, joguem onde jogarem.', valueLine: '', ctaLabel: 'Conhecer Setmio Player', imageAlt: 'Jogador de padel junto à rede com bola no ar' },
     },
     platformSection: {
@@ -919,7 +919,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       imageAlt: 'Terrain de padel contemporain géré avec Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Pour les clubs, académies, coachs, tournois et professionnels du padel.', valueLine: '', ctaLabel: 'Explorer les solutions', imageAlt: 'Club de padel au crépuscule avec pistes bleues et éclairage' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Pour les clubs, académies, coachs, tournois et professionnels du padel.', valueLine: '', ctaLabel: 'Découvrir Setmio Pro', imageAlt: 'Club de padel au crépuscule avec pistes bleues et éclairage' },
       player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Pour les joueurs qui veulent s’organiser, progresser et connecter, où qu’ils jouent.', valueLine: '', ctaLabel: 'Découvrir Setmio Player', imageAlt: 'Joueur de padel près du filet avec balle en suspension' },
     },
     platformSection: {
@@ -1116,7 +1116,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       imageAlt: 'Moderner Padelplatz verwaltet mit Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Für Clubs, Akademien, Trainer, Turniere und Padel-Profis.', valueLine: '', ctaLabel: 'Lösungen entdecken', imageAlt: 'Padel-Club bei Sonnenuntergang mit blauen Plätzen und Flutlicht' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Für Clubs, Akademien, Trainer, Turniere und Padel-Profis.', valueLine: '', ctaLabel: 'Setmio Pro kennenlernen', imageAlt: 'Padel-Club bei Sonnenuntergang mit blauen Plätzen und Flutlicht' },
       player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Für Spieler, die sich organisieren, verbessern und vernetzen wollen – egal wo sie spielen.', valueLine: '', ctaLabel: 'Setmio Player kennenlernen', imageAlt: 'Padelspieler am Netz mit Ball in der Luft' },
     },
     platformSection: {
@@ -1313,7 +1313,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       imageAlt: 'Campo da padel moderno gestito con Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Per club, accademie, maestri, tornei e professionisti del padel.', valueLine: '', ctaLabel: 'Esplora soluzioni', imageAlt: 'Club di padel al tramonto con campi blu e luci accese' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Per club, accademie, maestri, tornei e professionisti del padel.', valueLine: '', ctaLabel: 'Scopri Setmio Pro', imageAlt: 'Club di padel al tramonto con campi blu e luci accese' },
       player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Per giocatori che vogliono organizzarsi, migliorare e connettersi, ovunque giochino.', valueLine: '', ctaLabel: 'Scopri Setmio Player', imageAlt: 'Giocatore di padel a rete con pallina in volo' },
     },
     platformSection: {
@@ -1510,7 +1510,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       imageAlt: 'Pista de pàdel contemporània gestionada amb Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Per a clubs, escoles, entrenadors, tornejos i professionals del pàdel.', valueLine: '', ctaLabel: 'Explorar solucions', imageAlt: 'Club de pàdel al capvespre amb pistes blaves i focus encesos' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Per a clubs, escoles, entrenadors, tornejos i professionals del pàdel.', valueLine: '', ctaLabel: 'Conèixer Setmio Pro', imageAlt: 'Club de pàdel al capvespre amb pistes blaves i focus encesos' },
       player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Per a jugadors que volen organitzar-se, millorar i connectar, juguin on juguin.', valueLine: '', ctaLabel: 'Conèixer Setmio Player', imageAlt: 'Jugador de pàdel mirant a la xarxa amb pilota a l’aire' },
     },
     platformSection: {
@@ -1707,7 +1707,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       imageAlt: 'Setmio Prorekin kudeatutako padel pista modernoa',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Klub, eskola, entrenatzaile, txapelketa eta padel profesionalentzat.', valueLine: '', ctaLabel: 'Soluzioak arakatu', imageAlt: 'Padel kluba iluntzean pista urdinekin eta fokuekin' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Klub, eskola, entrenatzaile, txapelketa eta padel profesionalentzat.', valueLine: '', ctaLabel: 'Setmio Pro ezagutu', imageAlt: 'Padel kluba iluntzean pista urdinekin eta fokuekin' },
       player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Edozein tokitan jokatuta ere antolatu, hobetu eta konektatu nahi duten jokalarientzat.', valueLine: '', ctaLabel: 'Setmio Player ezagutu', imageAlt: 'Padel jokalaria sare ondoan pilota airean duela' },
     },
     platformSection: {
@@ -1904,7 +1904,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       imageAlt: 'Pista de pàdel contemporània gestionada amb Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Per a clubs, escoles, entrenadors, tornejos i professionals del pàdel.', valueLine: '', ctaLabel: 'Explorar solucions', imageAlt: 'Club de pàdel al capvespre amb pistes blaves i focus encesos' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'Per a clubs, escoles, entrenadors, tornejos i professionals del pàdel.', valueLine: '', ctaLabel: 'Conéixer Setmio Pro', imageAlt: 'Club de pàdel al capvespre amb pistes blaves i focus encesos' },
       player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'Per a jugadors que volen organitzar-se, millorar i connectar, juguen on juguen.', valueLine: '', ctaLabel: 'Conéixer Setmio Player', imageAlt: 'Jugador de pàdel mirant a la xarxa amb pilota en l’aire' },
     },
     platformSection: {
@@ -2101,7 +2101,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
       imageAlt: 'ملعب بادل حديث مُدار عبر Setmio Pro',
     },
     splitCards: {
-      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'للأندية والأكاديميات والمدربين والبطولات ومحترفي البادل.', valueLine: '', ctaLabel: 'استكشف الحلول', imageAlt: 'نادي بادل عند الغروب بملاعب زرقاء وإضاءة ليلية' },
+      pro: { prefix: 'Setmio', highlight: 'Pro', subtitle: 'للأندية والأكاديميات والمدربين والبطولات ومحترفي البادل.', valueLine: '', ctaLabel: 'تعرّف على Setmio Pro', imageAlt: 'نادي بادل عند الغروب بملاعب زرقاء وإضاءة ليلية' },
       player: { prefix: 'Setmio', highlight: 'Player', subtitle: 'للاعبين الذين يريدون التنظيم والتطور والتواصل أينما لعبوا.', valueLine: '', ctaLabel: 'تعرّف على Setmio Player', imageAlt: 'لاعب بادل ينظر إلى الشبكة والكرة في الهواء' },
     },
     platformSection: {

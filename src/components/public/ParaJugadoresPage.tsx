@@ -45,11 +45,65 @@ export function ParaJugadoresPage({
   }, [p.pageTitle]);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash === '#capacidades') {
+    if (typeof window === 'undefined') return;
+    let reachedCapacidades = false;
+
+    const dispatchActiveSection = (section: 'overview' | 'capacidades') => {
+      window.dispatchEvent(
+        new CustomEvent('setmio:player-section-active', { detail: { section } })
+      );
+    };
+
+    const syncActiveSection = (isInitialMount = false) => {
+      const capEl = document.getElementById('capacidades');
+      if (!capEl) {
+        dispatchActiveSection('overview');
+        return;
+      }
+      const rect = capEl.getBoundingClientRect();
+      const threshold = Math.min(260, window.innerHeight * 0.45);
+      if (rect.top <= threshold) {
+        reachedCapacidades = true;
+        dispatchActiveSection('capacidades');
+        return;
+      }
+      if (isInitialMount && window.location.hash === '#capacidades') {
+        dispatchActiveSection('capacidades');
+        return;
+      }
+      if (window.location.hash === '#capacidades' && !reachedCapacidades) {
+        return;
+      }
+      dispatchActiveSection('overview');
+    };
+
+    if (window.location.hash === '#capacidades') {
+      dispatchActiveSection('capacidades');
       window.setTimeout(() => {
         document.getElementById('capacidades')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 60);
+    } else {
+      syncActiveSection(true);
     }
+
+    const handleScroll = () => syncActiveSection(false);
+    const handleHashChange = () => {
+      reachedCapacidades = false;
+      if (window.location.hash === '#capacidades') {
+        dispatchActiveSection('capacidades');
+      } else {
+        syncActiveSection(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
+    window.addEventListener('hashchange', handleHashChange);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+      window.removeEventListener('hashchange', handleHashChange);
+    };
   }, []);
 
   const navigate = (path: string, page: PublicPage) => {

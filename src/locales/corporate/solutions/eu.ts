@@ -1,13 +1,13 @@
 import type { SolutionsCopy } from '../solutionsCopy';
 
 export const EU_SOLUTIONS: SolutionsCopy = {
-  hubPageTitle: 'Irtenbideak | Setmio Pro eta Setmio Player',
+  hubPageTitle: 'Pro Profilak | Setmio Pro',
   detailPageTitleSuffix: 'Setmio Pro',
-  breadcrumbSolutions: 'Irtenbideak',
-  heroEyebrow: 'Setmio Ekosistema',
-  heroTitle: 'Padeleko profil bakoitza bere tresna konektatuarekin.',
+  breadcrumbSolutions: 'Pro Profilak',
+  heroEyebrow: 'Setmio Pro · Pro Profilak',
+  heroTitle: 'Pro Profilak padel profesionaleko egitura bakoitzerako.',
   heroSubtitle:
-    'Zortzi irtenbide espezializatu Setmio Pro-ren barruan entitateak, pistak eta lehiaketak marka zuriarekin kudeatzeko, Setmio Player jokalariarentzako app-arekin batera.',
+    'Zortzi profil espezializatu Setmio Pro-ren barruan klubak, eskolak, irakasleak, ekitaldiak eta erakundeak zure marka zuriarekin kudeatzeko.',
   ecosystemEyebrow: 'Setmio Pro · 8 profil profesional',
   ecosystemTitle: 'Aukeratu zure profila bere fluxu osoa ikusteko.',
   ecosystemNote: '% 0 komisio erreserbako',
