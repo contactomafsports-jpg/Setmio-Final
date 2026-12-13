@@ -641,10 +641,11 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         </div>
       )}
 
-      {/* 1. HERO — Escena editorial de pádel a pantalla completa + H1 + subtítulo + CTAs en píldora + DESLIZA */}
+      {/* 1. HERO — Pantalla completa 100svh, composición inferior intencional y DESLIZA sobre menú móvil */}
       <section
+        id="home-hero"
         ref={heroRef}
-        className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[calc(100svh-5rem-env(safe-area-inset-bottom))] lg:min-h-[100svh] flex flex-col justify-between border-b border-white/[0.12]"
+        className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-screen min-h-[100svh] flex flex-col justify-end border-b border-white/[0.12]"
       >
         {/* Foto póster precargada y vídeo opcional desde admin (solo si no hay saveData ni reduced-motion) */}
         <div
@@ -687,14 +688,14 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
           )}
         </div>
 
-        {/* Velos #0B1A2D: contraste superior para barra transparente, direccional izquierda y base inferior */}
+        {/* Velos #0B1A2D: transición suave desde barra transparente arriba hacia legibilidad en base */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(90deg,rgba(11,26,45,0.92)_0%,rgba(11,26,45,0.74)_52%,rgba(11,26,45,0.44)_100%)]"
+          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(90deg,rgba(11,26,45,0.88)_0%,rgba(11,26,45,0.68)_52%,rgba(11,26,45,0.38)_100%)]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.74)_0%,rgba(11,26,45,0.22)_26%,rgba(11,26,45,0.26)_58%,rgba(11,26,45,0.90)_100%)]"
+          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.22)_0%,rgba(11,26,45,0.12)_24%,rgba(11,26,45,0.36)_58%,rgba(11,26,45,0.92)_100%)]"
         />
         <div
           ref={veilDynamicRef}
@@ -702,8 +703,8 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
           className="absolute inset-0 -z-10 pointer-events-none bg-[#0B1A2D] opacity-0"
         />
 
-        {/* Contenido principal Hero con aire amplio bajo barra superior */}
-        <div className="flex-1 flex items-center pt-24 sm:pt-28 lg:pt-32 pb-6 sm:pb-10">
+        {/* Contenido principal + DESLIZA unidos con ritmo intencional y despejados sobre menú inferior */}
+        <div className="relative z-10 w-full pt-24 sm:pt-28 lg:pt-32 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8">
           <CorporateContainer>
             <div className="max-w-3xl space-y-5 sm:space-y-6">
               <h1
@@ -716,7 +717,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
               <p
                 style={!reducedMotion ? { transitionDelay: '70ms' } : undefined}
-                className={`text-base sm:text-lg lg:text-xl text-white/85 leading-relaxed max-w-xl font-normal transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+                className={`text-base sm:text-lg lg:text-xl text-white/90 leading-relaxed max-w-xl font-normal transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
                   heroVisible || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
                 }`}
               >
@@ -747,15 +748,10 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 </button>
               </div>
             </div>
-          </CorporateContainer>
-        </div>
 
-        {/* Pie del Hero: Indicador DESLIZA visible dentro de la primera pantalla */}
-        <div className="relative z-10 w-full shrink-0 pt-2 pb-4 sm:pb-7">
-          <CorporateContainer>
             <div
               ref={scrollCueRef}
-              className={`flex justify-center transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+              className={`mt-7 sm:mt-9 lg:mt-10 flex justify-center transition-opacity duration-300 ease-out motion-reduce:transition-none ${
                 heroPassed ? 'pointer-events-none' : ''
               }`}
             >
@@ -768,7 +764,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     block: 'start',
                   });
                 }}
-                className="group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white/95 hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-colors duration-200 motion-reduce:transition-none cursor-pointer focus-visible:outline-none"
+                className="group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-colors duration-200 motion-reduce:transition-none cursor-pointer focus-visible:outline-none"
                 aria-label={ex.scrollDownAria}
               >
                 <span className="text-[10px] font-bold uppercase tracking-[0.2em] drop-shadow-[0_1px_4px_rgba(11,26,45,0.85)]">
@@ -795,7 +791,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               <button
                 type="button"
                 onClick={() => navigate('/soluciones', 'solutions')}
-                className="group relative w-full min-h-[360px] sm:min-h-[400px] lg:min-h-[420px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.12] flex flex-col justify-end items-start text-start shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] cursor-pointer focus-visible:outline-none"
+                className="group relative w-full min-h-[360px] sm:min-h-[400px] lg:min-h-[420px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.12] flex flex-col justify-end items-start text-start shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_8px_24px_rgba(11,26,45,0.55)] cursor-pointer focus-visible:outline-none"
               >
                 {!proImgFailed && (
                   <img
@@ -808,7 +804,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 )}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,26,45,0.06)_0%,rgba(11,26,45,0.22)_40%,rgba(11,26,45,0.86)_68%,rgba(11,26,45,0.96)_100%)]"
+                  className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,26,45,0.04)_0%,rgba(11,26,45,0.18)_38%,rgba(11,26,45,0.88)_64%,rgba(11,26,45,0.97)_100%)]"
                 />
 
                 <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col items-start text-start">
@@ -816,7 +812,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     <span className="text-white">{splitPro.prefix} </span>
                     <span className="text-[#B7F229]">{splitPro.highlight}</span>
                   </h2>
-                  <p className="mt-2.5 text-[15px] sm:text-[17px] text-white/90 font-medium leading-snug max-w-[34ch]">
+                  <p className="mt-2.5 text-[15px] sm:text-[17px] text-white font-medium leading-snug max-w-[34ch]">
                     {splitPro.subtitle}
                   </p>
 
@@ -833,7 +829,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               <button
                 type="button"
                 onClick={() => navigate('/para-jugadores', 'players_app')}
-                className="group relative w-full min-h-[360px] sm:min-h-[400px] lg:min-h-[420px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.12] flex flex-col justify-end items-start text-start shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] cursor-pointer focus-visible:outline-none"
+                className="group relative w-full min-h-[360px] sm:min-h-[400px] lg:min-h-[420px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.12] flex flex-col justify-end items-start text-start shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_8px_24px_rgba(11,26,45,0.55)] cursor-pointer focus-visible:outline-none"
               >
                 {!playerImgFailed && (
                   <img
@@ -846,15 +842,17 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 )}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,26,45,0.06)_0%,rgba(11,26,45,0.22)_40%,rgba(11,26,45,0.86)_68%,rgba(11,26,45,0.96)_100%)]"
+                  className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,26,45,0.04)_0%,rgba(11,26,45,0.18)_38%,rgba(11,26,45,0.88)_64%,rgba(11,26,45,0.97)_100%)]"
                 />
 
                 <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col items-start text-start">
                   <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight font-display leading-tight">
                     <span className="text-white">{splitPlayer.prefix} </span>
-                    <span className="text-[#8B5CF6]">{splitPlayer.highlight}</span>
+                    <span className="text-[color-mix(in_srgb,#8B5CF6_42%,#FFFFFF)]">
+                      {splitPlayer.highlight}
+                    </span>
                   </h2>
-                  <p className="mt-2.5 text-[15px] sm:text-[17px] text-white/90 font-medium leading-snug max-w-[34ch]">
+                  <p className="mt-2.5 text-[15px] sm:text-[17px] text-white font-medium leading-snug max-w-[34ch]">
                     {splitPlayer.subtitle}
                   </p>
 
