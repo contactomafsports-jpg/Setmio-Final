@@ -151,12 +151,15 @@ const renderLangFlag = (code: SupportedLanguage) => {
   );
 };
 
+let hasPlayedHeaderEntrance = false;
+type HeroHeaderStage = 'top' | 'blur' | 'solid';
+
 export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: CorporateHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [solutionsOpen, setSolutionsOpen] = useState(false);
   const [mobileSolutionsOpen, setMobileSolutionsOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [heroHeaderStage, setHeroHeaderStage] = useState<HeroHeaderStage>('top');
 
   const solutionsRef = useRef<HTMLDivElement>(null);
   const langRef = useRef<HTMLDivElement>(null);
@@ -170,6 +173,20 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     setPublicPage,
   } = useApp();
 
+  const [headerEntered, setHeaderEntered] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    if (hasPlayedHeaderEntrance) return true;
+    if (publicPage !== 'home') {
+      hasPlayedHeaderEntrance = true;
+      return true;
+    }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || window.scrollY > 24) {
+      hasPlayedHeaderEntrance = true;
+      return true;
+    }
+    return false;
+  });
+
   const common = getCorporateCommon(language);
   const solutionsCopy = getSolutionsCopy(language);
   const currentLangOption =
@@ -182,17 +199,21 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
   };
 
   useLayoutEffect(() => {
-    const computeHeroExited = () => {
-      if (typeof window === 'undefined') return true;
-      if (publicPage !== 'home') return window.scrollY > 8;
+    const computeHeroStage = (): HeroHeaderStage => {
+      if (typeof window === 'undefined') return 'solid';
+      if (publicPage !== 'home') return window.scrollY > 8 ? 'solid' : 'solid';
+      const scrollY = window.scrollY || 0;
       const heroEl = document.getElementById('home-hero');
       if (heroEl) {
-        return heroEl.getBoundingClientRect().bottom <= 68;
+        if (heroEl.getBoundingClientRect().bottom <= 68) return 'solid';
+      } else if (scrollY > window.innerHeight * 0.85) {
+        return 'solid';
       }
-      return window.scrollY > window.innerHeight * 0.85;
+      if (scrollY >= 32) return 'blur';
+      return 'top';
     };
 
-    const handleScroll = () => setScrolled(computeHeroExited());
+    const handleScroll = () => setHeroHeaderStage(computeHeroStage());
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleScroll, { passive: true });
@@ -201,6 +222,31 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
       window.removeEventListener('resize', handleScroll);
     };
   }, [publicPage]);
+
+  useEffect(() => {
+    if (headerEntered || typeof window === 'undefined') return;
+    if (
+      publicPage !== 'home' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      window.scrollY > 24
+    ) {
+      hasPlayedHeaderEntrance = true;
+      setHeaderEntered(true);
+      return;
+    }
+
+    const completeEntrance = () => {
+      hasPlayedHeaderEntrance = true;
+      setHeaderEntered(true);
+    };
+
+    window.addEventListener('setmio:hero-entrance', completeEntrance, { once: true });
+    const safetyTimer = window.setTimeout(completeEntrance, 2000);
+    return () => {
+      window.removeEventListener('setmio:hero-entrance', completeEntrance);
+      window.clearTimeout(safetyTimer);
+    };
+  }, [headerEntered, publicPage]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -284,7 +330,9 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     publicPage === 'solution_event_organizers' ||
     publicPage === 'players_app';
 
-  const isOverHero = publicPage === 'home' && !scrolled && !mobileOpen;
+  const isOverHero = publicPage === 'home' && heroHeaderStage !== 'solid' && !mobileOpen;
+  const isHeroTop = publicPage === 'home' && heroHeaderStage === 'top' && !mobileOpen;
+  const isHeroBlur = publicPage === 'home' && heroHeaderStage === 'blur' && !mobileOpen;
 
   const navLinkClass = (active: boolean) => {
     if (isOverHero) {
@@ -317,18 +365,24 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
         className={`fixed top-0 left-0 right-0 z-50 w-full max-w-full border-b transition-[background-color,color,border-color] duration-[250ms] ease-out motion-reduce:transition-none ${
           mobileOpen
             ? 'border-[#E5E7EB] dark:border-white/[0.12] bg-white dark:bg-[#0B1A2D] shadow-none'
-            : isOverHero
-              ? 'border-transparent bg-transparent shadow-none'
-              : 'border-[#E5E7EB]/85 dark:border-white/[0.12] bg-white/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md shadow-none'
+            : isHeroBlur
+              ? 'border-transparent bg-[#0B1A2D]/80 backdrop-blur-md shadow-none'
+              : isHeroTop
+                ? 'border-transparent bg-transparent shadow-none'
+                : 'border-[#E5E7EB]/85 dark:border-white/[0.12] bg-white/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md shadow-none'
         }`}
       >
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(11,26,45,0.44)_0%,rgba(11,26,45,0.16)_65%,rgba(11,26,45,0)_100%)] transition-opacity duration-[250ms] ease-out motion-reduce:transition-none ${
-            isOverHero && !mobileOpen ? 'opacity-100' : 'opacity-0'
+            isHeroTop ? 'opacity-100' : 'opacity-0'
           }`}
         />
-        <div className="relative z-10 mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-1 sm:gap-3 px-3 sm:px-6 lg:px-8">
+        <div
+          className={`relative z-10 mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-1 sm:gap-3 px-3 sm:px-6 lg:px-8 transition-[transform,opacity] duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+            headerEntered ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
+          }`}
+        >
           {/* Brand Logo */}
           <button
             type="button"

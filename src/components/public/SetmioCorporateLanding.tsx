@@ -66,14 +66,31 @@ function isSafeHeroMediaUrl(raw: string): boolean {
   }
 }
 
+let hasPlayedHeroEntrance = false;
+
+function splitHeroHeadlineLines(title: string): string[] {
+  const trimmed = title.trim();
+  if (!trimmed) return [''];
+  const commaMatch = trimmed.match(/^(.+?[,،])\s+(.+)$/);
+  if (commaMatch) {
+    return [commaMatch[1], commaMatch[2]];
+  }
+  const words = trimmed.split(/\s+/);
+  if (words.length >= 3) {
+    const mid = Math.ceil(words.length / 2);
+    return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+  }
+  return [trimmed];
+}
+
 // Sistema global de botones para Inicio (3 estilos exclusivos)
 const INICIO_BTN_PRIMARY_BASE =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B7F229] text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.20)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer whitespace-normal text-center leading-snug';
+  'group inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B7F229] text-[#0B1A2D] font-semibold text-sm px-6 py-[14px] transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-[2px] md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.28)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.26)] active:scale-[0.985] active:duration-[120ms] active:ease-out motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none motion-reduce:active:scale-100 cursor-pointer whitespace-normal text-center leading-snug';
 
 const INICIO_BTN_PRIMARY = `${INICIO_BTN_PRIMARY_BASE} w-full sm:w-auto`;
 
 const INICIO_BTN_SECONDARY_ON_DARK_BASE =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-white bg-transparent hover:bg-white/10 text-white font-semibold text-sm px-6 py-[14px] transition-[transform,color,background-color,border-color] duration-200 ease-out md:hover:-translate-y-[1px] motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer whitespace-normal text-center leading-snug';
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-white bg-transparent hover:bg-white/10 text-white font-semibold text-sm px-6 py-[14px] transition-[transform,color,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hover:-translate-y-[2px] active:scale-[0.985] active:duration-[120ms] active:ease-out motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 cursor-pointer whitespace-normal text-center leading-snug';
 
 const INICIO_BTN_SECONDARY_ON_DARK = `${INICIO_BTN_SECONDARY_ON_DARK_BASE} w-full sm:w-auto`;
 
@@ -271,8 +288,17 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
   const [content, setContent] = useState<HomeContent>(() => loadHomeContent());
 
+  const [shouldAnimateHero] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    if (hasPlayedHeroEntrance) return false;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+    if (window.scrollY > 24) return false;
+    return true;
+  });
+
   const [introStage, setIntroStage] = useState<'poise' | 'exit' | 'done'>(() => {
     if (typeof window === 'undefined') return 'done';
+    if (hasPlayedHeroEntrance) return 'done';
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'done';
     if (window.scrollY > 24) return 'done';
     try {
@@ -283,17 +309,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
     return loadHomeContent().introBrand.enabled ? 'poise' : 'done';
   });
 
-  const [heroVisible, setHeroVisible] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
-    if (window.scrollY > 24) return true;
-    try {
-      if (window.sessionStorage.getItem('setmio_intro_played') === '1') return true;
-    } catch {
-      // Ignore storage access errors
-    }
-    return !loadHomeContent().introBrand.enabled;
-  });
+  const [heroVisible, setHeroVisible] = useState<boolean>(() => !shouldAnimateHero);
 
   const reducedMotion = usePrefersReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
@@ -459,7 +475,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
     }
   }, []);
 
-  // 0. Animación de entrada fría PWA (1,8 s total: 1300 ms presencia serena + 500 ms fundido suave a Hero, 1 vez por sesión)
+  // 0. Animación de entrada fría PWA (1,8 s) y disparo único de coreografía Hero (900-1100 ms)
   useEffect(() => {
     const clearColdIntroAttr = () => {
       if (typeof document !== 'undefined') {
@@ -469,12 +485,30 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
       }
     };
 
-    if (reducedMotion || introStage === 'done') {
+    const triggerHeroEntrance = () => {
+      hasPlayedHeroEntrance = true;
+      setHeroVisible(true);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('setmio:hero-entrance'));
+      }
+    };
+
+    if (reducedMotion || !shouldAnimateHero) {
       clearColdIntroAttr();
       if (introStage !== 'done') setIntroStage('done');
-      const raf = window.requestAnimationFrame(() => setHeroVisible(true));
+      triggerHeroEntrance();
+      return () => clearColdIntroAttr();
+    }
+
+    if (introStage === 'done') {
+      clearColdIntroAttr();
+      let raf2 = 0;
+      const raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(triggerHeroEntrance);
+      });
       return () => {
-        window.cancelAnimationFrame(raf);
+        window.cancelAnimationFrame(raf1);
+        if (raf2) window.cancelAnimationFrame(raf2);
         clearColdIntroAttr();
       };
     }
@@ -488,7 +522,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
     const dismissNow = () => {
       clearColdIntroAttr();
       setIntroStage('done');
-      setHeroVisible(true);
+      triggerHeroEntrance();
     };
 
     window.addEventListener('wheel', dismissNow, { passive: true, once: true });
@@ -500,13 +534,13 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
     const exitTimer = window.setTimeout(() => {
       setIntroStage((prev) => (prev === 'poise' ? 'exit' : prev));
-      setHeroVisible(true);
+      triggerHeroEntrance();
     }, 1300);
 
     const endTimer = window.setTimeout(() => {
       clearColdIntroAttr();
       setIntroStage('done');
-      setHeroVisible(true);
+      triggerHeroEntrance();
     }, 1800);
 
     return () => {
@@ -520,7 +554,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
       window.removeEventListener('click', dismissNow);
       clearColdIntroAttr();
     };
-  }, [introStage, reducedMotion]);
+  }, [introStage, reducedMotion, shouldAnimateHero]);
 
   const navigate = (path: string, page: PublicPage) => {
     navigateCorporateRoute(path, page, setPublicPage);
@@ -647,7 +681,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         ref={heroRef}
         className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-screen min-h-[100svh] flex flex-col justify-end border-b border-white/[0.12]"
       >
-        {/* Foto póster precargada y vídeo opcional desde admin (solo si no hay saveData ni reduced-motion) */}
+        {/* Foto póster precargada y vídeo opcional desde admin (zoom 1,06 -> 1,00 en 1300 ms al iniciar Hero) */}
         <div
           ref={mediaLayerRef}
           className="absolute inset-0 -z-20 bg-[#0B1A2D] pointer-events-none overflow-hidden will-change-transform motion-reduce:transform-none"
@@ -661,7 +695,9 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               onError={() => setHeroImgFailed(true)}
               referrerPolicy="no-referrer"
               style={{ objectPosition: activeHeroFocalPoint }}
-              className={`w-full h-full object-cover ${!reducedMotion ? 'animate-hero-media-settle' : ''}`}
+              className={`w-full h-full object-cover ${
+                shouldAnimateHero && heroVisible && !reducedMotion ? 'animate-hero-media-settle' : ''
+              }`}
             />
           )}
           {shouldPlayHeroVideo && (
@@ -683,7 +719,9 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               aria-hidden="true"
               onError={() => setHeroVideoFailed(true)}
               style={{ objectPosition: activeHeroFocalPoint }}
-              className={`absolute inset-0 w-full h-full object-cover ${!reducedMotion ? 'animate-hero-media-settle' : ''}`}
+              className={`absolute inset-0 w-full h-full object-cover ${
+                shouldAnimateHero && heroVisible && !reducedMotion ? 'animate-hero-media-settle' : ''
+              }`}
             />
           )}
         </div>
@@ -703,55 +741,88 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
           className="absolute inset-0 -z-10 pointer-events-none bg-[#0B1A2D] opacity-0"
         />
 
-        {/* Contenido principal + DESLIZA unidos con ritmo intencional y despejados sobre menú inferior */}
-        <div className="relative z-10 w-full pt-24 sm:pt-28 lg:pt-32 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8">
+        {/* Contenido principal + DESLIZA elevados (+32..56 px en móvil) con aire premium bajo barra y sobre menú */}
+        <div className="relative z-10 w-full pt-24 sm:pt-28 lg:pt-32 pb-[calc(clamp(7.25rem,15svh,8.5rem)+env(safe-area-inset-bottom))] min-[480px]:pb-[calc(8.75rem+env(safe-area-inset-bottom))] lg:pb-12">
           <CorporateContainer>
             <div className="max-w-3xl space-y-5 sm:space-y-6">
-              <h1
-                className={`text-[36px] sm:text-5xl lg:text-[58px] font-extrabold tracking-tight text-white leading-[1.05] text-balance font-display transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-                  heroVisible || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
-                }`}
-              >
-                {heroCopy.title}
+              <h1 className="text-[36px] sm:text-5xl lg:text-[58px] font-extrabold tracking-tight text-white leading-[1.05] text-balance font-display">
+                {splitHeroHeadlineLines(heroCopy.title).map((line, idx) => (
+                  <span
+                    key={`${line}-${idx}`}
+                    style={
+                      shouldAnimateHero && !reducedMotion
+                        ? { transitionDelay: `${idx * 90}ms` }
+                        : undefined
+                    }
+                    className={`block transition-[opacity,transform] duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+                      heroVisible || !shouldAnimateHero || reducedMotion
+                        ? 'opacity-100 translate-y-0'
+                        : 'opacity-0 translate-y-[28px]'
+                    }`}
+                  >
+                    {line}
+                  </span>
+                ))}
               </h1>
 
               <p
-                style={!reducedMotion ? { transitionDelay: '70ms' } : undefined}
-                className={`text-base sm:text-lg lg:text-xl text-white/90 leading-relaxed max-w-xl font-normal transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-                  heroVisible || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+                style={
+                  shouldAnimateHero && !reducedMotion ? { transitionDelay: '220ms' } : undefined
+                }
+                className={`text-base sm:text-lg lg:text-xl text-white/90 leading-relaxed max-w-xl font-normal transition-[opacity,transform] duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+                  heroVisible || !shouldAnimateHero || reducedMotion
+                    ? 'opacity-100 translate-y-0'
+                    : 'opacity-0 translate-y-[18px]'
                 }`}
               >
                 {heroCopy.subtitle}
               </p>
 
-              <div
-                style={!reducedMotion ? { transitionDelay: '140ms' } : undefined}
-                className={`flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3.5 pt-1 transition-[opacity,transform] duration-[500ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-                  heroVisible || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={handleOpenRegister}
-                  className={INICIO_BTN_PRIMARY}
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3.5 pt-1">
+                <div
+                  style={
+                    shouldAnimateHero && !reducedMotion ? { transitionDelay: '340ms' } : undefined
+                  }
+                  className={`transition-[opacity,transform] duration-[680ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+                    heroVisible || !shouldAnimateHero || reducedMotion
+                      ? 'opacity-100 translate-y-0'
+                      : 'opacity-0 translate-y-[16px]'
+                  }`}
                 >
-                  <span>{heroCopy.primaryCta}</span>
-                  <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenRegister}
+                    className={INICIO_BTN_PRIMARY}
+                  >
+                    <span>{heroCopy.primaryCta}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:group-hover:translate-x-1 rtl:md:group-hover:-translate-x-1 motion-reduce:transform-none rtl:rotate-180" />
+                  </button>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={handleOpenDemo}
-                  className={INICIO_BTN_SECONDARY_ON_DARK}
+                <div
+                  style={
+                    shouldAnimateHero && !reducedMotion ? { transitionDelay: '420ms' } : undefined
+                  }
+                  className={`transition-[opacity,transform] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+                    heroVisible || !shouldAnimateHero || reducedMotion
+                      ? 'opacity-100 translate-y-0'
+                      : 'opacity-0 translate-y-[16px]'
+                  }`}
                 >
-                  <span>{heroCopy.secondaryCta}</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenDemo}
+                    className={INICIO_BTN_SECONDARY_ON_DARK}
+                  >
+                    <span>{heroCopy.secondaryCta}</span>
+                  </button>
+                </div>
               </div>
             </div>
 
             <div
               ref={scrollCueRef}
-              className={`mt-7 sm:mt-9 lg:mt-10 flex justify-center transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+              className={`mt-7 sm:mt-9 lg:mt-10 flex justify-center ${
                 heroPassed ? 'pointer-events-none' : ''
               }`}
             >
@@ -764,14 +835,27 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     block: 'start',
                   });
                 }}
-                className="group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-colors duration-200 motion-reduce:transition-none cursor-pointer focus-visible:outline-none"
+                style={
+                  shouldAnimateHero && !reducedMotion ? { transitionDelay: '650ms' } : undefined
+                }
+                className={`group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-[opacity,transform,color] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 cursor-pointer focus-visible:outline-none ${
+                  heroVisible || !shouldAnimateHero || reducedMotion
+                    ? 'opacity-100 translate-y-0'
+                    : 'opacity-0 translate-y-[12px]'
+                }`}
                 aria-label={ex.scrollDownAria}
               >
                 <span className="text-[10px] font-bold uppercase tracking-[0.2em] drop-shadow-[0_1px_4px_rgba(11,26,45,0.85)]">
                   {ex.scrollDownLabel}
                 </span>
-                <span className="w-10 h-10 rounded-full border border-white/65 bg-[#0B1A2D]/80 text-white shadow-[0_4px_14px_rgba(11,26,45,0.55)] backdrop-blur-sm flex items-center justify-center transition-[transform,background-color,border-color,color] duration-200 ease-out group-hover:bg-[#B7F229]/20 group-focus-visible:bg-[#B7F229]/20 group-hover:border-[#B7F229] group-focus-visible:border-[#B7F229] group-hover:text-[#B7F229] group-focus-visible:text-[#B7F229] group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-focus-visible:scale-100">
-                  <ArrowDown className="w-4 h-4 animate-hero-scroll-arrow motion-reduce:animate-none" />
+                <span className="w-10 h-10 rounded-full border border-white/65 bg-[#0B1A2D]/80 text-white shadow-[0_4px_14px_rgba(11,26,45,0.55)] backdrop-blur-sm flex items-center justify-center transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-[#B7F229]/20 group-focus-visible:bg-[#B7F229]/20 group-hover:border-[#B7F229] group-focus-visible:border-[#B7F229] group-hover:text-[#B7F229] group-focus-visible:text-[#B7F229] group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-focus-visible:scale-100">
+                  <ArrowDown
+                    className={`w-4 h-4 ${
+                      shouldAnimateHero && heroVisible && !reducedMotion
+                        ? 'animate-hero-scroll-arrow'
+                        : ''
+                    } motion-reduce:animate-none`}
+                  />
                 </span>
               </button>
             </div>
