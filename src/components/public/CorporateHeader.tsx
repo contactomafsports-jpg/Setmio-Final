@@ -5,14 +5,13 @@ import {
   ChevronDown,
   Menu,
   Moon,
-  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
 import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../../lib/i18n';
 import { getCorporateCommon, getSolutionsCopy } from '../../locales/corporate';
-import { SetmioLogo } from '../common/SetmioLogo';
+import { SetmioLogo, SetmioSymbol } from '../common/SetmioLogo';
 import { SETMIO_PRO_SEGMENTS } from './corporate/corporateData';
 import { navigateCorporateRoute } from './corporate/CorporatePrimitives';
 
@@ -716,7 +715,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                     : 'bg-[#8B5CF6]/[0.12] group-hover:bg-[#8B5CF6]/[0.18] text-[#8B5CF6] dark:bg-[#8B5CF6] dark:group-hover:bg-[#8B5CF6]/90 dark:text-white'
                 }`}
               >
-                <Sparkles className="h-[18px] w-[18px] md:h-3.5 md:w-3.5 shrink-0 text-current" />
+                <SetmioSymbol size={17} theme="auto" className="shrink-0" />
                 <span className="hidden md:inline">{common.nav.aiAssistant}</span>
               </span>
             </button>

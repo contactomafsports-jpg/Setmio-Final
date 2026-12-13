@@ -49,7 +49,7 @@ export const AR_SOLUTIONS: SolutionsCopy = {
   playerAppSection: {
     pageTitle: 'Setmio Player | تطبيق لاعبي البادل',
     breadcrumb: 'Setmio Player',
-    eyebrow: 'Setmio Player · المساحة الشخصية للاعب',
+    eyebrow: 'Setmio Player',
     title: 'حلّل أداءك وشركاءك واتصل مباشرة بأنديتك.',
     subtitle:
       'نظّم مبارياتك، وتابع تطورك، وتواصل مع مجتمعك. وعند الحاجة، احجز ملعبك في أنديتك بسهولة.',

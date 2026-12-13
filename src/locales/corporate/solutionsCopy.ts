@@ -219,7 +219,7 @@ const ES_SOLUTIONS: SolutionsCopy = {
   playerAppSection: {
     pageTitle: 'Setmio Player | App para Jugadores de Pádel',
     breadcrumb: 'Setmio Player',
-    eyebrow: 'Setmio Player · Espacio Personal del Jugador',
+    eyebrow: 'Setmio Player',
     title: 'Analiza tu juego, tus parejas y conecta directo con tus clubes.',
     subtitle:
       'Organiza tus partidos, sigue tu evolución y conecta con tu comunidad. Y cuando lo necesites, reserva pista en tus clubes.',
@@ -1425,7 +1425,7 @@ const EN_SOLUTIONS: SolutionsCopy = {
   playerAppSection: {
     pageTitle: 'Setmio Player | App for Padel Players',
     breadcrumb: 'Setmio Player',
-    eyebrow: 'Setmio Player · Personal Player Space',
+    eyebrow: 'Setmio Player',
     title: 'Analyze your game, your partners and connect directly with your clubs.',
     subtitle:
       'Organize your matches, track your progress and connect with your community. Whenever you need, book courts at your clubs.',

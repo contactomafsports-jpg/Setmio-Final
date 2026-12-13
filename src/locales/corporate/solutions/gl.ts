@@ -49,7 +49,7 @@ export const GL_SOLUTIONS: SolutionsCopy = {
   playerAppSection: {
     pageTitle: 'Setmio Player | App para Xogadores de Pádel',
     breadcrumb: 'Setmio Player',
-    eyebrow: 'Setmio Player · Espazo Persoal do Xogador',
+    eyebrow: 'Setmio Player',
     title: 'Analiza o teu xogo, as túas parellas e conecta directo cos teus clubs.',
     subtitle:
       'Organiza os teus partidos, segue a túa evolución e conecta coa túa comunidade. E cando o precises, reserva pista nos teus clubs.',

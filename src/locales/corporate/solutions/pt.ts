@@ -49,7 +49,7 @@ export const PT_SOLUTIONS: SolutionsCopy = {
   playerAppSection: {
     pageTitle: 'Setmio Player | App para Jogadores de Padel',
     breadcrumb: 'Setmio Player',
-    eyebrow: 'Setmio Player · Espaço Pessoal do Jogador',
+    eyebrow: 'Setmio Player',
     title: 'Analise o seu jogo, as suas duplas e ligue-se diretamente aos seus clubes.',
     subtitle:
       'Organize os seus jogos, acompanhe a sua evolução e ligue-se à sua comunidade. E quando precisar, reserve campo nos seus clubes.',

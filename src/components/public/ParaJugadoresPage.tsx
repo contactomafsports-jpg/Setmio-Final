@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowDown,
   ArrowRight,
   Bot,
-  Calendar,
   Check,
   ChevronRight,
   Link2,
@@ -34,11 +34,13 @@ export function ParaJugadoresPage({
   const { setCurrentView, setPublicPage, language } = useApp();
   const common = getCorporateCommon(language);
   const p = getSolutionsCopy(language).playerAppSection;
-  const homeLoc = getHomeLocalized(language);
-  const playerMockup = homeLoc.playerSection.mockup;
+  const ex = getHomeLocalized(language).extras;
   const reducedMotion = usePrefersReducedMotion();
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [heroEntered, setHeroEntered] = useState<boolean>(() => reducedMotion);
+  const [heroPassed, setHeroPassed] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
+  const scrollCueRef = useRef<HTMLDivElement>(null);
 
   void _onBack;
   void _onOpenRegister;
@@ -59,6 +61,49 @@ export function ParaJugadoresPage({
     return () => {
       window.cancelAnimationFrame(raf1);
       window.cancelAnimationFrame(raf2);
+    };
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let rafId = 0;
+
+    const applyHeroScroll = () => {
+      rafId = 0;
+      const heroEl = heroRef.current;
+      const scrollY = window.scrollY || 0;
+
+      if (!heroEl) {
+        setHeroPassed(scrollY > 140);
+        return;
+      }
+
+      const rect = heroEl.getBoundingClientRect();
+      const heroHeight = Math.max(rect.height, 360);
+      const progress = Math.max(0, Math.min(1, scrollY / (heroHeight * 0.85)));
+
+      if (scrollCueRef.current) {
+        scrollCueRef.current.style.opacity = reducedMotion
+          ? scrollY > 120
+            ? '0'
+            : '1'
+          : Math.max(0, 1 - progress * 2.5).toFixed(3);
+      }
+
+      setHeroPassed(scrollY > 120 || rect.bottom < window.innerHeight * 0.65);
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(applyHeroScroll);
+      }
+    };
+
+    applyHeroScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
     };
   }, [reducedMotion]);
 
@@ -141,10 +186,6 @@ export function ParaJugadoresPage({
 
   const pillarIcons = [TrendingUp, Users, Bot, Link2];
 
-  const levelParts = playerMockup.levelLabel.trim().split(/\s+/);
-  const levelLabelText = levelParts[0] || 'Nivel';
-  const levelValueText = levelParts.slice(1).join(' ') || '4,15';
-
   const revealClass = (visible: boolean) =>
     `transition-[opacity,transform] duration-[560ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
       visible || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
@@ -152,9 +193,12 @@ export function ParaJugadoresPage({
 
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-      {/* 1. HERO FULL-BLEED SETMIO PLAYER — FOTO ACCIÓN NATURAL, VELO SUPERIOR BLANCO MIGAS, DEGRADADO NAVY-VIOLETA >=70% Y MINI TARJETA SOLAPADA */}
-      <section className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[78svh] sm:min-h-[calc(100svh-5.25rem)] lg:min-h-[calc(100svh-5rem)] flex flex-col justify-between">
-        {/* Foto de acción natural (sin posado, sin botón flotante) */}
+      {/* 1. HERO FULL-BLEED SETMIO PLAYER — MISMA ALTURA INICIO, SANGRE COMPLETA, SIN TARJETA SOLAPADA */}
+      <section
+        ref={heroRef}
+        className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[calc(100svh-4rem)] flex flex-col justify-between border-b border-white/[0.12]"
+      >
+        {/* Foto de acción natural a sangre completa */}
         <div className="absolute inset-0 -z-20 pointer-events-none bg-[linear-gradient(145deg,#0B1A2D_0%,#132945_55%,#2D1F5E_100%)]">
           {!heroImgFailed && (
             <img
@@ -169,22 +213,22 @@ export function ParaJugadoresPage({
           )}
         </div>
 
-        {/* Velo degradado inferior: azul profundo #0B1A2D a violeta #8B5CF6 (>= 70% opacidad en zona de texto) */}
+        {/* Velos degradados inferior (azul profundo #0B1A2D a violeta #8B5CF6, >=70% opacidad en zona de texto) */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(0deg,rgba(11,26,45,0.95)_0%,rgba(11,26,45,0.86)_30%,rgba(11,26,45,0.72)_52%,rgba(11,26,45,0.18)_76%,rgba(11,26,45,0)_100%)]"
+          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(0deg,rgba(11,26,45,0.96)_0%,rgba(11,26,45,0.88)_30%,rgba(11,26,45,0.74)_52%,rgba(11,26,45,0.20)_76%,rgba(11,26,45,0)_100%)]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(14deg,rgba(11,26,45,0.28)_0%,rgba(139,92,246,0.44)_36%,rgba(139,92,246,0.16)_60%,rgba(139,92,246,0)_82%)]"
+          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(14deg,rgba(11,26,45,0.30)_0%,rgba(139,92,246,0.44)_36%,rgba(139,92,246,0.16)_60%,rgba(139,92,246,0)_82%)]"
         />
         <div
           aria-hidden="true"
           className="hidden lg:block absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(90deg,rgba(11,26,45,0.74)_0%,rgba(11,26,45,0.34)_52%,rgba(11,26,45,0.10)_100%)]"
         />
 
-        {/* Migas con velo superior blanco (y adaptación dark en modo oscuro) */}
-        <div className="relative z-10 w-full bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(255,255,255,0.84)_54%,rgba(255,255,255,0)_100%)] dark:bg-[linear-gradient(180deg,rgba(11,26,45,0.94)_0%,rgba(11,26,45,0.78)_54%,rgba(11,26,45,0)_100%)] pt-3 pb-10 sm:pt-4 sm:pb-12">
+        {/* Migas con velo superior adaptado a claro y oscuro */}
+        <div className="relative z-10 w-full bg-[linear-gradient(180deg,rgba(255,255,255,0.97)_0%,rgba(255,255,255,0.88)_54%,rgba(255,255,255,0)_100%)] dark:bg-[linear-gradient(180deg,rgba(11,26,45,0.96)_0%,rgba(11,26,45,0.82)_54%,rgba(11,26,45,0)_100%)] pt-3 pb-12 sm:pt-4 sm:pb-14">
           <CorporateContainer>
             <nav
               aria-label={common.breadcrumbs.ariaLabel}
@@ -196,12 +240,12 @@ export function ParaJugadoresPage({
                   e.preventDefault();
                   navigate('/', 'home');
                 }}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#0B1A2D]/75 dark:text-white/80 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
               </a>
               <ChevronRight
-                className="w-3.5 h-3.5 text-[#64748B]/75 dark:text-white/50 shrink-0 rtl:rotate-180"
+                className="w-3.5 h-3.5 text-[#0B1A2D]/55 dark:text-white/55 shrink-0 rtl:rotate-180"
                 aria-hidden="true"
               />
               <span className="font-semibold text-[#0B1A2D] dark:text-white">
@@ -211,15 +255,15 @@ export function ParaJugadoresPage({
           </CorporateContainer>
         </div>
 
-        {/* Contenido principal abajo: eyebrow, título, subtítulo max 2 líneas y CTAs */}
-        <div className="relative z-10 w-full pt-10 pb-20 sm:pb-24">
+        {/* Contenido principal abajo: SETMIO PLAYER, título, subtítulo, CTAs y DESLIZA */}
+        <div className="relative z-10 w-full pt-8 pb-[calc(clamp(5.25rem,11svh,6.5rem)+env(safe-area-inset-bottom))] lg:pb-10">
           <CorporateContainer>
             <div className="max-w-2xl space-y-4 sm:space-y-5 text-start">
               <div
                 style={reducedMotion ? undefined : { transitionDelay: '0ms' }}
                 className={revealClass(heroEntered)}
               >
-                <CorporateEyebrow accent="violet" className="!text-white/90">
+                <CorporateEyebrow accent="violet" className="!text-white/95">
                   {p.eyebrow}
                 </CorporateEyebrow>
               </div>
@@ -266,53 +310,45 @@ export function ParaJugadoresPage({
                 </button>
               </div>
             </div>
+
+            <div
+              ref={scrollCueRef}
+              className={`mt-6 sm:mt-8 lg:mt-9 flex justify-center ${
+                heroPassed ? 'pointer-events-none' : ''
+              }`}
+            >
+              <button
+                type="button"
+                tabIndex={heroPassed ? -1 : 0}
+                onClick={() => {
+                  document.getElementById('capacidades')?.scrollIntoView({
+                    behavior: reducedMotion ? 'auto' : 'smooth',
+                    block: 'start',
+                  });
+                }}
+                style={reducedMotion ? undefined : { transitionDelay: '280ms' }}
+                className={`group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-white focus-visible:text-white transition-[opacity,transform,color] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 cursor-pointer focus-visible:outline-none ${
+                  heroEntered || reducedMotion
+                    ? 'opacity-100 translate-y-0'
+                    : 'opacity-0 translate-y-[12px]'
+                }`}
+                aria-label={ex.scrollDownAria}
+              >
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] drop-shadow-[0_1px_4px_rgba(11,26,45,0.85)]">
+                  {ex.scrollDownLabel}
+                </span>
+                <span className="w-10 h-10 rounded-full border border-white/65 bg-[#0B1A2D]/80 text-white shadow-[0_4px_14px_rgba(11,26,45,0.55)] backdrop-blur-sm flex items-center justify-center transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-[#8B5CF6]/30 group-focus-visible:bg-[#8B5CF6]/30 group-hover:border-[#8B5CF6] group-focus-visible:border-[#8B5CF6] group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-focus-visible:scale-100">
+                  <ArrowDown
+                    className={`w-4 h-4 ${
+                      heroEntered && !reducedMotion ? 'animate-hero-scroll-arrow' : ''
+                    } motion-reduce:animate-none`}
+                  />
+                </span>
+              </button>
+            </div>
           </CorporateContainer>
         </div>
       </section>
-
-      {/* Mini tarjeta Nivel, Racha y Próximo partido solapada sobre el borde inferior del hero */}
-      <div className="relative z-20 bg-[#F5F7F8] dark:bg-white/[0.03]">
-        <CorporateContainer>
-          <div
-            style={reducedMotion ? undefined : { transitionDelay: '280ms' }}
-            className={`-mt-12 sm:-mt-14 ${revealClass(heroEntered)}`}
-          >
-            <div className="rounded-2xl bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-white/[0.16] shadow-xl shadow-[#0B1A2D]/12 dark:shadow-[0_18px_40px_rgba(0,0,0,0.45)] p-4 sm:p-5 grid grid-cols-1 min-[480px]:grid-cols-3 gap-3.5 sm:gap-0 min-[480px]:divide-x rtl:min-[480px]:divide-x-reverse divide-y min-[480px]:divide-y-0 divide-[#E5E7EB] dark:divide-white/[0.12]">
-              <div className="min-[480px]:pe-5 flex items-center justify-between min-[480px]:block gap-2">
-                <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#64748B] dark:text-white/65">
-                  {levelLabelText}
-                </div>
-                <div className="min-[480px]:mt-1 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#8B5CF6] shrink-0" aria-hidden="true" />
-                  <span className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white leading-none">
-                    {levelValueText}
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-3.5 min-[480px]:pt-0 min-[480px]:px-5 flex items-center justify-between min-[480px]:block gap-2">
-                <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#64748B] dark:text-white/65">
-                  {playerMockup.streakLabel}
-                </div>
-                <div className="min-[480px]:mt-1 flex items-center gap-1.5 text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#8B5CF6] leading-none">
-                  <TrendingUp className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{playerMockup.streakValue}</span>
-                </div>
-              </div>
-
-              <div className="pt-3.5 min-[480px]:pt-0 min-[480px]:ps-5 flex items-center justify-between min-[480px]:block gap-2">
-                <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#64748B] dark:text-white/65">
-                  {playerMockup.nextMatchLabel}
-                </div>
-                <div className="min-[480px]:mt-1 flex items-center gap-2 text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white leading-snug">
-                  <Calendar className="w-4 h-4 text-[#8B5CF6] shrink-0" aria-hidden="true" />
-                  <span className="tabular-nums">{playerMockup.nextMatchDate}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </CorporateContainer>
-      </div>
 
       {/* 2. 4 CORE PILLARS */}
       <section

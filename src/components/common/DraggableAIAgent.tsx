@@ -13,6 +13,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { getCorporateCommon } from '../../locales/corporate';
+import { SetmioSymbol } from './SetmioLogo';
 
 export const DraggableAIAgent: React.FC = () => {
   const {
@@ -32,6 +33,7 @@ export const DraggableAIAgent: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [inputText, setInputText] = useState('');
+  const [promptsDismissed, setPromptsDismissed] = useState(false);
   const [corpMessages, setCorpMessages] = useState<
     Array<{ id: string; sender: 'user' | 'assistant'; text: string }>
   >(() => [{ id: 'corp-welcome', sender: 'assistant', text: aiModalCopy.welcome }]);
@@ -219,6 +221,8 @@ export const DraggableAIAgent: React.FC = () => {
   };
 
   const headerInfo = getAgentHeader();
+  const hasUserSentCorporateMsg = corpMessages.some((msg) => msg.sender === 'user');
+  const showQuickPrompts = !promptsDismissed && !hasUserSentCorporateMsg;
 
   return (
     <>
@@ -289,8 +293,8 @@ export const DraggableAIAgent: React.FC = () => {
             {/* Unified Brand Dark Header */}
             <div className="px-5 py-3.5 bg-[#081424] border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-xl bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center shrink-0">
-                  <Sparkles className="w-4 h-4" />
+                <span className="w-9 h-9 rounded-xl bg-[#0B1A2D] border border-white/15 flex items-center justify-center shrink-0">
+                  <SetmioSymbol size={20} theme="dark" />
                 </span>
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-white tracking-tight leading-tight">
@@ -348,32 +352,50 @@ export const DraggableAIAgent: React.FC = () => {
               <div ref={chatEndRef} />
             </div>
 
-            {/* Quick Suggestions (wrapped cleanly across rows) */}
-            <div className="px-4 pt-3 pb-2 bg-[#081424] border-t border-white/10 flex flex-wrap items-center gap-2 shrink-0">
-              {aiModalCopy.prompts.slice(0, 4).map((promptText, idx) => {
-                const hints: Array<'pro' | 'player' | 'domotica' | 'pricing'> = [
-                  'pro',
-                  'player',
-                  'domotica',
-                  'pricing',
-                ];
-                const Icon = idx === 1 ? MapPin : idx === 2 ? GraduationCap : CalendarCheck;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => sendCorporateAiMessage(promptText, hints[idx])}
-                    className="min-h-[44px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 rounded-full bg-[#0E2239] border border-[#1A314D] hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer text-start"
-                  >
-                    <Icon className="w-3 h-3 text-[#B7F229] shrink-0" />
-                    <span>{promptText}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {/* Quick Suggestions: horizontal scrollable chips over input with close button, hidden after first message */}
+            {showQuickPrompts && (
+              <div className="px-4 pt-2.5 pb-1.5 bg-[#081424] border-t border-white/10 flex items-center gap-2 shrink-0">
+                <div className="flex-1 min-w-0 flex flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5">
+                  {aiModalCopy.prompts.slice(0, 4).map((promptText, idx) => {
+                    const hints: Array<'pro' | 'player' | 'domotica' | 'pricing'> = [
+                      'pro',
+                      'player',
+                      'domotica',
+                      'pricing',
+                    ];
+                    const Icon = idx === 1 ? MapPin : idx === 2 ? GraduationCap : CalendarCheck;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => sendCorporateAiMessage(promptText, hints[idx])}
+                        className="shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0E2239] border border-[#1A314D] hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
+                      >
+                        <Icon className="w-3 h-3 text-[#B7F229] shrink-0" />
+                        <span>{promptText}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPromptsDismissed(true)}
+                  aria-label={aiModalCopy.dismissPromptsAria}
+                  title={aiModalCopy.dismissPromptsAria}
+                  className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             {/* Message Input Form pinned at bottom */}
-            <form onSubmit={handleSubmit} className="px-4 pt-1 pb-4 bg-[#081424] shrink-0">
+            <form
+              onSubmit={handleSubmit}
+              className={`px-4 pb-4 bg-[#081424] shrink-0 ${
+                showQuickPrompts ? 'pt-1' : 'pt-3 border-t border-white/10'
+              }`}
+            >
               <div className="flex items-center gap-2 rounded-full bg-[#0B1A2D] border border-[#1A314D] focus-within:border-[#B7F229] ps-4 pe-1.5 py-1.5 transition-colors">
                 <input
                   type="text"

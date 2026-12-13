@@ -107,6 +107,7 @@ export interface CorporateCommonCopy {
     placeholder: string;
     sendAria: string;
     closeAria: string;
+    dismissPromptsAria: string;
     prompts: string[];
     proResponse: string;
     playerResponse: string;
@@ -306,11 +307,12 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     },
     aiModal: {
       title: 'Asistente IA',
-      subtitle: 'Orientación inmediata sobre Setmio Pro y Setmio Player',
+      subtitle: 'Setmio',
       welcome: 'Hola, soy el Asistente IA de Setmio. Puedo explicarte cómo implantar Setmio Pro con marca blanca en tu club o escuela, nuestra domótica de pistas o qué ofrece Setmio Player para jugadores.',
       placeholder: 'Pregunta a Setmio…',
       sendAria: 'Enviar consulta',
       closeAria: 'Cerrar asistente',
+      dismissPromptsAria: 'Ocultar sugerencias',
       prompts: [
         '¿Qué incluye Setmio Pro en marca blanca?',
         'Diferencia entre Setmio Pro y Setmio Player',
@@ -511,11 +513,12 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     },
     aiModal: {
       title: 'Asistente IA',
-      subtitle: 'Orientación inmediata sobre Setmio Pro e Setmio Player',
+      subtitle: 'Setmio',
       welcome: 'Ola, son o Asistente IA de Setmio. Podo explicarche como implantar Setmio Pro con marca branca no teu club ou escola, a nosa domótica de pistas ou o que ofrece Setmio Player para xogadores.',
       placeholder: 'Pregunta a Setmio…',
       sendAria: 'Enviar consulta',
       closeAria: 'Pechar asistente',
+      dismissPromptsAria: 'Ocultar suxestións',
       prompts: [
         'Que inclúe Setmio Pro en marca branca?',
         'Diferenza entre Setmio Pro e Setmio Player',
@@ -677,11 +680,12 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     },
     aiModal: {
       title: 'AI Assistant',
-      subtitle: 'Instant guidance on Setmio Pro and Setmio Player',
+      subtitle: 'Setmio',
       welcome: 'Hi, I am the Setmio AI Assistant. I can help you explore white-label deployment for your club or academy with Setmio Pro, court IoT automation, or Setmio Player for athletes.',
       placeholder: 'Ask Setmio…',
       sendAria: 'Send question',
       closeAria: 'Close assistant',
+      dismissPromptsAria: 'Hide suggestions',
       prompts: [
         'What does white-label Setmio Pro include?',
         'Difference between Setmio Pro and Setmio Player',
@@ -843,11 +847,12 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     },
     aiModal: {
       title: 'Assistente IA',
-      subtitle: 'Orientação imediata sobre Setmio Pro e Setmio Player',
+      subtitle: 'Setmio',
       welcome: 'Olá, sou o Assistente IA da Setmio. Posso explicar como implementar a Setmio Pro com marca branca no seu clube ou escola, a nossa domótica de campos ou o que oferece a Setmio Player.',
       placeholder: 'Pergunta à Setmio…',
       sendAria: 'Enviar pergunta',
       closeAria: 'Fechar assistente',
+      dismissPromptsAria: 'Ocultar sugestões',
       prompts: [
         'O que inclui a Setmio Pro em marca branca?',
         'Diferença entre Setmio Pro e Setmio Player',
@@ -1009,11 +1014,12 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     },
     aiModal: {
       title: 'Assistant IA',
-      subtitle: 'Conseil immédiat sur Setmio Pro et Setmio Player',
+      subtitle: 'Setmio',
       welcome: 'Bonjour, je suis l’Assistant IA de Setmio. Je peux vous présenter le déploiement de Setmio Pro en marque blanche, notre domotique de pistes ou Setmio Player pour les joueurs.',
       placeholder: 'Demandez à Setmio…',
       sendAria: 'Envoyer',
       closeAria: 'Fermer l’assistant',
+      dismissPromptsAria: 'Masquer les suggestions',
       prompts: [
         'Que comprend Setmio Pro en marque blanche ?',
         'Différence entre Setmio Pro et Setmio Player',
@@ -1175,11 +1181,12 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     },
     aiModal: {
       title: 'KI-Assistent',
-      subtitle: 'Sofortige Auskunft zu Setmio Pro und Setmio Player',
+      subtitle: 'Setmio',
       welcome: 'Hallo, ich bin der Setmio KI-Assistent. Ich erkläre Ihnen gerne die White-Label-Einführung von Setmio Pro, unsere Platzautomation oder Setmio Player für Spieler.',
       placeholder: 'Setmio fragen…',
       sendAria: 'Anfrage senden',
       closeAria: 'Assistent schließen',
+      dismissPromptsAria: 'Vorschläge ausblenden',
       prompts: [
         'Was bietet Setmio Pro als White-Label?',
         'Unterschied zwischen Setmio Pro und Setmio Player',
@@ -1341,11 +1348,12 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     },
     aiModal: {
       title: 'Assistente IA',
-      subtitle: 'Orientamento immediato su Setmio Pro e Setmio Player',
+      subtitle: 'Setmio',
       welcome: 'Ciao, sono l’Assistente IA di Setmio. Posso spiegarti come avviare Setmio Pro in white-label, la nostra domotica campi o le funzioni di Setmio Player.',
       placeholder: 'Chiedi a Setmio…',
       sendAria: 'Invia domanda',
       closeAria: 'Chiudi assistente',
+      dismissPromptsAria: 'Nascondi suggerimenti',
       prompts: [
         'Cosa include Setmio Pro in white-label?',
         'Differenza tra Setmio Pro e Setmio Player',
@@ -1507,11 +1515,12 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     },
     aiModal: {
       title: 'Assistent IA',
-      subtitle: 'Orientació immediata sobre Setmio Pro i Setmio Player',
+      subtitle: 'Setmio',
       welcome: 'Hola, soc l’Assistent IA de Setmio. Puc explicar-te com implantar Setmio Pro en marca blanca al teu club o escola, la nostra domòtica de pistes o què ofereix Setmio Player.',
       placeholder: 'Pregunta a Setmio…',
       sendAria: 'Enviar consulta',
       closeAria: 'Tancar assistent',
+      dismissPromptsAria: 'Amagar suggeriments',
       prompts: [
         'Què inclou Setmio Pro en marca blanca?',
         'Diferència entre Setmio Pro i Setmio Player',
@@ -1673,11 +1682,12 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     },
     aiModal: {
       title: 'IA Laguntzailea',
-      subtitle: 'Setmio Pro eta Setmio Playerri buruzko berehalako orientazioa',
+      subtitle: 'Setmio',
       welcome: 'Kaixo, Setmioko IA Laguntzailea naiz. Setmio Pro marka zuriarekin zure klubean edo eskolan nola ezarri, gure pisten domotika edo Setmio Player azal diezazuket.',
       placeholder: 'Galdetu Setmiori…',
       sendAria: 'Kontsulta bidali',
       closeAria: 'Laguntzailea itxi',
+      dismissPromptsAria: 'Iradokizunak ezkutatu',
       prompts: [
         'Zer dakar Setmio Pro marka zuriak?',
         'Setmio Pro eta Setmio Playerren arteko aldea',
@@ -1839,11 +1849,12 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     },
     aiModal: {
       title: 'Assistent IA',
-      subtitle: 'Orientació immediata sobre Setmio Pro i Setmio Player',
+      subtitle: 'Setmio',
       welcome: 'Hola, sóc l’Assistent IA de Setmio. Puc explicar-te com implantar Setmio Pro en marca blanca al teu club o escola, la nostra domòtica de pistes o què oferix Setmio Player.',
       placeholder: 'Pregunta a Setmio…',
       sendAria: 'Enviar consulta',
       closeAria: 'Tancar assistent',
+      dismissPromptsAria: 'Ocultar suggeriments',
       prompts: [
         'Què inclou Setmio Pro en marca blanca?',
         'Diferència entre Setmio Pro i Setmio Player',
@@ -2005,11 +2016,12 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     },
     aiModal: {
       title: 'المساعد الذكي',
-      subtitle: 'إرشاد فوري حول Setmio Pro و Setmio Player',
+      subtitle: 'Setmio',
       welcome: 'مرحباً، أنا المساعد الذكي لـ Setmio. يمكنني توضيح كيفية إطلاق Setmio Pro بهويتك الخاصة أو نظام أتمتة الملاعب أو تطبيق Setmio Player للاعبين.',
       placeholder: 'اسأل Setmio…',
       sendAria: 'إرسال السؤال',
       closeAria: 'إغلاق المساعد',
+      dismissPromptsAria: 'إخفاء الاقتراحات',
       prompts: [
         'ماذا يشمل Setmio Pro بالهوية البيضاء؟',
         'الفرق بين Setmio Pro و Setmio Player',
