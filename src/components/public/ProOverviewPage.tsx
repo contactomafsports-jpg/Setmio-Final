@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowDown,
   ArrowRight,
   Building2,
   ChevronRight,
@@ -38,9 +39,6 @@ interface ProOverviewPageProps {
 const PRO_BTN_PRIMARY =
   'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-semibold text-sm px-6 py-[13px] transition-[transform,box-shadow,background-color] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.22)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.98] whitespace-nowrap text-center leading-snug';
 
-const PRO_BTN_SECONDARY_ADAPTIVE =
-  'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[13px] transition-colors duration-200 motion-reduce:transition-none cursor-pointer active:scale-[0.98] whitespace-nowrap text-center leading-snug';
-
 const PRO_BTN_SECONDARY_ON_DARK =
   'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-[13px] transition-colors duration-200 motion-reduce:transition-none cursor-pointer active:scale-[0.98] whitespace-nowrap text-center leading-snug';
 
@@ -52,6 +50,10 @@ export function ProOverviewPage({
   const { setPublicPage, language } = useApp();
   const reducedMotion = usePrefersReducedMotion();
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [heroEntered, setHeroEntered] = useState<boolean>(() => reducedMotion);
+  const [heroPassed, setHeroPassed] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
+  const scrollCueRef = useRef<HTMLDivElement>(null);
 
   void _onBack;
   void _onOpenDemo;
@@ -61,8 +63,69 @@ export function ProOverviewPage({
   const copy = getProOverviewCopy(language);
   const homeLoc = getHomeLocalized(language);
   const platformCopy = homeLoc.platformSection;
-  const laptopMockup = homeLoc.proSection.laptopMockup;
   const ex = homeLoc.extras;
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setHeroEntered(true);
+      return;
+    }
+    let raf1 = 0;
+    let raf2 = 0;
+    setHeroEntered(false);
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setHeroEntered(true);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let rafId = 0;
+
+    const applyHeroScroll = () => {
+      rafId = 0;
+      const heroEl = heroRef.current;
+      const scrollY = window.scrollY || 0;
+
+      if (!heroEl) {
+        setHeroPassed(scrollY > 140);
+        return;
+      }
+
+      const rect = heroEl.getBoundingClientRect();
+      const heroHeight = Math.max(rect.height, 360);
+      const progress = Math.max(0, Math.min(1, scrollY / (heroHeight * 0.85)));
+
+      if (scrollCueRef.current) {
+        scrollCueRef.current.style.opacity = reducedMotion
+          ? scrollY > 120
+            ? '0'
+            : '1'
+          : Math.max(0, 1 - progress * 2.5).toFixed(3);
+      }
+
+      setHeroPassed(scrollY > 120 || rect.bottom < window.innerHeight * 0.65);
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(applyHeroScroll);
+      }
+    };
+
+    applyHeroScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -74,6 +137,11 @@ export function ProOverviewPage({
     if (e) e.preventDefault();
     navigateCorporateRoute(path, page, setPublicPage);
   };
+
+  const revealClass = (visible: boolean) =>
+    `transition-[opacity,transform] duration-[560ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+      visible || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+    }`;
 
   const renderChannelIcon = (id: 'web' | 'whatsapp' | 'instagram' | 'facebook') => {
     switch (id) {
@@ -91,42 +159,98 @@ export function ProOverviewPage({
 
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-      {/* 1. HERO VISION GENERAL SETMIO PRO — Imagen club real + interfaz Pro + CTAs */}
-      <section className="relative border-b border-[#E5E7EB] dark:border-white/[0.12] py-7 sm:py-12 lg:py-14 overflow-hidden">
-        <CorporateContainer className="space-y-6 sm:space-y-8">
-          <nav
-            aria-label={common.breadcrumbs.ariaLabel}
-            className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
-          >
-            <a
-              href="/"
-              onClick={(e) => navigate('/', 'home', e)}
-              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
-            >
-              {common.breadcrumbs.home}
-            </a>
-            <ChevronRight
-              className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180"
-              aria-hidden="true"
+      {/* 1. HERO FULL-BLEED SETMIO PRO — MISMO ESQUELETO QUE PLAYER, IMAGEN CLUB PREMIUM, MIGAS ALTAS Y ZERO PANELES SUPERPUESTOS */}
+      <section
+        ref={heroRef}
+        className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[calc(100svh-4rem)] flex flex-col justify-between border-b border-white/[0.12]"
+      >
+        {/* Foto club premium a sangre completa */}
+        <div className="absolute inset-0 -z-20 pointer-events-none bg-[linear-gradient(145deg,#0B1A2D_0%,#132945_55%,#081424_100%)]">
+          {!heroImgFailed && (
+            <img
+              src="/media/setmio-pro-fondo.jpg"
+              alt={copy.heroImageAlt}
+              fetchPriority="high"
+              decoding="sync"
+              referrerPolicy="no-referrer"
+              onError={() => setHeroImgFailed(true)}
+              className="w-full h-full object-cover object-[50%_52%]"
             />
-            <span className="font-semibold text-[#0B1A2D] dark:text-white">
-              {copy.breadcrumbCurrent}
-            </span>
-          </nav>
+          )}
+        </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            <div className="lg:col-span-6 space-y-5 min-w-0 text-start animate-float-in motion-reduce:animate-none">
-              <CorporateEyebrow accent="lime">{copy.heroEyebrow}</CorporateEyebrow>
+        {/* Velos degradados de contraste (#0B1A2D >= 70% opacidad en zona de texto) */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(0deg,rgba(11,26,45,0.96)_0%,rgba(11,26,45,0.88)_30%,rgba(11,26,45,0.74)_52%,rgba(11,26,45,0.22)_76%,rgba(11,26,45,0)_100%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="hidden lg:block absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(90deg,rgba(11,26,45,0.76)_0%,rgba(11,26,45,0.36)_54%,rgba(11,26,45,0.10)_100%)]"
+        />
 
-              <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.06] font-display text-balance">
+        {/* Migas altas sobre imagen con velo superior adaptado a claro y oscuro */}
+        <div className="relative z-10 w-full bg-[linear-gradient(180deg,rgba(255,255,255,0.97)_0%,rgba(255,255,255,0.88)_54%,rgba(255,255,255,0)_100%)] dark:bg-[linear-gradient(180deg,rgba(11,26,45,0.96)_0%,rgba(11,26,45,0.82)_54%,rgba(11,26,45,0)_100%)] pt-3 pb-12 sm:pt-4 sm:pb-14">
+          <CorporateContainer>
+            <nav
+              aria-label={common.breadcrumbs.ariaLabel}
+              className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
+            >
+              <a
+                href="/"
+                onClick={(e) => navigate('/', 'home', e)}
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#0B1A2D]/75 dark:text-white/80 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              >
+                {common.breadcrumbs.home}
+              </a>
+              <ChevronRight
+                className="w-3.5 h-3.5 text-[#0B1A2D]/55 dark:text-white/55 shrink-0 rtl:rotate-180"
+                aria-hidden="true"
+              />
+              <span className="font-semibold text-[#0B1A2D] dark:text-white">
+                {copy.breadcrumbCurrent}
+              </span>
+            </nav>
+          </CorporateContainer>
+        </div>
+
+        {/* Contenido principal abajo: SETMIO PRO, título, subtítulo general, CTAs y DESLIZA */}
+        <div className="relative z-10 w-full pt-8 pb-[calc(clamp(5.25rem,11svh,6.5rem)+env(safe-area-inset-bottom))] lg:pb-10">
+          <CorporateContainer>
+            <div className="max-w-2xl space-y-4 sm:space-y-5 text-start">
+              <div
+                style={reducedMotion ? undefined : { transitionDelay: '0ms' }}
+                className={revealClass(heroEntered)}
+              >
+                <CorporateEyebrow accent="lime" className="!text-white/95">
+                  {copy.heroEyebrow}
+                </CorporateEyebrow>
+              </div>
+
+              <h1
+                style={reducedMotion ? undefined : { transitionDelay: '70ms' }}
+                className={`text-[30px] sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-white leading-[1.06] font-display text-balance ${revealClass(
+                  heroEntered
+                )}`}
+              >
                 {copy.heroTitle}
               </h1>
 
-              <p className="text-sm sm:text-base lg:text-[17px] text-[#64748B] dark:text-white/80 leading-relaxed max-w-xl">
+              <p
+                style={reducedMotion ? undefined : { transitionDelay: '140ms' }}
+                className={`text-sm sm:text-base lg:text-[17px] text-white/90 leading-relaxed max-w-xl ${revealClass(
+                  heroEntered
+                )}`}
+              >
                 {copy.heroSubtitle}
               </p>
 
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
+              <div
+                style={reducedMotion ? undefined : { transitionDelay: '210ms' }}
+                className={`flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1 ${revealClass(
+                  heroEntered
+                )}`}
+              >
                 <a
                   href="/registro"
                   onClick={(e) => navigate('/registro', 'register_step_1', e)}
@@ -137,96 +261,59 @@ export function ProOverviewPage({
                 </a>
 
                 <a
-                  href="/demo"
-                  onClick={(e) => navigate('/demo', 'demo', e)}
-                  className={PRO_BTN_SECONDARY_ADAPTIVE}
+                  href="/funcionalidades"
+                  onClick={(e) => navigate('/funcionalidades', 'features', e)}
+                  className={PRO_BTN_SECONDARY_ON_DARK}
                 >
                   <span>{copy.secondaryCta}</span>
                 </a>
               </div>
             </div>
 
-            {/* Visual hero: Real club image + Setmio Pro floating management card */}
-            <div className="lg:col-span-6 min-w-0 animate-float-in motion-reduce:animate-none">
-              <div className="relative rounded-[24px] overflow-hidden border border-[#E5E7EB] dark:border-white/[0.16] bg-[#0B1A2D] shadow-xl shadow-[#0B1A2D]/12 dark:shadow-[0_16px_40px_rgba(0,0,0,0.45)]">
-                <div className="relative aspect-[4/3] sm:aspect-[16/11] w-full overflow-hidden bg-[#0B1A2D]">
-                  {!heroImgFailed && (
-                    <img
-                      src="/media/setmio-pro-fondo.jpg"
-                      alt={copy.heroImageAlt}
-                      fetchPriority="high"
-                      onError={() => setHeroImgFailed(true)}
-                      className="w-full h-full object-cover object-[50%_55%]"
-                    />
-                  )}
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,26,45,0.12)_0%,rgba(11,26,45,0.45)_52%,rgba(11,26,45,0.92)_100%)]"
+            <div
+              ref={scrollCueRef}
+              className={`mt-6 sm:mt-8 lg:mt-9 flex justify-center ${
+                heroPassed ? 'pointer-events-none' : ''
+              }`}
+            >
+              <button
+                type="button"
+                tabIndex={heroPassed ? -1 : 0}
+                onClick={() => {
+                  document.getElementById('pro-plataforma')?.scrollIntoView({
+                    behavior: reducedMotion ? 'auto' : 'smooth',
+                    block: 'start',
+                  });
+                }}
+                style={reducedMotion ? undefined : { transitionDelay: '280ms' }}
+                className={`group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-[opacity,transform,color] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 cursor-pointer focus-visible:outline-none ${
+                  heroEntered || reducedMotion
+                    ? 'opacity-100 translate-y-0'
+                    : 'opacity-0 translate-y-[12px]'
+                }`}
+                aria-label={ex.scrollDownAria}
+              >
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] drop-shadow-[0_1px_4px_rgba(11,26,45,0.85)]">
+                  {ex.scrollDownLabel}
+                </span>
+                <span className="w-10 h-10 rounded-full border border-white/65 bg-[#0B1A2D]/80 text-white shadow-[0_4px_14px_rgba(11,26,45,0.55)] backdrop-blur-sm flex items-center justify-center transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-[#B7F229]/20 group-focus-visible:bg-[#B7F229]/20 group-hover:border-[#B7F229] group-focus-visible:border-[#B7F229] group-hover:text-[#B7F229] group-focus-visible:text-[#B7F229] group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-focus-visible:scale-100">
+                  <ArrowDown
+                    className={`w-4 h-4 ${
+                      heroEntered && !reducedMotion ? 'animate-hero-scroll-arrow' : ''
+                    } motion-reduce:animate-none`}
                   />
-
-                  <div className="absolute top-3.5 start-3.5 end-3.5 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-[#0B1A2D]/85 backdrop-blur-md border border-white/15 px-3 py-1.5 text-[11px] font-bold text-white">
-                      <span className="w-2 h-2 rounded-full bg-[#B7F229]" aria-hidden="true" />
-                      <span>{copy.heroClubBadge}</span>
-                    </span>
-                    <span className="hidden sm:inline-flex items-center rounded-full bg-white/15 backdrop-blur-md border border-white/15 px-3 py-1 text-[11px] font-semibold text-white">
-                      {ex.sampleView}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Live Setmio Pro interface preview strip overlaid cleanly at bottom */}
-                <div className="sm:absolute sm:bottom-4 sm:inset-x-4 rounded-none sm:rounded-2xl bg-[#0B1A2D] sm:bg-[#0B1A2D]/95 sm:backdrop-blur-md border-t sm:border border-white/[0.16] p-4 sm:p-4.5 text-white space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-white/[0.12] pb-2.5">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
-                      <SetmioLogo variant="horizontal" theme="dark" size="xs" showSubtitle={false} />
-                      <span className="hidden sm:inline text-white/30">|</span>
-                      <span className="text-[11px] font-semibold text-white/85 leading-snug">
-                        {laptopMockup.clubName}
-                      </span>
-                    </div>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#B7F229] shrink-0">
-                      {ex.sampleDataToday}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 min-[440px]:grid-cols-3 gap-2 sm:gap-2.5">
-                    <div className="rounded-xl bg-white/[0.06] border border-white/[0.12] px-2.5 sm:px-3 py-2 min-w-0">
-                      <div className="text-[11px] text-white/75 leading-snug">
-                        {laptopMockup.bookingsTodayLabel}
-                      </div>
-                      <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-white mt-0.5 leading-tight">
-                        {laptopMockup.bookingsTodayValue}
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl bg-white/[0.06] border border-white/[0.12] px-2.5 sm:px-3 py-2 min-w-0">
-                      <div className="text-[11px] text-white/75 leading-snug">
-                        {laptopMockup.activePlayersLabel}
-                      </div>
-                      <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-white mt-0.5 leading-tight">
-                        {laptopMockup.activePlayersValue}
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl bg-white/[0.06] border border-white/[0.12] px-2.5 sm:px-3 py-2 min-w-0">
-                      <div className="text-[11px] text-white/75 leading-snug">
-                        {laptopMockup.monthlyRevenueLabel}
-                      </div>
-                      <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-[#B7F229] mt-0.5 leading-tight">
-                        {laptopMockup.monthlyRevenueValue}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                </span>
+              </button>
             </div>
-          </div>
-        </CorporateContainer>
+          </CorporateContainer>
+        </div>
       </section>
 
       {/* 2. BLOQUES DE PLATAFORMA REUTILIZADOS DE INICIO — Marca blanca, Web pública, Asistente IA omnicanal, App clientes/personal */}
-      <section className="py-12 sm:py-18 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.12]">
+      <section
+        id="pro-plataforma"
+        className="scroll-mt-16 py-12 sm:py-18 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.12]"
+      >
         <CorporateContainer className="space-y-8 sm:space-y-10">
           <FeaturesRevealBlock reducedMotion={reducedMotion}>
             <div className="max-w-3xl space-y-2.5 text-start">

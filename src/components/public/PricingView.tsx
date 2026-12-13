@@ -321,11 +321,11 @@ export const PricingView: React.FC<PricingViewProps> = ({
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
       {/* 1. STATIC SHARED HERO + TWO-CARD PRODUCT SWITCHER */}
-      <section className="border-b border-[#E5E7EB] dark:border-white/[0.12] py-7 sm:py-11">
+      <section className="border-b border-[#E5E7EB] dark:border-white/[0.12] pt-3 pb-7 sm:pt-4 sm:pb-11">
         <CorporateContainer className="space-y-6 sm:space-y-7">
           <nav
             aria-label={common.breadcrumbs.ariaLabel}
-            className="flex items-center gap-1.5 text-xs whitespace-nowrap"
+            className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
           >
             <a
               href="/"
@@ -333,12 +333,12 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 e.preventDefault();
                 navigate('/', 'home');
               }}
-              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
             </a>
             <ChevronRight
-              className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180"
+              className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/50 shrink-0 rtl:rotate-180"
               aria-hidden="true"
             />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">

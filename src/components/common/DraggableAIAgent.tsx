@@ -14,6 +14,20 @@ import {
 } from 'lucide-react';
 import { getCorporateCommon } from '../../locales/corporate';
 import { SetmioSymbol } from './SetmioLogo';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+
+const ENV_AI_BRAND_ICON_URL = String(import.meta.env.VITE_SETMIO_AI_ICON_URL || '').trim();
+
+const isSafeBrandAssetUrl = (url: string): boolean => {
+  if (!url) return false;
+  if (url.startsWith('/')) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
 
 export const DraggableAIAgent: React.FC = () => {
   const {
@@ -34,6 +48,10 @@ export const DraggableAIAgent: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [inputText, setInputText] = useState('');
   const [promptsDismissed, setPromptsDismissed] = useState(false);
+  const [aiBrandIconUrl, setAiBrandIconUrl] = useState<string>(() =>
+    isSafeBrandAssetUrl(ENV_AI_BRAND_ICON_URL) ? ENV_AI_BRAND_ICON_URL : ''
+  );
+  const [aiBrandIconFailed, setAiBrandIconFailed] = useState(false);
   const [corpMessages, setCorpMessages] = useState<
     Array<{ id: string; sender: 'user' | 'assistant'; text: string }>
   >(() => [{ id: 'corp-welcome', sender: 'assistant', text: aiModalCopy.welcome }]);
@@ -74,6 +92,38 @@ export const DraggableAIAgent: React.FC = () => {
       // Ignore
     }
   }, []);
+
+  // Load configurable official AI brand icon asset URL from Supabase when available
+  useEffect(() => {
+    const client = supabase;
+    if (!isPublicCorporate || !isSupabaseConfigured || !client) return;
+    let active = true;
+
+    const loadOfficialAiIcon = async () => {
+      try {
+        const { data, error } = await client
+          .from('site_content')
+          .select('key, value, media_url')
+          .eq('page', 'global')
+          .eq('section', 'ai_agent');
+
+        if (!active || error || !Array.isArray(data)) return;
+        const iconRow = data.find((r) => r.key === 'icon_url');
+        const nextUrl = String(iconRow?.media_url || iconRow?.value || '').trim();
+        if (isSafeBrandAssetUrl(nextUrl)) {
+          setAiBrandIconUrl(nextUrl);
+          setAiBrandIconFailed(false);
+        }
+      } catch {
+        // Keep provisional SetmioSymbol fallback
+      }
+    };
+
+    void loadOfficialAiIcon();
+    return () => {
+      active = false;
+    };
+  }, [isPublicCorporate]);
 
   // Listen for top-bar AI toggle event on public corporate pages
   useEffect(() => {
@@ -293,8 +343,18 @@ export const DraggableAIAgent: React.FC = () => {
             {/* Unified Brand Dark Header */}
             <div className="px-5 py-3.5 bg-[#081424] border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-9 h-9 rounded-xl bg-[#0B1A2D] border border-white/15 flex items-center justify-center shrink-0">
-                  <SetmioSymbol size={20} theme="dark" />
+                <span className="w-9 h-9 rounded-xl bg-[#0B1A2D] border border-white/15 flex items-center justify-center shrink-0 overflow-hidden">
+                  {aiBrandIconUrl && !aiBrandIconFailed ? (
+                    <img
+                      src={aiBrandIconUrl}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      onError={() => setAiBrandIconFailed(true)}
+                      className="w-5 h-5 object-contain"
+                    />
+                  ) : (
+                    <SetmioSymbol size={20} theme="dark" />
+                  )}
                 </span>
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-white tracking-tight leading-tight">

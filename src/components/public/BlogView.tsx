@@ -1014,7 +1014,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
   if (notFoundSlug) {
     return (
       <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-        <section className="border-b border-slate-200/80 dark:border-white/[0.10] py-10 sm:py-16">
+        <section className="border-b border-slate-200/80 dark:border-white/[0.10] pt-3 pb-10 sm:pt-4 sm:pb-16">
           <CorporateContainer className="space-y-8">
             <nav
               aria-label={common.breadcrumbs.ariaLabel}
@@ -1023,19 +1023,19 @@ export const BlogView: React.FC<BlogViewProps> = ({
               <button
                 type="button"
                 onClick={() => navigate('/', 'home')}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/50 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToList}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {blogCopy.breadcrumbCurrent}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/50 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
                 {blogCopy.notFound.breadcrumb}
               </span>
@@ -1082,7 +1082,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
   if (selectedArticle && selectedArticleCopy) {
     return (
       <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-        <section className="border-b border-slate-200/80 dark:border-white/[0.10] py-7 sm:py-11">
+        <section className="border-b border-slate-200/80 dark:border-white/[0.10] pt-3 pb-7 sm:pt-4 sm:pb-11">
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
               aria-label={common.breadcrumbs.ariaLabel}
@@ -1091,19 +1091,19 @@ export const BlogView: React.FC<BlogViewProps> = ({
               <button
                 type="button"
                 onClick={() => navigate('/', 'home')}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/50 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToList}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {blogCopy.breadcrumbCurrent}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/50 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
                 {selectedArticleTitle}
               </span>
@@ -1240,17 +1240,17 @@ export const BlogView: React.FC<BlogViewProps> = ({
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
       {/* 1. COMPACT HERO, SEARCH & WRAPPED CATEGORY FILTERS */}
-      <section className="border-b border-slate-200/80 dark:border-white/[0.10] py-7 sm:py-11">
+      <section className="border-b border-slate-200/80 dark:border-white/[0.10] pt-3 pb-7 sm:pt-4 sm:pb-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
-          <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+          <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0">
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
-              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/50 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
               {blogCopy.breadcrumbCurrent}
             </span>

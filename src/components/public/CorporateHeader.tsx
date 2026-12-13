@@ -5,13 +5,14 @@ import {
   ChevronDown,
   Menu,
   Moon,
+  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
 import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../../lib/i18n';
 import { getCorporateCommon, getSolutionsCopy } from '../../locales/corporate';
-import { SetmioLogo, SetmioSymbol } from '../common/SetmioLogo';
+import { SetmioLogo } from '../common/SetmioLogo';
 import { SETMIO_PRO_SEGMENTS } from './corporate/corporateData';
 import { navigateCorporateRoute } from './corporate/CorporatePrimitives';
 
@@ -582,9 +583,9 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             <a
               href="/funcionalidades"
               onClick={(e) => navigate('/funcionalidades', 'features', e)}
-              className={navLinkClass(publicPage === 'features')}
+              className={navLinkClass(publicPage === 'features' || publicPage.startsWith('module_'))}
             >
-              {common.nav.features}
+              {common.nav.modules}
             </a>
 
             <a
@@ -715,7 +716,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                     : 'bg-[#8B5CF6]/[0.12] group-hover:bg-[#8B5CF6]/[0.18] text-[#8B5CF6] dark:bg-[#8B5CF6] dark:group-hover:bg-[#8B5CF6]/90 dark:text-white'
                 }`}
               >
-                <SetmioSymbol size={17} theme="auto" className="shrink-0" />
+                <Sparkles className="h-[18px] w-[18px] md:h-3.5 md:w-3.5 shrink-0 text-current" />
                 <span className="hidden md:inline">{common.nav.aiAssistant}</span>
               </span>
             </button>
@@ -843,41 +844,44 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                       {common.nav.products}
                     </div>
 
-                    {/* Setmio Pro Sub-accordion */}
+                    {/* Setmio Pro: direct link to /pro + chevron toggle for Pro profiles/modules */}
                     <div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setMobileOpenGroup((prev) => (prev === 'pro' ? null : 'pro'))
-                        }
-                        className={`${mobileLinkClass(isProGroupActive)} cursor-pointer`}
-                        aria-expanded={mobileOpenGroup === 'pro'}
+                      <div
+                        className={`w-full flex items-center justify-between gap-1 rounded-xl transition-colors ${
+                          isProGroupActive
+                            ? 'bg-[#F5F7F8] dark:bg-white/[0.06] text-[#0B1A2D] dark:text-[#B7F229]'
+                            : 'text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-white/[0.06]'
+                        }`}
                       >
-                        <span className="flex items-center gap-2">
+                        <a
+                          href="/pro"
+                          onClick={(e) => navigate('/pro', 'pro', e)}
+                          className={`flex-1 min-h-[44px] flex items-center gap-2 py-3 ps-2.5 pe-2 text-[15px] cursor-pointer ${
+                            isProGroupActive ? 'font-bold' : 'font-semibold'
+                          }`}
+                        >
                           <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" aria-hidden="true" />
                           <span>{common.nav.setmioProBrand}</span>
-                        </span>
-                        <ChevronDown
-                          className={`w-4 h-4 text-[#64748B] dark:text-white/55 transition-transform duration-200 shrink-0 ${
-                            mobileOpenGroup === 'pro' ? 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]' : ''
-                          }`}
-                        />
-                      </button>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMobileOpenGroup((prev) => (prev === 'pro' ? null : 'pro'))
+                          }
+                          aria-expanded={mobileOpenGroup === 'pro'}
+                          aria-label={common.nav.solutionsByProfile}
+                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#64748B] dark:text-white/60 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer shrink-0"
+                        >
+                          <ChevronDown
+                            className={`w-4 h-4 transition-transform duration-200 ${
+                              mobileOpenGroup === 'pro' ? 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]' : ''
+                            }`}
+                          />
+                        </button>
+                      </div>
 
                       {mobileOpenGroup === 'pro' && (
                         <div className="mt-1 mb-2 ms-3 ps-3.5 border-s-2 border-[#B7F229]/70 dark:border-[#B7F229]/60 space-y-0.5">
-                          <a
-                            href="/pro"
-                            onClick={(e) => navigate('/pro', 'pro', e)}
-                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
-                              publicPage === 'pro'
-                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
-                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
-                            }`}
-                          >
-                            <span>{common.nav.overview}</span>
-                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
-                          </a>
                           <a
                             href="/soluciones"
                             onClick={(e) => navigate('/soluciones', 'solutions', e)}

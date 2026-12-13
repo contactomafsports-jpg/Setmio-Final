@@ -46,12 +46,12 @@ export interface ProOverviewCopy {
 const PRO_COPY: Record<SupportedLanguage, ProOverviewCopy> = {
   es: {
     breadcrumbCurrent: 'Setmio Pro',
-    heroEyebrow: 'Setmio Pro · Plataforma para profesionales del pádel',
+    heroEyebrow: 'Setmio Pro',
     heroTitle: 'Todo tu club, escuela o circuito en una sola plataforma con tu marca.',
     heroSubtitle:
       'Setmio Pro unifica reservas sin comisiones por pista, cobros, escuela, torneos, domótica, web pública, app de marca blanca para clientes y personal y asistente IA omnicanal.',
     primaryCta: 'Solicitar alta',
-    secondaryCta: 'Explorar demo',
+    secondaryCta: 'Ver módulos',
     heroImageAlt: 'Club de pádel real gestionado con Setmio Pro al atardecer',
     heroClubBadge: 'Tu club · Marca blanca',
     heroStatusLabel: 'Panel de control y app del club unificados',
@@ -92,12 +92,12 @@ const PRO_COPY: Record<SupportedLanguage, ProOverviewCopy> = {
   },
   gl: {
     breadcrumbCurrent: 'Setmio Pro',
-    heroEyebrow: 'Setmio Pro · Plataforma para profesionais do pádel',
+    heroEyebrow: 'Setmio Pro',
     heroTitle: 'Todo o teu club, escola ou circuíto nunha soa plataforma coa túa marca.',
     heroSubtitle:
       'Setmio Pro unifica reservas sen comisións por pista, cobros, escola, torneos, domótica, web pública, app de marca branca para clientes e persoal e asistente IA omnicanle.',
     primaryCta: 'Solicitar alta',
-    secondaryCta: 'Explorar demo',
+    secondaryCta: 'Ver módulos',
     heroImageAlt: 'Club de pádel real xestionado con Setmio Pro ao solpor',
     heroClubBadge: 'O teu club · Marca branca',
     heroStatusLabel: 'Panel de control e app do club unificados',
@@ -138,12 +138,12 @@ const PRO_COPY: Record<SupportedLanguage, ProOverviewCopy> = {
   },
   en: {
     breadcrumbCurrent: 'Setmio Pro',
-    heroEyebrow: 'Setmio Pro · Platform for padel professionals',
+    heroEyebrow: 'Setmio Pro',
     heroTitle: 'Your entire club, academy, or tour on one white-label platform.',
     heroSubtitle:
       'Setmio Pro unifies zero-fee court bookings, billing, academy management, tournaments, IoT automation, your public website, a white-label client & staff app, and an omnichannel AI Assistant.',
     primaryCta: 'Get started',
-    secondaryCta: 'Explore demo',
+    secondaryCta: 'View modules',
     heroImageAlt: 'Modern padel club managed with Setmio Pro at dusk',
     heroClubBadge: 'Your club · White-label',
     heroStatusLabel: 'Unified management console and club app',
@@ -184,12 +184,12 @@ const PRO_COPY: Record<SupportedLanguage, ProOverviewCopy> = {
   },
   pt: {
     breadcrumbCurrent: 'Setmio Pro',
-    heroEyebrow: 'Setmio Pro · Plataforma para profissionais de padel',
+    heroEyebrow: 'Setmio Pro',
     heroTitle: 'Todo o seu clube, escola ou circuito numa única plataforma com a sua marca.',
     heroSubtitle:
       'A Setmio Pro unifica reservas sem comissões por campo, faturação, escola, torneios, domótica, site público, app em marca branca para clientes e equipa e assistente IA omnicanal.',
     primaryCta: 'Solicitar adesão',
-    secondaryCta: 'Explorar demo',
+    secondaryCta: 'Ver módulos',
     heroImageAlt: 'Clube de padel gerido com a Setmio Pro ao entardecer',
     heroClubBadge: 'O seu clube · Marca branca',
     heroStatusLabel: 'Painel de gestão e app do clube unificados',
@@ -230,12 +230,12 @@ const PRO_COPY: Record<SupportedLanguage, ProOverviewCopy> = {
   },
   fr: {
     breadcrumbCurrent: 'Setmio Pro',
-    heroEyebrow: 'Setmio Pro · Plateforme pour les professionnels du padel',
+    heroEyebrow: 'Setmio Pro',
     heroTitle: 'Tout votre club, académie ou circuit dans une seule plateforme à votre marque.',
     heroSubtitle:
       'Setmio Pro réunit réservations sans commission, encaissements, école, tournois, domotique, site web public, application en marque blanche pour clients et équipe, et assistant IA omnicanal.',
     primaryCta: 'S’inscrire',
-    secondaryCta: 'Explorer la démo',
+    secondaryCta: 'Voir les modules',
     heroImageAlt: 'Club de padel géré avec Setmio Pro au crépuscule',
     heroClubBadge: 'Votre club · Marque blanche',
     heroStatusLabel: 'Console de gestion et app du club unifiées',
@@ -276,12 +276,12 @@ const PRO_COPY: Record<SupportedLanguage, ProOverviewCopy> = {
   },
   de: {
     breadcrumbCurrent: 'Setmio Pro',
-    heroEyebrow: 'Setmio Pro · Plattform für Padel-Profis',
+    heroEyebrow: 'Setmio Pro',
     heroTitle: 'Ihr gesamter Club, Ihre Akademie oder Turnierserie auf einer White-Label-Plattform.',
     heroSubtitle:
       'Setmio Pro vereint provisionsfreie Platzbuchungen, Kasse & Abrechnung, Padelschule, Turniere, IoT-Automation, öffentliche Website, White-Label-App für Mitglieder und Team sowie einen Omnichannel-KI-Assistenten.',
     primaryCta: 'Registrieren',
-    secondaryCta: 'Demo erkunden',
+    secondaryCta: 'Module ansehen',
     heroImageAlt: 'Padel-Club mit Setmio Pro in der Abenddämmerung',
     heroClubBadge: 'Ihr Club · White-Label',
     heroStatusLabel: 'Verwaltungskonsole und Club-App vereint',
@@ -322,12 +322,12 @@ const PRO_COPY: Record<SupportedLanguage, ProOverviewCopy> = {
   },
   it: {
     breadcrumbCurrent: 'Setmio Pro',
-    heroEyebrow: 'Setmio Pro · Piattaforma per professionisti del padel',
+    heroEyebrow: 'Setmio Pro',
     heroTitle: 'Tutto il tuo club, accademia o circuito su un’unica piattaforma con il tuo brand.',
     heroSubtitle:
       'Setmio Pro unisce prenotazioni senza commissioni, incassi, scuola, tornei, domotica IoT, sito web pubblico, app white-label per soci e staff e Assistente IA omnicanale.',
     primaryCta: 'Richiedi attivazione',
-    secondaryCta: 'Esplora demo',
+    secondaryCta: 'Vedi moduli',
     heroImageAlt: 'Club di padel gestito con Setmio Pro al tramonto',
     heroClubBadge: 'Il tuo club · White-label',
     heroStatusLabel: 'Console di gestione e app del club unificate',
@@ -368,12 +368,12 @@ const PRO_COPY: Record<SupportedLanguage, ProOverviewCopy> = {
   },
   ca: {
     breadcrumbCurrent: 'Setmio Pro',
-    heroEyebrow: 'Setmio Pro · Plataforma per a professionals del pàdel',
+    heroEyebrow: 'Setmio Pro',
     heroTitle: 'Tot el teu club, escola o circuit en una sola plataforma amb la teva marca.',
     heroSubtitle:
       'Setmio Pro unifica reserves sense comissions per pista, cobraments, escola, tornejos, domòtica, web pública, app de marca blanca per a clients i personal i assistent IA omnicanal.',
     primaryCta: 'Sol·licitar alta',
-    secondaryCta: 'Explorar demo',
+    secondaryCta: 'Veure mòduls',
     heroImageAlt: 'Club de pàdel real gestionat amb Setmio Pro al capvespre',
     heroClubBadge: 'El teu club · Marca blanca',
     heroStatusLabel: 'Panell de control i app del club unificats',
@@ -414,12 +414,12 @@ const PRO_COPY: Record<SupportedLanguage, ProOverviewCopy> = {
   },
   va: {
     breadcrumbCurrent: 'Setmio Pro',
-    heroEyebrow: 'Setmio Pro · Plataforma per a professionals del pàdel',
+    heroEyebrow: 'Setmio Pro',
     heroTitle: 'Tot el teu club, escola o circuit en una sola plataforma amb la teua marca.',
     heroSubtitle:
       'Setmio Pro unifica reserves sense comissions per pista, cobraments, escola, tornejos, domòtica, web pública, app de marca blanca per a clients i personal i assistent IA omnicanal.',
     primaryCta: 'Sol·licitar alta',
-    secondaryCta: 'Explorar demo',
+    secondaryCta: 'Veure mòduls',
     heroImageAlt: 'Club de pàdel real gestionat amb Setmio Pro al capvespre',
     heroClubBadge: 'El teu club · Marca blanca',
     heroStatusLabel: 'Panell de control i app del club unificats',
@@ -460,12 +460,12 @@ const PRO_COPY: Record<SupportedLanguage, ProOverviewCopy> = {
   },
   eu: {
     breadcrumbCurrent: 'Setmio Pro',
-    heroEyebrow: 'Setmio Pro · Padel profesionaleentzako plataforma',
+    heroEyebrow: 'Setmio Pro',
     heroTitle: 'Zure klub, eskola edo zirkuitu osoa plataforma bakarrean zure markarekin.',
     heroSubtitle:
       'Setmio Prok pistako komisiorik gabeko erreserbak, kobrantzak, eskola, txapelketak, domotika, web publikoa, bezero eta langileentzako marka zuriko app-a eta omnikanaleko IA laguntzailea batzen ditu.',
     primaryCta: 'Alta eskatu',
-    secondaryCta: 'Demoa arakatu',
+    secondaryCta: 'Moduluak ikusi',
     heroImageAlt: 'Setmio Prorekin kudeatutako padel kluba ilunabarrean',
     heroClubBadge: 'Zure kluba · Marka zuria',
     heroStatusLabel: 'Kontrol-panela eta klubeko app-a bateratuta',
@@ -506,12 +506,12 @@ const PRO_COPY: Record<SupportedLanguage, ProOverviewCopy> = {
   },
   ar: {
     breadcrumbCurrent: 'Setmio Pro',
-    heroEyebrow: 'Setmio Pro · منصة احترافية لإدارة البادل',
+    heroEyebrow: 'Setmio Pro',
     heroTitle: 'ناديك أو أكاديميتك أو بطولاتك بالكامل في منصة واحدة بهويتك الخاصة.',
     heroSubtitle:
       'تجمع Setmio Pro حجوزات الملاعب بدون عمولة، والمدفوعات، والأكاديمية، والبطولات، والأتمتة الذكية، والموقع العام، وتطبيق العملاء والموظفين بالهوية البيضاء، والمساعد الذكي متعدد القنوات.',
     primaryCta: 'طلب الاشتراك',
-    secondaryCta: 'استكشاف العرض',
+    secondaryCta: 'عرض الوحدات',
     heroImageAlt: 'نادي بادل مُدار عبر Setmio Pro عند الغروب',
     heroClubBadge: 'ناديك · هوية بيضاء',
     heroStatusLabel: 'لوحة تحكم وتطبيق نادٍ موحدان',

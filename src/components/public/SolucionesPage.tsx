@@ -503,7 +503,7 @@ export function SolucionesPage({
     return (
       <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
         {/* 1. COMPACT HERO & SUMMARY */}
-        <section className="border-b border-[#E5E7EB] dark:border-white/[0.10] py-7 sm:py-11">
+        <section className="border-b border-[#E5E7EB] dark:border-white/[0.10] pt-3 pb-7 sm:pt-4 sm:pb-11">
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
               aria-label={common.breadcrumbs.ariaLabel}
@@ -801,7 +801,7 @@ export function SolucionesPage({
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
       {/* 1. COMPACT HERO */}
-      <section className="border-b border-[#E5E7EB] dark:border-white/[0.10] py-7 sm:py-11">
+      <section className="border-b border-[#E5E7EB] dark:border-white/[0.10] pt-3 pb-7 sm:pt-4 sm:pb-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
           <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap">
             <a
