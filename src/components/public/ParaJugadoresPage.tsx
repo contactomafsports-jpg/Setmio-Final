@@ -17,7 +17,7 @@ import {
   CorporateEyebrow,
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
-import { usePrefersReducedMotion } from './FeaturesView';
+import { FeaturesRevealBlock, usePrefersReducedMotion } from './FeaturesView';
 import padelPlayerHeroImg from '../../assets/images/padel_player_action_natural_1797131399139.jpg';
 
 interface ParaJugadoresPageProps {
@@ -25,6 +25,72 @@ interface ParaJugadoresPageProps {
   onOpenDemo: () => void;
   onOpenRegister?: () => void;
 }
+
+function splitPlayerHeadlineLines(title: string): string[] {
+  const normalized = title.trim().replace(/\s+([^\s,،]+[,،])/g, '\u00A0$1');
+  if (!normalized) return [''];
+  const commaMatch = normalized.match(/^(.+?[,،])\s+(.+)$/);
+  if (commaMatch) {
+    return [commaMatch[1], commaMatch[2]];
+  }
+  const words = normalized.split(/\s+/);
+  if (words.length >= 4) {
+    const mid = Math.ceil(words.length / 2);
+    return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+  }
+  return [normalized];
+}
+
+const PlayerFirstSectionReveal: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  delayMs?: number;
+  reducedMotion?: boolean;
+}> = ({ children, className = '', delayMs = 0, reducedMotion = false }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState<boolean>(() => {
+    if (reducedMotion || typeof window === 'undefined') return true;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
+    return !('IntersectionObserver' in window);
+  });
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setVisible(true);
+      return;
+    }
+    if (visible || typeof window === 'undefined') return;
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.04, rootMargin: '0px 0px -16px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible, reducedMotion]);
+
+  const show = reducedMotion || visible;
+
+  return (
+    <div
+      ref={ref}
+      style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+};
 
 export function ParaJugadoresPage({
   onBack: _onBack,
@@ -40,6 +106,8 @@ export function ParaJugadoresPage({
   const [heroEntered, setHeroEntered] = useState<boolean>(() => reducedMotion);
   const [heroPassed, setHeroPassed] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
+  const mediaLayerRef = useRef<HTMLDivElement>(null);
+  const veilDynamicRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLDivElement>(null);
 
   void _onBack;
@@ -81,6 +149,20 @@ export function ParaJugadoresPage({
       const rect = heroEl.getBoundingClientRect();
       const heroHeight = Math.max(rect.height, 360);
       const progress = Math.max(0, Math.min(1, scrollY / (heroHeight * 0.85)));
+
+      if (mediaLayerRef.current) {
+        if (reducedMotion) {
+          mediaLayerRef.current.style.transform = '';
+        } else {
+          const translateY = (progress * 24).toFixed(1);
+          const scale = (1 + progress * 0.025).toFixed(4);
+          mediaLayerRef.current.style.transform = `translate3d(0, ${translateY}px, 0) scale(${scale})`;
+        }
+      }
+
+      if (veilDynamicRef.current) {
+        veilDynamicRef.current.style.opacity = reducedMotion ? '0' : (progress * 0.45).toFixed(3);
+      }
 
       if (scrollCueRef.current) {
         scrollCueRef.current.style.opacity = reducedMotion
@@ -191,15 +273,20 @@ export function ParaJugadoresPage({
       visible || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
     }`;
 
+  const playerHeadlineLines = splitPlayerHeadlineLines(p.title);
+
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-      {/* 1. HERO FULL-BLEED SETMIO PLAYER — MISMA ALTURA INICIO, SANGRE COMPLETA, SIN TARJETA SOLAPADA */}
+      {/* 1. HERO FULL-BLEED SETMIO PLAYER — SANGRE COMPLETA, ESCALA SUAVE + PARALLAX LEVE + VELOS LOCALES */}
       <section
         ref={heroRef}
         className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[calc(100svh-4rem)] flex flex-col justify-between border-b border-white/[0.12]"
       >
-        {/* Foto de acción natural a sangre completa */}
-        <div className="absolute inset-0 -z-20 pointer-events-none bg-[linear-gradient(145deg,#0B1A2D_0%,#132945_55%,#2D1F5E_100%)]">
+        {/* Foto de acción natural a sangre completa con settle y parallax leve */}
+        <div
+          ref={mediaLayerRef}
+          className="absolute inset-0 -z-20 pointer-events-none overflow-hidden will-change-transform motion-reduce:transform-none bg-[linear-gradient(145deg,#0B1A2D_0%,#0B1A2D_60%,rgba(139,92,246,0.35)_100%)]"
+        >
           {!heroImgFailed && (
             <img
               src={padelPlayerHeroImg}
@@ -208,15 +295,17 @@ export function ParaJugadoresPage({
               decoding="sync"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgFailed(true)}
-              className="w-full h-full object-cover object-[50%_20%] sm:object-[52%_24%]"
+              className={`w-full h-full object-cover object-[50%_20%] sm:object-[52%_24%] ${
+                heroEntered && !reducedMotion ? 'animate-hero-media-settle' : ''
+              }`}
             />
           )}
         </div>
 
-        {/* Velos degradados inferior (azul profundo #0B1A2D a violeta #8B5CF6, >=70% opacidad en zona de texto) */}
+        {/* Velos degradados de contraste (#0B1A2D + matiz violeta #8B5CF6 en claro y oscuro) */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(0deg,rgba(11,26,45,0.96)_0%,rgba(11,26,45,0.88)_30%,rgba(11,26,45,0.74)_52%,rgba(11,26,45,0.20)_76%,rgba(11,26,45,0)_100%)]"
+          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(0deg,rgba(11,26,45,0.98)_0%,rgba(11,26,45,0.92)_38%,rgba(11,26,45,0.80)_58%,rgba(11,26,45,0.42)_78%,rgba(11,26,45,0.18)_100%)]"
         />
         <div
           aria-hidden="true"
@@ -224,7 +313,12 @@ export function ParaJugadoresPage({
         />
         <div
           aria-hidden="true"
-          className="hidden lg:block absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(90deg,rgba(11,26,45,0.74)_0%,rgba(11,26,45,0.34)_52%,rgba(11,26,45,0.10)_100%)]"
+          className="hidden lg:block absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(90deg,rgba(11,26,45,0.82)_0%,rgba(11,26,45,0.46)_52%,rgba(11,26,45,0.14)_100%)]"
+        />
+        <div
+          ref={veilDynamicRef}
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 pointer-events-none bg-[#0B1A2D] opacity-0"
         />
 
         {/* Migas con velo superior adaptado a claro y oscuro */}
@@ -255,7 +349,7 @@ export function ParaJugadoresPage({
           </CorporateContainer>
         </div>
 
-        {/* Contenido principal abajo: SETMIO PLAYER, título, subtítulo, CTAs y DESLIZA */}
+        {/* Contenido principal abajo: SETMIO PLAYER, título por líneas escalonado, subtítulo, CTAs y DESLIZA */}
         <div className="relative z-10 w-full pt-8 pb-[calc(clamp(5.25rem,11svh,6.5rem)+env(safe-area-inset-bottom))] lg:pb-10">
           <CorporateContainer>
             <div className="max-w-2xl space-y-4 sm:space-y-5 text-start">
@@ -268,17 +362,26 @@ export function ParaJugadoresPage({
                 </CorporateEyebrow>
               </div>
 
-              <h1
-                style={reducedMotion ? undefined : { transitionDelay: '70ms' }}
-                className={`text-[30px] sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-white leading-[1.06] font-display text-balance ${revealClass(
-                  heroEntered
-                )}`}
-              >
-                {p.title}
+              <h1 className="text-[30px] sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-white leading-[1.06] font-display">
+                {playerHeadlineLines.map((line, idx) => (
+                  <span
+                    key={`${line}-${idx}`}
+                    style={
+                      reducedMotion ? undefined : { transitionDelay: `${70 + idx * 80}ms` }
+                    }
+                    className={`block transition-[opacity,transform] duration-[640ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+                      heroEntered || reducedMotion
+                        ? 'opacity-100 translate-y-0'
+                        : 'opacity-0 translate-y-[20px]'
+                    }`}
+                  >
+                    {line}
+                  </span>
+                ))}
               </h1>
 
               <p
-                style={reducedMotion ? undefined : { transitionDelay: '140ms' }}
+                style={reducedMotion ? undefined : { transitionDelay: '220ms' }}
                 className={`text-sm sm:text-base lg:text-[17px] text-white/90 leading-relaxed max-w-xl sm:line-clamp-2 ${revealClass(
                   heroEntered
                 )}`}
@@ -287,7 +390,7 @@ export function ParaJugadoresPage({
               </p>
 
               <div
-                style={reducedMotion ? undefined : { transitionDelay: '210ms' }}
+                style={reducedMotion ? undefined : { transitionDelay: '300ms' }}
                 className={`flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1 ${revealClass(
                   heroEntered
                 )}`}
@@ -326,7 +429,7 @@ export function ParaJugadoresPage({
                     block: 'start',
                   });
                 }}
-                style={reducedMotion ? undefined : { transitionDelay: '280ms' }}
+                style={reducedMotion ? undefined : { transitionDelay: '380ms' }}
                 className={`group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-white focus-visible:text-white transition-[opacity,transform,color] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 cursor-pointer focus-visible:outline-none ${
                   heroEntered || reducedMotion
                     ? 'opacity-100 translate-y-0'
@@ -350,53 +453,59 @@ export function ParaJugadoresPage({
         </div>
       </section>
 
-      {/* 2. 4 CORE PILLARS */}
+      {/* 2. PRIMERA SECCIÓN CON MOTION PREMIUM EN TARJETAS — 4 CORE PILLARS */}
       <section
         id="capacidades"
-        className="scroll-mt-24 py-10 sm:py-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.10]"
+        className="scroll-mt-24 py-10 sm:py-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.10]"
       >
         <CorporateContainer className="space-y-8 text-start">
-          <div className="max-w-2xl space-y-2.5">
-            <CorporateEyebrow accent="lime">{p.pillarsEyebrow}</CorporateEyebrow>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white font-display">
-              {p.pillarsTitle}
-            </h2>
-          </div>
+          <PlayerFirstSectionReveal reducedMotion={reducedMotion}>
+            <div className="max-w-2xl space-y-2.5">
+              <CorporateEyebrow accent="lime">{p.pillarsEyebrow}</CorporateEyebrow>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white font-display">
+                {p.pillarsTitle}
+              </h2>
+            </div>
+          </PlayerFirstSectionReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch">
             {p.pillars.map((pillar, idx) => {
               const Icon = pillarIcons[idx % pillarIcons.length];
               return (
-                <article
+                <PlayerFirstSectionReveal
                   key={pillar.number}
-                  className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none space-y-4 min-w-0"
+                  delayMs={idx * 70}
+                  reducedMotion={reducedMotion}
+                  className="flex"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] flex items-center justify-center shrink-0">
-                      <Icon className="w-5 h-5" />
+                  <article className="w-full p-6 sm:p-7 rounded-2xl bg-white dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none space-y-4 min-w-0">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] flex items-center justify-center shrink-0">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <span className="font-mono text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                        {pillar.number}
+                      </span>
                     </div>
-                    <span className="font-mono text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                      {pillar.number}
-                    </span>
-                  </div>
 
-                  <h3 className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                    {pillar.title}
-                  </h3>
+                    <h3 className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
+                      {pillar.title}
+                    </h3>
 
-                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {pillar.desc}
-                  </p>
+                    <p className="text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
+                      {pillar.desc}
+                    </p>
 
-                  <ul className="space-y-2 pt-3 border-t border-slate-100 dark:border-white/[0.10] text-xs text-slate-700 dark:text-slate-300">
-                    {pillar.bullets.map((b) => (
-                      <li key={b} className="flex items-start gap-2 leading-relaxed">
-                        <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
+                    <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-white/[0.10] text-xs text-[#0B1A2D]/85 dark:text-white/80">
+                      {pillar.bullets.map((b) => (
+                        <li key={b} className="flex items-start gap-2 leading-relaxed">
+                          <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                </PlayerFirstSectionReveal>
               );
             })}
           </div>
@@ -406,27 +515,29 @@ export function ParaJugadoresPage({
       {/* 3. DISCREET CLUB CALLOUT */}
       <section className="py-10 sm:py-14">
         <CorporateContainer>
-          <div className="rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-start">
-            <div className="space-y-1 min-w-0">
-              <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
-                {p.calloutTitle}
+          <FeaturesRevealBlock reducedMotion={reducedMotion}>
+            <div className="rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-start">
+              <div className="space-y-1 min-w-0">
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
+                  {p.calloutTitle}
+                </div>
+                <p className="text-xs sm:text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
+                  {p.calloutDesc}
+                </p>
               </div>
-              <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
-                {p.calloutDesc}
-              </p>
+              <a
+                href="/soluciones/clubes"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/soluciones/clubes', 'solution_clubs');
+                }}
+                className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-xs sm:text-sm px-5 py-2.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                <span>{p.calloutCta}</span>
+                <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
+              </a>
             </div>
-            <a
-              href="/soluciones/clubes"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/soluciones/clubes', 'solution_clubs');
-              }}
-              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-xs sm:text-sm px-5 py-2.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-            >
-              <span>{p.calloutCta}</span>
-              <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
-            </a>
-          </div>
+          </FeaturesRevealBlock>
         </CorporateContainer>
       </section>
     </div>

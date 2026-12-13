@@ -117,7 +117,7 @@ export const CorporateMediaFrame: React.FC<{
 
   return (
     <div
-      className={`group rounded-2xl overflow-hidden border border-[#E5E7EB] dark:border-white/[0.14] bg-[#0B1A2D] ${aspectClass} ${className}`}
+      className={`relative group rounded-2xl overflow-hidden border border-[#E5E7EB] dark:border-white/[0.14] bg-[#0B1A2D] ${aspectClass} ${className}`}
     >
       {hasError ? (
         <div className="w-full h-full flex items-center justify-center bg-[#0B1A2D] p-8 text-center">
@@ -126,28 +126,40 @@ export const CorporateMediaFrame: React.FC<{
           </span>
         </div>
       ) : showVideo ? (
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="none"
-          poster={src}
-          aria-label={alt}
-          onError={() => setVideoFailed(true)}
-          className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:transform-none"
-        >
-          <source src={videoSrc} type="video/mp4" onError={() => setVideoFailed(true)} />
-        </video>
+        <>
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="none"
+            poster={src}
+            aria-label={alt}
+            onError={() => setVideoFailed(true)}
+            className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:transform-none"
+          >
+            <source src={videoSrc} type="video/mp4" onError={() => setVideoFailed(true)} />
+          </video>
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.16)_0%,rgba(11,26,45,0.08)_50%,rgba(11,26,45,0.34)_100%)]"
+          />
+        </>
       ) : (
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setHasError(true)}
-          className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:transform-none"
-        />
+        <>
+          <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setHasError(true)}
+            className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:transform-none"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.16)_0%,rgba(11,26,45,0.08)_50%,rgba(11,26,45,0.34)_100%)]"
+          />
+        </>
       )}
     </div>
   );

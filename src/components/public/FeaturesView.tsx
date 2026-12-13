@@ -80,7 +80,7 @@ export const FeaturesRevealBlock: React.FC<{
           observer.disconnect();
         }
       },
-      { threshold: 0.1, rootMargin: '0px 0px -32px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px -16px 0px' }
     );
 
     observer.observe(el);
@@ -88,13 +88,14 @@ export const FeaturesRevealBlock: React.FC<{
   }, [visible, reducedMotion]);
 
   const show = reducedMotion || visible;
+  const clampedDelay = !reducedMotion && delayMs ? Math.min(delayMs, 45) : 0;
 
   return (
     <div
       ref={ref}
-      style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`transition-[opacity,transform] duration-[400ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+      style={clampedDelay ? { transitionDelay: `${clampedDelay}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-[240ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
       } ${className}`}
     >
       {children}

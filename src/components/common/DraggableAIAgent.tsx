@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useApp } from '../../context/AppContext';
+import { PublicPage, useApp } from '../../context/AppContext';
 import {
   MessageCircle,
   X,
@@ -11,9 +11,17 @@ import {
   CalendarCheck,
   GraduationCap,
   MapPin,
+  Globe,
+  Instagram,
+  Facebook,
+  ShieldCheck,
+  Cpu,
+  Tag,
+  ArrowRight,
 } from 'lucide-react';
 import { getCorporateCommon } from '../../locales/corporate';
 import { SetmioSymbol } from './SetmioLogo';
+import { navigateCorporateRoute } from '../public/corporate/CorporatePrimitives';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 
 const ENV_AI_BRAND_ICON_URL = String(import.meta.env.VITE_SETMIO_AI_ICON_URL || '').trim();
@@ -32,13 +40,13 @@ const isSafeBrandAssetUrl = (url: string): boolean => {
 export const DraggableAIAgent: React.FC = () => {
   const {
     currentTenant,
-    currentUser,
     aiMessages,
     sendAIMessage,
     isAiThinking,
     currentView,
     isCorporateLanding,
     language,
+    setPublicPage,
   } = useApp();
 
   const isPublicCorporate = isCorporateLanding && currentView === 'public';
@@ -53,7 +61,12 @@ export const DraggableAIAgent: React.FC = () => {
   );
   const [aiBrandIconFailed, setAiBrandIconFailed] = useState(false);
   const [corpMessages, setCorpMessages] = useState<
-    Array<{ id: string; sender: 'user' | 'assistant'; text: string }>
+    Array<{
+      id: string;
+      sender: 'user' | 'assistant';
+      text: string;
+      cta?: { label: string; path: string; page: PublicPage };
+    }>
   >(() => [{ id: 'corp-welcome', sender: 'assistant', text: aiModalCopy.welcome }]);
   const [position, setPosition] = useState<{ x: number; y: number }>({ x: 24, y: 88 });
   const [isDragging, setIsDragging] = useState(false);
@@ -65,6 +78,7 @@ export const DraggableAIAgent: React.FC = () => {
   });
 
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const corpMessagesScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setCorpMessages((prev) =>
@@ -132,10 +146,16 @@ export const DraggableAIAgent: React.FC = () => {
     return () => window.removeEventListener('setmio:toggle-corporate-ai', handleToggleCorporateAi);
   }, []);
 
-  // Auto scroll chat to bottom & block body scroll on mobile (or desktop backdrop for corporate modal)
+  // Auto scroll internal chat container & lock background scroll only while fullscreen/modal is open
   useEffect(() => {
     if (isOpen) {
-      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      if (isPublicCorporate) {
+        if (corpMessagesScrollRef.current) {
+          corpMessagesScrollRef.current.scrollTop = corpMessagesScrollRef.current.scrollHeight;
+        }
+      } else {
+        chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      }
       const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
       if (isMobile || isPublicCorporate) {
         document.body.style.overflow = 'hidden';
@@ -212,19 +232,43 @@ export const DraggableAIAgent: React.FC = () => {
 
   const sendCorporateAiMessage = (
     text: string,
-    hint?: 'pro' | 'player' | 'domotica' | 'pricing'
+    hint?: 'pricing' | 'pro' | 'domotica' | 'demo' | 'player'
   ) => {
     const trimmed = text.trim();
     if (!trimmed) return;
     const lower = trimmed.toLowerCase();
     let reply = aiModalCopy.defaultResponse;
-    if (hint === 'pricing' || /precio|prezo|preu|preço|prezzo|price|preis|tarif|plan|esencial|pro 360|سعر|أسعار|باقة/.test(lower)) {
+    let cta: { label: string; path: string; page: PublicPage } | undefined;
+
+    if (
+      hint === 'demo' ||
+      /demo|solicitar|pedir|agendar|prueba|démo|demander|anfragen|richiedi|eskatu|تجريبي/.test(lower)
+    ) {
+      reply = aiModalCopy.demoResponse;
+      cta = { label: aiModalCopy.demoCtaLabel, path: '/demo', page: 'demo' };
+    } else if (
+      hint === 'pricing' ||
+      /precio|prezo|preu|preço|prezzo|price|preis|tarif|plan|esencial|pro 360|سعر|أسعار|باقة/.test(
+        lower
+      )
+    ) {
       reply = aiModalCopy.pricingResponse;
-    } else if (hint === 'domotica' || /domot|domòt|led|pin|luz|luce|luzes|llums|licht|smart|iot|acceso|acces|ضوء|أقفال|أتمتة/.test(lower)) {
+    } else if (
+      hint === 'domotica' ||
+      /domot|domòt|led|pin|luz|luce|luzes|llums|licht|smart|iot|acceso|acces|ضوء|أقفال|أتمتة/.test(
+        lower
+      )
+    ) {
       reply = aiModalCopy.domoticaResponse;
-    } else if (hint === 'player' || /player|jugador|xogador|jogador|joueur|spieler|giocatore|jokalari|لاعب/.test(lower)) {
+    } else if (
+      hint === 'player' ||
+      /player|jugador|xogador|jogador|joueur|spieler|giocatore|jokalari|لاعب/.test(lower)
+    ) {
       reply = aiModalCopy.playerResponse;
-    } else if (hint === 'pro' || /pro|marca|white|club|escuela|escola|academia|نادي|أندية/.test(lower)) {
+    } else if (
+      hint === 'pro' ||
+      /pro|marca|white|club|escuela|escola|academia|نادي|أندية/.test(lower)
+    ) {
       reply = aiModalCopy.proResponse;
     }
 
@@ -232,7 +276,7 @@ export const DraggableAIAgent: React.FC = () => {
     setCorpMessages((prev) => [
       ...prev,
       { id: `u-${now}`, sender: 'user', text: trimmed },
-      { id: `a-${now + 1}`, sender: 'assistant', text: reply },
+      { id: `a-${now + 1}`, sender: 'assistant', text: reply, cta },
     ]);
   };
 
@@ -321,7 +365,7 @@ export const DraggableAIAgent: React.FC = () => {
         </div>
         )
       ) : isPublicCorporate ? (
-        // Public Corporate AI Modal: Fullscreen default on mobile (< sm), centered 480-560px modal on desktop with Escape & dimmed backdrop
+        // Public Corporate AI Modal: follows site light/dark theme automatically (official 6 colors only, no own switch)
         <div
           role="dialog"
           aria-modal="true"
@@ -330,20 +374,20 @@ export const DraggableAIAgent: React.FC = () => {
             setIsOpen(false);
             setIsFullscreen(false);
           }}
-          className="fixed inset-0 z-[80] flex items-stretch sm:items-center justify-center sm:bg-[#071220]/70 sm:backdrop-blur-xs sm:p-6 animate-backdrop-enter motion-reduce:animate-none"
+          className="fixed inset-0 z-[80] flex items-stretch sm:items-center justify-center sm:bg-[#0B1A2D]/70 sm:backdrop-blur-xs sm:p-6 animate-backdrop-enter motion-reduce:animate-none"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className={
               isFullscreen
-                ? 'w-full h-[100dvh] sm:h-[calc(100dvh-3rem)] sm:max-w-[960px] bg-[#0B1A2D] sm:border sm:border-[#1A314D] sm:rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-dialog-enter motion-reduce:animate-none'
-                : 'w-full h-[100dvh] sm:h-auto sm:max-h-[80vh] sm:min-h-[540px] sm:w-[520px] sm:max-w-[calc(100vw-3rem)] bg-[#0B1A2D] sm:border sm:border-[#1A314D] rounded-none sm:rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-dialog-enter motion-reduce:animate-none'
+                ? 'w-full h-[100dvh] sm:h-[calc(100dvh-3rem)] sm:max-w-[960px] bg-white dark:bg-[#0B1A2D] sm:border sm:border-[#E5E7EB] sm:dark:border-white/[0.14] sm:rounded-3xl shadow-[0_24px_64px_rgba(11,26,45,0.28)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-dialog-enter motion-reduce:animate-none'
+                : 'w-full h-[100dvh] sm:h-auto sm:max-h-[82vh] sm:min-h-[540px] sm:w-[520px] sm:max-w-[calc(100vw-3rem)] bg-white dark:bg-[#0B1A2D] sm:border sm:border-[#E5E7EB] sm:dark:border-white/[0.14] rounded-none sm:rounded-3xl shadow-[0_24px_64px_rgba(11,26,45,0.28)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-dialog-enter motion-reduce:animate-none'
             }
           >
-            {/* Unified Brand Dark Header */}
-            <div className="px-5 py-3.5 bg-[#081424] border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-9 h-9 rounded-xl bg-[#0B1A2D] border border-white/15 flex items-center justify-center shrink-0 overflow-hidden">
+            {/* Cabecera marca + Asistente IA + Setmio + Estado En línea */}
+            <div className="px-5 py-3.5 bg-[#F5F7F8] dark:bg-[#0B1A2D] border-b border-[#E5E7EB] dark:border-white/[0.12] flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] border border-[#0B1A2D]/15 dark:border-white/[0.16] flex items-center justify-center shrink-0 overflow-hidden">
                   {aiBrandIconUrl && !aiBrandIconFailed ? (
                     <img
                       src={aiBrandIconUrl}
@@ -357,11 +401,20 @@ export const DraggableAIAgent: React.FC = () => {
                   )}
                 </span>
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-white tracking-tight leading-tight">
-                    {headerInfo.title}
+                  <div className="flex items-baseline gap-1.5 min-w-0">
+                    <span className="text-sm font-bold text-[#0B1A2D] dark:text-white tracking-tight leading-tight">
+                      {headerInfo.title}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#64748B] dark:text-white/70 truncate">
+                      · {headerInfo.subtitle}
+                    </span>
                   </div>
-                  <div className="text-[11px] font-medium text-slate-300 leading-tight mt-0.5">
-                    {headerInfo.subtitle}
+                  <div className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#64748B] dark:text-white/75 leading-tight">
+                    <span
+                      aria-hidden="true"
+                      className="w-2 h-2 rounded-full bg-[#B7F229] ring-1 ring-[#0B1A2D]/30 dark:ring-0 shrink-0"
+                    />
+                    <span className="truncate">{aiModalCopy.statusLabel}</span>
                   </div>
                 </div>
               </div>
@@ -370,7 +423,7 @@ export const DraggableAIAgent: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsFullscreen(!isFullscreen)}
-                  className="hidden sm:flex w-9 h-9 rounded-full text-slate-300 hover:text-white hover:bg-white/[0.08] items-center justify-center transition cursor-pointer"
+                  className="hidden sm:flex w-9 h-9 rounded-full text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#E5E7EB]/70 dark:hover:bg-white/[0.08] items-center justify-center transition cursor-pointer"
                   aria-label={isFullscreen ? aiModalCopy.closeAria : aiModalCopy.title}
                 >
                   {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -382,7 +435,7 @@ export const DraggableAIAgent: React.FC = () => {
                     setIsOpen(false);
                     setIsFullscreen(false);
                   }}
-                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-full text-slate-200 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center transition cursor-pointer"
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-full text-[#0B1A2D] dark:text-white bg-white dark:bg-white/[0.08] hover:bg-[#E5E7EB]/70 dark:hover:bg-white/[0.14] border border-[#E5E7EB] dark:border-white/[0.14] flex items-center justify-center transition cursor-pointer"
                   title={aiModalCopy.closeAria}
                   aria-label={aiModalCopy.closeAria}
                 >
@@ -391,8 +444,35 @@ export const DraggableAIAgent: React.FC = () => {
               </div>
             </div>
 
-            {/* Messages Area */}
-            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3 text-[13px] tabular-nums bg-[#0B1A2D]">
+            {/* Fila discreta omnicanal: Web · WhatsApp · Instagram · Facebook */}
+            <div className="px-5 py-2 bg-[#F5F7F8]/60 dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.10] flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#64748B] dark:text-white/70 shrink-0">
+              <span className="font-medium shrink-0">{aiModalCopy.omnichannelLabel}:</span>
+              <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85">
+                <Globe className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>Web</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85">
+                <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>WhatsApp</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85">
+                <Instagram className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>Instagram</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85">
+                <Facebook className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>Facebook</span>
+              </span>
+            </div>
+
+            {/* Área de mensajes adaptada a tema claro/oscuro */}
+            <div
+              ref={corpMessagesScrollRef}
+              className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3 text-[13px] tabular-nums bg-white dark:bg-[#0B1A2D]"
+            >
               {corpMessages.map((msg) => (
                 <div
                   key={msg.id}
@@ -402,36 +482,59 @@ export const DraggableAIAgent: React.FC = () => {
                     className={`max-w-[86%] rounded-2xl leading-relaxed ${
                       msg.sender === 'user'
                         ? 'bg-[#B7F229] text-[#0B1A2D] font-medium px-4 py-2.5 rounded-br-sm shadow-xs'
-                        : 'bg-[#0E2239] text-slate-100 border border-[#1A314D] px-4 py-3 rounded-bl-sm'
+                        : 'bg-[#F5F7F8] dark:bg-white/[0.06] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-white/[0.12] px-4 py-3 rounded-bl-sm space-y-2.5'
                     }`}
                   >
                     <p className="whitespace-pre-wrap">{msg.text}</p>
+                    {msg.cta && (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsOpen(false);
+                            setIsFullscreen(false);
+                            navigateCorporateRoute(msg.cta!.path, msg.cta!.page, setPublicPage);
+                          }}
+                          className="inline-flex items-center gap-1.5 min-h-[34px] px-3.5 py-1.5 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] text-xs font-bold transition cursor-pointer"
+                        >
+                          <span>{msg.cta.label}</span>
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
               <div ref={chatEndRef} />
             </div>
 
-            {/* Quick Suggestions: horizontal scrollable chips over input with close button, hidden after first message */}
+            {/* Sugerencias cerrables sobre el input sin tapar la conversación */}
             {showQuickPrompts && (
-              <div className="px-4 pt-2.5 pb-1.5 bg-[#081424] border-t border-white/10 flex items-center gap-2 shrink-0">
+              <div className="px-4 pt-2.5 pb-1.5 bg-[#F5F7F8] dark:bg-white/[0.04] border-t border-[#E5E7EB] dark:border-white/[0.12] flex items-center gap-2 shrink-0">
                 <div className="flex-1 min-w-0 flex flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5">
                   {aiModalCopy.prompts.slice(0, 4).map((promptText, idx) => {
-                    const hints: Array<'pro' | 'player' | 'domotica' | 'pricing'> = [
-                      'pro',
-                      'player',
-                      'domotica',
+                    const hints: Array<'pricing' | 'pro' | 'domotica' | 'demo'> = [
                       'pricing',
+                      'pro',
+                      'domotica',
+                      'demo',
                     ];
-                    const Icon = idx === 1 ? MapPin : idx === 2 ? GraduationCap : CalendarCheck;
+                    const Icon =
+                      idx === 0
+                        ? Tag
+                        : idx === 1
+                        ? ShieldCheck
+                        : idx === 2
+                        ? Cpu
+                        : CalendarCheck;
                     return (
                       <button
                         key={idx}
                         type="button"
                         onClick={() => sendCorporateAiMessage(promptText, hints[idx])}
-                        className="shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0E2239] border border-[#1A314D] hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
+                        className="shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-white/[0.14] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] hover:bg-[#B7F229]/15 dark:hover:bg-[#B7F229]/15 text-[11px] font-semibold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
                       >
-                        <Icon className="w-3 h-3 text-[#B7F229] shrink-0" />
+                        <Icon className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                         <span>{promptText}</span>
                       </button>
                     );
@@ -442,38 +545,41 @@ export const DraggableAIAgent: React.FC = () => {
                   onClick={() => setPromptsDismissed(true)}
                   aria-label={aiModalCopy.dismissPromptsAria}
                   title={aiModalCopy.dismissPromptsAria}
-                  className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
+                  className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white dark:bg-white/[0.08] border border-[#E5E7EB] dark:border-white/[0.14] hover:border-[#0B1A2D]/40 dark:hover:border-white/30 text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}
 
-            {/* Message Input Form pinned at bottom */}
+            {/* Formulario inferior con input y microcopy de privacidad debajo */}
             <form
               onSubmit={handleSubmit}
-              className={`px-4 pb-4 bg-[#081424] shrink-0 ${
-                showQuickPrompts ? 'pt-1' : 'pt-3 border-t border-white/10'
+              className={`px-4 pb-3.5 bg-[#F5F7F8] dark:bg-white/[0.04] shrink-0 ${
+                showQuickPrompts ? 'pt-1.5' : 'pt-3 border-t border-[#E5E7EB] dark:border-white/[0.12]'
               }`}
             >
-              <div className="flex items-center gap-2 rounded-full bg-[#0B1A2D] border border-[#1A314D] focus-within:border-[#B7F229] ps-4 pe-1.5 py-1.5 transition-colors">
+              <div className="flex items-center gap-2 rounded-full bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-white/[0.16] focus-within:border-[#0B1A2D] dark:focus-within:border-[#B7F229] ps-4 pe-1.5 py-1.5 transition-colors">
                 <input
                   type="text"
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder={aiModalCopy.placeholder}
-                  className="flex-1 min-w-0 bg-transparent py-1 text-xs text-white placeholder-slate-400 focus:outline-none"
+                  className="flex-1 min-w-0 bg-transparent py-1 text-xs text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-white/55 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={!inputText.trim()}
-                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-[#B7F229] hover:bg-[#a6de1f] disabled:opacity-35 disabled:hover:bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center transition active:scale-95 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 disabled:opacity-35 disabled:hover:bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center transition active:scale-95 shrink-0 cursor-pointer disabled:cursor-not-allowed"
                   title={aiModalCopy.sendAria}
                   aria-label={aiModalCopy.sendAria}
                 >
                   <Send className="w-4 h-4 sm:w-3.5 sm:h-3.5 rtl:rotate-180" />
                 </button>
               </div>
+              <p className="mt-1.5 px-2 text-[10px] leading-snug text-[#64748B] dark:text-white/65 text-center">
+                {aiModalCopy.privacyNote}
+              </p>
             </form>
           </div>
         </div>

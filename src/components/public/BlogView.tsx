@@ -65,7 +65,7 @@ const BlogCoverImage: React.FC<{
   const [hasError, setHasError] = useState(false);
 
   return (
-    <div className={`${aspectClass} overflow-hidden bg-[#0B1A2D]`}>
+    <div className={`relative ${aspectClass} overflow-hidden bg-[#0B1A2D]`}>
       {hasError ? (
         <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#0B1A2D] via-[#0B1A2D] to-[#0B1A2D] p-6 text-center">
           <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-300">
@@ -73,14 +73,20 @@ const BlogCoverImage: React.FC<{
           </span>
         </div>
       ) : (
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setHasError(true)}
-          className={`w-full h-full object-cover object-center ${imgClassName}`}
-        />
+        <>
+          <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setHasError(true)}
+            className={`w-full h-full object-cover object-center ${imgClassName}`}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.16)_0%,rgba(11,26,45,0.08)_50%,rgba(11,26,45,0.34)_100%)]"
+          />
+        </>
       )}
     </div>
   );
@@ -820,11 +826,15 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 </div>
               </header>
 
-              <div className="rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/[0.10] bg-[#0B1A2D] aspect-[16/9]">
+              <div className="relative rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/[0.10] bg-[#0B1A2D] aspect-[16/9]">
                 <img
                   src={selectedArticle.coverImage}
                   alt={selectedArticleTitle}
                   className="w-full h-full object-cover"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.16)_0%,rgba(11,26,45,0.08)_50%,rgba(11,26,45,0.34)_100%)]"
                 />
               </div>
 
@@ -860,11 +870,15 @@ export const BlogView: React.FC<BlogViewProps> = ({
                         className="text-left rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] overflow-hidden hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors cursor-pointer flex flex-col justify-between"
                       >
                         <div>
-                          <div className="aspect-[16/10] bg-[#0B1A2D] overflow-hidden">
+                          <div className="relative aspect-[16/10] bg-[#0B1A2D] overflow-hidden">
                             <img
                               src={article.coverImage}
                               alt={article.title}
                               className="w-full h-full object-cover"
+                            />
+                            <div
+                              aria-hidden="true"
+                              className="absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.16)_0%,rgba(11,26,45,0.08)_50%,rgba(11,26,45,0.34)_100%)]"
                             />
                           </div>
                           <div className="p-4 space-y-1.5">
@@ -959,11 +973,15 @@ export const BlogView: React.FC<BlogViewProps> = ({
                       className="rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] overflow-hidden hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors flex flex-col justify-between group cursor-pointer"
                     >
                       <div>
-                        <div className="aspect-[16/10] overflow-hidden bg-[#0B1A2D]">
+                        <div className="relative aspect-[16/10] overflow-hidden bg-[#0B1A2D]">
                           <img
                             src={post.coverImage}
                             alt={postTitle}
                             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.16)_0%,rgba(11,26,45,0.08)_50%,rgba(11,26,45,0.34)_100%)]"
                           />
                         </div>
 

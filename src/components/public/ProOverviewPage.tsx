@@ -42,6 +42,86 @@ const PRO_BTN_PRIMARY =
 const PRO_BTN_SECONDARY_ON_DARK =
   'inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-white bg-transparent hover:bg-white/15 text-white font-semibold text-sm px-6 py-[13px] transition-colors duration-200 motion-reduce:transition-none cursor-pointer active:scale-[0.98] whitespace-nowrap text-center leading-snug';
 
+function splitProHeadlineLines(title: string): string[] {
+  const normalized = title.trim().replace(/\s+([^\s,،]+[,،])/g, '\u00A0$1');
+  if (!normalized) return [''];
+
+  const commaMatch = normalized.match(/^(.+?[,،])\s+(.+)$/);
+  if (commaMatch) {
+    const line1 = commaMatch[1];
+    const rest = commaMatch[2].trim();
+    const clauseBreak = rest.match(
+      /^(.+?)\s+((?:en|nunha|on|numa|dans|auf|su|في)\s+.+)$/i
+    );
+    if (clauseBreak && clauseBreak[1].trim().split(/\s+/).length >= 2) {
+      return [line1, clauseBreak[1].trim(), clauseBreak[2].trim()];
+    }
+    const restWords = rest.split(/\s+/);
+    if (restWords.length >= 6) {
+      return [line1, restWords.slice(0, 3).join(' '), restWords.slice(3).join(' ')];
+    }
+    return [line1, rest];
+  }
+
+  const words = normalized.split(/\s+/);
+  if (words.length >= 4) {
+    const mid = Math.ceil(words.length / 2);
+    return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+  }
+  return [normalized];
+}
+
+const ProPlatformReveal: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  delayMs?: number;
+  reducedMotion?: boolean;
+}> = ({ children, className = '', delayMs = 0, reducedMotion = false }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState<boolean>(() => {
+    if (reducedMotion || typeof window === 'undefined') return true;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
+    return !('IntersectionObserver' in window);
+  });
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setVisible(true);
+      return;
+    }
+    if (visible || typeof window === 'undefined') return;
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.04, rootMargin: '0px 0px -16px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible, reducedMotion]);
+
+  const show = reducedMotion || visible;
+
+  return (
+    <div
+      ref={ref}
+      style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+};
+
 export function ProOverviewPage({
   onBack: _onBack,
   onOpenDemo: _onOpenDemo,
@@ -53,6 +133,8 @@ export function ProOverviewPage({
   const [heroEntered, setHeroEntered] = useState<boolean>(() => reducedMotion);
   const [heroPassed, setHeroPassed] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
+  const mediaLayerRef = useRef<HTMLDivElement>(null);
+  const veilDynamicRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLDivElement>(null);
 
   void _onBack;
@@ -101,6 +183,20 @@ export function ProOverviewPage({
       const rect = heroEl.getBoundingClientRect();
       const heroHeight = Math.max(rect.height, 360);
       const progress = Math.max(0, Math.min(1, scrollY / (heroHeight * 0.85)));
+
+      if (mediaLayerRef.current) {
+        if (reducedMotion) {
+          mediaLayerRef.current.style.transform = '';
+        } else {
+          const translateY = (progress * 24).toFixed(1);
+          const scale = (1 + progress * 0.025).toFixed(4);
+          mediaLayerRef.current.style.transform = `translate3d(0, ${translateY}px, 0) scale(${scale})`;
+        }
+      }
+
+      if (veilDynamicRef.current) {
+        veilDynamicRef.current.style.opacity = reducedMotion ? '0' : (progress * 0.45).toFixed(3);
+      }
 
       if (scrollCueRef.current) {
         scrollCueRef.current.style.opacity = reducedMotion
@@ -157,15 +253,20 @@ export function ProOverviewPage({
     }
   };
 
+  const heroTitleLines = splitProHeadlineLines(copy.heroTitle);
+
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-      {/* 1. HERO FULL-BLEED SETMIO PRO — MISMO ESQUELETO QUE PLAYER, IMAGEN CLUB PREMIUM, MIGAS ALTAS Y ZERO PANELES SUPERPUESTOS */}
+      {/* 1. HERO FULL-BLEED SETMIO PRO — MISMO ESQUELETO, FOTO ESCALADA SUAVE + PARALLAX LEVE + SALTO CONTROLADO SOBRE VELO OSCURO */}
       <section
         ref={heroRef}
         className="relative isolate overflow-hidden bg-[#0B1A2D] text-white min-h-[calc(100svh-4rem)] flex flex-col justify-between border-b border-white/[0.12]"
       >
-        {/* Foto club premium a sangre completa */}
-        <div className="absolute inset-0 -z-20 pointer-events-none bg-[linear-gradient(145deg,#0B1A2D_0%,#132945_55%,#081424_100%)]">
+        {/* Foto club premium a sangre completa con settle y parallax leve */}
+        <div
+          ref={mediaLayerRef}
+          className="absolute inset-0 -z-20 pointer-events-none overflow-hidden will-change-transform motion-reduce:transform-none bg-[linear-gradient(145deg,#0B1A2D_0%,#0B1A2D_100%)]"
+        >
           {!heroImgFailed && (
             <img
               src="/media/setmio-pro-fondo.jpg"
@@ -174,19 +275,26 @@ export function ProOverviewPage({
               decoding="sync"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgFailed(true)}
-              className="w-full h-full object-cover object-[50%_52%]"
+              className={`w-full h-full object-cover object-[50%_62%] sm:object-[50%_58%] ${
+                heroEntered && !reducedMotion ? 'animate-hero-media-settle' : ''
+              }`}
             />
           )}
         </div>
 
-        {/* Velos degradados de contraste (#0B1A2D >= 70% opacidad en zona de texto) */}
+        {/* Velos locales de contraste (#0B1A2D en claro y oscuro) cubriendo zona de texto y cielo bajo titular */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(0deg,rgba(11,26,45,0.96)_0%,rgba(11,26,45,0.88)_30%,rgba(11,26,45,0.74)_52%,rgba(11,26,45,0.22)_76%,rgba(11,26,45,0)_100%)]"
+          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(0deg,rgba(11,26,45,0.98)_0%,rgba(11,26,45,0.92)_38%,rgba(11,26,45,0.82)_60%,rgba(11,26,45,0.48)_80%,rgba(11,26,45,0.22)_100%)]"
         />
         <div
           aria-hidden="true"
-          className="hidden lg:block absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(90deg,rgba(11,26,45,0.76)_0%,rgba(11,26,45,0.36)_54%,rgba(11,26,45,0.10)_100%)]"
+          className="hidden md:block absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(90deg,rgba(11,26,45,0.86)_0%,rgba(11,26,45,0.58)_52%,rgba(11,26,45,0.18)_100%)]"
+        />
+        <div
+          ref={veilDynamicRef}
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 pointer-events-none bg-[#0B1A2D] opacity-0"
         />
 
         {/* Migas altas sobre imagen con velo superior adaptado a claro y oscuro */}
@@ -214,7 +322,7 @@ export function ProOverviewPage({
           </CorporateContainer>
         </div>
 
-        {/* Contenido principal abajo: SETMIO PRO, título, subtítulo general, CTAs y DESLIZA */}
+        {/* Contenido principal abajo: SETMIO PRO, título con coma pegada y salto controlado, subtítulo, CTAs y DESLIZA */}
         <div className="relative z-10 w-full pt-8 pb-[calc(clamp(5.25rem,11svh,6.5rem)+env(safe-area-inset-bottom))] lg:pb-10">
           <CorporateContainer>
             <div className="max-w-2xl space-y-4 sm:space-y-5 text-start">
@@ -227,17 +335,26 @@ export function ProOverviewPage({
                 </CorporateEyebrow>
               </div>
 
-              <h1
-                style={reducedMotion ? undefined : { transitionDelay: '70ms' }}
-                className={`text-[30px] sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-white leading-[1.06] font-display text-balance ${revealClass(
-                  heroEntered
-                )}`}
-              >
-                {copy.heroTitle}
+              <h1 className="text-[28px] sm:text-5xl lg:text-[50px] font-extrabold tracking-tight text-white leading-[1.06] font-display">
+                {heroTitleLines.map((line, idx) => (
+                  <span
+                    key={`${line}-${idx}`}
+                    style={
+                      reducedMotion ? undefined : { transitionDelay: `${70 + idx * 75}ms` }
+                    }
+                    className={`block transition-[opacity,transform] duration-[640ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+                      heroEntered || reducedMotion
+                        ? 'opacity-100 translate-y-0'
+                        : 'opacity-0 translate-y-[20px]'
+                    }`}
+                  >
+                    {line}
+                  </span>
+                ))}
               </h1>
 
               <p
-                style={reducedMotion ? undefined : { transitionDelay: '140ms' }}
+                style={reducedMotion ? undefined : { transitionDelay: '260ms' }}
                 className={`text-sm sm:text-base lg:text-[17px] text-white/90 leading-relaxed max-w-xl ${revealClass(
                   heroEntered
                 )}`}
@@ -246,7 +363,7 @@ export function ProOverviewPage({
               </p>
 
               <div
-                style={reducedMotion ? undefined : { transitionDelay: '210ms' }}
+                style={reducedMotion ? undefined : { transitionDelay: '330ms' }}
                 className={`flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1 ${revealClass(
                   heroEntered
                 )}`}
@@ -285,7 +402,7 @@ export function ProOverviewPage({
                     block: 'start',
                   });
                 }}
-                style={reducedMotion ? undefined : { transitionDelay: '280ms' }}
+                style={reducedMotion ? undefined : { transitionDelay: '410ms' }}
                 className={`group inline-flex min-w-[44px] min-h-[44px] px-2 py-1 flex-col items-center justify-center gap-1.5 text-white hover:text-[#B7F229] focus-visible:text-[#B7F229] transition-[opacity,transform,color] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 cursor-pointer focus-visible:outline-none ${
                   heroEntered || reducedMotion
                     ? 'opacity-100 translate-y-0'
@@ -309,13 +426,13 @@ export function ProOverviewPage({
         </div>
       </section>
 
-      {/* 2. BLOQUES DE PLATAFORMA REUTILIZADOS DE INICIO — Marca blanca, Web pública, Asistente IA omnicanal, App clientes/personal */}
+      {/* 2. PRIMERA SECCIÓN CON MOTION PREMIUM EN TARJETAS — Marca blanca, Web pública, Asistente IA omnicanal, App clientes/personal */}
       <section
         id="pro-plataforma"
         className="scroll-mt-16 py-12 sm:py-18 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.12]"
       >
         <CorporateContainer className="space-y-8 sm:space-y-10">
-          <FeaturesRevealBlock reducedMotion={reducedMotion}>
+          <ProPlatformReveal reducedMotion={reducedMotion}>
             <div className="max-w-3xl space-y-2.5 text-start">
               <CorporateEyebrow accent="lime">{copy.platformEyebrow}</CorporateEyebrow>
               <h2 className="text-2xl sm:text-3xl lg:text-[38px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] font-display text-balance">
@@ -325,11 +442,11 @@ export function ProOverviewPage({
                 {copy.platformSubtitle}
               </p>
             </div>
-          </FeaturesRevealBlock>
+          </ProPlatformReveal>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
             {/* 1. Marca blanca + Web pública propia */}
-            <FeaturesRevealBlock reducedMotion={reducedMotion} className="flex">
+            <ProPlatformReveal reducedMotion={reducedMotion} className="flex">
               <article className="w-full p-6 sm:p-7 rounded-[24px] bg-white dark:bg-white/[0.05] border border-[#E5E7EB] dark:border-white/[0.12] flex flex-col justify-between gap-6">
                 <div className="space-y-2.5">
                   <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.10] text-[#B7F229] flex items-center justify-center">
@@ -388,10 +505,10 @@ export function ProOverviewPage({
                   </div>
                 </div>
               </article>
-            </FeaturesRevealBlock>
+            </ProPlatformReveal>
 
             {/* 2. App para clientes y personal */}
-            <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion} className="flex">
+            <ProPlatformReveal delayMs={80} reducedMotion={reducedMotion} className="flex">
               <article className="w-full p-6 sm:p-7 rounded-[24px] bg-white dark:bg-white/[0.05] border border-[#E5E7EB] dark:border-white/[0.12] flex flex-col justify-between gap-6">
                 <div className="space-y-2.5">
                   <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.10] text-[#B7F229] flex items-center justify-center">
@@ -437,11 +554,11 @@ export function ProOverviewPage({
                   </div>
                 </div>
               </article>
-            </FeaturesRevealBlock>
+            </ProPlatformReveal>
           </div>
 
           {/* 3. Asistente IA omnicanal bajo marca blanca del club */}
-          <FeaturesRevealBlock delayMs={110} reducedMotion={reducedMotion}>
+          <ProPlatformReveal delayMs={140} reducedMotion={reducedMotion}>
             <article className="rounded-[24px] bg-white dark:bg-white/[0.05] border border-[#E5E7EB] dark:border-white/[0.12] p-6 sm:p-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
                 <div className="lg:col-span-6 space-y-3">
@@ -505,7 +622,7 @@ export function ProOverviewPage({
                 </div>
               </div>
             </article>
-          </FeaturesRevealBlock>
+          </ProPlatformReveal>
         </CorporateContainer>
       </section>
 

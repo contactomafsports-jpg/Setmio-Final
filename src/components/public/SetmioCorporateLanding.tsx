@@ -69,18 +69,18 @@ function isSafeHeroMediaUrl(raw: string): boolean {
 let hasPlayedHeroEntrance = false;
 
 function splitHeroHeadlineLines(title: string): string[] {
-  const trimmed = title.trim();
-  if (!trimmed) return [''];
-  const commaMatch = trimmed.match(/^(.+?[,،])\s+(.+)$/);
+  const normalized = title.trim().replace(/\s+([^\s,،]+[,،])/g, '\u00A0$1');
+  if (!normalized) return [''];
+  const commaMatch = normalized.match(/^(.+?[,،])\s+(.+)$/);
   if (commaMatch) {
     return [commaMatch[1], commaMatch[2]];
   }
-  const words = trimmed.split(/\s+/);
+  const words = normalized.split(/\s+/);
   if (words.length >= 3) {
     const mid = Math.ceil(words.length / 2);
     return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
   }
-  return [trimmed];
+  return [normalized];
 }
 
 // Sistema global de botones para Inicio (3 estilos exclusivos)
@@ -128,6 +128,57 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
+const FirstSectionReveal: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  delayMs?: number;
+}> = ({ children, className = '', delayMs = 0 }) => {
+  const reducedMotion = usePrefersReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
+    return !('IntersectionObserver' in window);
+  });
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setVisible(true);
+      return;
+    }
+    if (visible || typeof window === 'undefined') return;
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.04, rootMargin: '0px 0px -24px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible, reducedMotion]);
+
+  const effectiveVisible = reducedMotion || visible;
+
+  return (
+    <div
+      ref={ref}
+      style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-[540ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        effectiveVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+};
+
 const RevealBlock: React.FC<{
   children: React.ReactNode;
   className?: string;
@@ -157,7 +208,7 @@ const RevealBlock: React.FC<{
           observer.disconnect();
         }
       },
-      { threshold: 0.12, rootMargin: '0px 0px -48px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px -16px 0px' }
     );
 
     observer.observe(el);
@@ -165,13 +216,14 @@ const RevealBlock: React.FC<{
   }, [visible, reducedMotion]);
 
   const effectiveVisible = reducedMotion || visible;
+  const subtleDelayMs = !reducedMotion && delayMs ? Math.min(delayMs, 45) : 0;
 
   return (
     <div
       ref={ref}
-      style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`transition-[opacity,transform] duration-[400ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-        effectiveVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+      style={subtleDelayMs ? { transitionDelay: `${subtleDelayMs}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-[240ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        effectiveVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
       } ${className}`}
     >
       {children}
@@ -206,7 +258,7 @@ const StaggeredPlayerList: React.FC<{
           observer.disconnect();
         }
       },
-      { threshold: 0.12, rootMargin: '0px 0px -48px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px -16px 0px' }
     );
 
     observer.observe(el);
@@ -219,13 +271,13 @@ const StaggeredPlayerList: React.FC<{
     <div ref={containerRef} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
       {points.map((point, idx) => {
         const Icon = PLAYER_ICONS[idx % PLAYER_ICONS.length];
-        const rowDelayMs = !reducedMotion && isVisible ? Math.min(idx, 2) * 70 : 0;
+        const rowDelayMs = !reducedMotion && isVisible ? Math.min(idx, 2) * 20 : 0;
         return (
           <div
             key={point.id}
             style={{ transitionDelay: `${rowDelayMs}ms` }}
-            className={`flex transition-[opacity,transform] duration-[400ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+            className={`flex transition-[opacity,transform] duration-[240ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
             }`}
           >
             <div className="w-full p-4 rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.05] border border-[#E5E7EB] dark:border-white/[0.12] flex items-start gap-3.5">
@@ -733,7 +785,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.22)_0%,rgba(11,26,45,0.12)_24%,rgba(11,26,45,0.36)_58%,rgba(11,26,45,0.92)_100%)]"
+          className="absolute inset-0 -z-10 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.52)_0%,rgba(11,26,45,0.24)_28%,rgba(11,26,45,0.52)_60%,rgba(11,26,45,0.94)_100%)]"
         />
         <div
           ref={veilDynamicRef}
@@ -871,7 +923,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         <CorporateContainer>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7 items-stretch">
             {/* Tarjeta Setmio Pro -> /pro */}
-            <RevealBlock className="flex">
+            <FirstSectionReveal className="flex">
               <a
                 href="/pro"
                 onClick={(e) => {
@@ -891,7 +943,11 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 )}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,26,45,0.04)_0%,rgba(11,26,45,0.18)_38%,rgba(11,26,45,0.88)_64%,rgba(11,26,45,0.97)_100%)]"
+                  className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,26,45,0.14)_0%,rgba(11,26,45,0.34)_38%,rgba(11,26,45,0.91)_64%,rgba(11,26,45,0.98)_100%)]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,26,45,0.45)_0%,transparent_65%)]"
                 />
 
                 <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col items-start text-start">
@@ -909,10 +965,10 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   </span>
                 </div>
               </a>
-            </RevealBlock>
+            </FirstSectionReveal>
 
             {/* Tarjeta Setmio Player -> /para-jugadores */}
-            <RevealBlock delayMs={80} className="flex">
+            <FirstSectionReveal delayMs={90} className="flex">
               <a
                 href="/para-jugadores"
                 onClick={(e) => {
@@ -932,7 +988,11 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 )}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,26,45,0.04)_0%,rgba(11,26,45,0.18)_38%,rgba(11,26,45,0.88)_64%,rgba(11,26,45,0.97)_100%)]"
+                  className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,26,45,0.14)_0%,rgba(11,26,45,0.34)_38%,rgba(11,26,45,0.91)_64%,rgba(11,26,45,0.98)_100%)]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,26,45,0.45)_0%,transparent_65%)]"
                 />
 
                 <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col items-start text-start">
@@ -952,7 +1012,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   </span>
                 </div>
               </a>
-            </RevealBlock>
+            </FirstSectionReveal>
           </div>
         </CorporateContainer>
       </section>
@@ -986,12 +1046,16 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 </div>
 
                 {laptopMockup.imageUrl ? (
-                  <div className="flex-1 min-h-[280px] bg-[#0B1A2D]">
+                  <div className="relative flex-1 min-h-[280px] bg-[#0B1A2D] overflow-hidden">
                     <img
                       src={laptopMockup.imageUrl}
                       alt={laptopMockup.title}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.16)_0%,rgba(11,26,45,0.08)_50%,rgba(11,26,45,0.34)_100%)]"
                     />
                   </div>
                 ) : (
@@ -1132,12 +1196,16 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               {/* Móvil: App Club adaptable al tema claro/oscuro sin destello */}
               <div className="lg:col-span-4 rounded-[24px] border border-[#E5E7EB] dark:border-white/[0.14] bg-[#0B1A2D] dark:bg-white/[0.05] text-white p-4 sm:p-6 shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex flex-col justify-between gap-3 sm:gap-4">
                 {mobileMockup.imageUrl ? (
-                  <div className="flex-1 min-h-[240px] sm:min-h-[280px] rounded-2xl overflow-hidden bg-[#0B1A2D]">
+                  <div className="relative flex-1 min-h-[240px] sm:min-h-[280px] rounded-2xl overflow-hidden bg-[#0B1A2D]">
                     <img
                       src={mobileMockup.imageUrl}
                       alt={mobileMockup.matchesTitle}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.16)_0%,rgba(11,26,45,0.08)_50%,rgba(11,26,45,0.34)_100%)]"
                     />
                   </div>
                 ) : (
@@ -1571,19 +1639,23 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   />
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 bg-[linear-gradient(125deg,rgba(11,26,45,0.08)_0%,rgba(11,26,45,0.28)_55%,rgba(11,26,45,0.72)_100%)]"
+                    className="absolute inset-0 bg-[linear-gradient(125deg,rgba(11,26,45,0.18)_0%,rgba(11,26,45,0.38)_55%,rgba(11,26,45,0.82)_100%)]"
                   />
                 </div>
 
                 {/* Mockup móvil Setmio Player superpuesto abajo a la derecha en >= sm, y apilado limpio abajo en < sm para no tapar el rostro */}
                 <div className="sm:absolute sm:bottom-4 sm:end-4 sm:w-[270px] bg-[#0B1A2D] sm:bg-[#0B1A2D]/95 sm:backdrop-blur-md border-t sm:border border-white/[0.16] sm:rounded-2xl p-4 text-white shadow-2xl space-y-3">
                   {playerSec.mockup.imageUrl ? (
-                    <div className="rounded-xl overflow-hidden aspect-[9/14] bg-[#0B1A2D]">
+                    <div className="relative rounded-xl overflow-hidden aspect-[9/14] bg-[#0B1A2D]">
                       <img
                         src={playerSec.mockup.imageUrl}
                         alt="Setmio Player"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.16)_0%,rgba(11,26,45,0.08)_50%,rgba(11,26,45,0.34)_100%)]"
                       />
                     </div>
                   ) : (

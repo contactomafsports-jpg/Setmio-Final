@@ -104,20 +104,21 @@ const SolutionReveal: React.FC<{
           observer.disconnect();
         }
       },
-      { threshold: 0.1, rootMargin: '0px 0px -24px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px -16px 0px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, [reducedMotion, visible]);
 
   const show = reducedMotion || visible;
+  const subtleDelayMs = !reducedMotion && delayMs ? Math.min(delayMs, 45) : 0;
 
   return (
     <div
       ref={ref}
-      style={!reducedMotion && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`transition-[opacity,transform] duration-[400ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+      style={subtleDelayMs ? { transitionDelay: `${subtleDelayMs}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-[240ms] ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
       } ${className}`}
     >
       {children}
@@ -171,7 +172,7 @@ const CapabilityMediaBanner: React.FC<{
   if (!imageUrl) return null;
 
   return (
-    <div className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-[#E5E7EB]/90 dark:border-white/[0.1] bg-[#0B1A2D]">
+    <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden border border-[#E5E7EB]/90 dark:border-white/[0.1] bg-[#0B1A2D]">
       {hasError ? (
         <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#0B1A2D] via-[#0B1A2D] to-[#0B1A2D]">
           <span className="font-mono text-xs font-bold tracking-[0.18em] text-[#B7F229]">
@@ -179,14 +180,20 @@ const CapabilityMediaBanner: React.FC<{
           </span>
         </div>
       ) : (
-        <img
-          src={imageUrl}
-          alt={imageAlt || ''}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setHasError(true)}
-          className="w-full h-full object-cover object-[50%_22%]"
-        />
+        <>
+          <img
+            src={imageUrl}
+            alt={imageAlt || ''}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setHasError(true)}
+            className="w-full h-full object-cover object-[50%_22%]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.16)_0%,rgba(11,26,45,0.08)_50%,rgba(11,26,45,0.34)_100%)]"
+          />
+        </>
       )}
     </div>
   );
