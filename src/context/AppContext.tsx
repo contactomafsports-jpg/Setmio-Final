@@ -149,6 +149,7 @@ export type PublicPage =
   | 'features'
   | 'pricing'
   | 'solutions'
+  | 'pro'
   | 'solution_clubs'
   | 'solution_schools'
   | 'solution_coaches'
@@ -185,6 +186,8 @@ export type PublicPage =
 
 const PUBLIC_ROUTES: Record<string, PublicPage> = {
   '/': 'home',
+  '/pro': 'pro',
+  '/setmio-pro': 'pro',
   '/funcionalidades': 'features',
   '/modulos': 'features',
   '/domotica': 'modules',
@@ -228,6 +231,7 @@ const PUBLIC_ROUTES: Record<string, PublicPage> = {
 
 const routeForPage: Record<PublicPage, string> = {
   home: '/',
+  pro: '/pro',
   features: '/funcionalidades',
   solutions: '/soluciones',
   solution_clubs: '/soluciones/clubes',
@@ -410,6 +414,8 @@ const readRoute = () => {
 
   // Comprobar si la ruta actual es una página pública explícita (contacto, precios, blog, etc.)
   const isExplicitPublicLanding = [
+    '/pro',
+    '/setmio-pro',
     '/registro',
     '/login',
     '/contacto',

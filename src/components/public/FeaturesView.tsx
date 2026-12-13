@@ -587,21 +587,38 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               aria-label={common.breadcrumbs.ariaLabel}
               className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
             >
-              <button
-                type="button"
-                onClick={() => navigate('/', 'home')}
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/', 'home');
+                }}
                 className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
-              </button>
+              </a>
               <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={handleBackToCatalog}
+              <a
+                href="/pro"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/pro', 'pro');
+                }}
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              >
+                {common.nav.setmioProBrand}
+              </a>
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <a
+                href="/funcionalidades"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleBackToCatalog();
+                }}
                 className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {copy.breadcrumbFeatures}
-              </button>
+              </a>
               <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white">
                 {modBreadcrumb}
@@ -740,21 +757,27 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               aria-label={common.breadcrumbs.ariaLabel}
               className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
             >
-              <button
-                type="button"
-                onClick={() => navigate('/', 'home')}
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/', 'home');
+                }}
                 className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
-              </button>
+              </a>
               <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={handleBackToCatalog}
+              <a
+                href="/funcionalidades"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleBackToCatalog();
+                }}
                 className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
               >
                 {copy.breadcrumbFeatures}
-              </button>
+              </a>
               <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
                 {copy.notFoundTitle}
@@ -821,13 +844,27 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
       <section className="border-b border-slate-200/80 dark:border-white/[0.10] py-7 sm:py-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
           <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap">
-            <button
-              type="button"
-              onClick={() => navigate('/', 'home')}
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/', 'home');
+              }}
               className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
-            </button>
+            </a>
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <a
+              href="/pro"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/pro', 'pro');
+              }}
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+            >
+              {common.nav.setmioProBrand}
+            </a>
             <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
               {copy.breadcrumbFeatures}
@@ -843,6 +880,41 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
                 {copy.heroSubtitle}
               </p>
+              <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+                <a
+                  href="/pro"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/pro', 'pro');
+                  }}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4"
+                >
+                  <span>{`${common.nav.setmioProBrand} · ${common.nav.overview}`}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
+                </a>
+                <a
+                  href="/soluciones"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/soluciones', 'solutions');
+                  }}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white hover:underline underline-offset-4"
+                >
+                  <span>{common.nav.solutionsByProfile}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
+                </a>
+                <a
+                  href="/precios?producto=pro"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/precios?producto=pro', 'pricing');
+                  }}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white hover:underline underline-offset-4"
+                >
+                  <span>{common.nav.proPricing}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
+                </a>
+              </div>
             </div>
           </FeaturesRevealBlock>
 

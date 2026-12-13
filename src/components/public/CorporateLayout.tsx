@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, Home, Layers, Tag } from 'lucide-react';
+import { Building2, Home, Smartphone, Tag } from 'lucide-react';
 import { CorporateHeader, CorporateFooter } from './CorporateHeader';
 import { CookieBanner } from './CookieBanner';
 import { PublicPage, useApp } from '../../context/AppContext';
@@ -20,33 +20,55 @@ function getActiveDockIndex(page: PublicPage, pathname: string): number {
     clean.startsWith('/blog') ||
     clean.startsWith('/contacto') ||
     clean.startsWith('/demos') ||
-    clean.startsWith('/legal')
+    clean === '/demo' ||
+    clean.startsWith('/demo/') ||
+    clean.startsWith('/legal') ||
+    clean.startsWith('/registro') ||
+    clean === '/login' ||
+    clean === '/recuperar-contrasena' ||
+    page === 'blog' ||
+    page === 'article' ||
+    page === 'contact' ||
+    page === 'demo' ||
+    page === 'legal' ||
+    page === 'login' ||
+    page === 'forgot_password' ||
+    page.startsWith('register_') ||
+    page === 'not_found'
   ) {
     return -1;
   }
-  if (
-    clean.startsWith('/soluciones') ||
-    clean.startsWith('/para-jugadores') ||
-    page === 'solutions' ||
-    page.startsWith('solution_') ||
-    page === 'players_app'
-  ) {
-    return 1;
+  if (clean === '/' || page === 'home') {
+    return 0;
   }
   if (
+    clean.startsWith('/para-jugadores') ||
+    clean.startsWith('/jugadores') ||
+    clean.startsWith('/player') ||
+    clean.startsWith('/soluciones/jugadores') ||
+    page === 'players_app' ||
+    page === 'solution_players'
+  ) {
+    return 2;
+  }
+  if (
+    clean.startsWith('/pro') ||
+    clean.startsWith('/setmio-pro') ||
+    clean.startsWith('/soluciones') ||
     clean.startsWith('/funcionalidades') ||
     clean.startsWith('/modulos') ||
+    clean.startsWith('/domotica') ||
+    page === 'pro' ||
+    page === 'solutions' ||
+    page.startsWith('solution_') ||
     page === 'features' ||
     page === 'modules' ||
     page.startsWith('module_')
   ) {
-    return 2;
+    return 1;
   }
   if (clean.startsWith('/precios') || page === 'pricing') {
     return 3;
-  }
-  if (clean === '/' || page === 'home') {
-    return 0;
   }
   return -1;
 }
@@ -64,8 +86,8 @@ const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
     icon: React.ComponentType<{ className?: string }>;
   }> = [
     { path: '/', page: 'home', label: common.nav.home, icon: Home },
-    { path: '/soluciones', page: 'solutions', label: common.nav.solutions, icon: Building2 },
-    { path: '/funcionalidades', page: 'features', label: common.nav.dockFeatures, icon: Layers },
+    { path: '/pro', page: 'pro', label: common.nav.pro, icon: Building2 },
+    { path: '/para-jugadores', page: 'players_app', label: common.nav.player, icon: Smartphone },
     { path: '/precios', page: 'pricing', label: common.nav.pricing, icon: Tag },
   ];
 
@@ -76,18 +98,18 @@ const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
       aria-label={common.nav.mainNav}
       className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-30 mx-auto max-w-md lg:hidden pointer-events-none"
     >
-      <div className="pointer-events-auto relative rounded-full bg-[#0B1A2D]/95 backdrop-blur-md border border-white/[0.16] p-1 shadow-[0_12px_30px_rgba(11,26,45,0.4)]">
-        {/* Sliding lime active pill (220ms cubic-bezier) */}
+      <div className="pointer-events-auto relative rounded-full bg-[#0B1A2D]/95 backdrop-blur-md border border-white/[0.16] p-1 shadow-[0_12px_30px_rgba(11,26,45,0.42)]">
+        {/* Sliding lime active pill (240ms cubic-bezier) */}
         <div
           aria-hidden="true"
           className="absolute inset-1 pointer-events-none grid grid-cols-4"
         >
           <div
             style={{
-              transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
+              transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
               transform: `translateX(${(isRtl ? -1 : 1) * offsetIndex * 100}%)`,
             }}
-            className={`h-full w-full rounded-full bg-[#B7F229] shadow-xs transition-[transform,opacity] duration-[220ms] motion-reduce:transition-none ${
+            className={`h-full w-full rounded-full bg-[#B7F229] shadow-[0_4px_12px_rgba(183,242,41,0.22)] transition-[transform,opacity] duration-[240ms] motion-reduce:transition-none ${
               activeIndex >= 0 ? 'opacity-100' : 'opacity-0'
             }`}
           />
@@ -106,14 +128,14 @@ const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
                   navigateCorporateRoute(tab.path, tab.page, setPublicPage);
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[200ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
+                className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[220ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
                   isActive
                     ? 'text-[#0B1A2D] font-bold'
                     : 'text-white/80 hover:text-white font-medium'
                 }`}
               >
                 <Icon
-                  className={`w-4 h-4 shrink-0 transition-transform duration-[220ms] motion-reduce:transition-none ${
+                  className={`w-4 h-4 shrink-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:scale-100 ${
                     isActive ? 'scale-105' : 'scale-100'
                   }`}
                 />

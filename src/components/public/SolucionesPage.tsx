@@ -14,7 +14,6 @@ import {
   Smartphone,
   Trophy,
   UserCheck,
-  Users,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
 import {
@@ -510,21 +509,38 @@ export function SolucionesPage({
               aria-label={common.breadcrumbs.ariaLabel}
               className="flex flex-wrap items-center gap-1.5 text-xs min-w-0"
             >
-              <button
-                type="button"
-                onClick={() => navigate('/', 'home')}
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/', 'home');
+                }}
                 className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
-              </button>
+              </a>
               <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={handleBackToHub}
+              <a
+                href="/pro"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/pro', 'pro');
+                }}
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              >
+                {common.nav.setmioProBrand}
+              </a>
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <a
+                href="/soluciones"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleBackToHub();
+                }}
                 className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {copy.breadcrumbSolutions}
-              </button>
+              </a>
               <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
                 {segCopy?.shortTitle ?? activeSegment.shortTitle}
@@ -788,13 +804,27 @@ export function SolucionesPage({
       <section className="border-b border-[#E5E7EB] dark:border-white/[0.10] py-7 sm:py-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
           <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap">
-            <button
-              type="button"
-              onClick={() => navigate('/', 'home')}
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/', 'home');
+              }}
               className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
-            </button>
+            </a>
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <a
+              href="/pro"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/pro', 'pro');
+              }}
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+            >
+              {common.nav.setmioProBrand}
+            </a>
             <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
               {copy.breadcrumbSolutions}
@@ -809,6 +839,30 @@ export function SolucionesPage({
             <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
               {copy.heroSubtitle}
             </p>
+            <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+              <a
+                href="/pro"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/pro', 'pro');
+                }}
+                className="inline-flex items-center gap-1.5 font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4"
+              >
+                <span>{`${common.nav.setmioProBrand} · ${common.nav.overview}`}</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
+              </a>
+              <a
+                href="/funcionalidades"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/funcionalidades', 'features');
+                }}
+                className="inline-flex items-center gap-1.5 font-semibold text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white hover:underline underline-offset-4"
+              >
+                <span>{common.nav.modules}</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
+              </a>
+            </div>
           </div>
         </CorporateContainer>
       </section>
@@ -840,9 +894,12 @@ export function SolucionesPage({
               return (
                 <SolutionReveal key={seg.id} delayMs={(idx % 2) * 60} className="flex">
                   <article className="w-full rounded-2xl bg-white dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col min-w-0 group">
-                    <button
-                      type="button"
-                      onClick={() => handleSelectRole(seg.id)}
+                    <a
+                      href={seg.path}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleSelectRole(seg.id);
+                      }}
                       className="w-full h-full p-5 sm:p-6 text-start flex flex-col justify-between gap-5 cursor-pointer"
                     >
                       <div className="space-y-3.5 min-w-0">
@@ -880,48 +937,35 @@ export function SolucionesPage({
                           <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-0.5 motion-reduce:transform-none rtl:rotate-180" />
                         </span>
                       </div>
-                    </button>
+                    </a>
                   </article>
                 </SolutionReveal>
               );
             })}
           </div>
 
-          {/* Setmio Player Independent Product Block */}
-          <SolutionReveal>
-            <article className="rounded-2xl bg-white dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] p-6 sm:p-8">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-10">
-                <div className="space-y-3 max-w-2xl min-w-0">
-                  <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6]">
-                    <Users className="w-4 h-4 shrink-0" />
-                    <span>{copy.playerCardEyebrow}</span>
-                  </div>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-display leading-snug">
-                    {copy.playerCardTitle}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
-                    {copy.playerCardDescPre}
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#0B1A2D] dark:text-white">
-                      <Smartphone className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                      {copy.playerCardDescPlayer}
-                    </span>
-                    {copy.playerCardDescPost}
-                  </p>
-                </div>
-
-                <div className="shrink-0 w-full lg:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => navigate('/para-jugadores', 'players_app')}
-                    className={SOLUCIONES_BTN_SECONDARY_ADAPTIVE}
-                  >
-                    <span>{copy.playerCardCta}</span>
-                    <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
-                  </button>
-                </div>
-              </div>
-            </article>
-          </SolutionReveal>
+          {/* Discreet cross-link to independent amateur product Setmio Player */}
+          <div className="rounded-xl bg-white/80 dark:bg-white/[0.03] border border-[#E5E7EB] dark:border-white/[0.10] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+            <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300 min-w-0">
+              <Smartphone className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+              <span>
+                <strong className="font-semibold text-[#0B1A2D] dark:text-white">{common.nav.setmioPlayerTitle}</strong>
+                {' · '}
+                {common.nav.setmioPlayerDesc}
+              </span>
+            </div>
+            <a
+              href="/para-jugadores"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/para-jugadores', 'players_app');
+              }}
+              className="inline-flex items-center gap-1.5 font-semibold text-[#8B5CF6] dark:text-white hover:underline underline-offset-4 shrink-0 whitespace-nowrap"
+            >
+              <span>{copy.playerCardCta}</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
+            </a>
+          </div>
         </CorporateContainer>
       </section>
 

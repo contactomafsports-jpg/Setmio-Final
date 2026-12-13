@@ -4,3 +4,4 @@ export * from './pricingCopy';
 export * from './featuresCopy';
 export * from './solutionsCopy';
 export * from './pagesCopy';
+export * from './proCopy';

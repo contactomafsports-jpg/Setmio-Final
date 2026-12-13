@@ -44,6 +44,14 @@ export function ParaJugadoresPage({
     }
   }, [p.pageTitle]);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hash === '#capacidades') {
+      window.setTimeout(() => {
+        document.getElementById('capacidades')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+  }, []);
+
   const navigate = (path: string, page: PublicPage) => {
     navigateCorporateRoute(path, page, setPublicPage);
   };
@@ -64,13 +72,16 @@ export function ParaJugadoresPage({
             aria-label={common.breadcrumbs.ariaLabel}
             className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0"
           >
-            <button
-              type="button"
-              onClick={() => navigate('/', 'home')}
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/', 'home');
+              }}
               className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
-            </button>
+            </a>
             <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
               {p.breadcrumb}
@@ -118,7 +129,10 @@ export function ParaJugadoresPage({
       </section>
 
       {/* 2. 4 CORE PILLARS */}
-      <section className="py-10 sm:py-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.10]">
+      <section
+        id="capacidades"
+        className="scroll-mt-24 py-10 sm:py-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.10]"
+      >
         <CorporateContainer className="space-y-8 text-start">
           <div className="max-w-2xl space-y-2.5">
             <CorporateEyebrow accent="lime">{p.pillarsEyebrow}</CorporateEyebrow>
@@ -179,14 +193,17 @@ export function ParaJugadoresPage({
                 {p.calloutDesc}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/soluciones/clubes', 'solution_clubs')}
+            <a
+              href="/soluciones/clubes"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/soluciones/clubes', 'solution_clubs');
+              }}
               className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-xs sm:text-sm px-5 py-2.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             >
               <span>{p.calloutCta}</span>
               <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
-            </button>
+            </a>
           </div>
         </CorporateContainer>
       </section>

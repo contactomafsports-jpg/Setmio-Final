@@ -4,6 +4,7 @@ import { Mail, Phone } from 'lucide-react';
 import { SetmioLogo } from './SetmioLogo';
 import { CORPORATE_CONTACT } from '../../config/corporateContact';
 import { getCorporateCommon, getSolutionsCopy } from '../../locales/corporate';
+import { navigateCorporateRoute } from '../public/corporate/CorporatePrimitives';
 
 interface CorporateFooterProps {
   minimized?: boolean;
@@ -14,34 +15,9 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
   const common = getCorporateCommon(language);
   const solutionsCopy = getSolutionsCopy(language);
 
-  const navigateTo = (path: string, page: PublicPage) => {
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', path);
-      window.dispatchEvent(new PopStateEvent('popstate'));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-    setPublicPage(page);
-  };
-
-  const handleOpenAuth = () => {
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/login');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    }
-  };
-
-  const handleOpenRegister = () => {
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/registro');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    }
-  };
-
-  const handleOpenDemo = () => {
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/demo');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    }
+  const navigateTo = (path: string, page: PublicPage, e?: React.MouseEvent) => {
+    e?.preventDefault();
+    navigateCorporateRoute(path, page, setPublicPage);
   };
 
   if (minimized) {
@@ -61,13 +37,13 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               {`© ${new Date().getFullYear()} Setmio. ${common.footer.rightsReserved}`}
             </span>
             <span className="text-[#E5E7EB] dark:text-white/20">·</span>
-            <button
-              type="button"
-              onClick={() => navigateTo('/legal', 'legal')}
+            <a
+              href="/legal"
+              onClick={(e) => navigateTo('/legal', 'legal', e)}
               className="inline-flex min-h-[44px] sm:min-h-0 items-center hover:text-[#0B1A2D] dark:hover:text-[#B7F229] transition cursor-pointer"
             >
               {`${common.footer.legalNotice} · ${common.footer.privacy}`}
-            </button>
+            </a>
           </div>
         </div>
       </footer>
@@ -80,14 +56,14 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12">
           {/* Column 1: High-contrast white wordmark on dark navy footer */}
           <div className="md:col-span-4 space-y-5">
-            <button
-              type="button"
-              onClick={() => navigateTo('/', 'home')}
+            <a
+              href="/"
+              onClick={(e) => navigateTo('/', 'home', e)}
               className="inline-flex items-center cursor-pointer focus:outline-none"
               aria-label={common.nav.backToHome}
             >
               <SetmioLogo variant="horizontal" size="md" showSubtitle={true} theme="dark" />
-            </button>
+            </a>
 
             <p className="text-slate-300 leading-relaxed text-xs max-w-xs">
               {common.footer.tagline}
@@ -179,6 +155,15 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 Setmio Pro
               </h4>
               <ul className="space-y-0.5 sm:space-y-2 text-xs">
+                <li>
+                  <a
+                    href="/pro"
+                    onClick={(e) => navigateTo('/pro', 'pro', e)}
+                    className="inline-flex min-h-[44px] sm:min-h-0 items-center font-semibold text-[#B7F229] hover:underline transition-colors text-start cursor-pointer"
+                  >
+                    {common.footer.proOverviewLink}
+                  </a>
+                </li>
                 {[
                   { id: 'clubes' as const, path: '/soluciones/clubes', pageKey: 'solution_clubs' as PublicPage },
                   { id: 'escuelas' as const, path: '/soluciones/escuelas', pageKey: 'solution_schools' as PublicPage },
@@ -190,13 +175,13 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                   { id: 'organizador-eventos' as const, path: '/soluciones/organizador-eventos', pageKey: 'solution_event_organizers' as PublicPage },
                 ].map((role) => (
                   <li key={role.id}>
-                    <button
-                      type="button"
-                      onClick={() => navigateTo(role.path, role.pageKey)}
+                    <a
+                      href={role.path}
+                      onClick={(e) => navigateTo(role.path, role.pageKey, e)}
                       className="inline-flex min-h-[44px] sm:min-h-0 items-center text-slate-300 hover:text-[#B7F229] transition-colors text-start cursor-pointer"
                     >
                       {solutionsCopy.segments[role.id]?.shortTitle || solutionsCopy.segments[role.id]?.title}
-                    </button>
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -208,13 +193,22 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               </h4>
               <ul className="space-y-0.5 sm:space-y-2 text-xs">
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('/para-jugadores', 'players_app')}
-                    className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-[#B7F229] transition-colors text-start cursor-pointer"
+                  <a
+                    href="/para-jugadores"
+                    onClick={(e) => navigateTo('/para-jugadores', 'players_app', e)}
+                    className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/80 hover:text-[#B7F229] transition-colors text-start cursor-pointer"
                   >
                     {common.footer.playerExpLink}
-                  </button>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/precios?producto=player"
+                    onClick={(e) => navigateTo('/precios?producto=player', 'pricing', e)}
+                    className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-[#B7F229] transition-colors text-start cursor-pointer"
+                  >
+                    {common.footer.playerPricingLink}
+                  </a>
                 </li>
               </ul>
             </div>
@@ -227,67 +221,94 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
             </h4>
             <ul className="space-y-0.5 sm:space-y-2.5 text-xs">
               <li>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('/funcionalidades', 'features')}
+                <a
+                  href="/pro"
+                  onClick={(e) => navigateTo('/pro', 'pro', e)}
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/85 hover:text-white transition-colors text-start cursor-pointer"
+                >
+                  {common.nav.setmioProBrand}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/para-jugadores"
+                  onClick={(e) => navigateTo('/para-jugadores', 'players_app', e)}
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/85 hover:text-white transition-colors text-start cursor-pointer"
+                >
+                  {common.nav.setmioPlayerTitle}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/soluciones"
+                  onClick={(e) => navigateTo('/soluciones', 'solutions', e)}
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
+                >
+                  {common.nav.solutions}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/funcionalidades"
+                  onClick={(e) => navigateTo('/funcionalidades', 'features', e)}
                   className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
                   {common.nav.features}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('/domotica', 'modules')}
+                <a
+                  href="/domotica"
+                  onClick={(e) => navigateTo('/domotica', 'modules', e)}
                   className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
                   {common.nav.domotica}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('/precios', 'pricing')}
+                <a
+                  href="/precios"
+                  onClick={(e) => navigateTo('/precios', 'pricing', e)}
                   className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
                   {common.nav.pricing}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('/blog', 'blog')}
+                <a
+                  href="/blog"
+                  onClick={(e) => navigateTo('/blog', 'blog', e)}
                   className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
                   {common.nav.blog}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={handleOpenDemo}
+                <a
+                  href="/demo"
+                  onClick={(e) => navigateTo('/demo', 'demo', e)}
                   className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
                   {common.nav.demo}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={handleOpenAuth}
+                <a
+                  href="/login"
+                  onClick={(e) => navigateTo('/login', 'login', e)}
                   className="inline-flex min-h-[44px] sm:min-h-0 items-center text-white/75 hover:text-white transition-colors text-start cursor-pointer"
                 >
                   {common.nav.access}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={handleOpenRegister}
+                <a
+                  href="/registro/paso-1"
+                  onClick={(e) => navigateTo('/registro/paso-1', 'register_step_1', e)}
                   className="inline-flex min-h-[44px] sm:min-h-0 items-center text-[#B7F229] hover:text-[#B7F229]/85 font-semibold transition-colors text-start cursor-pointer"
                 >
                   {common.nav.register}
-                </button>
+                </a>
               </li>
             </ul>
           </div>
@@ -318,13 +339,13 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
                 </a>
               )}
               <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => navigateTo('/contacto', 'contact')}
+                <a
+                  href="/contacto"
+                  onClick={(e) => navigateTo('/contacto', 'contact', e)}
                   className="inline-flex min-h-[44px] sm:min-h-0 items-center text-xs font-semibold text-[#B7F229] hover:underline text-start cursor-pointer"
                 >
                   {common.footer.adviseLink} →
-                </button>
+                </a>
               </div>
             </div>
           </div>
@@ -335,21 +356,21 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
             {`© ${new Date().getFullYear()} Setmio. ${common.footer.rightsReserved}`}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-            <button
-              type="button"
-              onClick={() => navigateTo('/legal', 'legal')}
+            <a
+              href="/legal"
+              onClick={(e) => navigateTo('/legal', 'legal', e)}
               className="inline-flex min-h-[44px] sm:min-h-0 items-center hover:text-white transition-colors cursor-pointer"
             >
               {common.footer.legalNotice}
-            </button>
+            </a>
             <span className="text-white/30">·</span>
-            <button
-              type="button"
-              onClick={() => navigateTo('/legal?tab=privacy', 'legal')}
+            <a
+              href="/legal?tab=privacy"
+              onClick={(e) => navigateTo('/legal?tab=privacy', 'legal', e)}
               className="inline-flex min-h-[44px] sm:min-h-0 items-center hover:text-white transition-colors cursor-pointer"
             >
               {common.footer.privacy}
-            </button>
+            </a>
             <span className="text-white/30">·</span>
             <button
               type="button"
@@ -363,13 +384,13 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
               {common.footer.configureCookies}
             </button>
             <span className="text-white/30">·</span>
-            <button
-              type="button"
-              onClick={() => navigateTo('/contacto', 'contact')}
+            <a
+              href="/contacto"
+              onClick={(e) => navigateTo('/contacto', 'contact', e)}
               className="inline-flex min-h-[44px] sm:min-h-0 items-center hover:text-white transition-colors cursor-pointer"
             >
               {common.footer.contactLink}
-            </button>
+            </a>
           </div>
         </div>
       </div>

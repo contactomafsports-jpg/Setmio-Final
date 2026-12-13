@@ -870,11 +870,14 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
       >
         <CorporateContainer>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7 items-stretch">
-            {/* Tarjeta Setmio Pro -> /soluciones */}
+            {/* Tarjeta Setmio Pro -> /pro */}
             <RevealBlock className="flex">
-              <button
-                type="button"
-                onClick={() => navigate('/soluciones', 'solutions')}
+              <a
+                href="/pro"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/pro', 'pro');
+                }}
                 className="group relative w-full min-h-[360px] sm:min-h-[400px] lg:min-h-[420px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.12] flex flex-col justify-end items-start text-start shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_8px_24px_rgba(11,26,45,0.55)] cursor-pointer focus-visible:outline-none"
               >
                 {!proImgFailed && (
@@ -905,14 +908,17 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 md:group-hover:translate-x-0.5 motion-reduce:transform-none rtl:rotate-180" />
                   </span>
                 </div>
-              </button>
+              </a>
             </RevealBlock>
 
             {/* Tarjeta Setmio Player -> /para-jugadores */}
             <RevealBlock delayMs={80} className="flex">
-              <button
-                type="button"
-                onClick={() => navigate('/para-jugadores', 'players_app')}
+              <a
+                href="/para-jugadores"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/para-jugadores', 'players_app');
+                }}
                 className="group relative w-full min-h-[360px] sm:min-h-[400px] lg:min-h-[420px] rounded-[24px] overflow-hidden bg-[#0B1A2D] dark:border dark:border-white/[0.12] flex flex-col justify-end items-start text-start shadow-md shadow-[#0B1A2D]/10 dark:shadow-[0_8px_24px_rgba(11,26,45,0.55)] cursor-pointer focus-visible:outline-none"
               >
                 {!playerImgFailed && (
@@ -945,7 +951,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 md:group-hover:translate-x-0.5 motion-reduce:transform-none rtl:rotate-180" />
                   </span>
                 </div>
-              </button>
+              </a>
             </RevealBlock>
           </div>
         </CorporateContainer>
@@ -1377,14 +1383,17 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
 
           {/* Botón primario global justo después de las 4 tarjetas y antes de Agente IA */}
           <div className="flex justify-stretch sm:justify-center pt-1">
-            <button
-              type="button"
-              onClick={() => navigate('/funcionalidades', 'features')}
+            <a
+              href="/funcionalidades"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/funcionalidades', 'features');
+              }}
               className={INICIO_BTN_PRIMARY}
             >
               <span>{platformCopy.featuresCtaLabel}</span>
               <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
-            </button>
+            </a>
           </div>
         </CorporateContainer>
       </section>
@@ -1505,14 +1514,17 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                     </div>
 
                     <div className="pt-4 border-t border-[#E5E7EB] dark:border-white/[0.12]">
-                      <button
-                        type="button"
-                        onClick={() => navigate(role.path, role.pageKey)}
+                      <a
+                        href={role.path}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate(role.path, role.pageKey);
+                        }}
                         className={INICIO_TEXT_LINK}
                       >
                         <span>{ex.viewSolution}</span>
                         <ArrowRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none rtl:rotate-180" />
-                      </button>
+                      </a>
                     </div>
                   </div>
                 </RevealBlock>

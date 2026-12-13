@@ -14,6 +14,7 @@ import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../../lib/i18n';
 import { getCorporateCommon, getSolutionsCopy } from '../../locales/corporate';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { SETMIO_PRO_SEGMENTS } from './corporate/corporateData';
+import { navigateCorporateRoute } from './corporate/CorporatePrimitives';
 
 interface CorporateHeaderProps {
   onOpenDemo?: () => void;
@@ -157,7 +158,8 @@ type HeroHeaderStage = 'top' | 'blur' | 'solid';
 export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: CorporateHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [solutionsOpen, setSolutionsOpen] = useState(false);
-  const [mobileSolutionsOpen, setMobileSolutionsOpen] = useState(false);
+  const [mobileProOpen, setMobileProOpen] = useState(true);
+  const [mobilePlayerOpen, setMobilePlayerOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [heroHeaderStage, setHeroHeaderStage] = useState<HeroHeaderStage>('top');
 
@@ -290,12 +292,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
   const navigate = (path: string, page?: PublicPage, event?: React.MouseEvent) => {
     event?.preventDefault();
     closeAll();
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', path);
-      window.dispatchEvent(new PopStateEvent('popstate'));
-      window.scrollTo({ top: 0, behavior: 'instant' });
-    }
-    if (page) setPublicPage(page);
+    navigateCorporateRoute(path, page || publicPage, setPublicPage, 'instant');
   };
 
   const handleSelectLanguage = (code: SupportedLanguage) => {
@@ -309,14 +306,30 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     }
   };
 
-  const handleRegisterClick = () => {
+  const handleRegisterClick = (event?: React.MouseEvent) => {
+    event?.preventDefault();
     closeAll();
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/registro');
-      window.dispatchEvent(new PopStateEvent('popstate'));
+    if (onOpenRegister) {
+      onOpenRegister();
+    } else {
+      navigateCorporateRoute('/registro/paso-1', 'register_step_1', setPublicPage, 'instant');
     }
-    onOpenRegister?.();
   };
+
+  const isProGroupActive =
+    publicPage === 'pro' ||
+    publicPage === 'solutions' ||
+    publicPage === 'solution_clubs' ||
+    publicPage === 'solution_schools' ||
+    publicPage === 'solution_coaches' ||
+    publicPage === 'solution_councils' ||
+    publicPage === 'solution_federations' ||
+    publicPage === 'solution_teams' ||
+    publicPage === 'solution_pro_players' ||
+    publicPage === 'solution_event_organizers' ||
+    publicPage === 'features' ||
+    publicPage === 'modules' ||
+    publicPage.startsWith('module_');
 
   const isSolutionsActive =
     publicPage === 'solutions' ||
@@ -327,8 +340,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     publicPage === 'solution_federations' ||
     publicPage === 'solution_teams' ||
     publicPage === 'solution_pro_players' ||
-    publicPage === 'solution_event_organizers' ||
-    publicPage === 'players_app';
+    publicPage === 'solution_event_organizers';
 
   const isOverHero = publicPage === 'home' && heroHeaderStage !== 'solid' && !mobileOpen;
   const isHeroTop = publicPage === 'home' && heroHeaderStage === 'top' && !mobileOpen;
@@ -384,11 +396,12 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
           }`}
         >
           {/* Brand Logo */}
-          <button
-            type="button"
-            onClick={() => navigate('/', 'home')}
+          <a
+            href="/"
+            onClick={(e) => navigate('/', 'home', e)}
             className="flex items-center cursor-pointer focus:outline-none shrink-0 max-w-[108px] sm:max-w-none"
             title={common.nav.backToHome}
+            aria-label={common.nav.backToHome}
           >
             <SetmioLogo
               variant="horizontal"
@@ -396,11 +409,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               showSubtitle={true}
               theme={isOverHero ? 'dark' : 'auto'}
             />
-          </button>
+          </a>
 
           {/* Desktop Center Navigation */}
           <nav
-            className="hidden lg:flex items-center gap-5 xl:gap-6"
+            className="hidden lg:flex items-center gap-4 xl:gap-5"
             aria-label={common.nav.mainNav}
           >
             <a
@@ -409,6 +422,14 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               className={navLinkClass(publicPage === 'home')}
             >
               {common.nav.home}
+            </a>
+
+            <a
+              href="/pro"
+              onClick={(e) => navigate('/pro', 'pro', e)}
+              className={navLinkClass(publicPage === 'pro')}
+            >
+              {common.nav.pro}
             </a>
 
             {/* Solutions Dropdown (L1 + L2) */}
@@ -432,25 +453,34 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
 
               {solutionsOpen && (
                 <div className="absolute start-0 top-10 z-50 w-[340px] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-[#E5E7EB] dark:border-white/[0.14] bg-white dark:bg-[#0B1A2D] p-3 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[#0B1A2D]/70">
-                  <div className="px-3 py-1.5 flex items-center justify-between border-b border-[#E5E7EB] dark:border-white/[0.12] mb-2">
+                  <div className="px-3 py-1.5 flex items-center justify-between border-b border-[#E5E7EB] dark:border-white/[0.12] mb-1.5">
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-white/60">
                       {common.nav.setmioProGroup}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/soluciones', 'solutions')}
+                    <a
+                      href="/soluciones"
+                      onClick={(e) => navigate('/soluciones', 'solutions', e)}
                       className="text-[11px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
                     >
                       {common.nav.setmioProAll}
-                    </button>
+                    </a>
                   </div>
+
+                  <a
+                    href="/pro"
+                    onClick={(e) => navigate('/pro', 'pro', e)}
+                    className="mb-1.5 flex items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-bold bg-[#F5F7F8] dark:bg-white/[0.06] text-[#0B1A2D] dark:text-[#B7F229] hover:border-[#0B1A2D]/30 border border-transparent transition-colors group"
+                  >
+                    <span>{`${common.nav.setmioProBrand} · ${common.nav.overview}`}</span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
+                  </a>
 
                   <div className="grid grid-cols-1 gap-0.5">
                     {SETMIO_PRO_SEGMENTS.map((seg) => (
-                      <button
+                      <a
                         key={seg.id}
-                        type="button"
-                        onClick={() => navigate(seg.path, seg.pageKey)}
+                        href={seg.path}
+                        onClick={(e) => navigate(seg.path, seg.pageKey, e)}
                         className="flex items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-medium text-[#0B1A2D] dark:text-white/90 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.06] transition-colors cursor-pointer group"
                       >
                         <span className="flex items-center gap-2.5">
@@ -462,7 +492,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                           </span>
                         </span>
                         <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors rtl:rotate-180" />
-                      </button>
+                      </a>
                     ))}
                   </div>
 
@@ -472,9 +502,9 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                         {common.nav.setmioPlayerTag}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/para-jugadores', 'players_app')}
+                    <a
+                      href="/para-jugadores"
+                      onClick={(e) => navigate('/para-jugadores', 'players_app', e)}
                       className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-start bg-[#F5F7F8] dark:bg-white/[0.05] hover:border-[#8B5CF6] border border-[#E5E7EB] dark:border-[#8B5CF6]/45 transition-colors cursor-pointer"
                     >
                       <div>
@@ -486,7 +516,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                         </div>
                       </div>
                       <ArrowRight className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 rtl:rotate-180" />
-                    </button>
+                    </a>
                   </div>
                 </div>
               )}
@@ -652,10 +682,18 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               )}
             </button>
 
-            {/* Desktop Action Buttons */}
-            <button
-              type="button"
-              onClick={onOpenDemo}
+            {/* Desktop Action Links */}
+            <a
+              href="/demo"
+              onClick={(e) => {
+                e.preventDefault();
+                closeAll();
+                if (onOpenDemo) {
+                  onOpenDemo();
+                } else {
+                  navigate('/demo', 'demo');
+                }
+              }}
               className={`order-4 hidden xl:inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-[1.5px] bg-transparent px-4 text-xs font-semibold transition-colors duration-[250ms] motion-reduce:transition-none cursor-pointer whitespace-nowrap ${
                 isOverHero
                   ? 'border-white text-white hover:bg-white/10'
@@ -663,11 +701,19 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               }`}
             >
               <span>{common.nav.demo}</span>
-            </button>
+            </a>
 
-            <button
-              type="button"
-              onClick={onOpenAuth}
+            <a
+              href="/login"
+              onClick={(e) => {
+                e.preventDefault();
+                closeAll();
+                if (onOpenAuth) {
+                  onOpenAuth();
+                } else {
+                  navigate('/login', 'login');
+                }
+              }}
               className={`order-5 hidden lg:inline-flex h-9 items-center gap-1.5 px-2 text-xs font-semibold hover:underline transition-colors duration-[250ms] motion-reduce:transition-none cursor-pointer whitespace-nowrap ${
                 isOverHero ? 'text-white' : 'text-[#0B1A2D] dark:text-white'
               }`}
@@ -675,16 +721,16 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             >
               <span>{common.nav.access}</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
-            </button>
+            </a>
 
-            <button
-              type="button"
+            <a
+              href="/registro/paso-1"
               onClick={handleRegisterClick}
               className="order-6 hidden md:inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] px-4 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               <span>{common.nav.register}</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
-            </button>
+            </a>
 
             {/* Mobile Menu Toggle: clean borderless icon inside 44x44 touch target */}
             <button
@@ -717,9 +763,9 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
           aria-label={common.nav.mobileMenu}
         >
           <>
-              {/* Smooth Internal Scrollable Links Area (always clears fixed bottom dock) */}
+              {/* Smooth Internal Scrollable Links Area (always clears pinned CTA footer) */}
               <nav
-                className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth px-4 sm:px-6 py-3 pb-6"
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth px-4 sm:px-6 py-3 pb-12"
                 aria-label={common.nav.mobileMenu}
               >
                 <div className="divide-y divide-[#E5E7EB]/85 dark:divide-white/[0.1]">
@@ -734,109 +780,156 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                     </a>
                   </div>
 
-                  {/* Solutions Expandable Section */}
-                  <div className="py-1">
-                    <button
-                      type="button"
-                      onClick={() => setMobileSolutionsOpen((v) => !v)}
-                      className={`${mobileLinkClass(isSolutionsActive)} cursor-pointer`}
-                      aria-expanded={mobileSolutionsOpen}
-                    >
-                      <span>{common.nav.solutions}</span>
-                      <ChevronDown
-                        className={`w-4 h-4 text-[#64748B] dark:text-white/55 transition-transform duration-200 shrink-0 ${
-                          mobileSolutionsOpen ? 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]' : ''
-                        }`}
-                      />
-                    </button>
+                  {/* Productos Hierarchy: Setmio Pro + Setmio Player */}
+                  <div className="py-2.5 space-y-1.5">
+                    <div className="px-2.5 pt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-white/60">
+                      {common.nav.products}
+                    </div>
 
-                    {mobileSolutionsOpen && (
-                      <div className="mt-1 mb-2.5 ms-3 ps-3.5 border-s-2 border-[#E5E7EB] dark:border-white/[0.14] space-y-1">
-                        <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-white/60">
-                            Setmio Pro
-                          </span>
+                    {/* Setmio Pro Sub-accordion */}
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setMobileProOpen((v) => !v)}
+                        className={`${mobileLinkClass(isProGroupActive)} cursor-pointer`}
+                        aria-expanded={mobileProOpen}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" aria-hidden="true" />
+                          <span>{common.nav.setmioProBrand}</span>
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#64748B] dark:text-white/55 transition-transform duration-200 shrink-0 ${
+                            mobileProOpen ? 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {mobileProOpen && (
+                        <div className="mt-1 mb-2 ms-3 ps-3.5 border-s-2 border-[#B7F229]/70 dark:border-[#B7F229]/60 space-y-0.5">
+                          <a
+                            href="/pro"
+                            onClick={(e) => navigate('/pro', 'pro', e)}
+                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
+                              publicPage === 'pro'
+                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
+                            }`}
+                          >
+                            <span>{common.nav.overview}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
+                          </a>
                           <a
                             href="/soluciones"
                             onClick={(e) => navigate('/soluciones', 'solutions', e)}
-                            className="inline-flex min-h-[44px] items-center text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline"
+                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
+                              isSolutionsActive
+                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
+                            }`}
                           >
-                            {common.nav.setmioProAll}
+                            <span>{common.nav.solutionsByProfile}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
+                          </a>
+                          <a
+                            href="/funcionalidades"
+                            onClick={(e) => navigate('/funcionalidades', 'features', e)}
+                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
+                              publicPage === 'features'
+                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
+                            }`}
+                          >
+                            <span>{common.nav.modules}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
+                          </a>
+                          <a
+                            href="/domotica"
+                            onClick={(e) => navigate('/domotica', 'modules', e)}
+                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
+                              publicPage === 'modules'
+                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
+                            }`}
+                          >
+                            <span>{common.nav.domotica}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
+                          </a>
+                          <a
+                            href="/precios?producto=pro"
+                            onClick={(e) => navigate('/precios?producto=pro', 'pricing', e)}
+                            className="min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05] transition-colors"
+                          >
+                            <span>{common.nav.proPricing}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
                           </a>
                         </div>
+                      )}
+                    </div>
 
-                        {SETMIO_PRO_SEGMENTS.map((seg) => {
-                          const active = publicPage === seg.pageKey;
-                          return (
-                            <a
-                              key={seg.id}
-                              href={seg.path}
-                              onClick={(e) => navigate(seg.path, seg.pageKey, e)}
-                              className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2.5 text-[13px] transition-colors ${
-                                active
-                                  ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
-                                  : 'font-medium text-[#0B1A2D]/85 dark:text-white/80 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05] hover:text-[#0B1A2D] dark:hover:text-white'
-                              }`}
-                            >
-                              <span className="flex items-center gap-2.5 min-w-0">
-                                <span className="font-mono text-[10px] font-semibold text-[#64748B] dark:text-white/55 tabular-nums shrink-0">
-                                  {seg.order}
-                                </span>
-                                <span className="leading-snug">
-                                  {getSegmentShortTitle(seg.id, seg.shortTitle)}
-                                </span>
-                              </span>
-                              <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
-                            </a>
-                          );
-                        })}
+                    {/* Setmio Player Sub-accordion */}
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setMobilePlayerOpen((v) => !v)}
+                        className={`${mobileLinkClass(publicPage === 'players_app')} cursor-pointer`}
+                        aria-expanded={mobilePlayerOpen}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-[#8B5CF6] shrink-0" aria-hidden="true" />
+                          <span>{common.nav.setmioPlayerTitle}</span>
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#64748B] dark:text-white/55 transition-transform duration-200 shrink-0 ${
+                            mobilePlayerOpen ? 'rotate-180 text-[#8B5CF6]' : ''
+                          }`}
+                        />
+                      </button>
 
-                        <div className="pt-2.5 mt-2.5 border-t border-[#E5E7EB] dark:border-white/[0.12] space-y-1.5">
-                          <div className="px-2.5">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6] dark:text-white">
-                              {common.nav.setmioPlayerTag}
-                            </span>
-                          </div>
+                      {mobilePlayerOpen && (
+                        <div className="mt-1 mb-1 ms-3 ps-3.5 border-s-2 border-[#8B5CF6]/70 space-y-0.5">
                           <a
                             href="/para-jugadores"
                             onClick={(e) => navigate('/para-jugadores', 'players_app', e)}
-                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2.5 border transition-colors ${
+                            className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
                               publicPage === 'players_app'
-                                ? 'bg-[#0B1A2D] text-white border-[#8B5CF6] dark:bg-[#8B5CF6]/20'
-                                : 'bg-[#F5F7F8] dark:bg-white/[0.05] border-[#E5E7EB] dark:border-[#8B5CF6]/45 hover:border-[#8B5CF6]'
+                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-white'
+                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
                             }`}
                           >
-                            <div className="min-w-0">
-                              <div
-                                className={`text-[13px] font-bold ${
-                                  publicPage === 'players_app'
-                                    ? 'text-[#B7F229]'
-                                    : 'text-[#0B1A2D] dark:text-white'
-                                }`}
-                              >
-                                {common.nav.setmioPlayerTitle}
-                              </div>
-                              <div
-                                className={`text-[11px] leading-snug ${
-                                  publicPage === 'players_app'
-                                    ? 'text-white/80'
-                                    : 'text-[#64748B] dark:text-white/70'
-                                }`}
-                              >
-                                {common.nav.setmioPlayerMobileDesc}
-                              </div>
-                            </div>
-                            <ArrowRight
-                              className={`w-3.5 h-3.5 shrink-0 rtl:rotate-180 ${
-                                publicPage === 'players_app'
-                                  ? 'text-[#B7F229]'
-                                  : 'text-[#0B1A2D] dark:text-[#B7F229]'
-                              }`}
-                            />
+                            <span>{common.nav.overview}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
+                          </a>
+                          <a
+                            href="/para-jugadores#capacidades"
+                            onClick={(e) => navigate('/para-jugadores#capacidades', 'players_app', e)}
+                            className="min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05] transition-colors"
+                          >
+                            <span>{common.nav.playerCapabilities}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
+                          </a>
+                          <a
+                            href="/precios?producto=player"
+                            onClick={(e) => navigate('/precios?producto=player', 'pricing', e)}
+                            className="min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05] transition-colors"
+                          >
+                            <span>{common.nav.playerPricing}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
                           </a>
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="py-1">
+                    <a
+                      href="/soluciones"
+                      onClick={(e) => navigate('/soluciones', 'solutions', e)}
+                      className={mobileLinkClass(isSolutionsActive)}
+                    >
+                      <span>{common.nav.solutions}</span>
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-white/55 shrink-0 rtl:rotate-180" />
+                    </a>
                   </div>
 
                   <div className="py-1">
@@ -923,37 +1016,47 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
 
               {/* Pinned Bottom Action Dock */}
               <div className="shrink-0 border-t border-[#E5E7EB] dark:border-white/[0.12] bg-[#F5F7F8] dark:bg-[#0B1A2D] px-4 sm:px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2.5">
-                <button
-                  type="button"
+                <a
+                  href="/registro/paso-1"
                   onClick={handleRegisterClick}
                   className="w-full min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <span>{common.nav.register}</span>
                   <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
-                </button>
+                </a>
 
-                <button
-                  type="button"
-                  onClick={() => {
+                <a
+                  href="/demo"
+                  onClick={(e) => {
+                    e.preventDefault();
                     closeAll();
-                    onOpenDemo?.();
+                    if (onOpenDemo) {
+                      onOpenDemo();
+                    } else {
+                      navigate('/demo', 'demo');
+                    }
                   }}
                   className="w-full min-h-[44px] rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white px-6 py-[14px] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <span>{common.nav.demo}</span>
-                </button>
+                </a>
 
-                <button
-                  type="button"
-                  onClick={() => {
+                <a
+                  href="/login"
+                  onClick={(e) => {
+                    e.preventDefault();
                     closeAll();
-                    onOpenAuth?.();
+                    if (onOpenAuth) {
+                      onOpenAuth();
+                    } else {
+                      navigate('/login', 'login');
+                    }
                   }}
                   className="w-full min-h-[44px] py-2 text-sm font-semibold text-[#0B1A2D] dark:text-white hover:underline flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>{common.nav.access}</span>
                   <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
-                </button>
+                </a>
               </div>
             </>
         </div>

@@ -33,6 +33,7 @@ import { CORPORATE_BLOG_POSTS } from './data/corporateBlogData';
 import { PricingView } from './components/public/PricingView';
 import { ModulosDomoticaPage } from './components/public/ModulosDomoticaPage';
 import { SolucionesPage } from './components/public/SolucionesPage';
+import { ProOverviewPage } from './components/public/ProOverviewPage';
 import { CorporateLayout } from './components/public/CorporateLayout';
 import { PlayerPublicProfileView } from './components/public/PlayerPublicProfileView';
 import { ParaJugadoresPage } from './components/public/ParaJugadoresPage';
@@ -195,6 +196,7 @@ export function App() {
       const regCopy = getPagesCopy(language).register;
       const corporateTitles: Partial<Record<PublicPage, string>> = {
         home: common.pageTitles.home,
+        pro: common.pageTitles.pro,
         modules: common.pageTitles.modules,
         pricing: common.pageTitles.pricing,
         contact: common.pageTitles.contact,
@@ -260,6 +262,7 @@ export function App() {
   useEffect(() => {
     const routeToPage: Record<string, typeof publicPage> = {
       '/': 'home',
+      '/pro': 'pro',
       '/funcionalidades': 'features',
       '/registro': 'register_step_1',
       '/registro/paso-1': 'register_step_1',
@@ -714,9 +717,23 @@ export function App() {
         return;
       }
 
-      if (normalizedPath === '/player') {
+      if (normalizedPath === '/setmio-pro') {
+        const search = typeof window !== 'undefined' ? window.location.search : '';
         if (typeof window !== 'undefined') {
-          window.history.replaceState({}, '', '/para-jugadores');
+          window.history.replaceState({}, '', `/pro${search}`);
+        }
+        setAuthOpen(false);
+        setRegistrationOpen(false);
+        setIsCorporateLanding(true);
+        setCurrentView('public');
+        setPublicPage('pro');
+        return;
+      }
+
+      if (normalizedPath === '/player') {
+        const search = typeof window !== 'undefined' ? window.location.search : '';
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', `/para-jugadores${search}`);
         }
         setAuthOpen(false);
         setRegistrationOpen(false);
@@ -928,6 +945,8 @@ export function App() {
           />
         );
       }
+      case 'pro':
+        return <ProOverviewPage onBack={goHome} onOpenDemo={openCorporateDemos} onOpenRegister={openCorporateRegister} />;
       case 'players_app':
         return <ParaJugadoresPage onBack={goHome} onOpenDemo={openCorporateDemos} onOpenRegister={openCorporateRegister} />;
       case 'modules':

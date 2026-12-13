@@ -10,10 +10,11 @@ export function navigateCorporateRoute(
   behavior: ScrollBehavior = 'smooth'
 ) {
   if (typeof window !== 'undefined') {
+    const [pathWithoutHash, hash] = path.split('#');
     const currentLang = new URLSearchParams(window.location.search).get('lang');
-    let nextUrl = path;
+    let nextUrl = pathWithoutHash || '/';
     if (currentLang) {
-      const [pathname, existingQs] = path.split('?');
+      const [pathname, existingQs] = nextUrl.split('?');
       const params = new URLSearchParams(existingQs || '');
       if (!params.has('lang')) {
         params.set('lang', currentLang);
@@ -21,9 +22,23 @@ export function navigateCorporateRoute(
       const qs = params.toString();
       nextUrl = qs ? `${pathname}?${qs}` : pathname;
     }
+    if (hash) {
+      nextUrl = `${nextUrl}#${hash}`;
+    }
     window.history.pushState({}, '', nextUrl);
     window.dispatchEvent(new PopStateEvent('popstate'));
-    window.scrollTo({ top: 0, behavior });
+    if (hash) {
+      window.setTimeout(() => {
+        const target = document.getElementById(hash);
+        if (target) {
+          target.scrollIntoView({ behavior, block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior });
+        }
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior });
+    }
   }
   setPublicPage(page);
 }

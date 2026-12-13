@@ -54,12 +54,18 @@ type PlayerPlanColId = 'gratis' | 'plus' | 'premium';
 const PRO_COL_ORDER: ProPlanColId[] = ['esencial', 'club', 'pro', 'custom'];
 const PLAYER_COL_ORDER: PlayerPlanColId[] = ['gratis', 'plus', 'premium'];
 
+function getInitialProductTrack(): 'pro' | 'player' {
+  if (typeof window === 'undefined') return 'pro';
+  const param = new URLSearchParams(window.location.search).get('producto');
+  return param === 'player' ? 'player' : 'pro';
+}
+
 export const PricingView: React.FC<PricingViewProps> = ({
   onBack: _onBack,
   onOpenDemo,
   onOpenRegister,
 }) => {
-  const [productTrack, setProductTrack] = useState<'pro' | 'player'>('pro');
+  const [productTrack, setProductTrack] = useState<'pro' | 'player'>(getInitialProductTrack);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>(getInitialBillingCycle);
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
   const [activeFAQ, setActiveFAQ] = useState<number | null>(0);
@@ -73,6 +79,33 @@ export const PricingView: React.FC<PricingViewProps> = ({
   const activeFaqs = productTrack === 'player' ? copy.faq.playerFaqs : copy.faq.proFaqs;
 
   void _onBack;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncProductFromUrl = () => {
+      const param = new URLSearchParams(window.location.search).get('producto');
+      if (param === 'player') {
+        setProductTrack('player');
+      } else if (param === 'pro') {
+        setProductTrack('pro');
+      }
+    };
+    syncProductFromUrl();
+    window.addEventListener('popstate', syncProductFromUrl);
+    return () => window.removeEventListener('popstate', syncProductFromUrl);
+  }, []);
+
+  const handleSelectProductTrack = (nextTrack: 'pro' | 'player') => {
+    setProductTrack(nextTrack);
+    setActiveFAQ(0);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      params.set('producto', nextTrack);
+      const qs = params.toString();
+      const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+      window.history.replaceState({}, '', nextUrl);
+    }
+  };
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -294,13 +327,16 @@ export const PricingView: React.FC<PricingViewProps> = ({
             aria-label={common.breadcrumbs.ariaLabel}
             className="flex items-center gap-1.5 text-xs whitespace-nowrap"
           >
-            <button
-              type="button"
-              onClick={() => navigate('/', 'home')}
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/', 'home');
+              }}
               className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
-            </button>
+            </a>
             <ChevronRight
               className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180"
               aria-hidden="true"
@@ -332,10 +368,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={productTrack === 'pro'}
-                onClick={() => {
-                  setProductTrack('pro');
-                  setActiveFAQ(0);
-                }}
+                onClick={() => handleSelectProductTrack('pro')}
                 className={`min-w-0 min-h-[76px] h-[80px] max-h-[84px] px-3.5 sm:px-5 py-3 rounded-[22px] flex items-center justify-between gap-2.5 text-start transition-colors duration-150 motion-reduce:transition-none cursor-pointer ${
                   productTrack === 'pro'
                     ? 'bg-[#B7F229]/15 dark:bg-[#B7F229]/12 border-2 border-[#B7F229]'
@@ -366,10 +399,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={productTrack === 'player'}
-                onClick={() => {
-                  setProductTrack('player');
-                  setActiveFAQ(0);
-                }}
+                onClick={() => handleSelectProductTrack('player')}
                 className={`min-w-0 min-h-[76px] h-[80px] max-h-[84px] px-3.5 sm:px-5 py-3 rounded-[22px] flex items-center justify-between gap-2.5 text-start transition-colors duration-150 motion-reduce:transition-none cursor-pointer ${
                   productTrack === 'player'
                     ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/18 border-2 border-[#8B5CF6]'
@@ -450,13 +480,16 @@ export const PricingView: React.FC<PricingViewProps> = ({
                       <span>{copy.playerTrack.notifyCta}</span>
                       <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/para-jugadores', 'players_app')}
+                    <a
+                      href="/para-jugadores"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate('/para-jugadores', 'players_app');
+                      }}
                       className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-xs sm:text-sm px-5 py-2.5 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                     >
                       <span>{copy.playerTrack.knowCta}</span>
-                    </button>
+                    </a>
                   </div>
                 </div>
 
@@ -1139,14 +1172,17 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     </p>
                   </div>
                   <div>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/para-jugadores', 'players_app')}
+                    <a
+                      href="/para-jugadores"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate('/para-jugadores', 'players_app');
+                      }}
                       className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-xs px-5 py-2.5 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                     >
                       <span>{copy.transparency.playerCta}</span>
                       <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
-                    </button>
+                    </a>
                   </div>
                 </div>
               </div>
