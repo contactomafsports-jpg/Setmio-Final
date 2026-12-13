@@ -65,7 +65,7 @@ const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
   }> = [
     { path: '/', page: 'home', label: common.nav.home, icon: Home },
     { path: '/soluciones', page: 'solutions', label: common.nav.solutions, icon: Building2 },
-    { path: '/funcionalidades', page: 'features', label: common.nav.features, icon: Layers },
+    { path: '/funcionalidades', page: 'features', label: common.nav.dockFeatures, icon: Layers },
     { path: '/precios', page: 'pricing', label: common.nav.pricing, icon: Tag },
   ];
 
@@ -74,10 +74,10 @@ const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
   return (
     <nav
       aria-label={common.nav.mainNav}
-      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-3 z-30 mx-auto max-w-md lg:hidden pointer-events-none"
+      className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-30 mx-auto max-w-md lg:hidden pointer-events-none"
     >
-      <div className="pointer-events-auto relative rounded-full bg-[#0B1A2D]/95 backdrop-blur-md border border-white/[0.16] p-1 shadow-[0_12px_32px_rgba(11,26,45,0.45)]">
-        {/* Sliding lime active pill (200ms) */}
+      <div className="pointer-events-auto relative rounded-full bg-[#0B1A2D]/95 backdrop-blur-md border border-white/[0.16] p-1 shadow-[0_12px_30px_rgba(11,26,45,0.4)]">
+        {/* Sliding lime active pill (220ms cubic-bezier) */}
         <div
           aria-hidden="true"
           className="absolute inset-1 pointer-events-none grid grid-cols-4"
@@ -87,7 +87,7 @@ const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
               transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
               transform: `translateX(${(isRtl ? -1 : 1) * offsetIndex * 100}%)`,
             }}
-            className={`h-full w-full rounded-full bg-[#B7F229] shadow-xs transition-[transform,opacity] duration-[200ms] motion-reduce:transition-none ${
+            className={`h-full w-full rounded-full bg-[#B7F229] shadow-xs transition-[transform,opacity] duration-[220ms] motion-reduce:transition-none ${
               activeIndex >= 0 ? 'opacity-100' : 'opacity-0'
             }`}
           />
@@ -106,14 +106,18 @@ const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
                   navigateCorporateRoute(tab.path, tab.page, setPublicPage);
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] leading-tight transition-colors duration-[200ms] cursor-pointer min-w-0 ${
+                className={`min-h-[46px] px-1 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] leading-none tracking-[-0.01em] transition-colors duration-[200ms] motion-reduce:transition-none cursor-pointer min-w-0 ${
                   isActive
                     ? 'text-[#0B1A2D] font-bold'
                     : 'text-white/80 hover:text-white font-medium'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate max-w-full px-0.5">{tab.label}</span>
+                <Icon
+                  className={`w-4 h-4 shrink-0 transition-transform duration-[220ms] motion-reduce:transition-none ${
+                    isActive ? 'scale-105' : 'scale-100'
+                  }`}
+                />
+                <span className="whitespace-nowrap">{tab.label}</span>
               </a>
             );
           })}
@@ -130,6 +134,7 @@ export function CorporateLayout({
   onOpenRegister,
   minimizedFooter,
 }: CorporateLayoutProps) {
+  const { publicPage } = useApp();
   const checkAuthPath = (path: string) =>
     path === '/login' || path === '/recuperar-contrasena' || path.startsWith('/registro');
 
@@ -153,17 +158,14 @@ export function CorporateLayout({
   }, []);
 
   const shouldMinimize = minimizedFooter ?? isAuthRoute;
+  const isHomeRoute = !isAuthRoute && publicPage === 'home';
 
   return (
-    <div
-      className={`min-h-screen bg-white text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white flex flex-col justify-between transition-colors duration-200 ${
-        !isAuthRoute ? 'pb-24 lg:pb-0' : ''
-      }`}
-    >
+    <div className="min-h-screen bg-white text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-white flex flex-col justify-between transition-colors duration-200">
       {!isAuthRoute && (
         <CorporateHeader onOpenDemo={onOpenDemo} onOpenAuth={onOpenAuth} onOpenRegister={onOpenRegister} />
       )}
-      <main className={isAuthRoute ? 'flex-1' : 'flex-1 pt-16'}>{children}</main>
+      <main className={isAuthRoute || isHomeRoute ? 'flex-1' : 'flex-1 pt-16'}>{children}</main>
       {!isAuthRoute && <CookieBanner />}
       <CorporateFooter minimized={shouldMinimize} />
       {!isAuthRoute && <MobileCorporateDock pathname={pathname} />}

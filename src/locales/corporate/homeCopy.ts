@@ -93,7 +93,7 @@ const ES_HOME: LocalizedHomeOverlay = {
   hero: {
     title: 'Todo tu pádel, conectado.',
     subtitle:
-      'Setmio Pro ayuda a clubes, entrenadores y profesionales a gestionar su actividad. Setmio Player acompaña a cada jugador a organizarse, mejorar y seguir conectado con su pádel.',
+      'Setmio Pro impulsa la gestión de los profesionales y Setmio Player acompaña a los jugadores aficionados.',
     primaryCta: 'Solicitar alta',
     secondaryCta: 'Explorar demo por perfil',
     imageAlt: 'Pista de pádel contemporánea gestionada con Setmio Pro',
@@ -322,7 +322,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     hero: {
       title: 'Todo o teu pádel, conectado.',
       subtitle:
-        'Setmio Pro axuda a clubs, adestradores e profesionais a xestionar a súa actividade. Setmio Player acompaña a cada xogador a organizarse, mellorar e seguir conectado co seu pádel.',
+        'Setmio Pro impulsa a xestión dos profesionais e Setmio Player acompaña os xogadores afeccionados.',
       primaryCta: 'Solicitar alta',
       secondaryCta: 'Explorar demo por perfil',
       imageAlt: 'Pista de pádel contemporánea xestionada con Setmio Pro',
@@ -519,7 +519,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     hero: {
       title: 'All your padel, connected.',
       subtitle:
-        'Setmio Pro helps clubs, coaches, and padel professionals run their operations. Setmio Player helps every player organize matches, improve, and stay connected with their padel.',
+        'Setmio Pro supports padel professionals in their daily work, and Setmio Player is built for amateur players.',
       primaryCta: 'Get started',
       secondaryCta: 'Explore profile demo',
       imageAlt: 'Modern padel court managed with Setmio Pro',
@@ -716,7 +716,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     hero: {
       title: 'Todo o teu padel, ligado.',
       subtitle:
-        'A Setmio Pro ajuda clubes, treinadores e profissionais a gerir a sua atividade. A Setmio Player acompanha cada jogador a organizar-se, evoluir e manter-se ligado ao seu padel.',
+        'A Setmio Pro impulsiona a gestão dos profissionais e a Setmio Player acompanha os jogadores amadores.',
       primaryCta: 'Solicitar adesão',
       secondaryCta: 'Explorar demo por perfil',
       imageAlt: 'Campo de padel contemporâneo gerido com a Setmio Pro',
@@ -913,7 +913,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     hero: {
       title: 'Tout votre padel, connecté.',
       subtitle:
-        'Setmio Pro aide les clubs, coachs et professionnels à piloter leur activité. Setmio Player accompagne chaque joueur pour s’organiser, progresser et rester connecté à son padel.',
+        'Setmio Pro accompagne la gestion des professionnels et Setmio Player suit les joueurs amateurs.',
       primaryCta: 'Demander l’inscription',
       secondaryCta: 'Explorer démo par profil',
       imageAlt: 'Terrain de padel contemporain géré avec Setmio Pro',
@@ -1110,7 +1110,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     hero: {
       title: 'Dein ganzes Padel, verbunden.',
       subtitle:
-        'Setmio Pro unterstützt Clubs, Trainer und Profis bei ihrem gesamten Betrieb. Setmio Player begleitet jeden Spieler dabei, sich zu organisieren, zu verbessern und mit seinem Padel verbunden zu bleiben.',
+        'Setmio Pro unterstützt Padel-Profis im Alltag und Setmio Player begleitet Freizeitspieler.',
       primaryCta: 'Registrieren',
       secondaryCta: 'Demo nach Profil entdecken',
       imageAlt: 'Moderner Padelplatz verwaltet mit Setmio Pro',
@@ -1307,7 +1307,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     hero: {
       title: 'Tutto il tuo padel, connesso.',
       subtitle:
-        'Setmio Pro aiuta club, maestri e professionisti a gestire la propria attività. Setmio Player accompagna ogni giocatore a organizzarsi, migliorare e restare connesso al proprio padel.',
+        'Setmio Pro supporta i professionisti nella gestione e Setmio Player accompagna i giocatori amatori.',
       primaryCta: 'Richiedi attivazione',
       secondaryCta: 'Esplora demo per profilo',
       imageAlt: 'Campo da padel moderno gestito con Setmio Pro',
@@ -1504,7 +1504,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     hero: {
       title: 'Tot el teu pàdel, connectat.',
       subtitle:
-        'Setmio Pro ajuda clubs, entrenadors i professionals a gestionar la seva activitat. Setmio Player acompanya cada jugador a organitzar-se, millorar i seguir connectat amb el seu pàdel.',
+        'Setmio Pro impulsa la gestió dels professionals i Setmio Player acompanya els jugadors aficionats.',
       primaryCta: 'Sol·licitar alta',
       secondaryCta: 'Explorar demo per perfil',
       imageAlt: 'Pista de pàdel contemporània gestionada amb Setmio Pro',
@@ -1701,7 +1701,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     hero: {
       title: 'Zure padel osoa, konektatuta.',
       subtitle:
-        'Setmio Prok klubei, entrenatzaileei eta profesionalei euren jarduera kudeatzen laguntzen die. Setmio Playerrek jokalari bakoitzari antolatzen, hobetzen eta bere padelarekin konektatuta jarraitzen laguntzen dio.',
+        'Setmio Prok profesionalen kudeaketa bultzatzen du eta Setmio Playerrek jokalari afizionatuak laguntzen ditu.',
       primaryCta: 'Alta eskatu',
       secondaryCta: 'Demoa arakatu',
       imageAlt: 'Setmio Prorekin kudeatutako padel pista modernoa',
@@ -1898,7 +1898,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     hero: {
       title: 'Tot el teu pàdel, connectat.',
       subtitle:
-        'Setmio Pro ajuda a clubs, entrenadors i professionals a gestionar la seua activitat. Setmio Player acompanya a cada jugador a organitzar-se, millorar i seguir connectat amb el seu pàdel.',
+        'Setmio Pro impulsa la gestió dels professionals i Setmio Player acompanya els jugadors aficionats.',
       primaryCta: 'Sol·licitar alta',
       secondaryCta: 'Explorar demo per perfil',
       imageAlt: 'Pista de pàdel contemporània gestionada amb Setmio Pro',
@@ -2095,7 +2095,7 @@ export const HOME_LOCALIZED: Record<SupportedLanguage, LocalizedHomeOverlay> = {
     hero: {
       title: 'كل عالم البادل الخاص بك، متصل معاً.',
       subtitle:
-        'تساعد Setmio Pro الأندية والمدربين والمحترفين على إدارة نشاطهم. وترافق Setmio Player كل لاعب لينظّم مبارياته ويطوّر مستواه ويبقى على تواصل دائم مع البادل.',
+        'تدعم Setmio Pro إدارة المحترفين وترافق Setmio Player اللاعبين الهواة في كل مباراة.',
       primaryCta: 'طلب الاشتراك',
       secondaryCta: 'استكشف العرض حسب الفئة',
       imageAlt: 'ملعب بادل حديث مُدار عبر Setmio Pro',

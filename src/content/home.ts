@@ -173,7 +173,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   hero: {
     title: 'Todo tu pádel, conectado.',
     subtitle:
-      'Setmio Pro ayuda a clubes, entrenadores y profesionales a gestionar su actividad. Setmio Player acompaña a cada jugador a organizarse, mejorar y seguir conectado con su pádel.',
+      'Setmio Pro impulsa la gestión de los profesionales y Setmio Player acompaña a los jugadores aficionados.',
     primaryCta: 'Solicitar alta',
     secondaryCta: 'Explorar demo por perfil',
     imageUrl: '/media/hero.jpg',
@@ -523,7 +523,9 @@ function mergeHomeContent(partial: Partial<HomeContent> | null | undefined): Hom
         partial.hero?.subtitle ===
           'Reservas sin comisiones, escuela, TPV, domótica, marca blanca propia y asistente IA para clubes, academias y profesionales.' ||
         partial.hero?.subtitle ===
-          'Una plataforma profesional para organizar tu club con calma y ofrecer a cada jugador una experiencia a la altura de tu marca.'
+          'Una plataforma profesional para organizar tu club con calma y ofrecer a cada jugador una experiencia a la altura de tu marca.' ||
+        partial.hero?.subtitle ===
+          'Setmio Pro ayuda a clubes, entrenadores y profesionales a gestionar su actividad. Setmio Player acompaña a cada jugador a organizarse, mejorar y seguir conectado con su pádel.'
           ? base.hero.subtitle
           : partial.hero?.subtitle || base.hero.subtitle,
       focalPoint:

@@ -270,12 +270,22 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     publicPage === 'solution_event_organizers' ||
     publicPage === 'players_app';
 
-  const navLinkClass = (active: boolean) =>
-    `relative py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+  const isOverHero = publicPage === 'home' && !scrolled && !mobileOpen;
+
+  const navLinkClass = (active: boolean) => {
+    if (isOverHero) {
+      return `relative py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+        active
+          ? 'text-white after:absolute after:left-0 after:right-0 after:-bottom-1 after:h-[2px] after:bg-[#B7F229]'
+          : 'text-white/80 hover:text-white'
+      }`;
+    }
+    return `relative py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
       active
         ? 'text-[#0B1A2D] dark:text-white after:absolute after:left-0 after:right-0 after:-bottom-1 after:h-[2px] after:bg-[#0B1A2D] dark:after:bg-[#B7F229]'
         : 'text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white'
     }`;
+  };
 
   const mobileLinkClass = (active: boolean) =>
     `w-full flex items-center justify-between py-3.5 px-2.5 rounded-xl text-[15px] transition-colors ${
@@ -290,12 +300,14 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 w-full max-w-full border-b transition-shadow duration-200 ${
+        className={`fixed top-0 left-0 right-0 z-50 w-full max-w-full border-b transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none ${
           mobileOpen
             ? 'border-[#E5E7EB] dark:border-white/[0.12] bg-white dark:bg-[#0B1A2D] shadow-none'
-            : `border-[#E5E7EB]/85 dark:border-white/[0.12] bg-white/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md ${
-                scrolled ? 'shadow-sm shadow-[#0B1A2D]/5 dark:shadow-[#0B1A2D]/50' : 'shadow-none'
-              }`
+            : isOverHero
+              ? 'border-transparent bg-transparent shadow-none'
+              : `border-[#E5E7EB]/85 dark:border-white/[0.12] bg-white/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md ${
+                  scrolled ? 'shadow-sm shadow-[#0B1A2D]/5 dark:shadow-[#0B1A2D]/50' : 'shadow-none'
+                }`
         }`}
       >
         <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-1 sm:gap-3 px-2 sm:px-6 lg:px-8">
@@ -306,7 +318,12 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             className="flex items-center cursor-pointer focus:outline-none shrink-0 max-w-[112px] sm:max-w-none"
             title={common.nav.backToHome}
           >
-            <SetmioLogo variant="horizontal" size="sm" showSubtitle={true} />
+            <SetmioLogo
+              variant="horizontal"
+              size="sm"
+              showSubtitle={true}
+              theme={isOverHero ? 'dark' : 'auto'}
+            />
           </button>
 
           {/* Desktop Center Navigation */}
@@ -459,16 +476,20 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                 title={common.selectLanguage}
                 aria-expanded={langOpen}
                 aria-haspopup="listbox"
-                className="inline-flex h-11 min-w-[44px] md:h-9 md:min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#E5E7EB] dark:border-white/[0.16] bg-white dark:bg-white/[0.06] px-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors cursor-pointer whitespace-nowrap"
+                className={`inline-flex h-11 min-w-[44px] md:h-9 md:min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  isOverHero
+                    ? 'border-white/25 bg-[#0B1A2D]/40 text-white hover:border-white/50'
+                    : 'border-[#E5E7EB] dark:border-white/[0.16] bg-white dark:bg-white/[0.06] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60'
+                }`}
               >
                 {renderLangFlag(currentLangOption.code)}
                 <span className="text-[11px] font-bold uppercase tracking-wide">
                   {language.toUpperCase()}
                 </span>
                 <ChevronDown
-                  className={`w-3 h-3 text-[#64748B] dark:text-white/75 transition-transform duration-150 shrink-0 ${
-                    langOpen ? 'rotate-180' : ''
-                  }`}
+                  className={`w-3 h-3 transition-transform duration-150 shrink-0 ${
+                    isOverHero ? 'text-white/80' : 'text-[#64748B] dark:text-white/75'
+                  } ${langOpen ? 'rotate-180' : ''}`}
                 />
               </button>
 
@@ -515,7 +536,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               )}
             </div>
 
-            {/* AI Assistant Trigger: circular 44x44 solo icono en móvil (<768px), píldora intacta en escritorio */}
+            {/* AI Assistant Trigger: Setmio violet (#8B5CF6), subtle tint, no glow, no lime, 44x44 touch target */}
             <button
               type="button"
               onClick={() => {
@@ -524,11 +545,21 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                   window.dispatchEvent(new CustomEvent('setmio:toggle-corporate-ai'));
                 }
               }}
-              className="order-2 md:order-3 inline-flex h-11 w-11 md:h-9 md:w-auto items-center justify-center md:gap-1.5 rounded-full border border-[#E5E7EB] dark:border-white/[0.16] md:border-[1.5px] md:border-[#0B1A2D] md:dark:border-white bg-transparent hover:bg-[#F5F7F8] dark:hover:bg-white/[0.08] p-0 md:px-3 md:text-xs md:font-semibold text-[#0B1A2D] dark:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className={`order-2 md:order-3 inline-flex h-11 w-11 md:h-9 md:w-auto items-center justify-center md:gap-1.5 rounded-full border shadow-none p-0 md:px-3 md:text-xs md:font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isOverHero
+                  ? 'border-[#8B5CF6]/55 bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/30 text-white'
+                  : 'border-[#8B5CF6]/30 bg-[#8B5CF6]/10 hover:bg-[#8B5CF6]/16 text-[#0B1A2D] dark:border-[#8B5CF6]/45 dark:bg-[#8B5CF6]/20 dark:hover:bg-[#8B5CF6]/28 dark:text-white'
+              }`}
               aria-label={common.nav.aiAssistant}
               title={common.nav.aiAssistant}
             >
-              <Sparkles className="h-[18px] w-[18px] md:h-3.5 md:w-3.5 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
+              <Sparkles
+                className={`h-[18px] w-[18px] md:h-3.5 md:w-3.5 shrink-0 ${
+                  isOverHero
+                    ? 'text-[color-mix(in_srgb,#8B5CF6_55%,#FFFFFF)]'
+                    : 'text-[#8B5CF6] dark:text-[color-mix(in_srgb,#8B5CF6_55%,#FFFFFF)]'
+                }`}
+              />
               <span className="hidden md:inline">{common.nav.aiAssistant}</span>
             </button>
 
@@ -536,7 +567,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             <button
               type="button"
               onClick={toggleCorporateTheme}
-              className="order-3 md:order-2 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg border border-[#E5E7EB] dark:border-white/[0.16] bg-white dark:bg-white/[0.06] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors cursor-pointer shrink-0"
+              className={`order-3 md:order-2 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer shrink-0 ${
+                isOverHero
+                  ? 'border-white/25 bg-[#0B1A2D]/40 text-white hover:border-white/50'
+                  : 'border-[#E5E7EB] dark:border-white/[0.16] bg-white dark:bg-white/[0.06] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60'
+              }`}
               aria-label={corporateTheme === 'dark' ? common.nav.themeLight : common.nav.themeDark}
               title={corporateTheme === 'dark' ? common.nav.themeLight : common.nav.themeDark}
             >
@@ -551,7 +586,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             <button
               type="button"
               onClick={onOpenDemo}
-              className="order-4 hidden xl:inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 px-4 text-xs font-semibold text-[#0B1A2D] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className={`order-4 hidden xl:inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-[1.5px] bg-transparent px-4 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                isOverHero
+                  ? 'border-white text-white hover:bg-white/10'
+                  : 'border-[#0B1A2D] dark:border-white text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10'
+              }`}
             >
               <span>{common.nav.demo}</span>
             </button>
@@ -559,7 +598,9 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
             <button
               type="button"
               onClick={onOpenAuth}
-              className="order-5 hidden lg:inline-flex h-9 items-center gap-1.5 px-2 text-xs font-semibold text-[#0B1A2D] dark:text-white hover:underline transition-colors cursor-pointer whitespace-nowrap"
+              className={`order-5 hidden lg:inline-flex h-9 items-center gap-1.5 px-2 text-xs font-semibold hover:underline transition-colors cursor-pointer whitespace-nowrap ${
+                isOverHero ? 'text-white' : 'text-[#0B1A2D] dark:text-white'
+              }`}
               aria-label={common.nav.access}
             >
               <span>{common.nav.access}</span>
@@ -583,7 +624,11 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                 setLangOpen(false);
                 setMobileOpen((v) => !v);
               }}
-              className="order-7 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg border border-[#E5E7EB] dark:border-white/[0.16] bg-white dark:bg-white/[0.06] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/40 dark:hover:border-white/30 transition-colors lg:hidden cursor-pointer shrink-0"
+              className={`order-7 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg border transition-colors lg:hidden cursor-pointer shrink-0 ${
+                isOverHero
+                  ? 'border-white/25 bg-[#0B1A2D]/40 text-white hover:border-white/50'
+                  : 'border-[#E5E7EB] dark:border-white/[0.16] bg-white dark:bg-white/[0.06] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/40 dark:hover:border-white/30'
+              }`}
               aria-label={mobileOpen ? common.nav.closeMenu : common.nav.openMenu}
               aria-expanded={mobileOpen}
             >

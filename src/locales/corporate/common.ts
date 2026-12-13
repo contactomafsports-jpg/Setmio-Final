@@ -8,6 +8,7 @@ export interface CorporateCommonCopy {
     home: string;
     solutions: string;
     features: string;
+    dockFeatures: string;
     domotica: string;
     pricing: string;
     blog: string;
@@ -196,6 +197,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       home: 'Inicio',
       solutions: 'Soluciones',
       features: 'Funcionalidades',
+      dockFeatures: 'Funciones',
       domotica: 'Domótica',
       pricing: 'Precios',
       blog: 'Blog',
@@ -388,6 +390,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       home: 'Inicio',
       solutions: 'Solucións',
       features: 'Funcionalidades',
+      dockFeatures: 'Funcións',
       domotica: 'Domótica',
       pricing: 'Prezos',
       blog: 'Blog',
@@ -538,6 +541,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       home: 'Home',
       solutions: 'Solutions',
       features: 'Features',
+      dockFeatures: 'Features',
       domotica: 'Automation',
       pricing: 'Pricing',
       blog: 'Blog',
@@ -688,6 +692,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       home: 'Início',
       solutions: 'Soluções',
       features: 'Funcionalidades',
+      dockFeatures: 'Funções',
       domotica: 'Domótica',
       pricing: 'Preços',
       blog: 'Blog',
@@ -838,6 +843,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       home: 'Accueil',
       solutions: 'Solutions',
       features: 'Fonctionnalités',
+      dockFeatures: 'Fonctions',
       domotica: 'Domotique',
       pricing: 'Tarifs',
       blog: 'Blog',
@@ -988,6 +994,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       home: 'Startseite',
       solutions: 'Lösungen',
       features: 'Funktionen',
+      dockFeatures: 'Funktionen',
       domotica: 'Automatisierung',
       pricing: 'Preise',
       blog: 'Blog',
@@ -1138,6 +1145,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       home: 'Home',
       solutions: 'Soluzioni',
       features: 'Funzionalità',
+      dockFeatures: 'Funzioni',
       domotica: 'Domotica',
       pricing: 'Prezzi',
       blog: 'Blog',
@@ -1288,6 +1296,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       home: 'Inici',
       solutions: 'Solucions',
       features: 'Funcionalitats',
+      dockFeatures: 'Funcions',
       domotica: 'Domòtica',
       pricing: 'Preus',
       blog: 'Blog',
@@ -1438,6 +1447,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       home: 'Hasiera',
       solutions: 'Soluzioak',
       features: 'Funtzionalitateak',
+      dockFeatures: 'Funtzioak',
       domotica: 'Domotika',
       pricing: 'Prezioak',
       blog: 'Bloga',
@@ -1588,6 +1598,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       home: 'Inici',
       solutions: 'Solucions',
       features: 'Funcionalitats',
+      dockFeatures: 'Funcions',
       domotica: 'Domòtica',
       pricing: 'Preus',
       blog: 'Blog',
@@ -1738,6 +1749,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
       home: 'الرئيسية',
       solutions: 'الحلول',
       features: 'المميزات',
+      dockFeatures: 'المميزات',
       domotica: 'الأتمتة الذكية',
       pricing: 'الأسعار',
       blog: 'المدونة',

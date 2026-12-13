@@ -46,7 +46,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
 
   if (minimized) {
     return (
-      <footer className="border-t border-[#E5E7EB] dark:border-white/[0.14] bg-white dark:bg-[#0B1A2D] text-[#64748B] dark:text-white/75 py-8 text-xs transition-colors">
+      <footer className="border-t border-[#E5E7EB] dark:border-white/[0.14] bg-white dark:bg-[#0B1A2D] text-[#64748B] dark:text-white/75 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-8 text-xs transition-colors">
         <div className="max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-start">
           <div className="flex items-center gap-3">
             <SetmioLogo variant="horizontal" size="sm" showSubtitle={true} theme="auto" />
@@ -75,7 +75,7 @@ export const CorporateFooter: React.FC<CorporateFooterProps> = ({ minimized = fa
   }
 
   return (
-    <footer className="bg-[#0B1A2D] text-white/80 py-16 sm:py-20 border-t border-white/[0.14] text-xs">
+    <footer className="bg-[#0B1A2D] text-white/80 pt-16 sm:pt-20 pb-[calc(6.25rem+env(safe-area-inset-bottom))] lg:pb-20 border-t border-white/[0.14] text-xs">
       <div className="max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12">
           {/* Column 1: High-contrast white wordmark on dark navy footer */}
