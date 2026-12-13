@@ -194,7 +194,7 @@ const RelatedBlogCarousel: React.FC<{
   };
 
   return (
-    <div className="pt-4 border-t border-slate-200/80 dark:border-white/[0.10] space-y-5">
+      <div className="pt-4 border-t border-slate-200/80 dark:border-white/[0.12] space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
           {relatedTitle}
@@ -215,7 +215,7 @@ const RelatedBlogCarousel: React.FC<{
             onClick={() => scrollToIndex(activeIdx - 1)}
             disabled={!canPrev}
             aria-label={prevAria}
-            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-white/[0.16] bg-white dark:bg-white/[0.04] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] dark:shadow-[0_6px_16px_rgba(3,9,20,0.34)] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
           </button>
@@ -241,7 +241,7 @@ const RelatedBlogCarousel: React.FC<{
                   e.preventDefault();
                   onSelectArticle(article.id);
                 }}
-                className="w-[272px] sm:w-[310px] lg:w-[calc((100%-2rem)/2.65)] shrink-0 snap-start rounded-2xl bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] overflow-hidden md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between group cursor-pointer min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
+                className="w-[272px] sm:w-[310px] lg:w-[calc((100%-2rem)/2.65)] shrink-0 snap-start rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] overflow-hidden md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between group cursor-pointer min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
               >
                 <div className="w-full">
                   <BlogCoverImage
@@ -263,8 +263,8 @@ const RelatedBlogCarousel: React.FC<{
                     </h3>
                   </div>
                 </div>
-                <div className="w-full px-5 py-3.5 border-t border-slate-100 dark:border-white/[0.10] flex items-center justify-between text-xs gap-2">
-                  <span className="text-slate-500 dark:text-slate-400 truncate">{author}</span>
+                <div className="w-full px-5 py-3.5 border-t border-slate-100 dark:border-white/[0.12] flex items-center justify-between text-xs gap-2">
+                  <span className="text-slate-500 dark:text-slate-300 truncate">{author}</span>
                   <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1 shrink-0">
                     <span>{readMoreLabel}</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none rtl:rotate-180" />
@@ -281,7 +281,7 @@ const RelatedBlogCarousel: React.FC<{
             onClick={() => scrollToIndex(activeIdx + 1)}
             disabled={!canNext}
             aria-label={nextAria}
-            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-white/[0.16] bg-white dark:bg-white/[0.04] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] dark:shadow-[0_6px_16px_rgba(3,9,20,0.34)] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
             <ChevronRight className="w-4 h-4 rtl:rotate-180" />
           </button>
@@ -305,13 +305,13 @@ const RelatedBlogCarousel: React.FC<{
                   className={`h-2 rounded-full transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
                     active
                       ? 'w-6 bg-[#0B1A2D] dark:bg-[#B7F229]'
-                      : 'w-2 bg-slate-300 dark:bg-white/[0.20] hover:bg-slate-400 dark:hover:bg-slate-500'
+                      : 'w-2 bg-slate-300 dark:bg-white/[0.24] hover:bg-slate-400 dark:hover:bg-white/[0.42]'
                   }`}
                 />
               );
             })}
           </div>
-          <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-400">
+          <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-300">
             {activeIdx + 1} / {totalStops}
           </span>
         </div>
@@ -1032,7 +1032,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
   if (notFoundSlug) {
     return (
       <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-        <section className="border-b border-slate-200/80 dark:border-white/[0.10] pt-3 pb-10 sm:pt-4 sm:pb-16">
+        <section className="border-b border-slate-200/80 dark:border-white/[0.12] pt-3 pb-10 sm:pt-4 sm:pb-16">
           <CorporateContainer className="space-y-8">
             <nav
               aria-label={common.breadcrumbs.ariaLabel}
@@ -1041,32 +1041,32 @@ export const BlogView: React.FC<BlogViewProps> = ({
               <button
                 type="button"
                 onClick={() => navigate('/', 'home')}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/50 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/60 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToList}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {blogCopy.breadcrumbCurrent}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/50 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/60 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
                 {blogCopy.notFound.breadcrumb}
               </span>
             </nav>
 
-            <div className="max-w-2xl rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] p-8 sm:p-10 space-y-5">
+            <div className="max-w-2xl rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] p-8 sm:p-10 space-y-5">
               <CorporateEyebrow accent="navy">{blogCopy.notFound.eyebrow}</CorporateEyebrow>
               <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] font-display text-balance">
                 {blogCopy.notFound.title}
               </h1>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-200 leading-relaxed">
                 {blogCopy.notFound.descBefore}
-                <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-white dark:bg-[#0B1A2D] border border-slate-200 dark:border-white/[0.10]">/blog/{notFoundSlug}</span>
+                <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200 dark:border-white/[0.20] dark:text-slate-100">/blog/{notFoundSlug}</span>
                 {blogCopy.notFound.descAfter}
               </p>
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2">
@@ -1100,7 +1100,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
   if (selectedArticle && selectedArticleCopy) {
     return (
       <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-        <section className="border-b border-slate-200/80 dark:border-white/[0.10] pt-3 pb-7 sm:pt-4 sm:pb-11">
+        <section className="border-b border-slate-200/80 dark:border-white/[0.12] pt-3 pb-7 sm:pt-4 sm:pb-11">
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
               aria-label={common.breadcrumbs.ariaLabel}
@@ -1109,19 +1109,19 @@ export const BlogView: React.FC<BlogViewProps> = ({
               <button
                 type="button"
                 onClick={() => navigate('/', 'home')}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/50 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/60 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleBackToList}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {blogCopy.breadcrumbCurrent}
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/50 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/60 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
                 {selectedArticleTitle}
               </span>
@@ -1144,7 +1144,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 {selectedArticleTitle}
               </h1>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-200/80 dark:border-white/[0.10] text-xs text-slate-600 dark:text-slate-300">
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-200/80 dark:border-white/[0.12] text-xs text-slate-600 dark:text-slate-200">
                 <div className="flex items-center gap-2 font-semibold">
                   <User className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>{selectedArticleCopy.author}</span>
@@ -1152,7 +1152,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleShare(selectedArticleTitle)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-200/90 dark:border-white/[0.10] bg-[#F5F7F8] dark:bg-white/[0.04] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-xs font-semibold transition-colors cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-200/90 dark:border-white/[0.18] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   <span>{blogCopy.shareBtn}</span>
@@ -1162,11 +1162,11 @@ export const BlogView: React.FC<BlogViewProps> = ({
           </CorporateContainer>
         </section>
 
-        <section className="py-10 sm:py-16 bg-white dark:bg-[#0B1A2D] border-b border-slate-200/80 dark:border-white/[0.10]">
+        <section className="py-10 sm:py-16 bg-white dark:bg-[#0B1A2D] border-b border-slate-200/80 dark:border-white/[0.12]">
           <CorporateContainer className="space-y-12">
             <FeaturesRevealBlock reducedMotion={reducedMotion}>
               <div className="max-w-3xl mx-auto space-y-8">
-                <div className="rounded-2xl overflow-hidden border border-[#E5E7EB] dark:border-white/[0.10]">
+                <div className="rounded-2xl overflow-hidden border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_14px_34px_rgba(3,9,20,0.44)]">
                   <BlogCoverImage
                     src={selectedArticle.coverImage}
                     alt={selectedArticleTitle}
@@ -1176,7 +1176,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 </div>
 
                 <article className="font-serif text-[18px] leading-[1.7] text-[#0B1A2D] dark:text-slate-200 space-y-6">
-                  <p className="text-[19px] sm:text-[20px] font-medium text-[#0B1A2D] dark:text-white leading-[1.65] pb-6 border-b border-[#E5E7EB] dark:border-white/[0.10]">
+                  <p className="text-[19px] sm:text-[20px] font-medium text-[#0B1A2D] dark:text-white leading-[1.65] pb-6 border-b border-[#E5E7EB] dark:border-white/[0.12]">
                     {selectedArticleCopy.summary}
                   </p>
 
@@ -1185,7 +1185,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                   </div>
                 </article>
 
-                <div className="rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
                   <button
                     type="button"
                     onClick={handleBackToList}
@@ -1258,17 +1258,17 @@ export const BlogView: React.FC<BlogViewProps> = ({
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
       {/* 1. COMPACT HERO, SEARCH & WRAPPED CATEGORY FILTERS */}
-      <section className="border-b border-slate-200/80 dark:border-white/[0.10] pt-3 pb-7 sm:pt-4 sm:pb-11">
+      <section className="border-b border-slate-200/80 dark:border-white/[0.12] pt-3 pb-7 sm:pt-4 sm:pb-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
           <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0">
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
-              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/50 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/60 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
               {blogCopy.breadcrumbCurrent}
             </span>
@@ -1280,7 +1280,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
                 {blogCopy.listTitle}
               </h1>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-200 leading-relaxed">
                 {blogCopy.listSubtitle}
               </p>
             </div>
@@ -1301,14 +1301,14 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder={blogCopy.searchPlaceholder}
-                    className="w-full min-h-[44px] ps-4 pe-10 py-2.5 bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] rounded-full text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                    className="w-full min-h-[44px] ps-4 pe-10 py-2.5 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-full text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
                   />
                   {search && (
                     <button
                       type="button"
                       onClick={() => setSearch('')}
                       aria-label={blogCopy.clearSearchAria}
-                      className="absolute end-1 inline-flex w-9 h-9 items-center justify-center rounded-full text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                      className="absolute end-1 inline-flex w-9 h-9 items-center justify-center rounded-full text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1349,7 +1349,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     className={`snap-start inline-flex items-center min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                       active
                         ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                        : 'bg-[#F5F7F8] dark:bg-white/[0.04] text-[#0B1A2D] dark:text-slate-300 border-slate-200/90 dark:border-white/[0.10] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
+                        : 'bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] text-[#0B1A2D] dark:text-slate-200 border-slate-200/90 dark:border-white/[0.15] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
                     }`}
                   >
                     <span>{cat.label}</span>
@@ -1369,14 +1369,14 @@ export const BlogView: React.FC<BlogViewProps> = ({
       </section>
 
       {/* 2. ARTICLES GRID */}
-      <section className="py-10 sm:py-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.10]">
+      <section className="py-10 sm:py-16 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_3%,#0B1A2D)] border-b border-slate-200/80 dark:border-white/[0.12]">
         <CorporateContainer>
           {filteredPosts.length === 0 ? (
-            <div className="rounded-2xl bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] p-8 sm:p-12 text-center space-y-4 animate-float-in motion-reduce:animate-none">
+            <div className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] p-8 sm:p-12 text-center space-y-4 animate-float-in motion-reduce:animate-none">
               <div className="text-lg font-bold text-[#0B1A2D] dark:text-white font-display">
                 {blogCopy.noResultsTitle}
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
+              <p className="text-sm text-slate-600 dark:text-slate-200 max-w-md mx-auto">
                 {blogCopy.noResultsDesc}
               </p>
               <div>
@@ -1406,7 +1406,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     reducedMotion={reducedMotion}
                     className="flex"
                   >
-                    <article className="w-full rounded-2xl bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none overflow-hidden flex flex-col min-w-0 group">
+                    <article className="w-full rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none overflow-hidden flex flex-col min-w-0 group">
                       <button
                         type="button"
                         onClick={() => handleSelectArticle(post.id)}
@@ -1437,14 +1437,14 @@ export const BlogView: React.FC<BlogViewProps> = ({
                               {postCopy.title}
                             </h2>
 
-                            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            <p className="text-sm text-slate-600 dark:text-slate-200 leading-relaxed">
                               {postCopy.summary}
                             </p>
                           </div>
                         </div>
 
-                        <div className="w-full px-6 sm:px-7 py-4 border-t border-slate-100 dark:border-white/[0.10] flex items-center justify-between gap-3 text-xs">
-                          <span className="text-slate-500 dark:text-slate-400 font-medium truncate min-w-0">
+                        <div className="w-full px-6 sm:px-7 py-4 border-t border-slate-100 dark:border-white/[0.12] flex items-center justify-between gap-3 text-xs">
+                          <span className="text-slate-500 dark:text-slate-300 font-medium truncate min-w-0">
                             {postCopy.author}
                           </span>
                           <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">

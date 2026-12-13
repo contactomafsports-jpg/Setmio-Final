@@ -565,10 +565,10 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
   const stepHeading = copy.headings[step];
 
   const inputClass =
-    'w-full min-h-[46px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
+    'w-full min-h-[46px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
 
   const inputIconClass =
-    'w-full min-h-[46px] ps-10 pe-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
+    'w-full min-h-[46px] ps-10 pe-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
 
   const progressWidth = `${step * 25}%`;
 
@@ -623,7 +623,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
       <div className="w-full max-w-xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex items-center justify-center">
         <form
           onSubmit={handleStepContinue}
-          className="w-full rounded-3xl bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xl p-6 sm:p-8 space-y-6 animate-float-in motion-reduce:animate-none"
+          className="w-full rounded-3xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-white/[0.16] shadow-2xl dark:shadow-[0_24px_60px_rgba(3,9,20,0.60)] p-6 sm:p-8 space-y-6 animate-float-in motion-reduce:animate-none"
         >
           <div className="space-y-4 text-center">
             <div className="flex justify-center">
@@ -634,7 +634,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white font-display">
                 {stepHeading.title}
               </h1>
-              <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-md mx-auto">
+              <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-200 leading-relaxed max-w-md mx-auto">
                 {stepHeading.subtitle}
               </p>
             </div>
@@ -655,7 +655,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
           {step === 1 && (
             <div className="space-y-4">
               {draft.urlPlan && (
-                <div className="p-3 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#0B1A2D]/25 dark:border-[#B7F229]/45 text-xs text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
+                <div className="p-3 rounded-2xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#0B1A2D]/25 dark:border-[#B7F229]/55 text-xs text-[#0B1A2D] dark:text-slate-100 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>
                     {copy.urlPlanRefLabel}{' '}
@@ -687,14 +687,14 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     className={`p-3.5 rounded-2xl border text-start transition-colors duration-150 cursor-pointer ${
                       draft.ecosystemTrack === 'pro'
                         ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                        : 'bg-[#F7F9FC] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
+                        : 'bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-white/[0.20] dark:hover:border-white/[0.35]'
                     }`}
                   >
                     <div className="text-sm font-extrabold font-display">{copy.proTitle}</div>
                     <div
                       className={`text-[11px] mt-0.5 ${
                         draft.ecosystemTrack === 'pro'
-                          ? 'text-slate-300 dark:text-[#0B1A2D]/80'
+                          ? 'text-slate-300 dark:text-[#0B1A2D]/85'
                           : 'text-[#64748B] dark:text-slate-300'
                       }`}
                     >
@@ -710,14 +710,14 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     className={`p-3.5 rounded-2xl border text-start transition-colors duration-150 cursor-pointer ${
                       draft.ecosystemTrack === 'player'
                         ? 'bg-[#0B1A2D] text-white border-[#8B5CF6] dark:bg-[#8B5CF6] dark:text-white dark:border-[#8B5CF6]'
-                        : 'bg-[#F7F9FC] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
+                        : 'bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-white/[0.20] dark:hover:border-white/[0.35]'
                     }`}
                   >
                     <div className="text-sm font-extrabold font-display">{copy.playerTitle}</div>
                     <div
                       className={`text-[11px] mt-0.5 ${
                         draft.ecosystemTrack === 'player'
-                          ? 'text-slate-200'
+                          ? 'text-slate-200 dark:text-white/90'
                           : 'text-[#64748B] dark:text-slate-300'
                       }`}
                     >
@@ -752,22 +752,22 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         }}
                         className={`${inputClass} appearance-none pe-10 cursor-pointer`}
                       >
-                        <option value="">{copy.profileSelectPlaceholder}</option>
+                        <option value="" className="dark:bg-[#1B2B3E] dark:text-white">{copy.profileSelectPlaceholder}</option>
                         {localizedProProfiles.map((profile) => (
-                          <option key={profile.id} value={profile.id}>
+                          <option key={profile.id} value={profile.id} className="dark:bg-[#1B2B3E] dark:text-white">
                             {profile.title}
                           </option>
                         ))}
                       </select>
                       <ChevronDown
-                        className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]"
+                        className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B] dark:text-slate-300"
                         aria-hidden="true"
                       />
                     </div>
                   </div>
 
                   {activeProOption ? (
-                    <div className="p-3.5 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#0B1A2D]/20 dark:border-[#B7F229]/40 flex items-start gap-3">
+                    <div className="p-3.5 rounded-2xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#0B1A2D]/20 dark:border-[#B7F229]/45 dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] flex items-start gap-3">
                       <div className="w-9 h-9 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] flex items-center justify-center shrink-0">
                         <activeProOption.icon className="w-4 h-4" />
                       </div>
@@ -775,7 +775,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         <div className="font-bold text-[#0B1A2D] dark:text-white">
                           {activeProOption.title}
                         </div>
-                        <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
+                        <p className="text-[#64748B] dark:text-slate-200 leading-relaxed">
                           {activeProOption.desc}
                         </p>
                       </div>
@@ -787,7 +787,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                   )}
                 </div>
               ) : (
-                <div className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#8B5CF6]/40 flex items-start gap-3">
+                <div className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#8B5CF6]/45 dark:border-[#8B5CF6]/65 dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] flex items-start gap-3">
                   <div className="w-9 h-9 rounded-full bg-[#8B5CF6] text-white flex items-center justify-center shrink-0">
                     <User className="w-4 h-4" />
                   </div>
@@ -795,7 +795,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     <div className="font-bold text-[#0B1A2D] dark:text-white">
                       {copy.playerCardTitle}
                     </div>
-                    <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
+                    <p className="text-[#64748B] dark:text-slate-200 leading-relaxed">
                       {copy.playerCardDesc}
                     </p>
                   </div>
@@ -807,7 +807,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
           {/* STEP 2: Account Credentials */}
           {step === 2 && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] px-4 py-2.5 text-xs border border-[#E5E7EB] dark:border-[#1A314D]">
+              <div className="flex items-center justify-between gap-2 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] px-4 py-2.5 text-xs border border-[#E5E7EB] dark:border-white/[0.20]">
                 <span>
                   {copy.profileBarPrefix} <strong>{activeRoleSummaryLabel}</strong>
                 </span>
@@ -828,7 +828,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                   {copy.nameLabel}
                 </label>
                 <div className="relative">
-                  <User className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <User className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B] dark:text-slate-300" />
                   <input
                     id="reg-fullname"
                     type="text"
@@ -849,7 +849,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                   {copy.emailLabel}
                 </label>
                 <div className="relative">
-                  <Mail className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <Mail className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B] dark:text-slate-300" />
                   <input
                     id="reg-email"
                     type="email"
@@ -870,7 +870,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                   {copy.phoneLabel}
                 </label>
                 <div className="relative">
-                  <Phone className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <Phone className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B] dark:text-slate-300" />
                   <input
                     id="reg-phone"
                     type="tel"
@@ -891,7 +891,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                   {copy.passwordLabel}
                 </label>
                 <div className="relative">
-                  <Lock className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <Lock className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B] dark:text-slate-300" />
                   <input
                     id="reg-password"
                     type={showPassword ? 'text' : 'password'}
@@ -900,7 +900,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     value={draft.password}
                     onChange={(e) => updateDraft({ password: e.target.value })}
                     placeholder={copy.passwordPlaceholder}
-                    className="w-full min-h-[46px] ps-10 pe-11 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150"
+                    className="w-full min-h-[46px] ps-10 pe-11 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150"
                   />
                   <button
                     type="button"
@@ -922,9 +922,9 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                             ? passwordStrength.score === 3
                               ? 'bg-[#B7F229]'
                               : passwordStrength.score === 2
-                              ? 'bg-[#0B1A2D] dark:bg-white/75'
-                              : 'bg-[#64748B]'
-                            : 'bg-[#E5E7EB] dark:bg-[#1A314D]'
+                              ? 'bg-[#0B1A2D] dark:bg-white/80'
+                              : 'bg-[#64748B] dark:bg-slate-400'
+                            : 'bg-[#E5E7EB] dark:bg-white/[0.16]'
                         }`}
                       />
                     ))}
@@ -981,11 +981,11 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         className={inputClass}
                       >
                         {[2, 4, 6, 8].map((n) => (
-                          <option key={n} value={n}>
+                          <option key={n} value={n} className="dark:bg-[#1B2B3E] dark:text-white">
                             {copy.step3.courtOptionSingleTemplate.replace('{n}', String(n))}
                           </option>
                         ))}
-                        <option value={12}>{copy.step3.courtOptionPlus}</option>
+                        <option value={12} className="dark:bg-[#1B2B3E] dark:text-white">{copy.step3.courtOptionPlus}</option>
                       </select>
                     </div>
 
@@ -1008,14 +1008,14 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     </div>
                   </div>
 
-                  <label className="flex items-start gap-2.5 cursor-pointer text-xs p-3.5 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D]">
+                  <label className="flex items-start gap-2.5 cursor-pointer text-xs p-3.5 rounded-2xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)]">
                     <input
                       type="checkbox"
                       checked={draft.needDomotica}
                       onChange={(e) => updateDraft({ needDomotica: e.target.checked })}
-                      className="mt-0.5 rounded accent-[#0B1A2D]"
+                      className="mt-0.5 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                     />
-                    <span className="text-[#64748B] dark:text-slate-300 leading-relaxed">
+                    <span className="text-[#64748B] dark:text-slate-200 leading-relaxed">
                       <strong className="text-[#0B1A2D] dark:text-white block">
                         {copy.step3.domoticaTitle}
                       </strong>
@@ -1120,7 +1120,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         'En Plantilla de Club Deportivo',
                         'Director de Escuela de Pádel',
                       ].map((val, idx) => (
-                        <option key={val} value={val}>
+                        <option key={val} value={val} className="dark:bg-[#1B2B3E] dark:text-white">
                           {copy.step3.coachModes[idx] ?? val}
                         </option>
                       ))}
@@ -1146,7 +1146,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                           'Entrenador Regional',
                           'Graduado en CAFYD / TAFAD',
                         ].map((val, idx) => (
-                          <option key={val} value={val}>
+                          <option key={val} value={val} className="dark:bg-[#1B2B3E] dark:text-white">
                             {copy.step3.coachCerts[idx] ?? val}
                           </option>
                         ))}
@@ -1166,7 +1166,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         className={inputClass}
                       >
                         {['1 - 3 años', '3 - 6 años', 'Más de 6 años'].map((val, idx) => (
-                          <option key={val} value={val}>
+                          <option key={val} value={val} className="dark:bg-[#1B2B3E] dark:text-white">
                             {copy.step3.coachExps[idx] ?? val}
                           </option>
                         ))}
@@ -1196,7 +1196,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                         'FIP Tour / A1 Padel',
                         'Circuito Nacional Absoluto',
                       ].map((val, idx) => (
-                        <option key={val} value={val}>
+                        <option key={val} value={val} className="dark:bg-[#1B2B3E] dark:text-white">
                           {copy.step3.proCircuits[idx] ?? val}
                         </option>
                       ))}
@@ -1242,7 +1242,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                       step="0.25"
                       value={draft.playLevel}
                       onChange={(e) => updateDraft({ playLevel: parseFloat(e.target.value) })}
-                      className="w-full accent-[#8B5CF6] h-2 bg-[#E5E7EB] dark:bg-[#0B1A2D] rounded-full cursor-pointer"
+                      className="w-full accent-[#8B5CF6] h-2 bg-[#E5E7EB] dark:bg-white/[0.18] rounded-full cursor-pointer"
                     />
                     <div className="mt-1 text-xs font-medium text-[#64748B] dark:text-slate-300">
                       {getLevelLabel(draft.playLevel)}
@@ -1261,7 +1261,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                           className={`min-h-[42px] px-3 rounded-full text-xs font-semibold border cursor-pointer ${
                             draft.dominantHand === 'right'
                               ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                              : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                              : 'border-[#E5E7EB] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] dark:border-white/[0.22] text-[#64748B] dark:text-slate-200'
                           }`}
                         >
                           {copy.step3.handRight}
@@ -1272,7 +1272,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                           className={`min-h-[42px] px-3 rounded-full text-xs font-semibold border cursor-pointer ${
                             draft.dominantHand === 'left'
                               ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                              : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                              : 'border-[#E5E7EB] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] dark:border-white/[0.22] text-[#64748B] dark:text-slate-200'
                           }`}
                         >
                           {copy.step3.handLeft}
@@ -1293,7 +1293,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                             className={`min-h-[42px] px-2 rounded-full text-xs font-semibold border cursor-pointer ${
                               draft.preferredPosition === pos
                                 ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                                : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                                : 'border-[#E5E7EB] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] dark:border-white/[0.22] text-[#64748B] dark:text-slate-200'
                             }`}
                           >
                             {pos === 'drive'
@@ -1314,13 +1314,13 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
           {/* STEP 4: Summary & Confirmation */}
           {step === 4 && (
             <div className="space-y-4">
-              <div className="p-4 sm:p-5 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5 text-xs">
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] space-y-2.5 text-xs">
                 <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2 text-sm">
                   <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <span>{copy.step4.summaryTitle}</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#64748B] dark:text-slate-300 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#64748B] dark:text-slate-200 pt-1">
                   <div>
                     {copy.step4.profileLabel} <strong className="text-[#0B1A2D] dark:text-white">{activeRoleSummaryLabel}</strong>
                   </div>
@@ -1346,13 +1346,13 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                 </div>
               </div>
 
-              <div className="space-y-3 text-xs text-[#64748B] dark:text-slate-300">
+              <div className="space-y-3 text-xs text-[#64748B] dark:text-slate-200">
                 <label className="flex items-start gap-2.5 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={draft.notifyWhatsapp}
                     onChange={(e) => updateDraft({ notifyWhatsapp: e.target.checked })}
-                    className="mt-0.5 rounded accent-[#0B1A2D]"
+                    className="mt-0.5 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                   />
                   <span>{copy.step4.whatsappOptIn}</span>
                 </label>
@@ -1363,7 +1363,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
                     required
                     checked={draft.acceptTerms}
                     onChange={(e) => updateDraft({ acceptTerms: e.target.checked })}
-                    className="mt-0.5 rounded accent-[#0B1A2D]"
+                    className="mt-0.5 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                   />
                   <span>
                     {copy.step4.acceptPre}
@@ -1396,12 +1396,12 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
           )}
 
           {/* Action Buttons */}
-          <div className="sticky bottom-0 z-10 -mx-6 sm:mx-0 px-6 sm:px-0 py-3.5 sm:py-0 sm:pt-2 bg-white/95 dark:bg-[#0E2239]/95 sm:bg-transparent sm:dark:bg-transparent backdrop-blur-sm sm:backdrop-blur-none border-t border-[#E5E7EB] dark:border-[#1A314D] sm:border-t-0 rounded-b-3xl sm:rounded-none flex items-center gap-3">
+          <div className="sticky bottom-0 z-10 -mx-6 sm:mx-0 px-6 sm:px-0 py-3.5 sm:py-0 sm:pt-2 bg-white/95 dark:bg-[#19283B]/95 sm:bg-transparent sm:dark:bg-transparent backdrop-blur-sm sm:backdrop-blur-none border-t border-[#E5E7EB] dark:border-white/[0.14] sm:border-t-0 rounded-b-3xl sm:rounded-none flex items-center gap-3">
             {step > 1 && (
               <button
                 type="button"
                 onClick={() => goToStep((step - 1) as 1 | 2 | 3)}
-                className="w-1/3 min-h-[46px] px-4 py-2.5 rounded-full border-2 border-[#E5E7EB] dark:border-[#244163] font-semibold text-xs sm:text-sm text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-1/3 min-h-[46px] px-4 py-2.5 rounded-full border-2 border-[#E5E7EB] dark:border-white/[0.24] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] font-semibold text-xs sm:text-sm text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0 rtl:rotate-180" />
                 <span>{copy.backBtn}</span>
@@ -1430,7 +1430,7 @@ export const RegisterPage: React.FC<{ step: 1 | 2 | 3 | 4; onClose?: () => void 
             </button>
           </div>
 
-          <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] text-center text-xs text-[#64748B] dark:text-slate-300">
+          <div className="pt-4 border-t border-[#E5E7EB] dark:border-white/[0.12] text-center text-xs text-[#64748B] dark:text-slate-200">
             {copy.alreadyAccount}{' '}
             <button
               type="button"

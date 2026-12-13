@@ -457,7 +457,7 @@ export function ParaJugadoresPage({
       {/* 2. PRIMERA SECCIÓN CON MOTION PREMIUM EN TARJETAS — 4 CORE PILLARS */}
       <section
         id="capacidades"
-        className="scroll-mt-24 py-10 sm:py-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.10]"
+        className="scroll-mt-24 py-10 sm:py-16 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_3%,#0B1A2D)] border-b border-[#E5E7EB] dark:border-white/[0.12]"
       >
         <CorporateContainer className="space-y-8 text-start">
           <PlayerFirstSectionReveal reducedMotion={reducedMotion}>
@@ -479,9 +479,9 @@ export function ParaJugadoresPage({
                   reducedMotion={reducedMotion}
                   className="flex"
                 >
-                  <article className="w-full p-6 sm:p-7 rounded-2xl bg-white dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-black/25 motion-reduce:transform-none motion-reduce:transition-none space-y-4 min-w-0">
+                  <article className="w-full p-6 sm:p-7 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-[#0B1A2D]/5 dark:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none space-y-4 min-w-0">
                     <div className="flex items-center justify-between gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
                         <Icon className="w-5 h-5" />
                       </div>
                       <span className="font-mono text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
@@ -493,11 +493,11 @@ export function ParaJugadoresPage({
                       {pillar.title}
                     </h3>
 
-                    <p className="text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
+                    <p className="text-sm text-[#64748B] dark:text-slate-200 leading-relaxed">
                       {pillar.desc}
                     </p>
 
-                    <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-white/[0.10] text-xs text-[#0B1A2D]/85 dark:text-white/80">
+                    <ul className="space-y-2 pt-3 border-t border-[#E5E7EB] dark:border-white/[0.15] text-xs text-[#0B1A2D]/85 dark:text-slate-200">
                       {pillar.bullets.map((b) => (
                         <li key={b} className="flex items-start gap-2 leading-relaxed">
                           <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -517,13 +517,13 @@ export function ParaJugadoresPage({
       <section className="pt-10 sm:pt-14 pb-3 sm:pb-4">
         <CorporateContainer>
           <FeaturesRevealBlock reducedMotion={reducedMotion}>
-            <div className="rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.05] border border-[#E5E7EB] dark:border-white/[0.14] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 text-start">
+            <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#8B5CF6_16%,color-mix(in_srgb,#FFFFFF_10%,#0B1A2D))] border border-[#E5E7EB] dark:border-[#8B5CF6]/55 dark:shadow-[0_20px_50px_rgba(3,9,20,0.56)] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 text-start">
               <div className="space-y-2 max-w-xl min-w-0">
                 <CorporateEyebrow accent="violet">{p.eyebrow}</CorporateEyebrow>
                 <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white font-display leading-snug">
                   {p.closingTitle}
                 </h2>
-                <p className="text-xs sm:text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-200 leading-relaxed">
                   {p.closingSubtitle}
                 </p>
               </div>
@@ -565,12 +565,12 @@ export function ParaJugadoresPage({
       <section className="pt-3 sm:pt-4 pb-10 sm:pb-14">
         <CorporateContainer>
           <FeaturesRevealBlock reducedMotion={reducedMotion}>
-            <div className="rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.10] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-start">
+            <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-start">
               <div className="space-y-1 min-w-0">
                 <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
                   {p.calloutTitle}
                 </div>
-                <p className="text-xs sm:text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-200 leading-relaxed">
                   {p.calloutDesc}
                 </p>
               </div>

@@ -49,7 +49,7 @@ export const CookieBanner: React.FC = () => {
     <div
       role="dialog"
       aria-label={copy.ariaLabel}
-      className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-6 lg:bottom-6 z-40 sm:max-w-md rounded-2xl border border-[#E5E7EB] dark:border-white/[0.10] bg-white/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md p-5 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-black/50 text-[#0B1A2D] dark:text-white"
+      className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-6 lg:bottom-6 z-40 sm:max-w-md rounded-2xl border border-[#E5E7EB] dark:border-white/[0.20] bg-white/95 dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)]/95 backdrop-blur-md p-5 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_20px_50px_rgba(3,9,20,0.68)] text-[#0B1A2D] dark:text-white"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#0B1A2D] dark:text-[#B7F229]">
@@ -66,7 +66,7 @@ export const CookieBanner: React.FC = () => {
         </button>
       </div>
 
-      <p className="mt-2.5 text-xs text-[#64748B] dark:text-slate-300 leading-relaxed">
+      <p className="mt-2.5 text-xs text-[#64748B] dark:text-slate-200 leading-relaxed">
         {copy.summaryBefore}
         <button
           type="button"

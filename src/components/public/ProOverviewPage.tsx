@@ -429,7 +429,7 @@ export function ProOverviewPage({
       {/* 2. PRIMERA SECCIÓN CON MOTION PREMIUM EN TARJETAS — Marca blanca, Web pública, Asistente IA omnicanal, App clientes/personal */}
       <section
         id="pro-plataforma"
-        className="scroll-mt-16 py-12 sm:py-18 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.12]"
+        className="scroll-mt-16 py-12 sm:py-18 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_3%,#0B1A2D)] border-b border-[#E5E7EB] dark:border-white/[0.12]"
       >
         <CorporateContainer className="space-y-8 sm:space-y-10">
           <ProPlatformReveal reducedMotion={reducedMotion}>
@@ -438,7 +438,7 @@ export function ProOverviewPage({
               <h2 className="text-2xl sm:text-3xl lg:text-[38px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] font-display text-balance">
                 {copy.platformTitle}
               </h2>
-              <p className="text-sm sm:text-base text-[#64748B] dark:text-white/75 leading-relaxed max-w-2xl">
+              <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-200 leading-relaxed max-w-2xl">
                 {copy.platformSubtitle}
               </p>
             </div>
@@ -447,23 +447,23 @@ export function ProOverviewPage({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
             {/* 1. Marca blanca + Web pública propia */}
             <ProPlatformReveal reducedMotion={reducedMotion} className="flex">
-              <article className="w-full p-6 sm:p-7 rounded-[24px] bg-white dark:bg-white/[0.05] border border-[#E5E7EB] dark:border-white/[0.12] flex flex-col justify-between gap-6">
+              <article className="w-full p-6 sm:p-7 rounded-[24px] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] flex flex-col justify-between gap-6">
                 <div className="space-y-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.10] text-[#B7F229] flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
                     {platformCopy.whiteLabel.title}
                   </h3>
-                  <p className="text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
+                  <p className="text-sm text-[#64748B] dark:text-slate-200 leading-relaxed">
                     {platformCopy.whiteLabel.description}
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 min-[370px]:grid-cols-2 gap-3">
-                    <div className="p-3.5 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] text-white space-y-2.5">
-                      <div className="text-[10px] font-semibold text-white/75">
+                    <div className="p-3.5 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_14%,#0B1A2D)] border border-white/[0.14] dark:border-white/[0.22] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] text-white space-y-2.5">
+                      <div className="text-[10px] font-semibold text-white/75 dark:text-slate-300">
                         {platformCopy.whiteLabel.adminLabel}
                       </div>
                       <div className="h-5 flex items-center">
@@ -475,8 +475,8 @@ export function ProOverviewPage({
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D]/85 border border-[#E5E7EB] dark:border-white/[0.14] space-y-2.5">
-                      <div className="text-[10px] font-semibold text-[#64748B] dark:text-white/70">
+                    <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] space-y-2.5">
+                      <div className="text-[10px] font-semibold text-[#64748B] dark:text-slate-300">
                         {platformCopy.whiteLabel.clubViewLabel}
                       </div>
                       <div className="flex items-start gap-1.5 min-w-0 min-h-[1.25rem]">
@@ -494,14 +494,14 @@ export function ProOverviewPage({
                     </div>
                   </div>
 
-                  <div className="rounded-xl bg-[#F5F7F8] dark:bg-[#0B1A2D]/70 border border-[#E5E7EB] dark:border-white/[0.12] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#64748B] dark:text-white/75">
+                  <div className="rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#64748B] dark:text-slate-200">
                     <span className="flex items-center gap-2 min-w-0">
                       <Globe className="w-3.5 h-3.5 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
                       <span className="font-semibold text-[#0B1A2D] dark:text-white break-all sm:whitespace-nowrap">
                         {platformCopy.publicWeb.domainPreview}
                       </span>
                     </span>
-                    <span className="text-[10px] font-sans font-semibold text-[#64748B] dark:text-white/75 shrink-0">
+                    <span className="text-[10px] font-sans font-semibold text-[#64748B] dark:text-slate-300 shrink-0">
                       {ex.sampleWord}
                     </span>
                   </div>
@@ -511,21 +511,21 @@ export function ProOverviewPage({
 
             {/* 2. App para clientes y personal */}
             <ProPlatformReveal delayMs={80} reducedMotion={reducedMotion} className="flex">
-              <article className="w-full p-6 sm:p-7 rounded-[24px] bg-white dark:bg-white/[0.05] border border-[#E5E7EB] dark:border-white/[0.12] flex flex-col justify-between gap-6">
+              <article className="w-full p-6 sm:p-7 rounded-[24px] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] flex flex-col justify-between gap-6">
                 <div className="space-y-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.10] text-[#B7F229] flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center">
                     <Smartphone className="w-5 h-5" />
                   </div>
                   <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
                     {platformCopy.appCard.title}
                   </h3>
-                  <p className="text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
+                  <p className="text-sm text-[#64748B] dark:text-slate-200 leading-relaxed">
                     {platformCopy.appCard.description}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 min-[370px]:grid-cols-2 gap-3">
-                  <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D]/85 border border-[#E5E7EB] dark:border-white/[0.14] space-y-2">
+                  <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
                         {platformCopy.appCard.clientsLabel}
@@ -535,12 +535,12 @@ export function ProOverviewPage({
                     <div className="text-xs font-extrabold text-[#0B1A2D] dark:text-white">
                       {ex.clientCardTitle}
                     </div>
-                    <div className="text-[11px] text-[#64748B] dark:text-white/75 leading-snug">
+                    <div className="text-[11px] text-[#64748B] dark:text-slate-300 leading-snug">
                       {ex.clientCardSub}
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] text-white space-y-2">
+                  <div className="p-4 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_15%,#0B1A2D)] border border-white/[0.14] dark:border-white/[0.22] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] text-white space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#B7F229]">
                         {platformCopy.appCard.staffLabel}
@@ -550,7 +550,7 @@ export function ProOverviewPage({
                     <div className="text-xs font-extrabold text-white">
                       {ex.staffCardTitle}
                     </div>
-                    <div className="text-[11px] text-white/75 leading-snug">
+                    <div className="text-[11px] text-white/75 dark:text-slate-200 leading-snug">
                       {ex.staffCardSub}
                     </div>
                   </div>
@@ -561,7 +561,7 @@ export function ProOverviewPage({
 
           {/* 3. Asistente IA omnicanal bajo marca blanca del club */}
           <ProPlatformReveal delayMs={140} reducedMotion={reducedMotion}>
-            <article className="rounded-[24px] bg-white dark:bg-white/[0.05] border border-[#E5E7EB] dark:border-white/[0.12] p-6 sm:p-8">
+            <article className="rounded-[24px] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] p-6 sm:p-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
                 <div className="lg:col-span-6 space-y-3">
                   <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6] dark:text-white">
@@ -571,7 +571,7 @@ export function ProOverviewPage({
                   <h3 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-display leading-snug">
                     {platformCopy.aiAgentCard.title}
                   </h3>
-                  <p className="text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
+                  <p className="text-sm text-[#64748B] dark:text-slate-200 leading-relaxed">
                     {platformCopy.aiAgent.whiteLabelNote}
                   </p>
                   <div className="pt-1">
@@ -592,14 +592,14 @@ export function ProOverviewPage({
                     return (
                       <div
                         key={ch.id}
-                        className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#0B1A2D]/85 border border-[#E5E7EB] dark:border-white/[0.14] flex items-center justify-between gap-2.5 min-w-0"
+                        className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] flex items-center justify-between gap-2.5 min-w-0"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
                             className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                               isWhatsapp
                                 ? 'bg-[#B7F229] text-[#0B1A2D]'
-                                : 'bg-white dark:bg-white/[0.10] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-white/10'
+                                : 'bg-white dark:bg-white/[0.14] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-white/20'
                             }`}
                           >
                             {renderChannelIcon(ch.id)}
@@ -613,7 +613,7 @@ export function ProOverviewPage({
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 ${
                             isWhatsapp
                               ? 'bg-[#B7F229] text-[#0B1A2D] uppercase tracking-wider'
-                              : 'text-[#64748B] dark:text-white/75'
+                              : 'text-[#64748B] dark:text-slate-300'
                           }`}
                         >
                           {ch.badge}
@@ -637,7 +637,7 @@ export function ProOverviewPage({
               <h2 className="text-2xl sm:text-3xl lg:text-[38px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] font-display text-balance">
                 {copy.exitsTitle}
               </h2>
-              <p className="text-sm sm:text-base text-[#64748B] dark:text-white/75 leading-relaxed max-w-2xl">
+              <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-200 leading-relaxed max-w-2xl">
                 {copy.exitsSubtitle}
               </p>
             </div>
@@ -649,11 +649,11 @@ export function ProOverviewPage({
               <a
                 href="/soluciones"
                 onClick={(e) => navigate('/soluciones', 'solutions', e)}
-                className="group w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.12] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 transition-[transform,border-color,box-shadow] duration-200 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-6 text-start"
+                className="group w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] transition-[transform,border-color,box-shadow] duration-200 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-6 text-start"
               >
                 <div className="space-y-3.5">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.10] text-[#B7F229] flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
                       <Building2 className="w-5 h-5" />
                     </span>
                     <span className="text-[11px] font-bold font-mono text-[#0B1A2D] dark:text-[#B7F229]">
@@ -663,12 +663,12 @@ export function ProOverviewPage({
                   <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
                     {copy.exits.profiles.title}
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-200 leading-relaxed">
                     {copy.exits.profiles.desc}
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-[#E5E7EB] dark:border-white/[0.10] flex items-center justify-between gap-2 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                <div className="pt-4 border-t border-[#E5E7EB] dark:border-white/[0.15] flex items-center justify-between gap-2 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                   <span className="group-hover:underline underline-offset-4">
                     {copy.exits.profiles.cta}
                   </span>
@@ -682,11 +682,11 @@ export function ProOverviewPage({
               <a
                 href="/funcionalidades"
                 onClick={(e) => navigate('/funcionalidades', 'features', e)}
-                className="group w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.12] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 transition-[transform,border-color,box-shadow] duration-200 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-6 text-start"
+                className="group w-full p-6 sm:p-7 rounded-[24px] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/60 md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] transition-[transform,border-color,box-shadow] duration-200 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-6 text-start"
               >
                 <div className="space-y-3.5">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.10] text-[#B7F229] flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.12] text-[#B7F229] flex items-center justify-center shrink-0">
                       <Layers className="w-5 h-5" />
                     </span>
                     <span className="text-[11px] font-bold font-mono text-[#0B1A2D] dark:text-[#B7F229]">
@@ -696,12 +696,12 @@ export function ProOverviewPage({
                   <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
                     {copy.exits.modules.title}
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#64748B] dark:text-white/75 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-200 leading-relaxed">
                     {copy.exits.modules.desc}
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-[#E5E7EB] dark:border-white/[0.10] flex items-center justify-between gap-2 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                <div className="pt-4 border-t border-[#E5E7EB] dark:border-white/[0.15] flex items-center justify-between gap-2 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                   <span className="group-hover:underline underline-offset-4">
                     {copy.exits.modules.cta}
                   </span>
@@ -715,7 +715,7 @@ export function ProOverviewPage({
               <a
                 href="/precios?producto=pro"
                 onClick={(e) => navigate('/precios?producto=pro', 'pricing', e)}
-                className="group w-full p-6 sm:p-7 rounded-[24px] bg-[#0B1A2D] dark:bg-white/[0.06] border border-[#0B1A2D] dark:border-white/[0.18] text-white md:hover:border-[#B7F229] md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/15 transition-[transform,border-color,box-shadow] duration-200 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-6 text-start"
+                className="group w-full p-6 sm:p-7 rounded-[24px] bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-[#0B1A2D] dark:border-[#B7F229]/55 dark:shadow-[0_18px_42px_rgba(3,9,20,0.52)] text-white md:hover:border-[#B7F229] md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/15 transition-[transform,border-color,box-shadow] duration-200 motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-6 text-start"
               >
                 <div className="space-y-3.5">
                   <div className="flex items-center justify-between gap-3">
@@ -729,12 +729,12 @@ export function ProOverviewPage({
                   <h3 className="text-xl font-extrabold text-white font-display">
                     {copy.exits.pricing.title}
                   </h3>
-                  <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-white/80 dark:text-slate-200 leading-relaxed">
                     {copy.exits.pricing.desc}
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-white/[0.14] flex items-center justify-between gap-2 text-sm font-bold text-[#B7F229]">
+                <div className="pt-4 border-t border-white/[0.18] flex items-center justify-between gap-2 text-sm font-bold text-[#B7F229]">
                   <span className="group-hover:underline underline-offset-4">
                     {copy.exits.pricing.cta}
                   </span>
@@ -745,8 +745,8 @@ export function ProOverviewPage({
           </div>
 
           {/* Discreet link to Domótica hardware automation */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-[#E5E7EB] dark:border-white/[0.12] px-5 py-3.5 text-xs sm:text-sm">
-            <div className="flex items-center gap-2.5 text-[#64748B] dark:text-white/75">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_10px_24px_rgba(3,9,20,0.36)] px-5 py-3.5 text-xs sm:text-sm">
+            <div className="flex items-center gap-2.5 text-[#64748B] dark:text-slate-200">
               <Cpu className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>{copy.domoticaHintPre}</span>
             </div>
@@ -766,7 +766,7 @@ export function ProOverviewPage({
       <section id="cta-final" className="pt-16 sm:pt-20 pb-14 sm:pb-18 scroll-mt-24">
         <CorporateContainer className="space-y-5">
           <FeaturesRevealBlock delayMs={50} reducedMotion={reducedMotion}>
-            <div className="rounded-3xl bg-[#0B1A2D] dark:bg-white/[0.05] border border-[#0B1A2D] dark:border-white/25 dark:shadow-[0_16px_36px_rgba(0,0,0,0.45)] pt-10 sm:pt-14 lg:pt-16 pb-8 sm:pb-12 lg:pb-14 px-7 sm:px-12 lg:px-14 text-white">
+            <div className="rounded-3xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] border border-[#0B1A2D] dark:border-white/[0.22] dark:shadow-[0_20px_50px_rgba(3,9,20,0.56)] pt-10 sm:pt-14 lg:pt-16 pb-8 sm:pb-12 lg:pb-14 px-7 sm:px-12 lg:px-14 text-white">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
                 <div className="space-y-3.5 max-w-2xl">
                   <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B7F229]">

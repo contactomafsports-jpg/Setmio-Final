@@ -112,7 +112,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
             </div>
 
             {/* Lateral: App blanca del club + TPV barra */}
-            <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
+            <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-white/[0.14] dark:border-white/[0.22] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2 text-xs pb-2.5 border-b border-white/[0.12]">
                   <span className="font-bold text-white">{L.clubsWlApp}</span>
@@ -207,7 +207,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
               </div>
             </div>
 
-            <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
+            <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-white/[0.14] dark:border-white/[0.22] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
                   <span className="font-bold">{L.escuelasRoll}</span>
@@ -306,7 +306,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
               </div>
             </div>
 
-            <div className="lg:col-span-5 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
+            <div className="lg:col-span-5 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-white/[0.14] dark:border-white/[0.22] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
                   <span className="font-bold">{L.profesNotebook}</span>
@@ -407,7 +407,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
               </div>
             </div>
 
-            <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
+            <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-white/[0.14] dark:border-white/[0.22] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
                   <span className="font-bold">{L.adminGateTitle}</span>
@@ -485,7 +485,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
               </div>
             </div>
 
-            <div className="lg:col-span-5 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
+            <div className="lg:col-span-5 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-white/[0.14] dark:border-white/[0.22] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
                   <span className="font-bold">{L.fedCensus}</span>
@@ -575,7 +575,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
               </div>
             </div>
 
-            <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
+            <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-white/[0.14] dark:border-white/[0.22] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
                   <span className="font-bold">{L.equiposFund}</span>
@@ -639,7 +639,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
               </div>
             </div>
 
-            <div className="lg:col-span-5 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
+            <div className="lg:col-span-5 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-white/[0.14] dark:border-white/[0.22] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
                   <span className="font-bold">{L.proDossier}</span>
@@ -715,7 +715,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
               </div>
             </div>
 
-            <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
+            <div className="lg:col-span-4 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-white/[0.14] dark:border-white/[0.22] p-4 sm:p-5 text-white flex flex-col justify-between gap-4">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.12]">
                   <span className="font-bold">{L.orgRanking}</span>
@@ -755,21 +755,21 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
   };
 
   return (
-    <div className="rounded-[24px] border border-[#E5E7EB] dark:border-white/[0.10] bg-[#0B1A2D] dark:bg-white/[0.06] text-white overflow-hidden shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_14px_34px_rgba(0,0,0,0.42)]">
+    <div className="rounded-[24px] border border-[#E5E7EB] dark:border-white/[0.15] bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] text-white overflow-hidden shadow-lg shadow-[#0B1A2D]/10 dark:shadow-[0_14px_34px_rgba(3,9,20,0.48)]">
       {/* Cabecera de ventana del mockup */}
-      <div className="px-4 sm:px-6 py-3 bg-[#0B1A2D] dark:bg-[#0B1A2D] border-b border-white/[0.12] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="px-4 sm:px-6 py-3 bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] border-b border-white/[0.12] dark:border-white/[0.16] flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" aria-hidden="true" />
           <span className="font-semibold text-white">{meta.label}</span>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300 dark:text-slate-200">
           <span className="hidden sm:inline">{meta.contextTag}</span>
           <span className="font-mono text-[#B7F229] break-all sm:whitespace-nowrap">{meta.domain}</span>
         </div>
       </div>
 
       {/* Cuerpo */}
-      <div className="p-4 sm:p-6 bg-[#E5E7EB]/15 dark:bg-[#0B1A2D]/50">{renderContent()}</div>
+      <div className="p-4 sm:p-6 bg-[#E5E7EB]/15 dark:bg-[color-mix(in_srgb,#FFFFFF_5%,#0B1A2D)]">{renderContent()}</div>
     </div>
   );
 };

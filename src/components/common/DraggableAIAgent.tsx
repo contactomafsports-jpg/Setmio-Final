@@ -707,12 +707,12 @@ export const DraggableAIAgent: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
             className={
               isFullscreen
-                ? 'w-full h-[100dvh] sm:h-[calc(100dvh-3rem)] sm:max-w-[960px] bg-white dark:bg-[#0B1A2D] sm:border sm:border-[#E5E7EB] sm:dark:border-white/[0.14] sm:rounded-3xl shadow-[0_24px_64px_rgba(11,26,45,0.28)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-dialog-enter motion-reduce:animate-none'
-                : 'w-full h-[100dvh] sm:h-auto sm:max-h-[82vh] sm:min-h-[540px] sm:w-[520px] sm:max-w-[calc(100vw-3rem)] bg-white dark:bg-[#0B1A2D] sm:border sm:border-[#E5E7EB] sm:dark:border-white/[0.14] rounded-none sm:rounded-3xl shadow-[0_24px_64px_rgba(11,26,45,0.28)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-dialog-enter motion-reduce:animate-none'
+                ? 'w-full h-[100dvh] sm:h-[calc(100dvh-3rem)] sm:max-w-[960px] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_5%,#0B1A2D)] sm:border sm:border-[#E5E7EB] sm:dark:border-white/[0.20] sm:rounded-3xl shadow-[0_24px_64px_rgba(11,26,45,0.28)] dark:shadow-[0_24px_64px_rgba(3,9,20,0.72)] flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-dialog-enter motion-reduce:animate-none'
+                : 'w-full h-[100dvh] sm:h-auto sm:max-h-[82vh] sm:min-h-[540px] sm:w-[520px] sm:max-w-[calc(100vw-3rem)] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_5%,#0B1A2D)] sm:border sm:border-[#E5E7EB] sm:dark:border-white/[0.20] rounded-none sm:rounded-3xl shadow-[0_24px_64px_rgba(11,26,45,0.28)] dark:shadow-[0_24px_64px_rgba(3,9,20,0.72)] flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-dialog-enter motion-reduce:animate-none'
             }
           >
             {/* Cabecera agente con icono violeta destellos + Asistente IA + Setmio + Estado En línea lima */}
-            <div className="px-5 py-3.5 bg-[#F5F7F8] dark:bg-[#0B1A2D] border-b border-[#E5E7EB] dark:border-white/[0.12] flex items-center justify-between gap-3 shrink-0">
+            <div className="px-5 py-3.5 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_9%,#0B1A2D)] border-b border-[#E5E7EB] dark:border-white/[0.15] flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <span className="w-10 h-10 rounded-xl bg-[#8B5CF6] text-white flex items-center justify-center shrink-0">
                   <Sparkles className="w-5 h-5" aria-hidden="true" />
@@ -722,7 +722,7 @@ export const DraggableAIAgent: React.FC = () => {
                     <span className="text-sm font-bold text-[#0B1A2D] dark:text-white tracking-tight leading-tight">
                       {headerInfo.title}
                     </span>
-                    <span className="text-[11px] font-semibold text-[#64748B] dark:text-white/70 truncate">
+                    <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300 truncate">
                       · {headerInfo.subtitle}
                     </span>
                   </div>
@@ -740,7 +740,7 @@ export const DraggableAIAgent: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsFullscreen(!isFullscreen)}
-                  className="hidden sm:flex w-9 h-9 rounded-full text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#E5E7EB]/70 dark:hover:bg-white/[0.08] items-center justify-center transition cursor-pointer"
+                  className="hidden sm:flex w-9 h-9 rounded-full text-[#64748B] dark:text-slate-200 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#E5E7EB]/70 dark:hover:bg-white/[0.10] items-center justify-center transition cursor-pointer"
                   aria-label={isFullscreen ? aiModalCopy.closeAria : aiModalCopy.title}
                 >
                   {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -754,7 +754,7 @@ export const DraggableAIAgent: React.FC = () => {
                     setIsInputFocused(false);
                     setIsVirtualKeyboardOpen(false);
                   }}
-                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-full text-[#0B1A2D] dark:text-white bg-white dark:bg-white/[0.08] hover:bg-[#E5E7EB]/70 dark:hover:bg-white/[0.14] border border-[#E5E7EB] dark:border-white/[0.14] flex items-center justify-center transition cursor-pointer"
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-full text-[#0B1A2D] dark:text-white bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_14%,#0B1A2D)] hover:bg-[#E5E7EB]/70 dark:hover:bg-[color-mix(in_srgb,#FFFFFF_20%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] flex items-center justify-center transition cursor-pointer"
                   title={aiModalCopy.closeAria}
                   aria-label={aiModalCopy.closeAria}
                 >
@@ -764,7 +764,7 @@ export const DraggableAIAgent: React.FC = () => {
             </div>
 
             {/* Fila única de canales sin salto ni texto introductorio: Web · WhatsApp · Instagram · Facebook */}
-            <div className="px-4 sm:px-5 py-2 bg-[#F5F7F8]/60 dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.10] flex flex-nowrap items-center justify-between sm:justify-start gap-2 sm:gap-3 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden whitespace-nowrap text-[11px] text-[#64748B] dark:text-white/70 shrink-0">
+            <div className="px-4 sm:px-5 py-2 bg-[#F5F7F8]/60 dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border-b border-[#E5E7EB] dark:border-white/[0.14] flex flex-nowrap items-center justify-between sm:justify-start gap-2 sm:gap-3 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden whitespace-nowrap text-[11px] text-[#64748B] dark:text-slate-200 shrink-0">
               <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85 shrink-0 whitespace-nowrap">
                 <Globe className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span>Web</span>
@@ -800,7 +800,7 @@ export const DraggableAIAgent: React.FC = () => {
                     className={`max-w-[86%] rounded-2xl leading-relaxed ${
                       msg.sender === 'user'
                         ? 'bg-[#B7F229] text-[#0B1A2D] font-medium px-4 py-2.5 rounded-br-sm shadow-xs'
-                        : 'bg-[#F5F7F8] dark:bg-white/[0.06] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-white/[0.12] px-4 py-3 rounded-bl-sm space-y-2.5'
+                        : 'bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-white/[0.18] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] px-4 py-3 rounded-bl-sm space-y-2.5'
                     }`}
                   >
                     <p className="whitespace-pre-wrap">{msg.text}</p>
@@ -828,7 +828,7 @@ export const DraggableAIAgent: React.FC = () => {
 
             {/* Opciones rápidas horizontales siempre visibles sobre input (sin X, contextual tras respuesta, fade + indicador de desborde) */}
             {showQuickPrompts && (
-              <div className="relative bg-[#F5F7F8] dark:bg-white/[0.04] border-t border-[#E5E7EB] dark:border-white/[0.12] pt-2.5 pb-1.5 shrink-0">
+              <div className="relative bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border-t border-[#E5E7EB] dark:border-white/[0.15] pt-2.5 pb-1.5 shrink-0">
                 <div
                   ref={promptsScrollRef}
                   onScroll={updatePromptOverflow}
@@ -849,7 +849,7 @@ export const DraggableAIAgent: React.FC = () => {
                       key={`${activeTopic}-${hint}`}
                       type="button"
                       onClick={() => sendCorporateAiMessage(label, hint)}
-                      className="shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-white/[0.14] hover:border-[#8B5CF6] dark:hover:border-[#B7F229] hover:bg-[#8B5CF6]/10 dark:hover:bg-[#B7F229]/15 text-[11px] font-semibold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
+                      className="shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] hover:border-[#8B5CF6] dark:hover:border-[#B7F229] hover:bg-[#8B5CF6]/10 dark:hover:bg-[#B7F229]/18 text-[11px] font-semibold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <Icon className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#B7F229] shrink-0" />
                       <span>{label}</span>
@@ -862,7 +862,7 @@ export const DraggableAIAgent: React.FC = () => {
                     type="button"
                     onClick={() => scrollPromptsBy('start')}
                     aria-label="Desplazar sugerencias hacia atrás"
-                    className="absolute start-1.5 top-[calc(50%+2px)] -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-[#0B1A2D]/95 border border-[#E5E7EB] dark:border-white/20 text-[#0B1A2D] dark:text-white shadow-xs flex items-center justify-center hover:border-[#8B5CF6] dark:hover:border-[#B7F229] transition-colors cursor-pointer"
+                    className="absolute start-1.5 top-[calc(50%+2px)] -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.24] text-[#0B1A2D] dark:text-white shadow-xs flex items-center justify-center hover:border-[#8B5CF6] dark:hover:border-[#B7F229] transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="w-3.5 h-3.5 rtl:rotate-180" />
                   </button>
@@ -873,7 +873,7 @@ export const DraggableAIAgent: React.FC = () => {
                     type="button"
                     onClick={() => scrollPromptsBy('end')}
                     aria-label="Ver más sugerencias"
-                    className="absolute end-1.5 top-[calc(50%+2px)] -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-[#0B1A2D]/95 border border-[#E5E7EB] dark:border-white/20 text-[#0B1A2D] dark:text-white shadow-xs flex items-center justify-center hover:border-[#8B5CF6] dark:hover:border-[#B7F229] transition-colors cursor-pointer"
+                    className="absolute end-1.5 top-[calc(50%+2px)] -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.24] text-[#0B1A2D] dark:text-white shadow-xs flex items-center justify-center hover:border-[#8B5CF6] dark:hover:border-[#B7F229] transition-colors cursor-pointer"
                   >
                     <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />
                   </button>
@@ -884,11 +884,11 @@ export const DraggableAIAgent: React.FC = () => {
             {/* Formulario inferior con input, enviar lima y microcopy de privacidad debajo */}
             <form
               onSubmit={handleSubmit}
-              className={`px-4 pb-3.5 bg-[#F5F7F8] dark:bg-white/[0.04] shrink-0 ${
-                showQuickPrompts ? 'pt-1.5' : 'pt-3 border-t border-[#E5E7EB] dark:border-white/[0.12]'
+              className={`px-4 pb-3.5 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] shrink-0 ${
+                showQuickPrompts ? 'pt-1.5' : 'pt-3 border-t border-[#E5E7EB] dark:border-white/[0.15]'
               }`}
             >
-              <div className="flex items-center gap-2 rounded-full bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-white/[0.16] focus-within:border-[#8B5CF6] dark:focus-within:border-[#B7F229] ps-4 pe-1.5 py-1.5 transition-colors">
+              <div className="flex items-center gap-2 rounded-full bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_14%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.24] hover:dark:border-white/[0.36] focus-within:border-[#8B5CF6] dark:focus-within:border-[#B7F229] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] ps-4 pe-1.5 py-1.5 transition-colors">
                 <input
                   ref={corpInputRef}
                   type="text"
@@ -897,7 +897,7 @@ export const DraggableAIAgent: React.FC = () => {
                   onBlur={() => setIsInputFocused(false)}
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder={aiModalCopy.placeholder}
-                  className="flex-1 min-w-0 bg-transparent py-1 text-xs text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-white/55 focus:outline-none"
+                  className="flex-1 min-w-0 bg-transparent py-1 text-xs text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-white/60 focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -909,7 +909,7 @@ export const DraggableAIAgent: React.FC = () => {
                   <Send className="w-4 h-4 sm:w-3.5 sm:h-3.5 rtl:rotate-180" />
                 </button>
               </div>
-              <p className="mt-1.5 px-2 text-[10px] leading-snug text-[#64748B] dark:text-white/65 text-center">
+              <p className="mt-1.5 px-2 text-[10px] leading-snug text-[#64748B] dark:text-slate-300 text-center">
                 {aiModalCopy.privacyNote}
               </p>
             </form>

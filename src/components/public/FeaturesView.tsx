@@ -128,7 +128,7 @@ export const FeaturesSecondaryButton: React.FC<
   <button
     type="button"
     {...props}
-    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-slate-300/90 dark:border-white/[0.16] bg-white dark:bg-white/[0.04] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/60 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] transition-[transform,color,background-color,border-color] duration-200 ease-out md:hover:-translate-y-[1px] motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer active:scale-[0.98] disabled:opacity-60 whitespace-normal text-center leading-snug ${className}`}
+    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-slate-300/90 dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/60 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-[14px] dark:shadow-[0_6px_16px_rgba(3,9,20,0.32)] transition-[transform,color,background-color,border-color] duration-200 ease-out md:hover:-translate-y-[1px] motion-reduce:transition-none motion-reduce:hover:translate-y-0 cursor-pointer active:scale-[0.98] disabled:opacity-60 whitespace-normal text-center leading-snug ${className}`}
   >
     {icon}
     <span>{children}</span>
@@ -156,7 +156,7 @@ export const FeaturesCtaBanner: React.FC<{
   tertiaryLabel,
   onTertiary,
 }) => (
-  <section className="rounded-3xl bg-[#0B1A2D] dark:bg-white/[0.05] border border-white/[0.14] dark:border-white/25 dark:shadow-[0_16px_36px_rgba(0,0,0,0.45)] pt-10 sm:pt-14 lg:pt-16 pb-8 sm:pb-12 lg:pb-14 px-7 sm:px-12 lg:px-14 text-white">
+  <section className="rounded-3xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] border border-white/[0.14] dark:border-white/[0.22] dark:shadow-[0_20px_50px_rgba(3,9,20,0.56)] pt-10 sm:pt-14 lg:pt-16 pb-8 sm:pb-12 lg:pb-14 px-7 sm:px-12 lg:px-14 text-white">
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
       <div className="space-y-3.5 max-w-2xl">
         <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B7F229]">
@@ -166,7 +166,7 @@ export const FeaturesCtaBanner: React.FC<{
         <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.12] text-white text-balance font-display">
           {title}
         </h2>
-        <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+        <p className="text-sm sm:text-base text-slate-300 dark:text-slate-200 leading-relaxed">
           {subtitle}
         </p>
       </div>
@@ -302,7 +302,7 @@ export const RelatedModulesCarousel: React.FC<{
           <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
             {copy.relatedHeading}
           </h2>
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-300">
             {copy.relatedCountTemplate.replace('{count}', String(modules.length))}
           </span>
         </div>
@@ -322,7 +322,7 @@ export const RelatedModulesCarousel: React.FC<{
             onClick={() => scrollToIndex(activeIdx - 1)}
             disabled={!canPrev}
             aria-label={copy.prevRelatedAria}
-            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-white/[0.16] bg-white dark:bg-white/[0.04] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] dark:shadow-[0_8px_20px_rgba(3,9,20,0.36)] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
           </button>
@@ -347,24 +347,24 @@ export const RelatedModulesCarousel: React.FC<{
                   e.preventDefault();
                   onSelectModule(mod.id);
                 }}
-                className="w-[288px] sm:w-[330px] lg:w-[calc((100%-2.5rem)/3)] shrink-0 snap-start text-start p-6 rounded-2xl bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
+                className="w-[288px] sm:w-[330px] lg:w-[calc((100%-2.5rem)/3)] shrink-0 snap-start text-start p-6 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between gap-4 cursor-pointer group min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
               >
                 <div className="space-y-3 min-w-0">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono font-bold">
                     <span className="inline-flex items-center gap-2 text-[#0B1A2D] dark:text-[#B7F229]">
-                      <span className="w-7 h-7 rounded-lg bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] inline-flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-lg bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_14%,#0B1A2D)] text-[#B7F229] inline-flex items-center justify-center shrink-0">
                         <ModIcon className="w-3.5 h-3.5" />
                       </span>
                       <span className="tabular-nums">{mod.order}</span>
                     </span>
-                    <span className="font-sans font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <span className="font-sans font-medium text-slate-500 dark:text-slate-300 truncate">
                       {modCopy?.categoryLabel || mod.categoryLabel}
                     </span>
                   </div>
                   <div className="text-base font-bold text-[#0B1A2D] dark:text-white font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
                     {modCopy?.title || mod.title}
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-200 leading-relaxed">
                     {modCopy?.shortDesc || mod.shortDesc}
                   </p>
                 </div>
@@ -383,7 +383,7 @@ export const RelatedModulesCarousel: React.FC<{
             onClick={() => scrollToIndex(activeIdx + 1)}
             disabled={!canNext}
             aria-label={copy.nextRelatedAria}
-            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-white/[0.16] bg-white dark:bg-white/[0.04] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
+            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] dark:shadow-[0_8px_20px_rgba(3,9,20,0.36)] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
           >
             <ChevronRight className="w-4 h-4 rtl:rotate-180" />
           </button>
@@ -407,13 +407,13 @@ export const RelatedModulesCarousel: React.FC<{
                   className={`h-2 rounded-full transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
                     active
                       ? 'w-6 bg-[#0B1A2D] dark:bg-[#B7F229]'
-                      : 'w-2 bg-slate-300 dark:bg-white/[0.20] hover:bg-slate-400 dark:hover:bg-slate-500'
+                      : 'w-2 bg-slate-300 dark:bg-white/[0.22] hover:bg-slate-400 dark:hover:bg-slate-400'
                   }`}
                 />
               );
             })}
           </div>
-          <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-400">
+          <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-300">
             {activeIdx + 1} / {totalStops}
           </span>
         </div>
@@ -609,7 +609,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
         className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip"
       >
         {/* 1. BREADCRUMB & HERO SUMMARY */}
-        <section className="border-b border-slate-200/80 dark:border-white/[0.10] pt-3 pb-7 sm:pt-4 sm:pb-11">
+        <section className="border-b border-slate-200/80 dark:border-white/[0.12] pt-3 pb-7 sm:pt-4 sm:pb-11">
           <CorporateContainer className="space-y-6 sm:space-y-8">
             <nav
               aria-label={common.breadcrumbs.ariaLabel}
@@ -621,33 +621,33 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   e.preventDefault();
                   navigate('/', 'home');
                 }}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
               </a>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/55 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <a
                 href="/pro"
                 onClick={(e) => {
                   e.preventDefault();
                   navigate('/pro', 'pro');
                 }}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {common.nav.setmioProBrand}
               </a>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/55 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <a
                 href="/funcionalidades"
                 onClick={(e) => {
                   e.preventDefault();
                   handleBackToCatalog();
                 }}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 {copy.breadcrumbFeatures}
               </a>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/55 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white">
                 {modBreadcrumb}
               </span>
@@ -657,7 +657,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
                 <div className="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] inline-flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] text-[#B7F229] inline-flex items-center justify-center shrink-0">
                       <Icon className="w-5 h-5" />
                     </span>
                     <CorporateEyebrow accent="lime">
@@ -672,7 +672,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   </FeaturesRevealBlock>
 
                   <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
-                    <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                    <p className="text-sm sm:text-base text-slate-600 dark:text-slate-200 leading-relaxed max-w-2xl">
                       {modFullDesc}
                     </p>
                   </FeaturesRevealBlock>
@@ -687,11 +687,11 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   </div>
                 </div>
 
-                <aside className="lg:col-span-4 rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] p-6 sm:p-7 space-y-3 min-w-0 text-start">
-                  <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
+                <aside className="lg:col-span-4 rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] p-6 sm:p-7 space-y-3 min-w-0 text-start">
+                  <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-300">
                     {copy.advantageLabel}
                   </div>
-                  <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
+                  <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-200">
                     {modWorkflow.map((note) => (
                       <li key={note} className="flex items-start gap-2 leading-relaxed">
                         <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -706,19 +706,19 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
         </section>
 
         {/* 2. PRODUCT PREVIEW, CAPABILITIES & RELATED MODULES CAROUSEL */}
-        <section className="py-10 sm:py-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.10]">
+        <section className="py-10 sm:py-16 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_3%,#0B1A2D)] border-b border-slate-200/80 dark:border-white/[0.12]">
           <CorporateContainer className="space-y-10 sm:space-y-12">
             <FeaturesRevealBlock delayMs={70} reducedMotion={reducedMotion}>
               <FeatureModulePreview module={selectedModule} reducedMotion={reducedMotion} />
             </FeaturesRevealBlock>
 
             <FeaturesRevealBlock delayMs={80} reducedMotion={reducedMotion}>
-              <div className="rounded-2xl bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] p-6 sm:p-8 space-y-5 text-start">
+              <div className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] p-6 sm:p-8 space-y-5 text-start">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
                     {copy.capabilitiesHeading}
                   </h2>
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-300">
                     {copy.capabilitiesSub}
                   </span>
                 </div>
@@ -726,7 +726,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   {modBullets.map((bullet) => (
                     <div
                       key={bullet}
-                      className="p-4 sm:p-5 rounded-xl bg-[#F5F7F8] dark:bg-[#0B1A2D] border border-slate-200/80 dark:border-white/[0.10] flex items-start gap-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed"
+                      className="p-4 sm:p-5 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] flex items-start gap-3 text-sm text-slate-700 dark:text-slate-100 leading-relaxed"
                     >
                       <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                       <span>{bullet}</span>
@@ -779,7 +779,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
   if (notFoundSlug) {
     return (
       <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-        <section className="border-b border-slate-200/80 dark:border-white/[0.10] pt-3 pb-10 sm:pt-4 sm:pb-16">
+        <section className="border-b border-slate-200/80 dark:border-white/[0.12] pt-3 pb-10 sm:pt-4 sm:pb-16">
           <CorporateContainer className="space-y-8">
             <nav
               aria-label={common.breadcrumbs.ariaLabel}
@@ -791,35 +791,35 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   e.preventDefault();
                   navigate('/', 'home');
                 }}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
               >
                 {common.breadcrumbs.home}
               </a>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/55 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <a
                 href="/funcionalidades"
                 onClick={(e) => {
                   e.preventDefault();
                   handleBackToCatalog();
                 }}
-                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
               >
                 {copy.breadcrumbFeatures}
               </a>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/55 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-[#0B1A2D] dark:text-white truncate min-w-0">
                 {copy.notFoundTitle}
               </span>
             </nav>
 
-            <div className="max-w-2xl rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] p-8 sm:p-10 space-y-5 text-start">
+            <div className="max-w-2xl rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] p-8 sm:p-10 space-y-5 text-start">
               <CorporateEyebrow accent="navy">{copy.notFoundEyebrow}</CorporateEyebrow>
               <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] font-display text-balance">
                 {copy.notFoundTitle}
               </h1>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-200 leading-relaxed">
                 {copy.notFoundDescPre}
-                <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-white dark:bg-[#0B1A2D] border border-slate-200 dark:border-white/[0.10]">
+                <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_14%,#0B1A2D)] border border-slate-200 dark:border-white/[0.22]">
                   /modulos/{notFoundSlug}
                 </span>
                 {copy.notFoundDescPost}
@@ -869,7 +869,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
       {/* 1. HERO MÓDULOS PRO — MIGAS ALTAS, PANEL OSCURO SEPARADO CON MOCKUP CORTO DEGRADADO, ÍNDICE EN PRIMERA PANTALLA Y ESPACIO BARRA INFERIOR */}
-      <section className="border-b border-slate-200/80 dark:border-white/[0.10] pt-3 pb-3 sm:pt-4 sm:pb-3.5">
+      <section className="border-b border-slate-200/80 dark:border-white/[0.12] pt-3 pb-3 sm:pt-4 sm:pb-3.5">
         <CorporateContainer>
           <div className="space-y-5 sm:space-y-6">
           <nav aria-label={common.breadcrumbs.ariaLabel} className="flex flex-wrap items-center gap-1.5 text-xs min-w-0">
@@ -879,22 +879,22 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                 e.preventDefault();
                 navigate('/', 'home');
               }}
-              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
             </a>
-            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/55 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <a
               href="/pro"
               onClick={(e) => {
                 e.preventDefault();
                 navigate('/pro', 'pro');
               }}
-              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.nav.pro}
             </a>
-            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/55 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
               {copy.breadcrumbFeatures}
             </span>
@@ -907,7 +907,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                 <h1 className="text-[28px] sm:text-4xl lg:text-[40px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
                   {copy.heroTitle}
                 </h1>
-                <p className="text-sm sm:text-[15px] text-[#64748B] dark:text-slate-300 leading-relaxed max-w-xl">
+                <p className="text-sm sm:text-[15px] text-[#64748B] dark:text-slate-200 leading-relaxed max-w-xl">
                   {copy.heroSubtitle}
                 </p>
 
@@ -941,7 +941,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
 
             {/* Panel separado oscuro con mockup corto degradado (sin violeta) */}
             <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion} className="lg:col-span-7 min-w-0">
-              <div className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] border border-[#0B1A2D]/15 dark:border-white/[0.18] bg-[#071220] text-white shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_20px_50px_rgba(0,0,0,0.48)] p-4 pt-14 sm:p-5 sm:pt-16">
+              <div className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] border border-[#0B1A2D]/15 dark:border-white/[0.18] bg-[#071220] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] text-white shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_20px_50px_rgba(3,9,20,0.52)] p-4 pt-14 sm:p-5 sm:pt-16">
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute -top-20 -end-16 w-60 h-60 rounded-full bg-[#B7F229]/[0.09] blur-3xl"
@@ -955,13 +955,13 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                       e.preventDefault();
                       navigate('/pro', 'pro');
                     }}
-                    className="pointer-events-auto inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1 -ms-1.5 text-xs font-medium text-white/80 hover:text-[#B7F229] hover:bg-white/[0.08] transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
+                    className="pointer-events-auto inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1 -ms-1.5 text-xs font-medium text-white/85 hover:text-[#B7F229] hover:bg-white/[0.08] transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
                   >
                     <ArrowLeft className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
                     <span>{copy.backToProLabel}</span>
                   </a>
 
-                  <span className="hidden sm:inline-flex items-center rounded-full bg-white/[0.08] backdrop-blur-md border border-white/[0.16] px-3 py-1.5 text-[11px] font-semibold text-white/85">
+                  <span className="hidden sm:inline-flex items-center rounded-full bg-white/[0.10] backdrop-blur-md border border-white/[0.20] px-3 py-1.5 text-[11px] font-semibold text-white/90">
                     {ex.sampleView}
                   </span>
                 </div>
@@ -970,11 +970,11 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                 <div className="relative max-h-[164px] sm:max-h-[196px] overflow-hidden rounded-2xl">
                   <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-3.5 items-start">
                     {/* Desktop Club Panel */}
-                    <div className="md:col-span-7 lg:col-span-8 rounded-2xl bg-[#0B1A2D] border border-white/[0.14] p-3.5 flex flex-col gap-3 min-w-0">
+                    <div className="md:col-span-7 lg:col-span-8 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-white/[0.14] dark:border-white/[0.20] p-3.5 flex flex-col gap-3 min-w-0">
                       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-white/[0.12] pb-2">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
                           <SetmioLogo variant="horizontal" theme="dark" size="xs" showSubtitle={false} />
-                          <span className="hidden sm:inline text-white/30">|</span>
+                          <span className="hidden sm:inline text-white/40">|</span>
                           <span className="text-[11px] font-semibold text-white/90 leading-snug">
                             {laptopMockup.clubName}
                           </span>
@@ -985,24 +985,24 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                       </div>
 
                       <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2">
-                        <div className="rounded-xl bg-white/[0.05] border border-white/[0.10] px-2.5 py-2 min-w-0">
-                          <div className="text-[10px] text-white/75 leading-snug">
+                        <div className="rounded-xl bg-white/[0.05] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-white/[0.10] dark:border-white/[0.20] px-2.5 py-2 min-w-0">
+                          <div className="text-[10px] text-white/80 leading-snug">
                             {laptopMockup.bookingsTodayLabel}
                           </div>
                           <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-white mt-0.5 leading-tight">
                             {laptopMockup.bookingsTodayValue}
                           </div>
                         </div>
-                        <div className="rounded-xl bg-white/[0.05] border border-white/[0.10] px-2.5 py-2 min-w-0">
-                          <div className="text-[10px] text-white/75 leading-snug">
+                        <div className="rounded-xl bg-white/[0.05] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-white/[0.10] dark:border-white/[0.20] px-2.5 py-2 min-w-0">
+                          <div className="text-[10px] text-white/80 leading-snug">
                             {laptopMockup.activePlayersLabel}
                           </div>
                           <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-white mt-0.5 leading-tight">
                             {laptopMockup.activePlayersValue}
                           </div>
                         </div>
-                        <div className="rounded-xl bg-white/[0.05] border border-white/[0.10] px-2.5 py-2 min-w-0">
-                          <div className="text-[10px] text-white/75 leading-snug">
+                        <div className="rounded-xl bg-white/[0.05] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-white/[0.10] dark:border-white/[0.20] px-2.5 py-2 min-w-0">
+                          <div className="text-[10px] text-white/80 leading-snug">
                             {laptopMockup.monthlyRevenueLabel}
                           </div>
                           <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-[#B7F229] mt-0.5 leading-tight">
@@ -1015,7 +1015,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                         {laptopMockup.recentActivity.slice(0, 2).map((item, idx) => (
                           <div
                             key={idx}
-                            className="flex items-center gap-2 rounded-lg bg-white/[0.04] border border-white/[0.08] px-2.5 py-1.5 text-[11px] text-white/85 leading-snug min-w-0"
+                            className="flex items-center gap-2 rounded-lg bg-white/[0.04] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-white/[0.08] dark:border-white/[0.18] px-2.5 py-1.5 text-[11px] text-white/90 leading-snug min-w-0"
                           >
                             <span
                               aria-hidden="true"
@@ -1030,10 +1030,10 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                     </div>
 
                     {/* Mobile App Preview */}
-                    <div className="hidden md:flex md:col-span-5 lg:col-span-4 rounded-2xl bg-[#0B1A2D] border border-white/[0.16] p-3.5 flex-col gap-2.5 shadow-lg min-w-0">
+                    <div className="hidden md:flex md:col-span-5 lg:col-span-4 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-white/[0.16] dark:border-white/[0.20] p-3.5 flex-col gap-2.5 shadow-lg min-w-0">
                       <div className="flex items-center justify-between gap-2 border-b border-white/[0.10] pb-2">
                         <div className="min-w-0">
-                          <div className="text-[10px] font-semibold uppercase tracking-[0.10em] text-white/55 truncate">
+                          <div className="text-[10px] font-semibold uppercase tracking-[0.10em] text-white/75 truncate">
                             {ex.exampleAppClub}
                           </div>
                           <div className="text-xs font-bold text-white truncate">
@@ -1043,9 +1043,9 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                         <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" aria-hidden="true" />
                       </div>
 
-                      <div className="rounded-xl bg-white/[0.06] border border-white/[0.12] p-2.5 space-y-1">
+                      <div className="rounded-xl bg-white/[0.06] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-white/[0.12] dark:border-white/[0.20] p-2.5 space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-semibold text-white/65">
+                          <span className="text-[10px] font-semibold text-white/80">
                             {mobileMockup.matchesTitle}
                           </span>
                           <span className="inline-flex items-center rounded bg-[#B7F229] px-1.5 py-0.5 text-[9px] font-extrabold text-[#0B1A2D]">
@@ -1055,7 +1055,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                         <div className="text-xs font-bold text-white leading-snug">
                           {mobileMockup.nextMatchCourt}
                         </div>
-                        <div className="text-[11px] text-white/75 leading-snug">
+                        <div className="text-[11px] text-white/80 leading-snug">
                           {mobileMockup.nextMatchTime}
                         </div>
                       </div>
@@ -1065,7 +1065,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   {/* Degradado inferior de cierre del mockup */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-20 bg-[linear-gradient(180deg,rgba(7,18,32,0)_0%,rgba(7,18,32,0.82)_65%,#071220_100%)]"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-20 bg-[linear-gradient(180deg,rgba(7,18,32,0)_0%,rgba(7,18,32,0.82)_65%,#071220_100%)] dark:bg-[linear-gradient(180deg,rgba(28,42,60,0)_0%,rgba(28,42,60,0.84)_65%,#1C2A3C_100%)]"
                   />
                 </div>
               </div>
@@ -1073,7 +1073,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
           </div>
 
           {/* Índice de los 9 módulos separado del mockup, visible en primera pantalla */}
-          <div className="rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.12] p-3 sm:p-4">
+          <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_10px_28px_rgba(3,9,20,0.38)] p-3 sm:p-4">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {[...CORPORATE_MODULES]
                 .sort((a, b) => Number(a.order) - Number(b.order))
@@ -1098,7 +1098,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                         chipsEntered
                           ? 'opacity-100 translate-y-0'
                           : 'opacity-0 translate-y-2'
-                      } bg-white dark:bg-[#0B1A2D] hover:bg-[#0B1A2D] hover:text-white dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] border-slate-200 dark:border-white/[0.14] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] text-[#0B1A2D] dark:text-white group`}
+                      } bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] hover:bg-[#0B1A2D] hover:text-white dark:hover:bg-[#B7F229] dark:hover:text-[#0B1A2D] border-slate-200 dark:border-white/[0.20] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] text-[#0B1A2D] dark:text-white group`}
                     >
                       <span className="font-mono text-[10px] font-bold text-[#64748B] group-hover:text-[#B7F229] dark:text-[#B7F229] dark:group-hover:text-[#0B1A2D]">
                         {mod.order}
@@ -1133,7 +1133,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                     className={`snap-start inline-flex items-center min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                       active
                         ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                        : 'bg-[#F5F7F8] dark:bg-white/[0.04] text-[#0B1A2D] dark:text-slate-300 border-slate-200/90 dark:border-white/[0.10] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
+                        : 'bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] text-[#0B1A2D] dark:text-slate-200 border-slate-200/90 dark:border-white/[0.15] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
                     }`}
                   >
                     <span>{cat.label}</span>
@@ -1153,7 +1153,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
       </section>
 
       {/* 2. UNIFORM MODULE CARDS CATALOG */}
-      <section className="pt-4 pb-10 sm:pt-4 sm:pb-16 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.10]">
+      <section className="pt-4 pb-10 sm:pt-4 sm:pb-16 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_3%,#0B1A2D)] border-b border-slate-200/80 dark:border-white/[0.12]">
         <CorporateContainer className="space-y-8">
           <div
             className={`grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch transition-opacity duration-200 ease-out motion-reduce:transition-none ${
@@ -1175,13 +1175,13 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                   reducedMotion={reducedMotion}
                   className="flex"
                 >
-                  <article className="w-full p-6 sm:p-7 rounded-2xl bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-black/25 transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-6 min-w-0 text-start">
+                  <article className="w-full p-6 sm:p-7 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] md:hover:-translate-y-0.5 md:hover:border-[#B7F229]/70 dark:md:hover:border-[#B7F229]/60 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] transition-[transform,border-color,box-shadow] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between space-y-6 min-w-0 text-start">
                     <div className="space-y-4 min-w-0">
                       <div className="flex items-center justify-between gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] text-[#B7F229] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_14%,#0B1A2D)] text-[#B7F229] flex items-center justify-center shrink-0">
                           <Icon className="w-5 h-5" />
                         </div>
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-end">
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 text-end">
                           <span className="font-mono font-bold tabular-nums me-1.5 text-[#0B1A2D] dark:text-[#B7F229]">
                             {mod.order}
                           </span>
@@ -1193,12 +1193,12 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                         <h2 className="text-xl font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
                           {modTitle}
                         </h2>
-                        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <p className="text-sm text-slate-600 dark:text-slate-200 leading-relaxed">
                           {modShortDesc}
                         </p>
                       </div>
 
-                      <ul className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-white/[0.10] text-xs text-slate-700 dark:text-slate-300">
+                      <ul className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-white/[0.12] text-xs text-slate-700 dark:text-slate-200">
                         {modBullets.slice(0, 3).map((b) => (
                           <li key={b} className="flex items-start gap-2.5">
                             <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#0B1A2D] dark:text-[#B7F229]" />
@@ -1208,7 +1208,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
                       </ul>
                     </div>
 
-                    <div className="pt-4 border-t border-slate-100 dark:border-white/[0.10] flex items-center justify-start">
+                    <div className="pt-4 border-t border-slate-100 dark:border-white/[0.12] flex items-center justify-start">
                       <a
                         href={mod.id === 'domotica-accesos' ? '/domotica' : `/modulos/${mod.id}`}
                         onClick={(e) => {

@@ -347,13 +347,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[92vh] sm:max-w-xl bg-white dark:bg-[#0E2239] border-0 sm:border sm:border-slate-200/90 sm:dark:border-[#1A314D] rounded-none sm:rounded-2xl px-4 py-6 sm:p-7 text-[#0B1A2D] dark:text-white overflow-y-auto overscroll-contain animate-float-in"
+        className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[92vh] sm:max-w-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border-0 sm:border sm:border-slate-200/90 sm:dark:border-white/[0.16] rounded-none sm:rounded-2xl px-4 py-6 sm:p-7 text-[#0B1A2D] dark:text-white dark:shadow-[0_24px_60px_rgba(3,9,20,0.60)] overflow-y-auto overscroll-contain animate-float-in"
       >
         <button
           type="button"
           aria-label={t('common.close', 'Cerrar')}
           onClick={handleClose}
-          className="min-h-[40px] min-w-[40px] flex items-center justify-center absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition-colors cursor-pointer"
+          className="min-h-[40px] min-w-[40px] flex items-center justify-center absolute top-4 right-4 p-2 rounded-xl text-slate-400 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.10] transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -365,7 +365,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
             {mode === 'login' ? t('auth.titleLogin', 'Acceso Usuarios Setmio') : t('register.title', 'Registro y Alta por Rol')}
           </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md mx-auto leading-relaxed">
+          <p className="text-xs text-slate-600 dark:text-slate-200 max-w-md mx-auto leading-relaxed">
             {mode === 'login'
               ? t('auth.subtitleLogin', 'Accede a tus reservas, partidas abiertas, torneos y monedero')
               : t('register.subtitle', 'Configura paso a paso tu cuenta o entorno en Setmio según tu rol.')}
@@ -387,8 +387,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     registerStep === s.step
                       ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
                       : registerStep > s.step
-                      ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] border-[#0B1A2D] dark:border-[#244163]'
-                      : 'bg-[#F7F9FC] text-slate-500 border-slate-200/80 dark:bg-[#071220] dark:text-slate-400 dark:border-[#1A314D]'
+                      ? 'bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] text-[#B7F229] border-[#0B1A2D] dark:border-white/[0.24]'
+                      : 'bg-[#F7F9FC] text-slate-500 border-slate-200/80 dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] dark:text-slate-300 dark:border-white/[0.16]'
                   }`}
                 >
                   <span>{s.label}</span>
@@ -410,41 +410,41 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {mode === 'login' ? (
             <>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-200 mb-1.5">
                   {t('auth.emailLabel', 'Correo Electrónico')}
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-400" />
+                  <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-400 dark:text-slate-300" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t('auth.emailPlaceholder', 'tu-correo@ejemplo.com')}
-                    className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-200 mb-1.5">
                   {t('auth.passwordLabel', 'Contraseña')}
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-400" />
+                  <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-400 dark:text-slate-300" />
                   <input
                     type={showLoginPassword ? 'text' : 'password'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full min-h-[44px] pl-10 pr-10 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full min-h-[44px] pl-10 pr-10 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword((prev) => !prev)}
                     aria-label={showLoginPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-slate-500 hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                   >
                     {showLoginPassword ? (
                       <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -456,12 +456,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               <div className="flex items-center justify-between gap-2 text-xs">
-                <label className="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300">
+                <label className="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-200">
                   <input
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded accent-[#0B1A2D]"
+                    className="rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                   />
                   <span>{t('auth.rememberMe', 'Recordarme')}</span>
                 </label>
@@ -495,7 +495,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {registerStep === 1 && (
                 <div key="step-1" className="space-y-4 animate-float-in motion-reduce:animate-none">
                   {urlPlan && (
-                    <div className="p-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-[#0B1A2D]/25 dark:border-[#B7F229]/45 text-xs text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
+                    <div className="p-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#0B1A2D]/25 dark:border-[#B7F229]/55 text-xs text-[#0B1A2D] dark:text-slate-100 flex items-center gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                       <span>
                         {t('register.preselectedPlan', 'Plan preseleccionado:')}{' '}
@@ -514,7 +514,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                   {/* Ecosystem Compact Selector: Setmio Pro vs Setmio Player */}
                   <div className="space-y-1.5 text-left">
-                    <span className="block text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <span className="block text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-300">
                       Elige tu ecosistema
                     </span>
                     <div
@@ -530,7 +530,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         className={`p-3 rounded-xl border text-left transition-colors motion-reduce:transition-none cursor-pointer ${
                           ecosystemTrack === 'pro'
                             ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                            : 'bg-[#F7F9FC] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50'
+                            : 'bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] text-[#0B1A2D] dark:text-slate-200 border-slate-200/90 dark:border-white/[0.20] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50'
                         }`}
                       >
                         <div className="text-xs font-extrabold font-display leading-tight">
@@ -539,8 +539,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         <div
                           className={`text-[11px] mt-0.5 leading-snug ${
                             ecosystemTrack === 'pro'
-                              ? 'text-slate-300 dark:text-[#0B1A2D]/80'
-                              : 'text-slate-500 dark:text-slate-400'
+                              ? 'text-slate-300 dark:text-[#0B1A2D]/85'
+                              : 'text-slate-500 dark:text-slate-300'
                           }`}
                         >
                           Organizaciones y profesionales
@@ -555,7 +555,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         className={`p-3 rounded-xl border text-left transition-colors motion-reduce:transition-none cursor-pointer ${
                           ecosystemTrack === 'player'
                             ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                            : 'bg-[#F7F9FC] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50'
+                            : 'bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] text-[#0B1A2D] dark:text-slate-200 border-slate-200/90 dark:border-white/[0.20] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50'
                         }`}
                       >
                         <div className="text-xs font-extrabold font-display leading-tight">
@@ -564,8 +564,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         <div
                           className={`text-[11px] mt-0.5 leading-snug ${
                             ecosystemTrack === 'player'
-                              ? 'text-slate-300 dark:text-[#0B1A2D]/80'
-                              : 'text-slate-500 dark:text-slate-400'
+                              ? 'text-slate-300 dark:text-[#0B1A2D]/85'
+                              : 'text-slate-500 dark:text-slate-300'
                           }`}
                         >
                           Jugadores y socios
@@ -580,7 +580,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         <span className="text-xs font-bold text-[#0B1A2D] dark:text-white font-display">
                           Selecciona tu perfil en Setmio Pro
                         </span>
-                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-300">
                           8 perfiles
                         </span>
                       </div>
@@ -596,15 +596,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               onClick={() => handleSelectProProfile(profile)}
                               className={`w-full p-2.5 sm:p-3 rounded-xl border text-left transition-colors motion-reduce:transition-none flex items-start gap-2.5 cursor-pointer ${
                                 isSelected
-                                  ? 'bg-[#F7F9FC] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229]'
-                                  : 'bg-white dark:bg-[#071220] border-slate-200/90 dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50'
+                                  ? 'bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#B7F229_10%,#1D2D42)] border-[#0B1A2D] dark:border-[#B7F229] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)]'
+                                  : 'bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border-slate-200/90 dark:border-white/[0.20] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50'
                               }`}
                             >
                               <div
                                 className={`w-8 h-8 rounded-lg shrink-0 flex items-center justify-center ${
                                   isSelected
                                     ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D]'
-                                    : 'bg-[#F7F9FC] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]'
+                                    : 'bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.18]'
                                 }`}
                               >
                                 <Icon className="w-4 h-4" />
@@ -613,7 +613,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 <div className="text-xs font-bold text-[#0B1A2D] dark:text-white leading-snug truncate">
                                   {profile.title}
                                 </div>
-                                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-snug line-clamp-2">
+                                <p className="text-[11px] text-slate-600 dark:text-slate-200 mt-0.5 leading-snug line-clamp-2">
                                   {profile.desc}
                                 </p>
                               </div>
@@ -623,7 +623,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       </div>
                     </div>
                   ) : (
-                    <div className="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-[#0B1A2D]/25 dark:border-[#B7F229]/40 text-left space-y-2.5">
+                    <div className="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#0B1A2D]/25 dark:border-[#B7F229]/45 dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] text-left space-y-2.5">
                       <div className="flex items-start gap-3">
                         <div className="w-9 h-9 rounded-lg bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] flex items-center justify-center shrink-0">
                           <User className="w-4 h-4" />
@@ -632,7 +632,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
                             Cuenta Personal Setmio Player
                           </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                          <p className="text-xs text-slate-600 dark:text-slate-200 mt-0.5 leading-relaxed">
                             Reserva pistas en segundos, únete a partidos abiertos por nivel, consulta tus estadísticas y conéctate con tus clubes.
                           </p>
                         </div>
@@ -653,7 +653,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               {registerStep === 2 && (
                 <div key="step-2" className="space-y-4 animate-float-in motion-reduce:animate-none">
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] px-3.5 py-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 border border-slate-200/90 dark:border-[#1A314D]">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] px-3.5 py-2.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 border border-slate-200/90 dark:border-white/[0.20] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)]">
                     <span className="truncate">
                       {t('register.roleBadge', 'Rol:')}{' '}
                       <strong>{activeRoleSummaryLabel}</strong>
@@ -668,18 +668,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-mono text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                    <label className="block text-[11px] font-mono text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                       {t('register.fullName', 'Nombre y Apellidos / Responsable')} *
                     </label>
                     <div className="relative">
-                      <User className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                      <User className="absolute left-3 top-3 w-4 h-4 text-slate-400 dark:text-slate-300" />
                       <input
                         type="text"
                         required
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder={t('register.fullNamePlaceholder', 'Ej. Nombre y apellidos')}
-                        className="w-full min-h-[42px] pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                        className="w-full min-h-[42px] pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                       />
                     </div>
                   </div>
@@ -689,14 +689,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       {t('register.email', 'Correo Electrónico (Obligatorio)')} *
                     </label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                      <Mail className="absolute left-3 top-3 w-4 h-4 text-slate-400 dark:text-slate-300" />
                       <input
                         type="email"
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="tu-correo@ejemplo.com"
-                        className="w-full min-h-[42px] pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                        className="w-full min-h-[42px] pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                       />
                     </div>
                   </div>
@@ -706,14 +706,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       {t('register.phone', 'Teléfono de Contacto (Obligatorio)')} *
                     </label>
                     <div className="relative">
-                      <Phone className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                      <Phone className="absolute left-3 top-3 w-4 h-4 text-slate-400 dark:text-slate-300" />
                       <input
                         type="tel"
                         required
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+34 600 000 000"
-                        className="w-full min-h-[42px] pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono tabular-nums"
+                        className="w-full min-h-[42px] pl-9 pr-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-mono tabular-nums"
                       />
                     </div>
                   </div>
@@ -723,20 +723,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       {t('auth.passwordLabel', 'Contraseña')} *
                     </label>
                     <div className="relative">
-                      <Lock className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                      <Lock className="absolute left-3 top-3 w-4 h-4 text-slate-400 dark:text-slate-300" />
                       <input
                         type={showRegisterPassword ? 'text' : 'password'}
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={t('register.passwordMin', 'Mínimo 6 caracteres')}
-                        className="w-full min-h-[42px] pl-9 pr-10 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                        className="w-full min-h-[42px] pl-9 pr-10 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowRegisterPassword((prev) => !prev)}
                         aria-label={showRegisterPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                       >
                         {showRegisterPassword ? (
                           <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -751,7 +751,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setRegisterStep(1)}
-                      className="w-1/3 min-h-[44px] py-2.5 rounded-xl border border-slate-200/90 dark:border-[#1A314D] font-semibold text-xs text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F7F9FC] dark:hover:bg-[#132A45] transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      className="w-1/3 min-h-[44px] py-2.5 rounded-xl border border-slate-200/90 dark:border-white/[0.24] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] font-semibold text-xs text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F7F9FC] dark:hover:bg-white/[0.16] transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <ArrowLeft className="w-4 h-4" />
                       <span>{t('register.back', 'Atrás')}</span>
@@ -782,7 +782,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <div key="step-3" className="space-y-4 animate-float-in motion-reduce:animate-none">
                   {ecosystemTrack === 'pro' && isFacilityProfile && (
                     <div className="space-y-3.5 text-left">
-                      <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs">
+                      <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.20] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] text-xs">
                         <span className="font-bold text-[#0B1A2D] dark:text-white block mb-0.5">
                           {selectedProProfile === 'academy'
                             ? 'Datos de la Academia o Escuela'
@@ -790,7 +790,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             ? 'Datos de la Instalación Municipal'
                             : t('register.club.headerTitle', 'Datos de la Instalación Deportiva')}
                         </span>
-                        <span className="text-slate-600 dark:text-slate-300 text-[11px]">
+                        <span className="text-slate-600 dark:text-slate-200 text-[11px]">
                           {t('register.club.headerDesc', 'Configura tu entorno para reservas, cobros y automatización.')}
                         </span>
                       </div>
@@ -810,7 +810,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           value={clubName}
                           onChange={(e) => setClubName(e.target.value)}
                           placeholder="Ej: Pádel Costa Verde"
-                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         />
                       </div>
 
@@ -822,13 +822,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           <select
                             value={courtCount}
                             onChange={(e) => setCourtCount(parseInt(e.target.value))}
-                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                           >
-                            <option value={2}>2 pistas</option>
-                            <option value={4}>4 pistas</option>
-                            <option value={6}>6 pistas</option>
-                            <option value={8}>8 pistas</option>
-                            <option value={12}>12+ pistas</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white" value={2}>2 pistas</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white" value={4}>4 pistas</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white" value={6}>6 pistas</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white" value={8}>8 pistas</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white" value={12}>12+ pistas</option>
                           </select>
                         </div>
 
@@ -842,7 +842,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             value={clubCity}
                             onChange={(e) => setClubCity(e.target.value)}
                             placeholder="Ej: A Coruña"
-                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                           />
                         </div>
                       </div>
@@ -854,22 +854,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         <select
                           value={selectedPlan}
                           onChange={(e) => setSelectedPlan(e.target.value as typeof selectedPlan)}
-                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         >
-                          <option value="club_base">Plan Esencial (desde 79 €/mes)</option>
-                          <option value="profesional">Plan Club &amp; Academia (desde 149 €/mes)</option>
-                          <option value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes)</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white" value="club_base">Plan Esencial (desde 79 €/mes)</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white" value="profesional">Plan Club &amp; Academia (desde 149 €/mes)</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white" value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes)</option>
                         </select>
                       </div>
 
-                      <label className="flex items-start gap-2.5 cursor-pointer text-xs p-3 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D]">
+                      <label className="flex items-start gap-2.5 cursor-pointer text-xs p-3 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.20] dark:hover:border-white/[0.34] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)]">
                         <input
                           type="checkbox"
                           checked={needDomotica}
                           onChange={(e) => setNeedDomotica(e.target.checked)}
-                          className="mt-0.5 rounded accent-[#0B1A2D]"
+                          className="mt-0.5 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                         />
-                        <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                        <div className="text-[11px] text-slate-600 dark:text-slate-200">
                           <strong className="text-[#0B1A2D] dark:text-white block font-bold">
                             {t('register.club.domoticaTitle', 'Automatización de Luces y Accesos')}
                           </strong>
@@ -881,7 +881,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                   {ecosystemTrack === 'pro' && (selectedProProfile === 'team' || selectedProProfile === 'organizer' || selectedProProfile === 'federation') && (
                     <div className="space-y-3.5 text-left">
-                      <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs">
+                      <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.20] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] text-xs">
                         <span className="font-bold text-[#0B1A2D] dark:text-white block mb-0.5">
                           {selectedProProfile === 'team'
                             ? 'Configuración de Equipo y Competición'
@@ -889,7 +889,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             ? 'Configuración de Federación y Licencias'
                             : 'Configuración de Torneos y Circuitos'}
                         </span>
-                        <span className="text-slate-600 dark:text-slate-300 text-[11px]">
+                        <span className="text-slate-600 dark:text-slate-200 text-[11px]">
                           {selectedProProfile === 'team'
                             ? 'Centraliza convocatorias, actas de jornada, alineaciones y cuotas de plantilla.'
                             : selectedProProfile === 'federation'
@@ -912,7 +912,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           value={clubName}
                           onChange={(e) => setClubName(e.target.value)}
                           placeholder={selectedProProfile === 'team' ? 'Ej: Equipo Masculino 1ª' : 'Ej: Circuito Regional de Pádel'}
-                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         />
                       </div>
 
@@ -929,7 +929,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 ? setTeamCategory(e.target.value)
                                 : setOrganizerScope(e.target.value)
                             }
-                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                           />
                         </div>
                         <div>
@@ -941,7 +941,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             required
                             value={clubCity}
                             onChange={(e) => setClubCity(e.target.value)}
-                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                           />
                         </div>
                       </div>
@@ -953,11 +953,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         <select
                           value={selectedPlan}
                           onChange={(e) => setSelectedPlan(e.target.value as typeof selectedPlan)}
-                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         >
-                          <option value="club_base">Plan Esencial (desde 79 €/mes)</option>
-                          <option value="profesional">Plan Club &amp; Academia (desde 149 €/mes)</option>
-                          <option value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes)</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white" value="club_base">Plan Esencial (desde 79 €/mes)</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white" value="profesional">Plan Club &amp; Academia (desde 149 €/mes)</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white" value="enterprise">Plan Pro 360 / A medida (desde 249 €/mes)</option>
                         </select>
                       </div>
                     </div>
@@ -965,11 +965,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                   {ecosystemTrack === 'pro' && selectedProProfile === 'coach' && (
                     <div className="space-y-3.5 text-left">
-                      <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs">
+                      <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.20] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] text-xs">
                         <span className="font-bold text-[#0B1A2D] dark:text-white block mb-0.5">
                           {t('register.coach.headerTitle', 'Perfil Profesional del Entrenador')}
                         </span>
-                        <span className="text-slate-600 dark:text-slate-300 text-[11px]">
+                        <span className="text-slate-600 dark:text-slate-200 text-[11px]">
                           {t('register.coach.headerDesc', 'Información docente para tu cuadrante de clases y alumnos.')}
                         </span>
                       </div>
@@ -981,11 +981,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         <select
                           value={coachType}
                           onChange={(e) => setCoachType(e.target.value)}
-                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         >
-                          <option>Independiente / Autónomo</option>
-                          <option>En Plantilla de Club Deportivo</option>
-                          <option>Director de Escuela de Pádel</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white">Independiente / Autónomo</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white">En Plantilla de Club Deportivo</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white">Director de Escuela de Pádel</option>
                         </select>
                       </div>
 
@@ -997,12 +997,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           <select
                             value={coachCertification}
                             onChange={(e) => setCoachCertification(e.target.value)}
-                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                           >
-                            <option>Monitor Nacional FEP</option>
-                            <option>Entrenador Regional FGP</option>
-                            <option>Certificación RPT Pádel</option>
-                            <option>Graduado en CAFYD / TAFAD</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white">Monitor Nacional FEP</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white">Entrenador Regional FGP</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white">Certificación RPT Pádel</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white">Graduado en CAFYD / TAFAD</option>
                           </select>
                         </div>
 
@@ -1013,11 +1013,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           <select
                             value={coachExperience}
                             onChange={(e) => setCoachExperience(e.target.value)}
-                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                           >
-                            <option>1 - 3 años</option>
-                            <option>3 - 6 años</option>
-                            <option>Más de 6 años</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white">1 - 3 años</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white">3 - 6 años</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white">Más de 6 años</option>
                           </select>
                         </div>
                       </div>
@@ -1029,12 +1029,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         <select
                           value={coachSpecialty}
                           onChange={(e) => setCoachSpecialty(e.target.value)}
-                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         >
-                          <option>Competición y Perfeccionamiento</option>
-                          <option>Iniciación y Adultos</option>
-                          <option>Menores y Cantera</option>
-                          <option>Preparación Física y Biomecánica</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white">Competición y Perfeccionamiento</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white">Iniciación y Adultos</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white">Menores y Cantera</option>
+                          <option className="dark:bg-[#1B2B3E] dark:text-white">Preparación Física y Biomecánica</option>
                         </select>
                       </div>
                     </div>
@@ -1042,11 +1042,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                   {ecosystemTrack === 'pro' && selectedProProfile === 'pro_player' && (
                     <div className="space-y-3.5 text-left">
-                      <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-xs">
+                      <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.20] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] text-xs">
                         <span className="font-bold text-[#0B1A2D] dark:text-white block mb-0.5">
                           Entorno Profesional del Jugador
                         </span>
-                        <span className="text-slate-600 dark:text-slate-300 text-[11px]">
+                        <span className="text-slate-600 dark:text-slate-200 text-[11px]">
                           Calendario de circuito, acuerdos comerciales, clinics privados y web de marca personal.
                         </span>
                       </div>
@@ -1059,11 +1059,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           <select
                             value={proCircuit}
                             onChange={(e) => setProCircuit(e.target.value)}
-                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                           >
-                            <option>Premier Padel / FIP</option>
-                            <option>FIP Tour / A1 Padel</option>
-                            <option>Circuito Nacional Absoluto</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white">Premier Padel / FIP</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white">FIP Tour / A1 Padel</option>
+                            <option className="dark:bg-[#1B2B3E] dark:text-white">Circuito Nacional Absoluto</option>
                           </select>
                         </div>
 
@@ -1075,7 +1075,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             type="text"
                             value={proRanking}
                             onChange={(e) => setProRanking(e.target.value)}
-                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                            className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                           />
                         </div>
                       </div>
@@ -1088,7 +1088,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           type="text"
                           value={clubCity}
                           onChange={(e) => setClubCity(e.target.value)}
-                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                          className="w-full min-h-[42px] px-3 py-2 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                         />
                       </div>
                     </div>
@@ -1112,7 +1112,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           step="0.25"
                           value={playLevel}
                           onChange={(e) => setPlayLevel(parseFloat(e.target.value))}
-                          className="w-full accent-[#0B1A2D] dark:accent-[#B7F229] h-2 bg-slate-200 dark:bg-[#071220] rounded-lg cursor-pointer"
+                          className="w-full accent-[#0B1A2D] dark:accent-[#B7F229] h-2 bg-slate-200 dark:bg-white/[0.18] rounded-lg cursor-pointer"
                         />
                         <div className="mt-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                           {getLevelLabel(playLevel)}
@@ -1131,7 +1131,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               className={`min-h-[40px] py-2 px-3 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                                 dominantHand === 'right'
                                   ? 'bg-[#0B1A2D] dark:bg-[#B7F229] border-[#0B1A2D] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
-                                  : 'border-slate-200/90 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                                  : 'bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border-slate-200/90 dark:border-white/[0.22] text-slate-600 dark:text-slate-200 dark:hover:border-white/[0.34]'
                               }`}
                             >
                               {t('register.rightHanded', 'Diestro')}
@@ -1142,7 +1142,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               className={`min-h-[40px] py-2 px-3 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                                 dominantHand === 'left'
                                   ? 'bg-[#0B1A2D] dark:bg-[#B7F229] border-[#0B1A2D] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
-                                  : 'border-slate-200/90 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                                  : 'bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border-slate-200/90 dark:border-white/[0.22] text-slate-600 dark:text-slate-200 dark:hover:border-white/[0.34]'
                               }`}
                             >
                               {t('register.leftHanded', 'Zurdo')}
@@ -1163,7 +1163,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 className={`min-h-[40px] py-2 px-1 rounded-xl text-[11px] font-semibold border transition-colors cursor-pointer ${
                                   preferredPosition === pos
                                     ? 'bg-[#0B1A2D] dark:bg-[#B7F229] border-[#0B1A2D] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
-                                    : 'border-slate-200/90 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                                    : 'bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border-slate-200/90 dark:border-white/[0.22] text-slate-600 dark:text-slate-200 dark:hover:border-white/[0.34]'
                                 }`}
                               >
                                 {pos === 'drive' ? 'Drive' : pos === 'reves' ? 'Revés' : 'Ambas'}
@@ -1173,20 +1173,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         </div>
                       </div>
 
-                      <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D]">
+                      <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.20] dark:hover:border-white/[0.34] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)]">
                         <label className="flex items-start gap-2.5 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={isTeamCaptain}
                             onChange={(e) => setIsTeamCaptain(e.target.checked)}
-                            className="mt-1 rounded accent-[#0B1A2D]"
+                            className="mt-1 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                           />
                           <div className="text-xs">
                             <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
                               <Trophy className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                               <span>{t('register.captainTitle', 'Habilitar perfil de Capitán de Equipo')}</span>
                             </div>
-                            <div className="text-slate-600 dark:text-slate-300 text-[11px] mt-0.5">
+                            <div className="text-slate-600 dark:text-slate-200 text-[11px] mt-0.5">
                               {t('register.captainDesc', 'Te permite inscribir y gestionar convocatorias para equipos del club.')}
                             </div>
                           </div>
@@ -1199,7 +1199,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setRegisterStep(2)}
-                      className="w-1/3 min-h-[44px] py-2.5 rounded-xl border border-slate-200/90 dark:border-[#1A314D] font-semibold text-xs text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F7F9FC] dark:hover:bg-[#132A45] transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      className="w-1/3 min-h-[44px] py-2.5 rounded-xl border border-slate-200/90 dark:border-white/[0.24] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] font-semibold text-xs text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F7F9FC] dark:hover:bg-white/[0.16] transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <ArrowLeft className="w-4 h-4" />
                       <span>{t('register.back', 'Atrás')}</span>
@@ -1218,13 +1218,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               {registerStep === 4 && (
                 <div key="step-4" className="space-y-4 animate-float-in motion-reduce:animate-none">
-                  <div className="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] space-y-2.5 text-xs text-left">
+                  <div className="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.20] dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] space-y-2.5 text-xs text-left">
                     <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                       <span>{t('register.summaryTitle', 'Resumen de Registro')}</span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-600 dark:text-slate-300 text-[11px] pt-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-600 dark:text-slate-200 text-[11px] pt-1">
                       <div className="truncate">
                         {t('register.roleLabel', 'Perfil:')}{' '}
                         <strong className="text-[#0B1A2D] dark:text-white">{activeRoleSummaryLabel}</strong>
@@ -1303,30 +1303,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     </div>
 
                     {ecosystemTrack === 'pro' && (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/80 dark:border-[#1A314D] leading-relaxed">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-300 pt-2 border-t border-slate-200/80 dark:border-white/[0.14] leading-relaxed">
                         Las suscripciones profesionales incluyen puesta en marcha asistida y migración inicial.
                       </p>
                     )}
                   </div>
 
                   <div className="space-y-3 pt-1 text-left">
-                    <label className="flex items-start gap-2.5 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                    <label className="flex items-start gap-2.5 cursor-pointer text-xs text-slate-700 dark:text-slate-200">
                       <input
                         type="checkbox"
                         checked={notifyWhatsapp}
                         onChange={(e) => setNotifyWhatsapp(e.target.checked)}
-                        className="mt-0.5 rounded accent-[#0B1A2D]"
+                        className="mt-0.5 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                       />
                       <span>{t('register.notifyWhatsapp', 'Recibir confirmaciones de reservas y alertas operativas por WhatsApp.')}</span>
                     </label>
 
-                    <label className="flex items-start gap-2.5 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                    <label className="flex items-start gap-2.5 cursor-pointer text-xs text-slate-700 dark:text-slate-200">
                       <input
                         type="checkbox"
                         required
                         checked={acceptTerms}
                         onChange={(e) => setAcceptTerms(e.target.checked)}
-                        className="mt-0.5 rounded accent-[#0B1A2D]"
+                        className="mt-0.5 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                       />
                       <span>{t('register.acceptTerms', 'Acepto los términos de servicio y la política de privacidad de Setmio.')}</span>
                     </label>
@@ -1336,7 +1336,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setRegisterStep(3)}
-                      className="w-1/3 min-h-[44px] py-2.5 rounded-xl border border-slate-200/90 dark:border-[#1A314D] font-semibold text-xs text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F7F9FC] dark:hover:bg-[#132A45] transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      className="w-1/3 min-h-[44px] py-2.5 rounded-xl border border-slate-200/90 dark:border-white/[0.24] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] font-semibold text-xs text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F7F9FC] dark:hover:bg-white/[0.16] transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <ArrowLeft className="w-4 h-4" />
                       <span>{t('register.back', 'Atrás')}</span>
@@ -1356,7 +1356,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           )}
         </form>
 
-        <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-[#1A314D] text-center text-xs text-slate-600 dark:text-slate-300">
+        <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-white/[0.12] text-center text-xs text-slate-600 dark:text-slate-200">
           {mode === 'login' ? (
             <p>
               {t('auth.noAccount', '¿No tienes una cuenta aún?')}{' '}

@@ -71,7 +71,7 @@ export const CorporateEyebrow: React.FC<{
 
   return (
     <div
-      className={`inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#64748B] dark:text-white/75 ${className}`}
+      className={`inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#64748B] dark:text-slate-200 ${className}`}
     >
       <span className={`h-[2px] w-4 shrink-0 ${ruleColor}`} aria-hidden="true" />
       <span>{children}</span>
@@ -85,10 +85,10 @@ export const CorporateSurface: React.FC<{
   className?: string;
 }> = ({ children, variant = 'default', className = '' }) => (
   <div
-    className={`rounded-2xl border border-[#E5E7EB] dark:border-white/[0.14] ${
+    className={`rounded-2xl border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] ${
       variant === 'subtle'
-        ? 'bg-[#F5F7F8] dark:bg-white/[0.04]'
-        : 'bg-white dark:bg-[#0B1A2D]'
+        ? 'bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)]'
+        : 'bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)]'
     } ${className}`}
   >
     {children}
@@ -193,7 +193,7 @@ export const CorporateBreadcrumb: React.FC<{
                 <button
                   type="button"
                   onClick={item.onClick}
-                  className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                  className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
                 >
                   {item.label}
                 </button>
@@ -202,14 +202,14 @@ export const CorporateBreadcrumb: React.FC<{
                   className={
                     isLast
                       ? 'font-semibold text-[#0B1A2D] dark:text-white'
-                      : 'font-medium text-[#64748B] dark:text-white/70'
+                      : 'font-medium text-[#64748B] dark:text-slate-300'
                   }
                 >
                   {item.label}
                 </span>
               )}
               {!isLast && (
-                <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/60 shrink-0 rtl:rotate-180" aria-hidden="true" />
               )}
             </React.Fragment>
           );
@@ -220,7 +220,7 @@ export const CorporateBreadcrumb: React.FC<{
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#E5E7EB] dark:border-white/[0.16] bg-white dark:bg-[#0B1A2D] px-3.5 py-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-white/90 hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition-colors cursor-pointer"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#E5E7EB] dark:border-white/[0.20] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] px-3.5 py-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 dark:shadow-[0_4px_14px_rgba(3,9,20,0.32)] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] rtl:rotate-180" />
           <span>{resolvedBackLabel}</span>
@@ -249,7 +249,7 @@ export const CorporateSecondaryButton: React.FC<
   <button
     type="button"
     {...props}
-    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E5E7EB] dark:border-white/25 bg-white dark:bg-[#0B1A2D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/60 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-60 whitespace-normal text-center leading-snug ${className}`}
+    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E5E7EB] dark:border-white/[0.24] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_9%,#0B1A2D)] hover:border-[#0B1A2D] dark:hover:border-[#B7F229]/65 dark:hover:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] text-[#0B1A2D] dark:text-white dark:shadow-[0_4px_14px_rgba(3,9,20,0.28)] font-semibold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-60 whitespace-normal text-center leading-snug ${className}`}
   >
     {icon}
     <span>{children}</span>
@@ -262,7 +262,7 @@ export const CorporateNavyButton: React.FC<
   <button
     type="button"
     {...props}
-    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0B1A2D] hover:bg-[#0B1A2D]/90 text-white dark:bg-white/[0.10] dark:hover:bg-white/[0.16] dark:text-white dark:border dark:border-white/20 font-bold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug ${className}`}
+    className={`inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0B1A2D] hover:bg-[#0B1A2D]/90 text-white dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] dark:hover:bg-[color-mix(in_srgb,#FFFFFF_17%,#0B1A2D)] dark:text-white dark:border dark:border-white/[0.24] dark:shadow-[0_6px_18px_rgba(3,9,20,0.34)] font-bold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer active:scale-[0.98] whitespace-normal text-center leading-snug ${className}`}
   >
     <span>{children}</span>
     {icon !== undefined ? icon : <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />}
@@ -288,7 +288,7 @@ export const CorporateSectionHeader: React.FC<{
         {title}
       </h2>
       {subtitle && (
-        <p className="text-base text-[#64748B] dark:text-white/75 leading-relaxed font-normal max-w-2xl">
+        <p className="text-base text-[#64748B] dark:text-slate-200 leading-relaxed font-normal max-w-2xl">
           {subtitle}
         </p>
       )}
@@ -314,7 +314,7 @@ export const CorporateCtaBanner: React.FC<{
   secondaryLabel,
   onSecondary,
 }) => (
-  <section className="rounded-3xl bg-[#0B1A2D] dark:bg-white/[0.06] border border-[#0B1A2D] dark:border-white/20 p-7 sm:p-12 lg:p-14 text-white">
+  <section className="rounded-3xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] border border-[#0B1A2D] dark:border-white/[0.22] dark:shadow-[0_20px_50px_rgba(3,9,20,0.55)] p-7 sm:p-12 lg:p-14 text-white">
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
       <div className="space-y-3.5 max-w-2xl">
         <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B7F229]">
@@ -324,7 +324,7 @@ export const CorporateCtaBanner: React.FC<{
         <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.12] text-white text-balance font-display">
           {title}
         </h2>
-        <p className="text-sm sm:text-base text-white/80 leading-relaxed">
+        <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
           {subtitle}
         </p>
       </div>
@@ -337,7 +337,7 @@ export const CorporateCtaBanner: React.FC<{
           <button
             type="button"
             onClick={onSecondary}
-            className="inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.06] hover:border-[#B7F229]/60 text-white font-semibold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer whitespace-normal text-center leading-snug"
+            className="inline-flex max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/30 bg-white/[0.10] hover:bg-white/[0.16] hover:border-[#B7F229]/65 text-white font-semibold text-sm px-5 sm:px-6 py-3 transition-colors cursor-pointer whitespace-normal text-center leading-snug"
           >
             {secondaryLabel}
           </button>
@@ -359,19 +359,19 @@ export const CorporateDirectAttentionBand: React.FC<{
   };
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-white/[0.12] px-5 py-5 sm:px-7 sm:py-6 flex flex-col min-[769px]:flex-row items-center justify-between gap-5 text-xs">
+    <div className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] px-5 py-5 sm:px-7 sm:py-6 flex flex-col min-[769px]:flex-row items-center justify-between gap-5 text-xs">
       <div className="flex flex-col items-center text-center min-[769px]:items-start min-[769px]:text-start gap-2 w-full min-[769px]:w-auto">
         <div className="flex flex-col min-[769px]:flex-row min-[769px]:flex-wrap items-center min-[769px]:items-baseline gap-x-2.5 gap-y-1">
           <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
             {extras.directTitle}
           </span>
-          <span className="hidden min-[769px]:inline text-[#E5E7EB] dark:text-white/30">·</span>
-          <span className="text-xs text-[#64748B] dark:text-white/75">
+          <span className="hidden min-[769px]:inline text-[#E5E7EB] dark:text-white/35">·</span>
+          <span className="text-xs text-[#64748B] dark:text-slate-300">
             {extras.directSla}
           </span>
         </div>
 
-        <p className="text-xs text-[#64748B] dark:text-white/75">
+        <p className="text-xs text-[#64748B] dark:text-slate-200">
           {extras.directContactHint}
         </p>
 
@@ -388,7 +388,7 @@ export const CorporateDirectAttentionBand: React.FC<{
         <a
           href="/contacto"
           onClick={handleGoContact}
-          className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug"
+          className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white/85 bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug"
         >
           <span>{extras.requestAdvice}</span>
           <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
@@ -396,7 +396,7 @@ export const CorporateDirectAttentionBand: React.FC<{
         <a
           href="/contacto"
           onClick={handleGoContact}
-          className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E5E7EB] dark:border-white/30 bg-transparent hover:bg-[#F5F7F8] dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug"
+          className="inline-flex w-full min-[769px]:w-auto min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E5E7EB] dark:border-white/[0.25] bg-transparent hover:bg-[#F5F7F8] dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-5 py-[14px] transition-colors duration-200 cursor-pointer whitespace-normal text-center leading-snug"
         >
           <span>{extras.goToContact}</span>
         </a>

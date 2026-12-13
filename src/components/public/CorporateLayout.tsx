@@ -99,7 +99,7 @@ const MobileCorporateDock: React.FC<{ pathname: string }> = ({ pathname }) => {
       aria-label={common.nav.mainNav}
       className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] inset-x-3 z-30 mx-auto max-w-md lg:hidden pointer-events-none"
     >
-      <div className="pointer-events-auto relative rounded-full bg-[#0B1A2D]/95 backdrop-blur-md border border-white/[0.16] p-1 shadow-[0_12px_30px_rgba(11,26,45,0.42)]">
+      <div className="pointer-events-auto relative rounded-full bg-[#0B1A2D]/95 dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)]/95 backdrop-blur-md border border-white/[0.18] p-1 shadow-[0_12px_30px_rgba(11,26,45,0.42)] dark:shadow-[0_14px_34px_rgba(3,9,20,0.68)]">
         {/* Sliding active pill: violet on Player, lime on Inicio/Pro/Precios (240ms cubic-bezier) */}
         <div
           aria-hidden="true"

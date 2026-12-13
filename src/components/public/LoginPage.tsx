@@ -80,7 +80,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
   };
 
   const inputIconClass =
-    'w-full min-h-[46px] ps-10 pe-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
+    'w-full min-h-[46px] ps-10 pe-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150';
 
   return (
     <div className="relative isolate min-h-[100dvh] bg-[#0B1A2D] text-white flex flex-col justify-between overflow-x-clip">
@@ -111,7 +111,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
       </div>
 
       <div className="w-full max-w-md mx-auto px-4 sm:px-6 py-6 sm:py-10 flex-1 flex items-center justify-center">
-        <div className="w-full rounded-3xl bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xl p-6 sm:p-8 space-y-6 animate-float-in motion-reduce:animate-none">
+        <div className="w-full rounded-3xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-white/[0.16] shadow-2xl dark:shadow-[0_24px_60px_rgba(3,9,20,0.60)] p-6 sm:p-8 space-y-6 animate-float-in motion-reduce:animate-none">
           <div className="space-y-4 text-center">
             <div className="flex justify-center">
               <SetmioLogo variant="horizontal" size="md" showSubtitle={false} />
@@ -121,7 +121,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white font-display">
                 {mode === 'forgot_password' ? copy.forgotTitle : copy.loginTitle}
               </h1>
-              <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-200 leading-relaxed">
                 {mode === 'forgot_password' ? copy.forgotSub : copy.loginSub}
               </p>
             </div>
@@ -150,7 +150,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
                   {copy.emailLabel}
                 </label>
                 <div className="relative">
-                  <Mail className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <Mail className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B] dark:text-slate-300" />
                   <input
                     id="login-email"
                     type="email"
@@ -171,7 +171,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
                   {copy.passwordLabel}
                 </label>
                 <div className="relative">
-                  <Lock className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <Lock className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B] dark:text-slate-300" />
                   <input
                     id="login-password"
                     type={showPassword ? 'text' : 'password'}
@@ -179,7 +179,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full min-h-[46px] ps-10 pe-11 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150"
+                    className="w-full min-h-[46px] ps-10 pe-11 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-sm text-[#0B1A2D] dark:text-white placeholder:text-[#64748B]/70 dark:placeholder:text-white/60 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150"
                   />
                   <button
                     type="button"
@@ -192,12 +192,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
                 </div>
 
                 <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
-                  <label className="flex items-center gap-2 cursor-pointer text-[#64748B] dark:text-slate-300">
+                  <label className="flex items-center gap-2 cursor-pointer text-[#64748B] dark:text-slate-200">
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="rounded accent-[#0B1A2D]"
+                      className="rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                     />
                     <span>{copy.rememberMe}</span>
                   </label>
@@ -226,13 +226,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
             </form>
           ) : recoverySent ? (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#B7F229] flex items-start gap-3 text-xs">
+              <div className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#B7F229] dark:border-[#B7F229]/75 dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] flex items-start gap-3 text-xs">
                 <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <div className="font-bold text-[#0B1A2D] dark:text-white">
                     {copy.recoverySentTitle}
                   </div>
-                  <p className="text-[#64748B] dark:text-slate-300 leading-relaxed">
+                  <p className="text-[#64748B] dark:text-slate-200 leading-relaxed">
                     {copy.recoverySentBefore}
                     <strong>{email}</strong>
                     {copy.recoverySentAfter}
@@ -258,7 +258,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
                   {copy.recoveryLabel}
                 </label>
                 <div className="relative">
-                  <Mail className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B]" />
+                  <Mail className="absolute start-3.5 top-3.5 w-4 h-4 text-[#64748B] dark:text-slate-300" />
                   <input
                     id="recovery-email"
                     type="email"
@@ -294,7 +294,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login', onClose })
             </form>
           )}
 
-          <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] text-center text-xs text-[#64748B] dark:text-slate-300">
+          <div className="pt-4 border-t border-[#E5E7EB] dark:border-white/[0.12] text-center text-xs text-[#64748B] dark:text-slate-200">
             {copy.noAccount}{' '}
             <button
               type="button"

@@ -124,7 +124,9 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
         <div
           role="tablist"
           aria-label={isCorporateLanding ? copy.tabAria : 'Secciones legales'}
-          className="flex flex-wrap items-center gap-2 pb-3 border-b border-[#E5E7EB] dark:border-[#1A314D]"
+          className={`flex flex-wrap items-center gap-2 pb-3 border-b border-[#E5E7EB] ${
+            isCorporateLanding ? 'dark:border-white/[0.12]' : 'dark:border-[#1A314D]'
+          }`}
         >
           {tabs.map((tab) => {
             const isSelected = activeTab === tab.id;
@@ -138,6 +140,8 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                 className={`min-h-[38px] px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                   isSelected
                     ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                    : isCorporateLanding
+                    ? 'bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] text-[#64748B] dark:text-slate-200 border-[#E5E7EB] dark:border-white/[0.15] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
                     : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
                 }`}
               >
@@ -149,7 +153,11 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
 
         <div
           key={activeTab}
-          className="rounded-2xl bg-[#F7F9FC] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-sm text-slate-600 dark:text-slate-300 leading-relaxed animate-float-in motion-reduce:animate-none"
+          className={`rounded-2xl bg-[#F7F9FC] border border-[#E5E7EB] divide-y divide-[#E5E7EB] text-sm text-slate-600 leading-relaxed animate-float-in motion-reduce:animate-none ${
+            isCorporateLanding
+              ? 'dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] dark:border-white/[0.15] dark:divide-white/[0.12] dark:text-slate-200 dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)]'
+              : 'dark:bg-[#0E2239] dark:border-[#1A314D] dark:divide-[#1A314D] dark:text-slate-300'
+          }`}
         >
           {showSection('notice') && (
             <section className="p-6 sm:p-8 space-y-3">
@@ -284,7 +292,7 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                         window.dispatchEvent(new CustomEvent('setmio:open-cookie-settings'));
                       }
                     }}
-                    className="inline-flex min-h-[38px] items-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white/30 bg-white dark:bg-[#0B1A2D] px-4 py-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                    className="inline-flex min-h-[38px] items-center gap-2 rounded-full border-[1.5px] border-[#0B1A2D] dark:border-white/[0.28] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] dark:shadow-[0_4px_12px_rgba(3,9,20,0.28)] px-4 py-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/[0.18] transition-colors cursor-pointer"
                   >
                     <Cookie className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                     <span>{copy.cookies.configureBtn}</span>

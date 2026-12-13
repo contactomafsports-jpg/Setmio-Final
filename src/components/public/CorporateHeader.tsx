@@ -415,15 +415,15 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
     return `relative py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
       active
         ? 'text-[#0B1A2D] dark:text-white after:absolute after:left-0 after:right-0 after:-bottom-1 after:h-[2px] after:bg-[#0B1A2D] dark:after:bg-[#B7F229]'
-        : 'text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white'
+        : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
     }`;
   };
 
   const mobileLinkClass = (active: boolean) =>
     `w-full flex items-center justify-between py-3.5 px-2.5 rounded-xl text-[15px] transition-colors ${
       active
-        ? 'font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#F5F7F8] dark:bg-white/[0.06]'
-        : 'font-semibold text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-white/[0.06]'
+        ? 'font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)]'
+        : 'font-semibold text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[color-mix(in_srgb,#FFFFFF_6%,#0B1A2D)]'
     }`;
 
   const getSegmentShortTitle = (segId: string, fallback: string) =>
@@ -510,9 +510,9 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
               </button>
 
               {solutionsOpen && (
-                <div className="absolute start-0 top-10 z-50 w-[340px] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-[#E5E7EB] dark:border-white/[0.14] bg-white dark:bg-[#0B1A2D] p-3 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[#0B1A2D]/70">
-                  <div className="px-3 py-1.5 flex items-center justify-between border-b border-[#E5E7EB] dark:border-white/[0.12] mb-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-white/60">
+                <div className="absolute start-0 top-10 z-50 w-[340px] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-[#E5E7EB] dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] p-3 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_22px_50px_rgba(3,9,20,0.72)]">
+                  <div className="px-3 py-1.5 flex items-center justify-between border-b border-[#E5E7EB] dark:border-white/[0.14] mb-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300">
                       {common.nav.setmioProGroup}
                     </span>
                     <a
@@ -527,7 +527,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                   <a
                     href="/pro"
                     onClick={(e) => navigate('/pro', 'pro', e)}
-                    className="mb-1.5 flex items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-bold bg-[#F5F7F8] dark:bg-white/[0.06] text-[#0B1A2D] dark:text-[#B7F229] hover:border-[#0B1A2D]/30 border border-transparent transition-colors group"
+                    className="mb-1.5 flex items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-bold bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] text-[#0B1A2D] dark:text-[#B7F229] hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/55 border border-transparent dark:border-white/[0.12] transition-colors group"
                   >
                     <span>{`${common.nav.setmioProBrand} · ${common.nav.overview}`}</span>
                     <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
@@ -539,37 +539,37 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                         key={seg.id}
                         href={seg.path}
                         onClick={(e) => navigate(seg.path, seg.pageKey, e)}
-                        className="flex items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-medium text-[#0B1A2D] dark:text-white/90 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.06] transition-colors cursor-pointer group"
+                        className="flex items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-medium text-[#0B1A2D] dark:text-white/95 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.10] transition-colors cursor-pointer group"
                       >
                         <span className="flex items-center gap-2.5">
-                          <span className="font-mono text-[10px] text-[#64748B] dark:text-white/55">
+                          <span className="font-mono text-[10px] text-[#64748B] dark:text-slate-300">
                             {seg.order}
                           </span>
                           <span className="font-semibold group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229]">
                             {getSegmentShortTitle(seg.id, seg.shortTitle)}
                           </span>
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors rtl:rotate-180" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors rtl:rotate-180" />
                       </a>
                     ))}
                   </div>
 
-                  <div className="mt-2.5 pt-2.5 border-t border-[#E5E7EB] dark:border-white/[0.12] space-y-1.5">
+                  <div className="mt-2.5 pt-2.5 border-t border-[#E5E7EB] dark:border-white/[0.14] space-y-1.5">
                     <div className="px-3 flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6] dark:text-white">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B5CF6] dark:text-[color-mix(in_srgb,#8B5CF6_55%,#FFFFFF)]">
                         {common.nav.setmioPlayerTag}
                       </span>
                     </div>
                     <a
                       href="/para-jugadores"
                       onClick={(e) => navigate('/para-jugadores', 'players_app', e)}
-                      className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-start bg-[#F5F7F8] dark:bg-white/[0.05] hover:border-[#8B5CF6] border border-[#E5E7EB] dark:border-[#8B5CF6]/45 transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-start bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#8B5CF6_16%,color-mix(in_srgb,#FFFFFF_11%,#0B1A2D))] hover:border-[#8B5CF6] border border-[#E5E7EB] dark:border-[#8B5CF6]/55 transition-colors cursor-pointer"
                     >
                       <div>
                         <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
                           {common.nav.setmioPlayerTitle}
                         </div>
-                        <div className="text-[11px] text-[#64748B] dark:text-white/70">
+                        <div className="text-[11px] text-[#64748B] dark:text-slate-200">
                           {common.nav.setmioPlayerDesc}
                         </div>
                       </div>
@@ -657,7 +657,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                 <div
                   role="listbox"
                   aria-label={common.selectLanguage}
-                  className="absolute end-0 top-12 md:top-11 z-50 w-60 max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[#E5E7EB] dark:border-white/[0.14] bg-white dark:bg-[#0B1A2D] p-1.5 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[#0B1A2D]/80 flex flex-col gap-0.5"
+                  className="absolute end-0 top-12 md:top-11 z-50 w-60 max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[#E5E7EB] dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] p-1.5 shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_22px_50px_rgba(3,9,20,0.72)] flex flex-col gap-0.5"
                 >
                   {SUPPORTED_LANGUAGES.map((lang) => {
                     const isSelected = language === lang.code;
@@ -672,7 +672,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                         className={`w-full min-h-[44px] flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors cursor-pointer text-start ${
                           isSelected
                             ? 'bg-[#B7F229] text-[#0B1A2D] font-bold'
-                            : 'text-[#0B1A2D] dark:text-white/90 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.06] font-medium'
+                            : 'text-[#0B1A2D] dark:text-white/95 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.10] font-medium'
                         }`}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
@@ -682,7 +682,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                         <span className="flex items-center gap-1.5 shrink-0">
                           <span
                             className={`text-[10px] font-mono uppercase ${
-                              isSelected ? 'text-[#0B1A2D]' : 'text-[#64748B] dark:text-white/60'
+                              isSelected ? 'text-[#0B1A2D]' : 'text-[#64748B] dark:text-slate-300'
                             }`}
                           >
                             {lang.code}
@@ -834,13 +834,13 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                       className={mobileLinkClass(publicPage === 'home')}
                     >
                       <span>{common.nav.home}</span>
-                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-white/55 shrink-0 rtl:rotate-180" />
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-300 shrink-0 rtl:rotate-180" />
                     </a>
                   </div>
 
                   {/* Productos Hierarchy: Setmio Pro + Setmio Player (exclusive single open accordion) */}
                   <div className="py-2.5 space-y-1.5">
-                    <div className="px-2.5 pt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-white/60">
+                    <div className="px-2.5 pt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300">
                       {common.nav.products}
                     </div>
 
@@ -849,8 +849,8 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                       <div
                         className={`w-full flex items-center justify-between gap-1 rounded-xl transition-colors ${
                           isProGroupActive
-                            ? 'bg-[#F5F7F8] dark:bg-white/[0.06] text-[#0B1A2D] dark:text-[#B7F229]'
-                            : 'text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-white/[0.06]'
+                            ? 'bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] text-[#0B1A2D] dark:text-[#B7F229]'
+                            : 'text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[color-mix(in_srgb,#FFFFFF_6%,#0B1A2D)]'
                         }`}
                       >
                         <a
@@ -870,7 +870,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                           }
                           aria-expanded={mobileOpenGroup === 'pro'}
                           aria-label={common.nav.solutionsByProfile}
-                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#64748B] dark:text-white/60 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer shrink-0"
+                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer shrink-0"
                         >
                           <ChevronDown
                             className={`w-4 h-4 transition-transform duration-200 ${
@@ -887,48 +887,48 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                             onClick={(e) => navigate('/soluciones', 'solutions', e)}
                             className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
                               isSolutionsActive
-                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
-                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
+                                ? 'bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                : 'font-medium text-[#0B1A2D]/85 dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.07]'
                             }`}
                           >
                             <span>{common.nav.solutionsByProfile}</span>
-                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
+                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0 rtl:rotate-180" />
                           </a>
                           <a
                             href="/funcionalidades"
                             onClick={(e) => navigate('/funcionalidades', 'features', e)}
                             className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
                               publicPage === 'features' || publicPage.startsWith('module_')
-                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
-                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
+                                ? 'bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                : 'font-medium text-[#0B1A2D]/85 dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.07]'
                             }`}
                           >
                             <span>{common.nav.modules}</span>
-                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
+                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0 rtl:rotate-180" />
                           </a>
                           <a
                             href="/domotica"
                             onClick={(e) => navigate('/domotica', 'modules', e)}
                             className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
                               publicPage === 'modules'
-                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
-                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
+                                ? 'bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                : 'font-medium text-[#0B1A2D]/85 dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.07]'
                             }`}
                           >
                             <span>{common.nav.domotica}</span>
-                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
+                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0 rtl:rotate-180" />
                           </a>
                           <a
                             href="/precios?producto=pro"
                             onClick={(e) => navigate('/precios?producto=pro', 'pricing', e)}
                             className={`min-h-[44px] flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
                               isProPricingActive
-                                ? 'bg-[#F5F7F8] dark:bg-white/[0.06] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
-                                : 'font-medium text-[#0B1A2D]/85 dark:text-white/85 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.05]'
+                                ? 'bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_8%,#0B1A2D)] font-bold text-[#0B1A2D] dark:text-[#B7F229]'
+                                : 'font-medium text-[#0B1A2D]/85 dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-white/[0.07]'
                             }`}
                           >
                             <span>{common.nav.proPricing}</span>
-                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-white/50 shrink-0 rtl:rotate-180" />
+                            <ArrowRight className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0 rtl:rotate-180" />
                           </a>
                         </div>
                       )}
@@ -940,21 +940,21 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                       onClick={(e) => navigate('/para-jugadores', 'players_app', e)}
                       className={`w-full min-h-[44px] flex items-center justify-between py-3.5 px-2.5 rounded-xl text-[15px] border transition-colors ${
                         publicPage === 'players_app'
-                          ? 'font-bold bg-[#8B5CF6]/[0.10] dark:bg-[#8B5CF6]/20 border-[#8B5CF6]/55 text-[#0B1A2D] dark:text-white'
-                          : 'font-semibold border-transparent text-[#0B1A2D] dark:text-white hover:bg-[#8B5CF6]/[0.06] dark:hover:bg-[#8B5CF6]/15 hover:border-[#8B5CF6]/30'
+                          ? 'font-bold bg-[#8B5CF6]/[0.10] dark:bg-[color-mix(in_srgb,#8B5CF6_20%,color-mix(in_srgb,#FFFFFF_7%,#0B1A2D))] border-[#8B5CF6]/55 text-[#0B1A2D] dark:text-white'
+                          : 'font-semibold border-transparent text-[#0B1A2D] dark:text-white hover:bg-[#8B5CF6]/[0.06] dark:hover:bg-[#8B5CF6]/15 hover:border-[#8B5CF6]/35'
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
                         <span className="w-2 h-2 rounded-full bg-[#8B5CF6] shrink-0" aria-hidden="true" />
                         <span>{common.nav.setmioPlayerTitle}</span>
                       </span>
-                      <ArrowRight className="w-4 h-4 text-[#8B5CF6] shrink-0 rtl:rotate-180" />
+                      <ArrowRight className="w-4 h-4 text-[#8B5CF6] dark:text-[color-mix(in_srgb,#8B5CF6_55%,#FFFFFF)] shrink-0 rtl:rotate-180" />
                     </a>
                   </div>
 
                   {/* Explorar Section: Precios, Blog, Contacto (zero duplicates) */}
                   <div className="py-2.5 space-y-1">
-                    <div className="px-2.5 pt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-white/60">
+                    <div className="px-2.5 pt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748B] dark:text-slate-300">
                       {common.nav.explore}
                     </div>
 
@@ -964,7 +964,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                       className={mobileLinkClass(isGeneralPricingActive)}
                     >
                       <span>{common.nav.pricing}</span>
-                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-white/55 shrink-0 rtl:rotate-180" />
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-300 shrink-0 rtl:rotate-180" />
                     </a>
 
                     <a
@@ -973,7 +973,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                       className={mobileLinkClass(publicPage === 'blog' || publicPage === 'article')}
                     >
                       <span>{common.nav.blog}</span>
-                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-white/55 shrink-0 rtl:rotate-180" />
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-300 shrink-0 rtl:rotate-180" />
                     </a>
 
                     <a
@@ -982,14 +982,14 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
                       className={mobileLinkClass(publicPage === 'contact')}
                     >
                       <span>{common.nav.contact}</span>
-                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-white/55 shrink-0 rtl:rotate-180" />
+                      <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-slate-300 shrink-0 rtl:rotate-180" />
                     </a>
                   </div>
                 </div>
               </nav>
 
               {/* Pinned Bottom Action Dock (compact so scrollable rows stay unobstructed) */}
-              <div className="shrink-0 border-t border-[#E5E7EB] dark:border-white/[0.12] bg-[#F5F7F8] dark:bg-[#0B1A2D] px-4 sm:px-6 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] space-y-2">
+              <div className="shrink-0 border-t border-[#E5E7EB] dark:border-white/[0.15] bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_5%,#0B1A2D)] px-4 sm:px-6 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] space-y-2">
                 <a
                   href="/registro/paso-1"
                   onClick={handleRegisterClick}

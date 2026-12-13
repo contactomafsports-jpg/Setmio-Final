@@ -94,17 +94,17 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
       {/* 1. COMPACT HERO & SINGLE-LINE BREADCRUMB */}
-      <section className="border-b border-slate-200/80 dark:border-[#1A314D] pt-3 pb-7 sm:pt-4 sm:pb-11">
+      <section className="border-b border-slate-200/80 dark:border-white/[0.12] pt-3 pb-7 sm:pt-4 sm:pb-11">
         <CorporateContainer className="space-y-5 sm:space-y-6">
           <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap min-w-0">
             <button
               type="button"
               onClick={() => navigate('/', 'home')}
-              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
               {common.breadcrumbs.home}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/50 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/60 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
               {copy.breadcrumbCurrent}
             </span>
@@ -115,10 +115,10 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
             <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
               {copy.title}
             </h1>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-200 leading-relaxed max-w-2xl">
               {copy.subtitle}
             </p>
-            <p className="pt-3 border-t border-slate-200/80 dark:border-[#1A314D] text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
+            <p className="pt-3 border-t border-slate-200/80 dark:border-white/[0.12] text-xs sm:text-sm text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
               {copy.aiHintPre}
               <span className="font-semibold text-[#0B1A2D] dark:text-white">{copy.aiHintStrong}</span>
               {copy.aiHintPost}
@@ -128,23 +128,23 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
       </section>
 
       {/* 2. DIRECT CHANNELS + FORM & SIDEBAR */}
-      <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[#081424] border-b border-slate-200/80 dark:border-[#1A314D]">
+      <section className="py-10 sm:py-16 bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_3%,#0B1A2D)] border-b border-slate-200/80 dark:border-white/[0.12]">
         <CorporateContainer className="space-y-8 sm:space-y-10">
           {/* Direct Channels */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 items-stretch">
-            <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
+            <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] p-6 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
               <div className="space-y-3.5">
-                <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_14%,#0B1A2D)] dark:border dark:border-white/[0.18] text-[#B7F229] flex items-center justify-center shrink-0">
                   <Mail className="w-5 h-5" />
                 </div>
                 <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
                   {copy.channels.sales.title}
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-200 leading-relaxed">
                   {copy.channels.sales.desc}
                 </p>
               </div>
-              <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-3 text-xs">
+              <div className="pt-4 border-t border-slate-100 dark:border-white/[0.12] space-y-3 text-xs">
                 <a
                   href={`mailto:${CORPORATE_CONTACT.emails.sales}`}
                   className="block font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline"
@@ -154,14 +154,14 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                 {CORPORATE_CONTACT.showPhones && (
                   <a
                     href={`tel:${CORPORATE_CONTACT.phones.sales.replace(/\s+/g, '')}`}
-                    className="block text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] tabular-nums transition-colors"
+                    className="block text-slate-500 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] tabular-nums transition-colors"
                   >
                     {CORPORATE_CONTACT.phones.sales}
                   </a>
                 )}
                 <a
                   href={`mailto:${CORPORATE_CONTACT.emails.sales}`}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#0B1A2D] dark:border-white text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 font-semibold text-xs transition-colors"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#0B1A2D] dark:border-white/[0.28] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/[0.16] dark:hover:border-white/[0.45] font-semibold text-xs transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 shrink-0" />
                   <span>{copy.writeEmail}</span>
@@ -169,19 +169,19 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
               </div>
             </article>
 
-            <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
+            <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] p-6 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
               <div className="space-y-3.5">
-                <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_14%,#0B1A2D)] dark:border dark:border-white/[0.18] text-[#B7F229] flex items-center justify-center shrink-0">
                   <Cpu className="w-5 h-5" />
                 </div>
                 <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
                   {copy.channels.support.title}
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-200 leading-relaxed">
                   {copy.channels.support.desc}
                 </p>
               </div>
-              <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-3 text-xs">
+              <div className="pt-4 border-t border-slate-100 dark:border-white/[0.12] space-y-3 text-xs">
                 <a
                   href={`mailto:${CORPORATE_CONTACT.emails.support}`}
                   className="block font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline"
@@ -191,14 +191,14 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                 {CORPORATE_CONTACT.showPhones && (
                   <a
                     href={`tel:${CORPORATE_CONTACT.phones.main.replace(/\s+/g, '')}`}
-                    className="block text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] tabular-nums transition-colors"
+                    className="block text-slate-500 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] tabular-nums transition-colors"
                   >
                     {CORPORATE_CONTACT.phones.main}
                   </a>
                 )}
                 <a
                   href={`mailto:${CORPORATE_CONTACT.emails.support}`}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#0B1A2D] dark:border-white text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 font-semibold text-xs transition-colors"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#0B1A2D] dark:border-white/[0.28] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/[0.16] dark:hover:border-white/[0.45] font-semibold text-xs transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 shrink-0" />
                   <span>{copy.writeEmail}</span>
@@ -206,32 +206,32 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
               </div>
             </article>
 
-            <article className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] p-6 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
+            <article className="rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] p-6 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
               <div className="space-y-3.5">
-                <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_14%,#0B1A2D)] dark:border dark:border-white/[0.18] text-[#B7F229] flex items-center justify-center shrink-0">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <h2 className="text-base sm:text-lg font-bold text-[#0B1A2D] dark:text-white font-display leading-snug">
                   {copy.channels.partners.title}
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-200 leading-relaxed">
                   {copy.channels.partners.desc}
                 </p>
               </div>
-              <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-3 text-xs">
+              <div className="pt-4 border-t border-slate-100 dark:border-white/[0.12] space-y-3 text-xs">
                 <a
                   href={`mailto:${CORPORATE_CONTACT.emails.partners}`}
                   className="block font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline"
                 >
                   {CORPORATE_CONTACT.emails.partners}
                 </a>
-                <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-300">
                   <MapPin className="w-3.5 h-3.5 shrink-0" />
                   <span>{CORPORATE_CONTACT.offices}</span>
                 </div>
                 <a
                   href={`mailto:${CORPORATE_CONTACT.emails.partners}`}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#0B1A2D] dark:border-white text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 font-semibold text-xs transition-colors"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#0B1A2D] dark:border-white/[0.28] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] text-[#0B1A2D] dark:text-white hover:bg-[#0B1A2D]/5 dark:hover:bg-white/[0.16] dark:hover:border-white/[0.45] font-semibold text-xs transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 shrink-0" />
                   <span>{copy.writeEmail}</span>
@@ -242,7 +242,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
 
           {/* Form + Guarantees & Direct Phone Block */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-            <div className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] space-y-6 min-w-0">
+            <div className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_14px_34px_rgba(3,9,20,0.44)] space-y-6 min-w-0">
               <div className="space-y-2">
                 <CorporateEyebrow accent="lime">{copy.form.eyebrow}</CorporateEyebrow>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white font-display tracking-tight">
@@ -251,13 +251,13 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
               </div>
 
               {submitted && (
-                <div className="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-[#B7F229] flex items-start gap-3 text-xs sm:text-sm">
+                <div className="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#B7F229] dark:border-[#B7F229]/75 dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] flex items-start gap-3 text-xs sm:text-sm">
                   <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                   <div>
                     <div className="font-bold text-[#0B1A2D] dark:text-white">
                       {copy.form.successTitle}
                     </div>
-                    <p className="text-slate-600 dark:text-slate-300 mt-0.5">
+                    <p className="text-slate-600 dark:text-slate-200 mt-0.5">
                       {copy.form.successDesc}
                     </p>
                   </div>
@@ -286,7 +286,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       placeholder={copy.form.namePlaceholder}
                       value={formName}
                       onChange={(e) => setFormName(e.target.value)}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/60 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
                     />
                   </div>
 
@@ -304,7 +304,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       placeholder={copy.form.emailPlaceholder}
                       value={formEmail}
                       onChange={(e) => setFormEmail(e.target.value)}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/60 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
                     />
                   </div>
                 </div>
@@ -324,7 +324,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       placeholder={copy.form.phonePlaceholder}
                       value={formPhone}
                       onChange={(e) => setFormPhone(e.target.value)}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/60 text-sm tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
                     />
                   </div>
 
@@ -340,17 +340,17 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                       required
                       value={formEntityType}
                       onChange={(e) => setFormEntityType(e.target.value)}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-[#0B1A2D] dark:text-white text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                     >
-                      <option value="">{copy.form.entityPlaceholder}</option>
-                      <option value="club">{copy.form.entityOptions.club}</option>
-                      <option value="school">{copy.form.entityOptions.school}</option>
-                      <option value="coach">{copy.form.entityOptions.coach}</option>
-                      <option value="council">{copy.form.entityOptions.council}</option>
-                      <option value="federation">{copy.form.entityOptions.federation}</option>
-                      <option value="team">{copy.form.entityOptions.team}</option>
-                      <option value="pro">{copy.form.entityOptions.pro}</option>
-                      <option value="events">{copy.form.entityOptions.events}</option>
+                      <option value="" className="dark:bg-[#1B2B3E] dark:text-white">{copy.form.entityPlaceholder}</option>
+                      <option value="club" className="dark:bg-[#1B2B3E] dark:text-white">{copy.form.entityOptions.club}</option>
+                      <option value="school" className="dark:bg-[#1B2B3E] dark:text-white">{copy.form.entityOptions.school}</option>
+                      <option value="coach" className="dark:bg-[#1B2B3E] dark:text-white">{copy.form.entityOptions.coach}</option>
+                      <option value="council" className="dark:bg-[#1B2B3E] dark:text-white">{copy.form.entityOptions.council}</option>
+                      <option value="federation" className="dark:bg-[#1B2B3E] dark:text-white">{copy.form.entityOptions.federation}</option>
+                      <option value="team" className="dark:bg-[#1B2B3E] dark:text-white">{copy.form.entityOptions.team}</option>
+                      <option value="pro" className="dark:bg-[#1B2B3E] dark:text-white">{copy.form.entityOptions.pro}</option>
+                      <option value="events" className="dark:bg-[#1B2B3E] dark:text-white">{copy.form.entityOptions.events}</option>
                     </select>
                   </div>
                 </div>
@@ -368,7 +368,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     placeholder={copy.form.courtsPlaceholder}
                     value={formCourts}
                     onChange={(e) => setFormCourts(e.target.value)}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/60 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
                   />
                 </div>
 
@@ -386,7 +386,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     placeholder={copy.form.messagePlaceholder}
                     value={formMessage}
                     onChange={(e) => setFormMessage(e.target.value)}
-                    className="w-full px-5 py-3.5 rounded-3xl bg-[#F7F9FC] dark:bg-[#0B1A2D] border border-slate-200/90 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
+                    className="w-full px-5 py-3.5 rounded-3xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_13%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.24] dark:hover:border-white/[0.38] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(3,9,20,0.28)] text-[#0B1A2D] dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/60 text-sm focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors duration-150 motion-reduce:transition-none"
                   />
                 </div>
 
@@ -397,9 +397,9 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     required
                     checked={rgpdAccepted}
                     onChange={(e) => setRgpdAccepted(e.target.checked)}
-                    className="mt-0.5 rounded border-slate-300 dark:border-[#1A314D] accent-[#0B1A2D] dark:accent-[#B7F229] cursor-pointer"
+                    className="mt-0.5 rounded border-slate-300 dark:border-white/[0.28] accent-[#0B1A2D] dark:accent-[#B7F229] cursor-pointer"
                   />
-                  <label htmlFor="rgpd-contact" className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed cursor-pointer">
+                  <label htmlFor="rgpd-contact" className="text-xs text-slate-600 dark:text-slate-200 leading-relaxed cursor-pointer">
                     {copy.form.rgpdPre}
                     <a
                       href="/legal?tab=notice"
@@ -440,12 +440,12 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
             </div>
 
             <div className="lg:col-span-5 space-y-6 min-w-0">
-              <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] space-y-4">
+              <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] space-y-4">
                 <div className="flex items-center gap-2 text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
                   <ShieldCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>{copy.guarantees.title}</span>
                 </div>
-                <ul className="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                <ul className="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-200">
                   {copy.guarantees.items.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
@@ -456,17 +456,17 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
               </div>
 
               {CORPORATE_CONTACT.showPhones && (
-                <div className="p-6 sm:p-7 rounded-2xl bg-[#0B1A2D] dark:bg-[#071220] text-white border border-[#1A314D] space-y-4">
+                <div className="p-6 sm:p-7 rounded-2xl bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] text-white border border-[#1A314D] dark:border-white/[0.22] dark:shadow-[0_20px_50px_rgba(3,9,20,0.56)] space-y-4">
                   <div className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#B7F229]">
                     <span className="h-[2px] w-4 bg-[#B7F229]" aria-hidden="true" />
                     <span>{copy.phoneBlock.eyebrow}</span>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-300 dark:text-slate-200 leading-relaxed">
                     {copy.phoneBlock.desc}
                   </p>
                   <a
                     href={`tel:${CORPORATE_CONTACT.phones.main.replace(/\s+/g, '')}`}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2.5 rounded-xl border border-[#244163] bg-[#0E2239] hover:border-[#B7F229]/60 px-5 py-2.5 text-sm font-mono font-bold text-white hover:text-[#B7F229] transition-colors duration-150 motion-reduce:transition-none tabular-nums"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2.5 rounded-xl border border-[#244163] dark:border-white/[0.24] bg-[#0E2239] dark:bg-[color-mix(in_srgb,#FFFFFF_18%,#0B1A2D)] hover:border-[#B7F229]/70 dark:shadow-[0_6px_18px_rgba(3,9,20,0.34)] px-5 py-2.5 text-sm font-mono font-bold text-white hover:text-[#B7F229] transition-colors duration-150 motion-reduce:transition-none tabular-nums"
                   >
                     <Phone className="w-4 h-4 text-[#B7F229] shrink-0" />
                     <span>{CORPORATE_CONTACT.phones.main}</span>
@@ -488,7 +488,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
             </h2>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/90 dark:border-[#1A314D] bg-[#F7F9FC] dark:bg-[#0E2239] divide-y divide-slate-200/80 dark:divide-[#1A314D] overflow-hidden">
+          <div className="rounded-2xl border border-slate-200/90 dark:border-white/[0.15] bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] divide-y divide-slate-200/80 dark:divide-white/[0.12] overflow-hidden">
             {corporateFaqs.map((faq, idx) => {
               const isOpen = activeFAQ === idx;
               const panelId = `contact-faq-panel-${idx}`;
@@ -502,12 +502,12 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => setActiveFAQ(isOpen ? null : idx)}
-                    className="w-full min-h-[56px] px-5 sm:px-6 py-4 text-start flex items-center justify-between gap-4 font-semibold text-sm sm:text-base text-[#0B1A2D] dark:text-white hover:bg-white/70 dark:hover:bg-[#132A45]/60 transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
+                    className="w-full min-h-[56px] px-5 sm:px-6 py-4 text-start flex items-center justify-between gap-4 font-semibold text-sm sm:text-base text-[#0B1A2D] dark:text-white hover:bg-white/70 dark:hover:bg-white/[0.06] transition-colors duration-150 motion-reduce:transition-none cursor-pointer"
                   >
                     <span className="leading-snug">{faq.q}</span>
                     <ChevronDown
                       className={`w-4 h-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
-                        isOpen ? 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]' : 'text-slate-400 dark:text-slate-400'
+                        isOpen ? 'rotate-180 text-[#0B1A2D] dark:text-[#B7F229]' : 'text-slate-400 dark:text-slate-300'
                       }`}
                     />
                   </button>
@@ -521,7 +521,7 @@ export const ContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack: _onB
                     }`}
                   >
                     <div className="overflow-hidden">
-                      <div className="px-5 sm:px-6 pb-5 pt-0.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
+                      <div className="px-5 sm:px-6 pb-5 pt-0.5 text-xs sm:text-sm text-slate-600 dark:text-slate-200 leading-relaxed max-w-3xl">
                         {faq.a}
                       </div>
                     </div>
