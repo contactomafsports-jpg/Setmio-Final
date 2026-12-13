@@ -388,7 +388,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     pageTitles: {
       home: 'Setmio | Software de Pádel Marca Blanca y App para Jugadores',
       pro: 'Setmio Pro | Software Todo en Uno para Clubes y Profesionales',
-      features: 'Funcionalidades Setmio | Reservas, Domótica, Escuelas y Pagos',
+      features: 'Módulos Pro | Reservas, Domótica, Escuelas y Pagos — Setmio Pro',
       pricing: 'Precios Setmio | Planes Setmio Pro y Setmio Player',
       contact: 'Contacto Setmio | Solicitar Demo y Soporte',
       solutions: 'Perfiles Pro | Soluciones Especializadas — Setmio Pro',
@@ -554,7 +554,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     pageTitles: {
       home: 'Setmio | Software de Pádel Marca Branca e App para Xogadores',
       pro: 'Setmio Pro | Software Todo en Un para Clubs e Profesionais',
-      features: 'Funcionalidades Setmio | Reservas, Domótica, Escolas e Pagos',
+      features: 'Módulos Pro | Reservas, Domótica, Escolas e Pagos — Setmio Pro',
       pricing: 'Prezos Setmio | Plans Setmio Pro e Setmio Player',
       contact: 'Contacto Setmio | Solicitar Demo e Soporte',
       solutions: 'Perfís Pro | Solucións Especializadas — Setmio Pro',
@@ -720,7 +720,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     pageTitles: {
       home: 'Setmio | White-Label Padel Software & Player App',
       pro: 'Setmio Pro | All-in-One Software for Clubs & Professionals',
-      features: 'Setmio Features | Bookings, IoT Automation, Academies & Payments',
+      features: 'Pro Modules | Bookings, IoT Automation, Academies & Payments — Setmio Pro',
       pricing: 'Setmio Pricing | Setmio Pro & Setmio Player Plans',
       contact: 'Contact Setmio | Request Demo & Support',
       solutions: 'Pro Profiles | Specialized Solutions — Setmio Pro',
@@ -886,7 +886,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     pageTitles: {
       home: 'Setmio | Software de Padel Marca Branca e App para Jogadores',
       pro: 'Setmio Pro | Software Tudo-em-Um para Clubes e Profissionais',
-      features: 'Funcionalidades Setmio | Reservas, Domótica, Escolas e Pagamentos',
+      features: 'Módulos Pro | Reservas, Domótica, Escolas e Pagamentos — Setmio Pro',
       pricing: 'Preços Setmio | Planos Setmio Pro e Setmio Player',
       contact: 'Contacto Setmio | Pedir Demo e Suporte',
       solutions: 'Perfis Pro | Soluções Especializadas — Setmio Pro',
@@ -1052,7 +1052,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     pageTitles: {
       home: 'Setmio | Logiciel de Padel Marque Blanche & App Joueur',
       pro: 'Setmio Pro | Plateforme Tout-en-Un pour Clubs & Professionnels',
-      features: 'Fonctionnalités Setmio | Réservations, Domotique, Écoles & Paiements',
+      features: 'Modules Pro | Réservations, Domotique, Écoles & Paiements — Setmio Pro',
       pricing: 'Tarifs Setmio | Forfaits Setmio Pro & Setmio Player',
       contact: 'Contact Setmio | Demander une Démo & Support',
       solutions: 'Profils Pro | Solutions Spécialisées — Setmio Pro',
@@ -1218,7 +1218,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     pageTitles: {
       home: 'Setmio | White-Label Padel-Software & Spieler-App',
       pro: 'Setmio Pro | All-in-One-Software für Clubs & Profis',
-      features: 'Setmio Funktionen | Buchungen, IoT-Automation, Akademien & Zahlungen',
+      features: 'Pro-Module | Buchungen, IoT-Automation, Akademien & Zahlungen — Setmio Pro',
       pricing: 'Setmio Preise | Setmio Pro & Setmio Player Tarife',
       contact: 'Setmio Kontakt | Demo anfragen & Support',
       solutions: 'Pro-Profile | Spezialisierte Lösungen — Setmio Pro',
@@ -1384,7 +1384,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     pageTitles: {
       home: 'Setmio | Software Padel White-Label e App Giocatori',
       pro: 'Setmio Pro | Piattaforma All-in-One per Club e Professionisti',
-      features: 'Funzionalità Setmio | Prenotazioni, Domotica, Scuole e Pagamenti',
+      features: 'Moduli Pro | Prenotazioni, Domotica, Scuole e Pagamenti — Setmio Pro',
       pricing: 'Prezzi Setmio | Piani Setmio Pro e Setmio Player',
       contact: 'Contatti Setmio | Richiedi Demo e Supporto',
       solutions: 'Profili Pro | Soluzioni Specializzate — Setmio Pro',
@@ -1550,7 +1550,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     pageTitles: {
       home: 'Setmio | Programari de Pàdel Marca Blanca i App per a Jugadors',
       pro: 'Setmio Pro | Programari Tot en Un per a Clubs i Professionals',
-      features: 'Funcionalitats Setmio | Reserves, Domòtica, Escoles i Pagaments',
+      features: 'Mòduls Pro | Reserves, Domòtica, Escoles i Pagaments — Setmio Pro',
       pricing: 'Preus Setmio | Plans Setmio Pro i Setmio Player',
       contact: 'Contacte Setmio | Sol·licitar Demo i Suport',
       solutions: 'Perfils Pro | Solucions Especialitzades — Setmio Pro',
@@ -1716,7 +1716,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     pageTitles: {
       home: 'Setmio | Marka Zuriko Padel Softwarea eta Jokalarientzako App-a',
       pro: 'Setmio Pro | Klub eta Profesionalentzako Software Bateratua',
-      features: 'Setmio Funtzionalitateak | Erreserbak, Domotika, Eskolak eta Ordainketak',
+      features: 'Pro Moduluak | Erreserbak, Domotika, Eskolak eta Ordainketak — Setmio Pro',
       pricing: 'Setmio Prezioak | Setmio Pro eta Setmio Player Planak',
       contact: 'Setmio Kontaktua | Demoa eta Laguntza Eskatu',
       solutions: 'Pro Profilak | Soluzio Espezializatuak — Setmio Pro',
@@ -1882,7 +1882,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     pageTitles: {
       home: 'Setmio | Programari de Pàdel Marca Blanca i App per a Jugadors',
       pro: 'Setmio Pro | Programari Tot en Un per a Clubs i Professionals',
-      features: 'Funcionalitats Setmio | Reserves, Domòtica, Escoles i Pagaments',
+      features: 'Mòduls Pro | Reserves, Domòtica, Escoles i Pagaments — Setmio Pro',
       pricing: 'Preus Setmio | Plans Setmio Pro i Setmio Player',
       contact: 'Contacte Setmio | Sol·licitar Demo i Suport',
       solutions: 'Perfils Pro | Solucions Especialitzades — Setmio Pro',
@@ -2048,7 +2048,7 @@ export const CORPORATE_COMMON: Record<SupportedLanguage, CorporateCommonCopy> = 
     pageTitles: {
       home: 'Setmio | منصة إدارة أندية البادل وتطبيق اللاعبين',
       pro: 'Setmio Pro | منصة متكاملة لإدارة الأندية والمحترفين',
-      features: 'المميزات | الحجوزات والأتمتة والأكاديميات والمدفوعات — Setmio',
+      features: 'وحدات Pro | الحجوزات والأتمتة والأكاديميات والمدفوعات — Setmio Pro',
       pricing: 'الأسعار | باقات Setmio Pro و Setmio Player',
       contact: 'اتصل بنا | طلب عرض تجريبي والدعم — Setmio',
       solutions: 'ملفات Pro | حلول متخصصة — Setmio Pro',

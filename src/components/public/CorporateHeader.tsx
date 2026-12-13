@@ -156,7 +156,11 @@ let hasPlayedHeaderEntrance = false;
 type HeroHeaderStage = 'top' | 'blur' | 'solid';
 type MobileDrawerGroup = 'pro' | 'player' | null;
 
-function getContextDrawerGroup(page: PublicPage, search: string, pathname: string): 'pro' | 'player' {
+function getContextDrawerGroup(
+  page: PublicPage,
+  search: string,
+  pathname: string
+): MobileDrawerGroup {
   const params = new URLSearchParams(search);
   const productParam = params.get('producto');
   if (
@@ -167,7 +171,24 @@ function getContextDrawerGroup(page: PublicPage, search: string, pathname: strin
   ) {
     return 'player';
   }
-  return 'pro';
+  if (
+    page === 'pro' ||
+    page === 'solutions' ||
+    page.startsWith('solution_') ||
+    page === 'features' ||
+    page === 'modules' ||
+    page.startsWith('module_') ||
+    pathname === '/pro' ||
+    pathname === '/setmio-pro' ||
+    pathname.startsWith('/soluciones') ||
+    pathname.startsWith('/funcionalidades') ||
+    pathname.startsWith('/modulos') ||
+    pathname === '/domotica' ||
+    (page === 'pricing' && productParam === 'pro')
+  ) {
+    return 'pro';
+  }
+  return null;
 }
 
 export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: CorporateHeaderProps) {
@@ -183,7 +204,7 @@ export function CorporateHeader({ onOpenDemo, onOpenAuth, onOpenRegister }: Corp
   const [mobileOpen, setMobileOpen] = useState(false);
   const [solutionsOpen, setSolutionsOpen] = useState(false);
   const [mobileOpenGroup, setMobileOpenGroup] = useState<MobileDrawerGroup>(() => {
-    if (typeof window === 'undefined') return 'pro';
+    if (typeof window === 'undefined') return null;
     return getContextDrawerGroup(publicPage, window.location.search, window.location.pathname);
   });
   const [isPlayerCapabilitiesActive, setIsPlayerCapabilitiesActive] = useState<boolean>(() => {

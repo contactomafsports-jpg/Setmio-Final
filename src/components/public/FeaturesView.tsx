@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   Bot,
   Calendar,
@@ -15,7 +16,8 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useApp, PublicPage } from '../../context/AppContext';
-import { getCorporateCommon, getFeaturesCopy, getPagesCopy } from '../../locales/corporate';
+import { getCorporateCommon, getFeaturesCopy, getHomeLocalized, getPagesCopy } from '../../locales/corporate';
+import { SetmioLogo } from '../common/SetmioLogo';
 import { RoleSelectorModal } from '../common/RoleSelectorModal';
 import {
   CorporateContainer,
@@ -427,9 +429,14 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
   const { setPublicPage, language } = useApp();
   const common = getCorporateCommon(language);
   const copy = getFeaturesCopy(language);
+  const homeLoc = getHomeLocalized(language);
+  const laptopMockup = homeLoc.proSection.laptopMockup;
+  const mobileMockup = homeLoc.proSection.mobileMockup;
+  const ex = homeLoc.extras;
   const reducedMotion = usePrefersReducedMotion();
   const [filter, setFilter] = useState<ModuleFilter>('all');
   const [gridReady, setGridReady] = useState(true);
+  const [chipsEntered, setChipsEntered] = useState<boolean>(() => reducedMotion);
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
   const [notFoundSlug, setNotFoundSlug] = useState<string | null>(null);
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
@@ -437,6 +444,26 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
   const [filterShowFade, setFilterShowFade] = useState(false);
 
   void _onBack;
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setChipsEntered(true);
+      return;
+    }
+    if (selectedModuleId || notFoundSlug) return;
+    let raf1 = 0;
+    let raf2 = 0;
+    setChipsEntered(false);
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setChipsEntered(true);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [reducedMotion, selectedModuleId, notFoundSlug]);
 
   const syncFilterScrollFade = () => {
     const el = filterStripRef.current;
@@ -840,10 +867,10 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
 
   return (
     <div className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-white transition-colors duration-200 overflow-x-clip">
-      {/* 1. COMPACT HERO & SINGLE-ROW HORIZONTAL SNAP FILTER BAR */}
-      <section className="border-b border-slate-200/80 dark:border-white/[0.10] py-7 sm:py-11">
-        <CorporateContainer className="space-y-5 sm:space-y-6">
-          <nav aria-label={common.breadcrumbs.ariaLabel} className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+      {/* 1. HERO MÓDULOS PRO — MIGAS, TITULAR + CTAs, VISUAL PANEL/MÓVIL + CHIPS ESCALONADOS Y FILTROS */}
+      <section className="border-b border-slate-200/80 dark:border-white/[0.10] py-6 sm:py-10 lg:py-12">
+        <CorporateContainer className="space-y-6 sm:space-y-8">
+          <nav aria-label={common.breadcrumbs.ariaLabel} className="flex flex-wrap items-center gap-1.5 text-xs min-w-0">
             <a
               href="/"
               onClick={(e) => {
@@ -863,7 +890,7 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
               }}
               className="inline-flex min-h-[44px] sm:min-h-0 items-center font-medium text-[#64748B] dark:text-white/70 hover:text-[#0B1A2D] dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
-              {common.nav.setmioProBrand}
+              {common.nav.pro}
             </a>
             <ChevronRight className="w-3.5 h-3.5 text-[#64748B]/70 dark:text-white/45 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span className="font-semibold text-[#0B1A2D] dark:text-white">
@@ -871,63 +898,228 @@ export const FeaturesView: React.FC<FeaturesViewProps> = ({
             </span>
           </nav>
 
-          <FeaturesRevealBlock reducedMotion={reducedMotion}>
-            <div className="max-w-3xl space-y-3 text-start">
-              <CorporateEyebrow accent="lime">{copy.heroEyebrow}</CorporateEyebrow>
-              <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
-                {copy.heroTitle}
-              </h1>
-              <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
-                {copy.heroSubtitle}
-              </p>
-              <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-                <a
-                  href="/pro"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('/pro', 'pro');
-                  }}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-4"
-                >
-                  <span>{`${common.nav.setmioProBrand} · ${common.nav.overview}`}</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
-                </a>
-                <a
-                  href="/soluciones"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('/soluciones', 'solutions');
-                  }}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white hover:underline underline-offset-4"
-                >
-                  <span>{common.nav.solutionsByProfile}</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
-                </a>
-                <a
-                  href="/precios?producto=pro"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('/precios?producto=pro', 'pricing');
-                  }}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white hover:underline underline-offset-4"
-                >
-                  <span>{common.nav.proPricing}</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
-                </a>
-              </div>
-            </div>
-          </FeaturesRevealBlock>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-center">
+            <FeaturesRevealBlock reducedMotion={reducedMotion} className="lg:col-span-5 min-w-0">
+              <div className="space-y-4 sm:space-y-5 text-start">
+                <CorporateEyebrow accent="lime">{copy.heroEyebrow}</CorporateEyebrow>
+                <h1 className="text-[28px] sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
+                  {copy.heroTitle}
+                </h1>
+                <p className="text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed max-w-xl">
+                  {copy.heroSubtitle}
+                </p>
 
-          <FeaturesRevealBlock delayMs={80} reducedMotion={reducedMotion}>
-            <div className="w-full aspect-[16/9] sm:aspect-[21/9] max-h-[220px] sm:max-h-[300px] lg:max-h-[340px] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/[0.14] bg-[#0B1A2D]">
-              <img
-                src="/media/instalacion.jpg"
-                alt={copy.heroTitle}
-                loading="eager"
-                className="w-full h-full object-cover object-[50%_58%]"
-              />
-            </div>
-          </FeaturesRevealBlock>
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
+                  <a
+                    href="/registro/paso-1"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleOpenOnboardingClick();
+                    }}
+                    className="inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#B7F229] bg-[#B7F229] hover:bg-[#B7F229]/90 text-[#0B1A2D] font-semibold text-sm px-6 py-3 transition-[transform,box-shadow,background-color] duration-200 ease-out md:hover:-translate-y-[1px] md:hover:shadow-[0_10px_24px_rgba(11,26,45,0.18)] dark:md:hover:shadow-[0_10px_24px_rgba(183,242,41,0.22)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none cursor-pointer active:scale-[0.98] whitespace-nowrap text-center leading-snug"
+                  >
+                    <span>{common.nav.register}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
+                  </a>
+
+                  <a
+                    href="/precios?producto=pro"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate('/precios?producto=pro', 'pricing');
+                    }}
+                    className="inline-flex w-full sm:w-auto max-w-full min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-[#0B1A2D] dark:border-white bg-transparent hover:bg-[#0B1A2D]/5 dark:hover:bg-white/10 text-[#0B1A2D] dark:text-white font-semibold text-sm px-6 py-3 transition-colors duration-200 motion-reduce:transition-none cursor-pointer active:scale-[0.98] whitespace-nowrap text-center leading-snug"
+                  >
+                    <span>{copy.viewProPricingCta}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0 rtl:rotate-180" />
+                  </a>
+                </div>
+              </div>
+            </FeaturesRevealBlock>
+
+            {/* Right visual frame: wide-radius deep navy gradient with overlaid /pro back button, desktop + mobile Setmio Pro UI, and staggered module chips */}
+            <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion} className="lg:col-span-7 min-w-0">
+              <div className="relative overflow-hidden rounded-[28px] sm:rounded-[32px] border border-[#0B1A2D]/15 dark:border-white/[0.16] bg-[linear-gradient(145deg,#071220_0%,#0B1A2D_58%,#132945_100%)] text-white shadow-xl shadow-[#0B1A2D]/15 dark:shadow-[0_20px_50px_rgba(0,0,0,0.45)] p-4 pt-16 sm:p-6 sm:pt-[72px]">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-20 -end-16 w-64 h-64 rounded-full bg-[#B7F229]/[0.10] blur-3xl"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-24 -start-16 w-72 h-72 rounded-full bg-[#8B5CF6]/[0.14] blur-3xl"
+                />
+
+                {/* Overlaid top bar inside visual frame: real link back to /pro + sample context badge */}
+                <div className="absolute top-3.5 inset-x-3.5 sm:top-4 sm:inset-x-5 z-20 flex items-center justify-between gap-2 pointer-events-none">
+                  <a
+                    href="/pro"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate('/pro', 'pro');
+                    }}
+                    className="pointer-events-auto inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white text-[#0B1A2D] hover:bg-[#B7F229] border border-white/30 px-3.5 sm:px-4 text-xs font-semibold shadow-md transition-colors duration-150 motion-reduce:transition-none cursor-pointer shrink-0"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
+                    <span>{copy.backToProLabel}</span>
+                  </a>
+
+                  <span className="hidden sm:inline-flex items-center rounded-full bg-white/[0.10] backdrop-blur-md border border-white/[0.18] px-3 py-1.5 text-[11px] font-semibold text-white/90">
+                    {ex.sampleView}
+                  </span>
+                </div>
+
+                {/* Desktop Club Panel + Mobile App Showcase */}
+                <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
+                  {/* Desktop Club Panel */}
+                  <div className="md:col-span-7 lg:col-span-8 rounded-2xl bg-white/[0.06] border border-white/[0.14] p-3.5 sm:p-4 backdrop-blur-md flex flex-col justify-between gap-3.5 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-white/[0.12] pb-2.5">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <SetmioLogo variant="horizontal" theme="dark" size="xs" showSubtitle={false} />
+                        <span className="hidden sm:inline text-white/30">|</span>
+                        <span className="text-[11px] font-semibold text-white/90 leading-snug">
+                          {laptopMockup.clubName}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#B7F229] shrink-0">
+                        {ex.sampleDataToday}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2">
+                      <div className="rounded-xl bg-[#0B1A2D]/75 border border-white/[0.12] px-2.5 py-2 min-w-0">
+                        <div className="text-[10px] text-white/75 leading-snug">
+                          {laptopMockup.bookingsTodayLabel}
+                        </div>
+                        <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-white mt-0.5 leading-tight">
+                          {laptopMockup.bookingsTodayValue}
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-[#0B1A2D]/75 border border-white/[0.12] px-2.5 py-2 min-w-0">
+                        <div className="text-[10px] text-white/75 leading-snug">
+                          {laptopMockup.activePlayersLabel}
+                        </div>
+                        <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-white mt-0.5 leading-tight">
+                          {laptopMockup.activePlayersValue}
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-[#0B1A2D]/75 border border-white/[0.12] px-2.5 py-2 min-w-0">
+                        <div className="text-[10px] text-white/75 leading-snug">
+                          {laptopMockup.monthlyRevenueLabel}
+                        </div>
+                        <div className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-[#B7F229] mt-0.5 leading-tight">
+                          {laptopMockup.monthlyRevenueValue}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 pt-0.5">
+                      <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">
+                        {laptopMockup.recentActivityTitle}
+                      </div>
+                      <div className="space-y-1.5">
+                        {laptopMockup.recentActivity.slice(0, 3).map((item, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center gap-2 rounded-lg bg-white/[0.04] border border-white/[0.08] px-2.5 py-1.5 text-[11px] text-white/85 leading-snug min-w-0"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                idx === 0 ? 'bg-[#B7F229]' : idx === 1 ? 'bg-[#8B5CF6]' : 'bg-white/60'
+                              }`}
+                            />
+                            <span className="truncate">{item}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Mobile App Preview */}
+                  <div className="md:col-span-5 lg:col-span-4 rounded-2xl bg-[#0B1A2D]/95 border border-white/[0.18] p-3.5 flex flex-col justify-between gap-3 shadow-lg min-w-0">
+                    <div className="flex items-center justify-between gap-2 border-b border-white/[0.10] pb-2">
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-semibold uppercase tracking-[0.10em] text-white/55 truncate">
+                          {ex.exampleAppClub}
+                        </div>
+                        <div className="text-xs font-bold text-white truncate">
+                          {ex.helloMateo}
+                        </div>
+                      </div>
+                      <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" aria-hidden="true" />
+                    </div>
+
+                    <div className="rounded-xl bg-white/[0.06] border border-white/[0.12] p-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-semibold text-white/65">
+                          {mobileMockup.matchesTitle}
+                        </span>
+                        <span className="inline-flex items-center rounded bg-[#B7F229] px-1.5 py-0.5 text-[9px] font-extrabold text-[#0B1A2D]">
+                          {ex.paidBadge}
+                        </span>
+                      </div>
+                      <div className="text-xs font-bold text-white leading-snug">
+                        {mobileMockup.nextMatchCourt}
+                      </div>
+                      <div className="text-[11px] text-white/75 leading-snug">
+                        {mobileMockup.nextMatchTime}
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-white/[0.04] border border-white/[0.10] p-2.5 space-y-2">
+                      <div className="text-[10px] font-semibold text-white/65">
+                        {mobileMockup.bookingTitle}
+                      </div>
+                      <div className="text-[11px] font-semibold text-white leading-snug">
+                        {mobileMockup.availableSlot}
+                      </div>
+                      <div className="rounded-lg bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold text-center py-1.5 px-2">
+                        {ex.bookCourtBtn}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom Module Chips Dock with subtle staggered entrance */}
+                <div className="relative z-10 mt-4 pt-3.5 border-t border-white/[0.12]">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    {[...CORPORATE_MODULES]
+                      .sort((a, b) => Number(a.order) - Number(b.order))
+                      .map((mod, idx) => {
+                        const modCopy = copy.modules[mod.id];
+                        const chipLabel = modCopy?.breadcrumbTitle || mod.breadcrumbTitle || mod.title;
+                        const modHref = mod.id === 'domotica-accesos' ? '/domotica' : `/modulos/${mod.id}`;
+                        return (
+                          <a
+                            key={mod.id}
+                            href={modHref}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              handleSelectModule(mod.id);
+                            }}
+                            style={
+                              reducedMotion
+                                ? undefined
+                                : { transitionDelay: `${idx * 45}ms` }
+                            }
+                            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-[opacity,transform,background-color,border-color] duration-300 ease-out motion-reduce:transition-none motion-reduce:transform-none cursor-pointer ${
+                              chipsEntered
+                                ? 'opacity-100 translate-y-0'
+                                : 'opacity-0 translate-y-2'
+                            } bg-white/[0.08] hover:bg-white/[0.16] border-white/[0.14] hover:border-[#B7F229]/70 text-white`}
+                          >
+                            <span className="font-mono text-[10px] font-bold text-[#B7F229]">
+                              {mod.order}
+                            </span>
+                            <span>{chipLabel}</span>
+                          </a>
+                        );
+                      })}
+                  </div>
+                </div>
+              </div>
+            </FeaturesRevealBlock>
+          </div>
 
           {/* Category Filters — Single-Row Horizontal Snap Slider Without Counts (matches Blog) */}
           <div className="relative -mx-4 px-4 sm:mx-0 sm:px-0">

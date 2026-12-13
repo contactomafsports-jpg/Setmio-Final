@@ -118,6 +118,8 @@ export interface FeaturesCopy {
   modulePageSuffix: string;
   notFoundPageTitle: string;
   breadcrumbFeatures: string;
+  backToProLabel: string;
+  viewProPricingCta: string;
   heroEyebrow: string;
   heroTitle: string;
   heroSubtitle: string;
@@ -158,11 +160,13 @@ export interface FeaturesCopy {
 }
 
 const ES_FEATURES: FeaturesCopy = {
-  pageTitle: 'Funcionalidades | Reservas, Domótica, Escuelas y Cobros — Setmio',
+  pageTitle: 'Módulos Pro | Reservas, Domótica, Escuelas y Cobros — Setmio Pro',
   modulePageSuffix: 'Módulos Setmio Pro',
-  notFoundPageTitle: 'Módulo no encontrado | Funcionalidades — Setmio',
-  breadcrumbFeatures: 'Funcionalidades',
-  heroEyebrow: 'Ecosistema Modular Setmio Pro',
+  notFoundPageTitle: 'Módulo no encontrado | Módulos Pro — Setmio Pro',
+  breadcrumbFeatures: 'Módulos Pro',
+  backToProLabel: 'Volver a Setmio Pro',
+  viewProPricingCta: 'Ver precios Pro',
+  heroEyebrow: 'Setmio Pro · Módulos Pro',
   heroTitle: '9 módulos conectados bajo la marca de tu club o entidad.',
   heroSubtitle:
     'Desde el cuadrante multi-sede y los pagos divididos hasta la domótica de pistas, la escuela y el asistente IA. Activa una base sólida lista para crecer contigo.',
@@ -649,11 +653,13 @@ const ES_FEATURES: FeaturesCopy = {
 };
 
 const EN_FEATURES: FeaturesCopy = {
-  pageTitle: 'Features | Bookings, Smart Courts, Academies & Payments — Setmio',
+  pageTitle: 'Pro Modules | Bookings, Smart Courts, Academies & Payments — Setmio Pro',
   modulePageSuffix: 'Setmio Pro Modules',
-  notFoundPageTitle: 'Module not found | Features — Setmio',
-  breadcrumbFeatures: 'Features',
-  heroEyebrow: 'Setmio Pro Modular Ecosystem',
+  notFoundPageTitle: 'Module not found | Pro Modules — Setmio Pro',
+  breadcrumbFeatures: 'Pro Modules',
+  backToProLabel: 'Back to Setmio Pro',
+  viewProPricingCta: 'View Pro pricing',
+  heroEyebrow: 'Setmio Pro · Pro Modules',
   heroTitle: '9 connected modules under your club or organization brand.',
   heroSubtitle:
     'From multi-venue scheduling and split payments to smart court automation, academy management and AI assistant. Built to grow smoothly with your club.',
@@ -1139,11 +1145,13 @@ const EN_FEATURES: FeaturesCopy = {
 };
 
 const GL_FEATURES: FeaturesCopy = {
-  pageTitle: 'Funcionalidades | Reservas, Domótica, Escolas e Cobros — Setmio',
+  pageTitle: 'Módulos Pro | Reservas, Domótica, Escolas e Cobros — Setmio Pro',
   modulePageSuffix: 'Módulos Setmio Pro',
-  notFoundPageTitle: 'Módulo non atopado | Funcionalidades — Setmio',
-  breadcrumbFeatures: 'Funcionalidades',
-  heroEyebrow: 'Ecosistema Modular Setmio Pro',
+  notFoundPageTitle: 'Módulo non atopado | Módulos Pro — Setmio Pro',
+  breadcrumbFeatures: 'Módulos Pro',
+  backToProLabel: 'Volver a Setmio Pro',
+  viewProPricingCta: 'Ver prezos Pro',
+  heroEyebrow: 'Setmio Pro · Módulos Pro',
   heroTitle: '9 módulos conectados baixo a marca do teu club ou entidade.',
   heroSubtitle:
     'Dende o cuadrante multi-sede e os pagamentos divididos ata a domótica de pistas, a escola e o asistente IA. Activa unha base sólida lista para medrar contigo.',
@@ -1630,11 +1638,13 @@ const GL_FEATURES: FeaturesCopy = {
 };
 
 const PT_FEATURES: FeaturesCopy = {
-  pageTitle: 'Funcionalidades | Reservas, Domótica, Escolas e Pagamentos — Setmio',
+  pageTitle: 'Módulos Pro | Reservas, Domótica, Escolas e Pagamentos — Setmio Pro',
   modulePageSuffix: 'Módulos Setmio Pro',
-  notFoundPageTitle: 'Módulo não encontrado | Funcionalidades — Setmio',
-  breadcrumbFeatures: 'Funcionalidades',
-  heroEyebrow: 'Ecossistema Modular Setmio Pro',
+  notFoundPageTitle: 'Módulo não encontrado | Módulos Pro — Setmio Pro',
+  breadcrumbFeatures: 'Módulos Pro',
+  backToProLabel: 'Voltar para Setmio Pro',
+  viewProPricingCta: 'Ver preços Pro',
+  heroEyebrow: 'Setmio Pro · Módulos Pro',
   heroTitle: '9 módulos ligados sob a marca do seu clube ou entidade.',
   heroSubtitle:
     'Da agenda multissede e pagamentos divididos à domótica dos campos, escola e assistente IA. Uma base sólida preparada para crescer consigo.',
@@ -2102,11 +2112,13 @@ const PT_FEATURES: FeaturesCopy = {
 };
 
 const FR_FEATURES: FeaturesCopy = {
-  pageTitle: 'Fonctionnalités | Réservations, Domotique, Écoles & Paiements — Setmio',
+  pageTitle: 'Modules Pro | Réservations, Domotique, Écoles & Paiements — Setmio Pro',
   modulePageSuffix: 'Modules Setmio Pro',
-  notFoundPageTitle: 'Module introuvable | Fonctionnalités — Setmio',
-  breadcrumbFeatures: 'Fonctionnalités',
-  heroEyebrow: 'Écosystème Modulaire Setmio Pro',
+  notFoundPageTitle: 'Module introuvable | Modules Pro — Setmio Pro',
+  breadcrumbFeatures: 'Modules Pro',
+  backToProLabel: 'Retour à Setmio Pro',
+  viewProPricingCta: 'Voir les tarifs Pro',
+  heroEyebrow: 'Setmio Pro · Modules Pro',
   heroTitle: '9 modules connectés sous la marque de votre club ou organisation.',
   heroSubtitle:
     'Du planning multi-sites et paiements partagés à la domotique des terrains, à l’académie et à l’assistant IA. Une infrastructure évolutive adaptée à votre croissance.',
@@ -2574,11 +2586,13 @@ const FR_FEATURES: FeaturesCopy = {
 };
 
 const DE_FEATURES: FeaturesCopy = {
-  pageTitle: 'Funktionen | Buchungen, Smart Courts, Akademie & Zahlung — Setmio',
+  pageTitle: 'Pro-Module | Buchungen, Smart Courts, Akademie & Zahlung — Setmio Pro',
   modulePageSuffix: 'Setmio Pro Module',
-  notFoundPageTitle: 'Modul nicht gefunden | Funktionen — Setmio',
-  breadcrumbFeatures: 'Funktionen',
-  heroEyebrow: 'Modulares Ökosystem Setmio Pro',
+  notFoundPageTitle: 'Modul nicht gefunden | Pro-Module — Setmio Pro',
+  breadcrumbFeatures: 'Pro-Module',
+  backToProLabel: 'Zurück zu Setmio Pro',
+  viewProPricingCta: 'Pro-Preise ansehen',
+  heroEyebrow: 'Setmio Pro · Pro-Module',
   heroTitle: '9 vernetzte Module unter der Marke Ihres Clubs.',
   heroSubtitle:
     'Von Multi-Standort-Kalendern und geteilten Zahlungen bis zu LED-Lichtsteuerung, Akademie-Planung und KI-Assistent.',
@@ -3046,11 +3060,13 @@ const DE_FEATURES: FeaturesCopy = {
 };
 
 const IT_FEATURES: FeaturesCopy = {
-  pageTitle: 'Funzionalità | Prenotazioni, Domotica, Scuole e Pagamenti — Setmio',
+  pageTitle: 'Moduli Pro | Prenotazioni, Domotica, Scuole e Pagamenti — Setmio Pro',
   modulePageSuffix: 'Moduli Setmio Pro',
-  notFoundPageTitle: 'Modulo non trovato | Funzionalità — Setmio',
-  breadcrumbFeatures: 'Funzionalità',
-  heroEyebrow: 'Ecosistema Modulare Setmio Pro',
+  notFoundPageTitle: 'Modulo non trovato | Moduli Pro — Setmio Pro',
+  breadcrumbFeatures: 'Moduli Pro',
+  backToProLabel: 'Torna a Setmio Pro',
+  viewProPricingCta: 'Vedi prezzi Pro',
+  heroEyebrow: 'Setmio Pro · Moduli Pro',
   heroTitle: '9 moduli connessi sotto il marchio del tuo club o ente.',
   heroSubtitle:
     'Dall’agenda multisede e pagamenti divisi fino alla domotica dei campi, accademia e assistente IA.',
@@ -3518,11 +3534,13 @@ const IT_FEATURES: FeaturesCopy = {
 };
 
 const CA_FEATURES: FeaturesCopy = {
-  pageTitle: 'Funcionalitats | Reserves, Domòtica, Escoles i Cobraments — Setmio',
+  pageTitle: 'Mòduls Pro | Reserves, Domòtica, Escoles i Cobraments — Setmio Pro',
   modulePageSuffix: 'Mòduls Setmio Pro',
-  notFoundPageTitle: 'Mòdul no trobat | Funcionalitats — Setmio',
-  breadcrumbFeatures: 'Funcionalitats',
-  heroEyebrow: 'Ecosistema Modular Setmio Pro',
+  notFoundPageTitle: 'Mòdul no trobat | Mòduls Pro — Setmio Pro',
+  breadcrumbFeatures: 'Mòduls Pro',
+  backToProLabel: 'Tornar a Setmio Pro',
+  viewProPricingCta: 'Veure preus Pro',
+  heroEyebrow: 'Setmio Pro · Mòduls Pro',
   heroTitle: '9 mòduls connectats sota la marca del teu club o entitat.',
   heroSubtitle:
     'Des del quadrant multi-seu i els pagaments dividits fins a la domòtica de pistes, l’escola i l’assistent IA. Una arquitectura oberta preparada per créixer.',
@@ -3999,11 +4017,13 @@ const CA_FEATURES: FeaturesCopy = {
 };
 
 const VA_FEATURES: FeaturesCopy = {
-  pageTitle: 'Funcionalitats | Reserves, Domòtica, Escoles i Cobraments — Setmio',
+  pageTitle: 'Mòduls Pro | Reserves, Domòtica, Escoles i Cobraments — Setmio Pro',
   modulePageSuffix: 'Mòduls Setmio Pro',
-  notFoundPageTitle: 'Mòdul no trobat | Funcionalitats — Setmio',
-  breadcrumbFeatures: 'Funcionalitats',
-  heroEyebrow: 'Ecosistema Modular Setmio Pro',
+  notFoundPageTitle: 'Mòdul no trobat | Mòduls Pro — Setmio Pro',
+  breadcrumbFeatures: 'Mòduls Pro',
+  backToProLabel: 'Tornar a Setmio Pro',
+  viewProPricingCta: 'Vore preus Pro',
+  heroEyebrow: 'Setmio Pro · Mòduls Pro',
   heroTitle: '9 mòduls connectats baix la marca del teu club o entitat.',
   heroSubtitle:
     'Des del quadrant multi-seu i els pagaments dividits fins a la domòtica de pistes, l’escola i l’assistent IA. Una base oberta preparada per a créixer.',
@@ -4480,11 +4500,13 @@ const VA_FEATURES: FeaturesCopy = {
 };
 
 const EU_FEATURES: FeaturesCopy = {
-  pageTitle: 'Funtzioak | Erreserbak, Domotika, Eskolak eta Ordainketak — Setmio',
+  pageTitle: 'Pro Moduluak | Erreserbak, Domotika, Eskolak eta Ordainketak — Setmio Pro',
   modulePageSuffix: 'Setmio Pro Moduluak',
-  notFoundPageTitle: 'Modulua ez da aurkitu | Funtzioak — Setmio',
-  breadcrumbFeatures: 'Funtzioak',
-  heroEyebrow: 'Setmio Pro Ekosistema Modularra',
+  notFoundPageTitle: 'Modulua ez da aurkitu | Pro Moduluak — Setmio Pro',
+  breadcrumbFeatures: 'Pro Moduluak',
+  backToProLabel: 'Setmio Pro-ra itzuli',
+  viewProPricingCta: 'Pro prezioak ikusi',
+  heroEyebrow: 'Setmio Pro · Pro Moduluak',
   heroTitle: '9 modulu konektatuta zure klubaren edo erakundearen markapean.',
   heroSubtitle:
     'Egoitza anitzeko agendatik eta ordainketa banatuetatik pisten domotikara, eskolara eta IA laguntzailera. Zurekin hazteko prest dagoen oinarri sendoa.',
@@ -4961,11 +4983,13 @@ const EU_FEATURES: FeaturesCopy = {
 };
 
 const AR_FEATURES: FeaturesCopy = {
-  pageTitle: 'المميزات | الحجوزات والأتمتة والأكاديميات والمدفوعات — Setmio',
+  pageTitle: 'وحدات Pro | الحجوزات والأتمتة والأكاديميات والمدفوعات — Setmio Pro',
   modulePageSuffix: 'وحدات Setmio Pro',
-  notFoundPageTitle: 'الوحدة غير موجودة | المميزات — Setmio',
-  breadcrumbFeatures: 'المميزات',
-  heroEyebrow: 'منظومة Setmio Pro المعيارية',
+  notFoundPageTitle: 'الوحدة غير موجودة | وحدات Pro — Setmio Pro',
+  breadcrumbFeatures: 'وحدات Pro',
+  backToProLabel: 'العودة إلى Setmio Pro',
+  viewProPricingCta: 'عرض أسعار Pro',
+  heroEyebrow: 'Setmio Pro · وحدات Pro',
   heroTitle: '9 وحدات متصلة تحت العلامة التجارية لناديك أو مؤسستك.',
   heroSubtitle:
     'من جدول الفروع المتعددة والمدفوعات المقسمة إلى أتمتة الملاعب والأكاديمية والمساعد الذكي. بنية متكاملة قابلة للنمو معك.',
