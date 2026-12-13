@@ -1466,17 +1466,18 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
         </CorporateContainer>
       </section>
 
-      {/* 4. AGENTE IA — Bloque compacto centrado sin ventana de chat ni disclaimer */}
-      <section className="py-14 sm:py-20 bg-[#F5F7F8] dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.12]">
+      {/* 4. AGENTE IA — Bloque compacto centrado en violeta marca con fondo tinte suave claro/oscuro y sin lima */}
+      <section className="py-14 sm:py-20 bg-[#8B5CF6]/[0.05] dark:bg-[#8B5CF6]/[0.09] border-b border-[#E5E7EB] dark:border-white/[0.12]">
         <CorporateContainer>
           <RevealBlock className="max-w-3xl mx-auto text-center space-y-6">
-            <div className="w-12 h-12 rounded-2xl bg-[#0B1A2D] dark:bg-white/[0.08] border border-white/[0.15] text-[#B7F229] flex items-center justify-center mx-auto shadow-sm">
+            <div className="w-12 h-12 rounded-2xl bg-[#8B5CF6] text-white flex items-center justify-center mx-auto shadow-sm">
               <Sparkles className="w-6 h-6" />
             </div>
 
             <div className="space-y-3">
-              <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#0B1A2D] dark:text-[#B7F229]">
-                {platformCopy.aiAgent.agentName}
+              <div className="inline-flex items-center justify-center gap-2.5 text-xs font-bold uppercase tracking-[0.18em] text-[#8B5CF6] dark:text-[color-mix(in_srgb,#8B5CF6_62%,#FFFFFF)]">
+                <span className="h-[2px] w-4 bg-[#8B5CF6] shrink-0" aria-hidden="true" />
+                <span>{platformCopy.aiAgent.agentName}</span>
               </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.12] text-balance font-display">
                 {platformCopy.aiAgent.title}
@@ -1492,9 +1493,9 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                 return (
                   <div
                     key={cap.id}
-                    className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-white/[0.12] flex items-start gap-3"
+                    className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0B1A2D]/80 border border-[#8B5CF6]/20 dark:border-[#8B5CF6]/30 flex items-start gap-3"
                   >
-                    <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-white/[0.10] text-[#0B1A2D] dark:text-[#B7F229] border border-[#E5E7EB] dark:border-white/[0.12] flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/[0.12] dark:bg-[#8B5CF6] text-[#8B5CF6] dark:text-white border border-[#8B5CF6]/25 dark:border-[#8B5CF6] flex items-center justify-center shrink-0">
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="space-y-0.5 min-w-0">
@@ -1521,7 +1522,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
                   e.preventDefault();
                   navigate('/modulos/asistente-ia', 'features');
                 }}
-                className={INICIO_TEXT_LINK}
+                className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[#8B5CF6] dark:text-[color-mix(in_srgb,#8B5CF6_62%,#FFFFFF)] hover:underline cursor-pointer"
               >
                 <span>{platformCopy.aiAgent.ctaLabel}</span>
                 <ArrowRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none rtl:rotate-180" />

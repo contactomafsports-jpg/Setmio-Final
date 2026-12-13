@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { PublicPage, useApp } from '../../context/AppContext';
 import {
   MessageCircle,
@@ -21,24 +21,24 @@ import {
   Link2,
   BarChart3,
   UserPlus,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { getCorporateCommon } from '../../locales/corporate';
-import { SetmioSymbol } from './SetmioLogo';
 import { navigateCorporateRoute } from '../public/corporate/CorporatePrimitives';
-import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 
-const ENV_AI_BRAND_ICON_URL = String(import.meta.env.VITE_SETMIO_AI_ICON_URL || '').trim();
+type CorporatePromptHint =
+  | 'pricing'
+  | 'pro'
+  | 'domotica'
+  | 'demo'
+  | 'player'
+  | 'player_pricing'
+  | 'player_club'
+  | 'player_stats'
+  | 'player_signup';
 
-const isSafeBrandAssetUrl = (url: string): boolean => {
-  if (!url) return false;
-  if (url.startsWith('/')) return true;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
-};
+type CorporateTopic = 'initial' | CorporatePromptHint | 'default';
 
 export const DraggableAIAgent: React.FC = () => {
   const {
@@ -53,17 +53,21 @@ export const DraggableAIAgent: React.FC = () => {
   } = useApp();
 
   const isPublicCorporate = isCorporateLanding && currentView === 'public';
-  const aiModalCopy = getCorporateCommon(language).aiModal;
+  const commonCopy = getCorporateCommon(language);
+  const aiModalCopy = commonCopy.aiModal;
 
   const [isOpen, setIsOpen] = useState(false);
   const [aiContext, setAiContext] = useState<'corporate' | 'player'>('corporate');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [inputText, setInputText] = useState('');
-  const [promptsDismissed, setPromptsDismissed] = useState(false);
-  const [aiBrandIconUrl, setAiBrandIconUrl] = useState<string>(() =>
-    isSafeBrandAssetUrl(ENV_AI_BRAND_ICON_URL) ? ENV_AI_BRAND_ICON_URL : ''
-  );
-  const [aiBrandIconFailed, setAiBrandIconFailed] = useState(false);
+  const [isInputFocused, setIsInputFocused] = useState(false);
+  const [isVirtualKeyboardOpen, setIsVirtualKeyboardOpen] = useState(false);
+  const [corpTopic, setCorpTopic] = useState<CorporateTopic>('initial');
+  const [playerTopic, setPlayerTopic] = useState<CorporateTopic>('initial');
+  const [promptOverflow, setPromptOverflow] = useState<{ start: boolean; end: boolean }>({
+    start: false,
+    end: false,
+  });
   const [corpMessages, setCorpMessages] = useState<
     Array<{
       id: string;
@@ -91,6 +95,11 @@ export const DraggableAIAgent: React.FC = () => {
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const corpMessagesScrollRef = useRef<HTMLDivElement>(null);
+  const corpInputRef = useRef<HTMLInputElement>(null);
+  const promptsScrollRef = useRef<HTMLDivElement>(null);
+  const viewportBaselineRef = useRef<number>(
+    typeof window !== 'undefined' ? window.innerHeight : 800
+  );
 
   useEffect(() => {
     setCorpMessages((prev) =>
@@ -126,44 +135,14 @@ export const DraggableAIAgent: React.FC = () => {
     }
   }, []);
 
-  // Load configurable official AI brand icon asset URL from Supabase when available
-  useEffect(() => {
-    const client = supabase;
-    if (!isPublicCorporate || !isSupabaseConfigured || !client) return;
-    let active = true;
-
-    const loadOfficialAiIcon = async () => {
-      try {
-        const { data, error } = await client
-          .from('site_content')
-          .select('key, value, media_url')
-          .eq('page', 'global')
-          .eq('section', 'ai_agent');
-
-        if (!active || error || !Array.isArray(data)) return;
-        const iconRow = data.find((r) => r.key === 'icon_url');
-        const nextUrl = String(iconRow?.media_url || iconRow?.value || '').trim();
-        if (isSafeBrandAssetUrl(nextUrl)) {
-          setAiBrandIconUrl(nextUrl);
-          setAiBrandIconFailed(false);
-        }
-      } catch {
-        // Keep provisional SetmioSymbol fallback
-      }
-    };
-
-    void loadOfficialAiIcon();
-    return () => {
-      active = false;
-    };
-  }, [isPublicCorporate]);
-
   // Listen for top-bar AI toggle or contextual open events on public corporate pages
   useEffect(() => {
     const handleToggleCorporateAi = () => {
       setIsOpen((prev) => {
         if (!prev) {
           setAiContext('corporate');
+          setIsInputFocused(false);
+          setIsVirtualKeyboardOpen(false);
         }
         return !prev;
       });
@@ -172,7 +151,8 @@ export const DraggableAIAgent: React.FC = () => {
       const detail = (event as CustomEvent<{ context?: 'corporate' | 'player' }>).detail;
       const targetContext = detail?.context === 'player' ? 'player' : 'corporate';
       setAiContext(targetContext);
-      setPromptsDismissed(false);
+      setIsInputFocused(false);
+      setIsVirtualKeyboardOpen(false);
       setIsOpen(true);
     };
     window.addEventListener('setmio:toggle-corporate-ai', handleToggleCorporateAi);
@@ -182,6 +162,30 @@ export const DraggableAIAgent: React.FC = () => {
       window.removeEventListener('setmio:open-corporate-ai', handleOpenCorporateAi);
     };
   }, []);
+
+  // Detect soft keyboard open/close on mobile while corporate agent dialog is open
+  useEffect(() => {
+    if (!isOpen || !isPublicCorporate || typeof window === 'undefined') return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+
+    viewportBaselineRef.current = Math.max(window.innerHeight, vv.height);
+
+    const handleViewportChange = () => {
+      if (vv.height > viewportBaselineRef.current) {
+        viewportBaselineRef.current = vv.height;
+      }
+      const isMobile = window.innerWidth < 768;
+      const keyboardVisible = isMobile && viewportBaselineRef.current - vv.height > 120;
+      setIsVirtualKeyboardOpen(keyboardVisible);
+    };
+
+    vv.addEventListener('resize', handleViewportChange);
+    return () => {
+      vv.removeEventListener('resize', handleViewportChange);
+      setIsVirtualKeyboardOpen(false);
+    };
+  }, [isOpen, isPublicCorporate]);
 
   // Auto scroll internal chat container & lock background scroll only while fullscreen/modal is open
   useEffect(() => {
@@ -210,11 +214,41 @@ export const DraggableAIAgent: React.FC = () => {
       if (e.key === 'Escape') {
         setIsOpen(false);
         setIsFullscreen(false);
+        setIsInputFocused(false);
+        setIsVirtualKeyboardOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isPublicCorporate]);
+
+  const updatePromptOverflow = useCallback(() => {
+    const el = promptsScrollRef.current;
+    if (!el) {
+      setPromptOverflow({ start: false, end: false });
+      return;
+    }
+    const containerRect = el.getBoundingClientRect();
+    const children = Array.from(el.children) as HTMLElement[];
+    if (children.length === 0 || containerRect.width === 0) {
+      setPromptOverflow({ start: false, end: false });
+      return;
+    }
+    const isRtl =
+      typeof document !== 'undefined' &&
+      (document.documentElement.dir === 'rtl' || language === 'ar');
+    const firstRect = children[0].getBoundingClientRect();
+    const lastRect = children[children.length - 1].getBoundingClientRect();
+    const start = isRtl
+      ? firstRect.right > containerRect.right + 2
+      : firstRect.left < containerRect.left - 2;
+    const end = isRtl
+      ? lastRect.left < containerRect.left - 2
+      : lastRect.right > containerRect.right + 2;
+    setPromptOverflow((prev) =>
+      prev.start === start && prev.end === end ? prev : { start, end }
+    );
+  }, [language]);
 
   // In admin view or whatsapp-only mode, the floating AI agent is not rendered
   // (In admin view, the AI agent is integrated directly in AdminHeader as a bottom sheet drawer)
@@ -267,124 +301,189 @@ export const DraggableAIAgent: React.FC = () => {
     sessionStorage.setItem('setmio_ai_agent_pos', JSON.stringify(position));
   };
 
-  const sendCorporateAiMessage = (
+  const resolveCorporateReply = (
     text: string,
-    hint?:
-      | 'pricing'
-      | 'pro'
-      | 'domotica'
-      | 'demo'
-      | 'player'
-      | 'player_pricing'
-      | 'player_club'
-      | 'player_stats'
-      | 'player_signup'
-  ) => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    const lower = trimmed.toLowerCase();
-    const now = Date.now();
+    hint?: CorporatePromptHint
+  ): {
+    reply: string;
+    topic: CorporateTopic;
+    cta?: { label: string; path: string; page: PublicPage };
+  } => {
+    const lower = text.toLowerCase();
 
-    if (aiContext === 'player') {
-      let reply = aiModalCopy.playerDefaultResponse;
-      let cta: { label: string; path: string; page: PublicPage } | undefined;
-
-      if (
-        hint === 'player_signup' ||
-        /crear|cuenta|conta|account|regist|alta|sign|inscri|erstell|sortu|إنشاء/.test(lower)
-      ) {
-        reply = aiModalCopy.playerSignupResponse;
-        cta = {
+    if (
+      hint === 'player_signup' ||
+      /crear.*player|crear cuenta|conta player|create player|account/i.test(lower)
+    ) {
+      return {
+        reply: aiModalCopy.playerSignupResponse,
+        topic: 'player_signup',
+        cta: {
           label: aiModalCopy.playerSignupCtaLabel,
           path: '/registro/paso-1?track=player',
           page: 'register_step_1',
-        };
-      } else if (
-        hint === 'player_pricing' ||
-        /precio|prezo|preu|preço|prezzo|price|preis|tarif|gratis|plus|premium|coste|cuota|سعر|أسعار/.test(
-          lower
-        )
-      ) {
-        reply = aiModalCopy.playerPricingResponse;
-        cta = {
+        },
+      };
+    }
+    if (
+      hint === 'player_pricing' ||
+      /precio.*player|prezo.*player|preu.*player|preço.*player|prezzi.*player|player.*price|tarif.*player|سعر player/i.test(
+        lower
+      )
+    ) {
+      return {
+        reply: aiModalCopy.playerPricingResponse,
+        topic: 'player_pricing',
+        cta: {
           label: aiModalCopy.playerPricingCtaLabel,
           path: '/precios?producto=player',
           page: 'pricing',
-        };
-      } else if (
-        hint === 'player_club' ||
-        /club|vincular|pin|monedero|bono|reserva|associar|associer|verknüpf|collega|lotu|نادي|ربط/.test(
-          lower
-        )
-      ) {
-        reply = aiModalCopy.playerClubResponse;
-        cta = {
+        },
+      };
+    }
+    if (
+      hint === 'player_club' ||
+      /vincular|pin|monedero|bono|associar|associer|verknüpf|collega|lotu|ربط/i.test(lower)
+    ) {
+      return {
+        reply: aiModalCopy.playerClubResponse,
+        topic: 'player_club',
+        cta: {
           label: aiModalCopy.playerSignupCtaLabel,
           path: '/registro/paso-1?track=player',
           page: 'register_step_1',
-        };
-      } else if (
-        hint === 'player_stats' ||
-        /estad|estat|stat|nivel|level|pareja|dupla|rival|golpe|video|ia|coach|entren|إحصائ/.test(
-          lower
-        )
-      ) {
-        reply = aiModalCopy.playerStatsResponse;
-        cta = {
+        },
+      };
+    }
+    if (
+      hint === 'player_stats' ||
+      /estad|estat|stat|nivel|level|pareja|dupla|rival|golpe|coach|entren|إحصائ/i.test(lower)
+    ) {
+      return {
+        reply: aiModalCopy.playerStatsResponse,
+        topic: 'player_stats',
+        cta: {
           label: aiModalCopy.playerSignupCtaLabel,
           path: '/registro/paso-1?track=player',
           page: 'register_step_1',
+        },
+      };
+    }
+    if (aiContext === 'player') {
+      if (/precio|prezo|preu|preço|prezzo|price|preis|tarif|gratis|plus|premium|سعر/.test(lower)) {
+        return {
+          reply: aiModalCopy.playerPricingResponse,
+          topic: 'player_pricing',
+          cta: {
+            label: aiModalCopy.playerPricingCtaLabel,
+            path: '/precios?producto=player',
+            page: 'pricing',
+          },
         };
       }
-
-      setPlayerMessages((prev) => [
-        ...prev,
-        { id: `pu-${now}`, sender: 'user', text: trimmed },
-        { id: `pa-${now + 1}`, sender: 'assistant', text: reply, cta },
-      ]);
-      return;
+      if (/crear|cuenta|conta|regist|alta|sign|inscri|erstell|sortu|إنشاء/.test(lower)) {
+        return {
+          reply: aiModalCopy.playerSignupResponse,
+          topic: 'player_signup',
+          cta: {
+            label: aiModalCopy.playerSignupCtaLabel,
+            path: '/registro/paso-1?track=player',
+            page: 'register_step_1',
+          },
+        };
+      }
+      return {
+        reply: aiModalCopy.playerDefaultResponse,
+        topic: 'default',
+      };
     }
-
-    let reply = aiModalCopy.defaultResponse;
-    let cta: { label: string; path: string; page: PublicPage } | undefined;
 
     if (
       hint === 'demo' ||
       /demo|solicitar|pedir|agendar|prueba|démo|demander|anfragen|richiedi|eskatu|تجريبي/.test(lower)
     ) {
-      reply = aiModalCopy.demoResponse;
-      cta = { label: aiModalCopy.demoCtaLabel, path: '/demo', page: 'demo' };
-    } else if (
+      return {
+        reply: aiModalCopy.demoResponse,
+        topic: 'demo',
+        cta: { label: aiModalCopy.demoCtaLabel, path: '/demo', page: 'demo' },
+      };
+    }
+    if (
       hint === 'pricing' ||
       /precio|prezo|preu|preço|prezzo|price|preis|tarif|plan|esencial|pro 360|سعر|أسعار|باقة/.test(
         lower
       )
     ) {
-      reply = aiModalCopy.pricingResponse;
-    } else if (
+      return {
+        reply: aiModalCopy.pricingResponse,
+        topic: 'pricing',
+        cta: { label: commonCopy.nav.pricing, path: '/precios', page: 'pricing' },
+      };
+    }
+    if (
       hint === 'domotica' ||
-      /domot|domòt|led|pin|luz|luce|luzes|llums|licht|smart|iot|acceso|acces|ضوء|أقفال|أتمتة/.test(
+      /domot|domòt|led|luz|luce|luzes|llums|licht|smart|iot|acceso|acces|ضوء|أقفال|أتمتة/.test(
         lower
       )
     ) {
-      reply = aiModalCopy.domoticaResponse;
-    } else if (
+      return {
+        reply: aiModalCopy.domoticaResponse,
+        topic: 'domotica',
+        cta: { label: commonCopy.nav.domotica, path: '/domotica', page: 'modules' },
+      };
+    }
+    if (
       hint === 'player' ||
       /player|jugador|xogador|jogador|joueur|spieler|giocatore|jokalari|لاعب/.test(lower)
     ) {
-      reply = aiModalCopy.playerResponse;
-    } else if (
+      return {
+        reply: aiModalCopy.playerResponse,
+        topic: 'player',
+        cta: { label: commonCopy.nav.setmioPlayerTitle, path: '/para-jugadores', page: 'players_app' },
+      };
+    }
+    if (
       hint === 'pro' ||
       /pro|marca|white|club|escuela|escola|academia|نادي|أندية/.test(lower)
     ) {
-      reply = aiModalCopy.proResponse;
+      return {
+        reply: aiModalCopy.proResponse,
+        topic: 'pro',
+        cta: { label: commonCopy.nav.modules, path: '/funcionalidades', page: 'features' },
+      };
     }
 
-    setCorpMessages((prev) => [
-      ...prev,
-      { id: `u-${now}`, sender: 'user', text: trimmed },
-      { id: `a-${now + 1}`, sender: 'assistant', text: reply, cta },
-    ]);
+    return {
+      reply: aiModalCopy.defaultResponse,
+      topic: 'default',
+    };
+  };
+
+  const sendCorporateAiMessage = (text: string, hint?: CorporatePromptHint) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const now = Date.now();
+    const { reply, topic, cta } = resolveCorporateReply(trimmed, hint);
+
+    if (aiContext === 'player') {
+      setPlayerTopic(topic);
+      setPlayerMessages((prev) => [
+        ...prev,
+        { id: `pu-${now}`, sender: 'user', text: trimmed },
+        { id: `pa-${now + 1}`, sender: 'assistant', text: reply, cta },
+      ]);
+    } else {
+      setCorpTopic(topic);
+      setCorpMessages((prev) => [
+        ...prev,
+        { id: `u-${now}`, sender: 'user', text: trimmed },
+        { id: `a-${now + 1}`, sender: 'assistant', text: reply, cta },
+      ]);
+    }
+
+    if (promptsScrollRef.current) {
+      promptsScrollRef.current.scrollTo({ left: 0, behavior: 'auto' });
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -392,6 +491,11 @@ export const DraggableAIAgent: React.FC = () => {
     if (!inputText.trim()) return;
     if (isPublicCorporate) {
       sendCorporateAiMessage(inputText);
+      setIsInputFocused(false);
+      setIsVirtualKeyboardOpen(false);
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        corpInputRef.current?.blur();
+      }
     } else {
       sendAIMessage(inputText);
     }
@@ -423,8 +527,123 @@ export const DraggableAIAgent: React.FC = () => {
 
   const headerInfo = getAgentHeader();
   const activePublicMessages = aiContext === 'player' ? playerMessages : corpMessages;
-  const hasUserSentCorporateMsg = activePublicMessages.some((msg) => msg.sender === 'user');
-  const showQuickPrompts = !promptsDismissed && !hasUserSentCorporateMsg;
+  const activeTopic = aiContext === 'player' ? playerTopic : corpTopic;
+  const showQuickPrompts =
+    inputText.length === 0 && !isInputFocused && !isVirtualKeyboardOpen;
+
+  const getContextualPrompts = (): Array<{
+    label: string;
+    hint: CorporatePromptHint;
+    Icon: React.ComponentType<{ className?: string }>;
+  }> => {
+    const corpAll = {
+      pricing: { label: aiModalCopy.prompts[0], hint: 'pricing' as const, Icon: Tag },
+      pro: { label: aiModalCopy.prompts[1], hint: 'pro' as const, Icon: ShieldCheck },
+      domotica: { label: aiModalCopy.prompts[2], hint: 'domotica' as const, Icon: Cpu },
+      demo: { label: aiModalCopy.prompts[3], hint: 'demo' as const, Icon: CalendarCheck },
+      player: { label: commonCopy.nav.setmioPlayerTitle, hint: 'player' as const, Icon: UserPlus },
+    };
+    const playerAll = {
+      player_pricing: { label: aiModalCopy.playerPrompts[0], hint: 'player_pricing' as const, Icon: Tag },
+      player_club: { label: aiModalCopy.playerPrompts[1], hint: 'player_club' as const, Icon: Link2 },
+      player_stats: { label: aiModalCopy.playerPrompts[2], hint: 'player_stats' as const, Icon: BarChart3 },
+      player_signup: { label: aiModalCopy.playerPrompts[3], hint: 'player_signup' as const, Icon: UserPlus },
+    };
+
+    if (aiContext === 'player') {
+      switch (activeTopic) {
+        case 'player_pricing':
+          return [playerAll.player_club, playerAll.player_stats, playerAll.player_signup];
+        case 'player_club':
+          return [playerAll.player_stats, playerAll.player_pricing, playerAll.player_signup];
+        case 'player_stats':
+          return [playerAll.player_club, playerAll.player_pricing, playerAll.player_signup];
+        case 'player_signup':
+          return [playerAll.player_pricing, playerAll.player_club, playerAll.player_stats];
+        default:
+          return [
+            playerAll.player_pricing,
+            playerAll.player_club,
+            playerAll.player_stats,
+            playerAll.player_signup,
+          ];
+      }
+    }
+
+    switch (activeTopic) {
+      case 'pricing':
+        return [corpAll.pro, corpAll.domotica, corpAll.player, corpAll.demo];
+      case 'pro':
+        return [corpAll.domotica, corpAll.pricing, corpAll.player, corpAll.demo];
+      case 'domotica':
+        return [corpAll.pricing, corpAll.pro, corpAll.player, corpAll.demo];
+      case 'demo':
+        return [corpAll.pricing, corpAll.pro, corpAll.domotica, corpAll.player];
+      case 'player':
+        return [playerAll.player_pricing, playerAll.player_club, playerAll.player_stats, corpAll.demo];
+      case 'player_pricing':
+        return [playerAll.player_club, playerAll.player_stats, playerAll.player_signup, corpAll.pricing];
+      case 'player_club':
+        return [playerAll.player_stats, playerAll.player_pricing, playerAll.player_signup, corpAll.demo];
+      case 'player_stats':
+        return [playerAll.player_club, playerAll.player_pricing, playerAll.player_signup, corpAll.demo];
+      case 'player_signup':
+        return [playerAll.player_pricing, playerAll.player_club, corpAll.pricing, corpAll.demo];
+      default:
+        return [corpAll.pricing, corpAll.pro, corpAll.domotica, corpAll.demo];
+    }
+  };
+
+  const contextualPrompts = getContextualPrompts();
+
+  useEffect(() => {
+    if (!isOpen || !isPublicCorporate || !showQuickPrompts) return;
+    const rafId = window.requestAnimationFrame(updatePromptOverflow);
+    const el = promptsScrollRef.current;
+    let observer: ResizeObserver | undefined;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updatePromptOverflow);
+      observer.observe(el);
+    }
+    window.addEventListener('resize', updatePromptOverflow);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      window.removeEventListener('resize', updatePromptOverflow);
+    };
+  }, [
+    isOpen,
+    isPublicCorporate,
+    showQuickPrompts,
+    aiContext,
+    activeTopic,
+    isFullscreen,
+    language,
+    updatePromptOverflow,
+  ]);
+
+  const isRtl =
+    typeof document !== 'undefined' &&
+    (document.documentElement.dir === 'rtl' || language === 'ar');
+  const fadeLeftEdge = isRtl ? promptOverflow.end : promptOverflow.start;
+  const fadeRightEdge = isRtl ? promptOverflow.start : promptOverflow.end;
+  const promptsMaskImage =
+    fadeLeftEdge && fadeRightEdge
+      ? 'linear-gradient(to right, transparent 0px, black 28px, black calc(100% - 44px), transparent 100%)'
+      : fadeRightEdge
+      ? 'linear-gradient(to right, black 0px, black calc(100% - 44px), transparent 100%)'
+      : fadeLeftEdge
+      ? 'linear-gradient(to right, transparent 0px, black 28px, black 100%)'
+      : undefined;
+
+  const scrollPromptsBy = (direction: 'start' | 'end') => {
+    const el = promptsScrollRef.current;
+    if (!el) return;
+    const step = Math.max(140, Math.round(el.clientWidth * 0.65));
+    const delta =
+      direction === 'end' ? (isRtl ? -step : step) : isRtl ? step : -step;
+    el.scrollBy({ left: delta, behavior: 'smooth' });
+  };
 
   return (
     <>
@@ -492,21 +711,11 @@ export const DraggableAIAgent: React.FC = () => {
                 : 'w-full h-[100dvh] sm:h-auto sm:max-h-[82vh] sm:min-h-[540px] sm:w-[520px] sm:max-w-[calc(100vw-3rem)] bg-white dark:bg-[#0B1A2D] sm:border sm:border-[#E5E7EB] sm:dark:border-white/[0.14] rounded-none sm:rounded-3xl shadow-[0_24px_64px_rgba(11,26,45,0.28)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] animate-dialog-enter motion-reduce:animate-none'
             }
           >
-            {/* Cabecera marca + Asistente IA + Setmio + Estado En línea */}
+            {/* Cabecera agente con icono violeta destellos + Asistente IA + Setmio + Estado En línea lima */}
             <div className="px-5 py-3.5 bg-[#F5F7F8] dark:bg-[#0B1A2D] border-b border-[#E5E7EB] dark:border-white/[0.12] flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-white/[0.08] border border-[#0B1A2D]/15 dark:border-white/[0.16] flex items-center justify-center shrink-0 overflow-hidden">
-                  {aiBrandIconUrl && !aiBrandIconFailed ? (
-                    <img
-                      src={aiBrandIconUrl}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      onError={() => setAiBrandIconFailed(true)}
-                      className="w-5 h-5 object-contain"
-                    />
-                  ) : (
-                    <SetmioSymbol size={20} theme="dark" />
-                  )}
+                <span className="w-10 h-10 rounded-xl bg-[#8B5CF6] text-white flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-1.5 min-w-0">
@@ -517,10 +726,10 @@ export const DraggableAIAgent: React.FC = () => {
                       · {headerInfo.subtitle}
                     </span>
                   </div>
-                  <div className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#64748B] dark:text-white/75 leading-tight">
+                  <div className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0B1A2D]/85 dark:text-[#B7F229] leading-tight">
                     <span
                       aria-hidden="true"
-                      className="w-2 h-2 rounded-full bg-[#B7F229] ring-1 ring-[#0B1A2D]/30 dark:ring-0 shrink-0"
+                      className="w-2.5 h-2.5 rounded-full bg-[#B7F229] ring-1 ring-[#0B1A2D]/25 dark:ring-0 shrink-0"
                     />
                     <span className="truncate">{aiModalCopy.statusLabel}</span>
                   </div>
@@ -542,6 +751,8 @@ export const DraggableAIAgent: React.FC = () => {
                   onClick={() => {
                     setIsOpen(false);
                     setIsFullscreen(false);
+                    setIsInputFocused(false);
+                    setIsVirtualKeyboardOpen(false);
                   }}
                   className="w-11 h-11 sm:w-9 sm:h-9 rounded-full text-[#0B1A2D] dark:text-white bg-white dark:bg-white/[0.08] hover:bg-[#E5E7EB]/70 dark:hover:bg-white/[0.14] border border-[#E5E7EB] dark:border-white/[0.14] flex items-center justify-center transition cursor-pointer"
                   title={aiModalCopy.closeAria}
@@ -552,25 +763,24 @@ export const DraggableAIAgent: React.FC = () => {
               </div>
             </div>
 
-            {/* Fila discreta omnicanal: Web · WhatsApp · Instagram · Facebook */}
-            <div className="px-5 py-2 bg-[#F5F7F8]/60 dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.10] flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#64748B] dark:text-white/70 shrink-0">
-              <span className="font-medium shrink-0">{aiModalCopy.omnichannelLabel}:</span>
-              <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85">
+            {/* Fila única de canales sin salto ni texto introductorio: Web · WhatsApp · Instagram · Facebook */}
+            <div className="px-4 sm:px-5 py-2 bg-[#F5F7F8]/60 dark:bg-white/[0.03] border-b border-[#E5E7EB] dark:border-white/[0.10] flex flex-nowrap items-center justify-between sm:justify-start gap-2 sm:gap-3 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden whitespace-nowrap text-[11px] text-[#64748B] dark:text-white/70 shrink-0">
+              <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85 shrink-0 whitespace-nowrap">
                 <Globe className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span>Web</span>
               </span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85">
+              <span aria-hidden="true" className="shrink-0 text-[#64748B]/55 dark:text-white/35">·</span>
+              <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85 shrink-0 whitespace-nowrap">
                 <MessageCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span>WhatsApp</span>
               </span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85">
+              <span aria-hidden="true" className="shrink-0 text-[#64748B]/55 dark:text-white/35">·</span>
+              <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85 shrink-0 whitespace-nowrap">
                 <Instagram className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span>Instagram</span>
               </span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85">
+              <span aria-hidden="true" className="shrink-0 text-[#64748B]/55 dark:text-white/35">·</span>
+              <span className="inline-flex items-center gap-1 font-medium text-[#0B1A2D]/85 dark:text-white/85 shrink-0 whitespace-nowrap">
                 <Facebook className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span>Facebook</span>
               </span>
@@ -616,86 +826,75 @@ export const DraggableAIAgent: React.FC = () => {
               <div ref={chatEndRef} />
             </div>
 
-            {/* Sugerencias cerrables sobre el input sin tapar la conversación */}
+            {/* Opciones rápidas horizontales siempre visibles sobre input (sin X, contextual tras respuesta, fade + indicador de desborde) */}
             {showQuickPrompts && (
-              <div className="px-4 pt-2.5 pb-1.5 bg-[#F5F7F8] dark:bg-white/[0.04] border-t border-[#E5E7EB] dark:border-white/[0.12] flex items-center gap-2 shrink-0">
-                <div className="flex-1 min-w-0 flex flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5">
-                  {aiContext === 'player'
-                    ? aiModalCopy.playerPrompts.slice(0, 4).map((promptText, idx) => {
-                        const hints: Array<
-                          'player_pricing' | 'player_club' | 'player_stats' | 'player_signup'
-                        > = ['player_pricing', 'player_club', 'player_stats', 'player_signup'];
-                        const Icon =
-                          idx === 0
-                            ? Tag
-                            : idx === 1
-                            ? Link2
-                            : idx === 2
-                            ? BarChart3
-                            : UserPlus;
-                        return (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => sendCorporateAiMessage(promptText, hints[idx])}
-                            className="shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-white/[0.14] hover:border-[#8B5CF6] dark:hover:border-[#B7F229] hover:bg-[#8B5CF6]/10 dark:hover:bg-[#B7F229]/15 text-[11px] font-semibold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
-                          >
-                            <Icon className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#B7F229] shrink-0" />
-                            <span>{promptText}</span>
-                          </button>
-                        );
-                      })
-                    : aiModalCopy.prompts.slice(0, 4).map((promptText, idx) => {
-                        const hints: Array<'pricing' | 'pro' | 'domotica' | 'demo'> = [
-                          'pricing',
-                          'pro',
-                          'domotica',
-                          'demo',
-                        ];
-                        const Icon =
-                          idx === 0
-                            ? Tag
-                            : idx === 1
-                            ? ShieldCheck
-                            : idx === 2
-                            ? Cpu
-                            : CalendarCheck;
-                        return (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => sendCorporateAiMessage(promptText, hints[idx])}
-                            className="shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-white/[0.14] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] hover:bg-[#B7F229]/15 dark:hover:bg-[#B7F229]/15 text-[11px] font-semibold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
-                          >
-                            <Icon className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                            <span>{promptText}</span>
-                          </button>
-                        );
-                      })}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPromptsDismissed(true)}
-                  aria-label={aiModalCopy.dismissPromptsAria}
-                  title={aiModalCopy.dismissPromptsAria}
-                  className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white dark:bg-white/[0.08] border border-[#E5E7EB] dark:border-white/[0.14] hover:border-[#0B1A2D]/40 dark:hover:border-white/30 text-[#64748B] dark:text-white/75 hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
+              <div className="relative bg-[#F5F7F8] dark:bg-white/[0.04] border-t border-[#E5E7EB] dark:border-white/[0.12] pt-2.5 pb-1.5 shrink-0">
+                <div
+                  ref={promptsScrollRef}
+                  onScroll={updatePromptOverflow}
+                  style={
+                    promptsMaskImage
+                      ? {
+                          maskImage: promptsMaskImage,
+                          WebkitMaskImage: promptsMaskImage,
+                        }
+                      : undefined
+                  }
+                  className={`flex flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5 ${
+                    promptOverflow.start ? 'ps-10' : 'ps-4'
+                  } ${promptOverflow.end ? 'pe-11' : 'pe-4'}`}
                 >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                  {contextualPrompts.map(({ label, hint, Icon }) => (
+                    <button
+                      key={`${activeTopic}-${hint}`}
+                      type="button"
+                      onClick={() => sendCorporateAiMessage(label, hint)}
+                      className="shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-white/[0.06] border border-[#E5E7EB] dark:border-white/[0.14] hover:border-[#8B5CF6] dark:hover:border-[#B7F229] hover:bg-[#8B5CF6]/10 dark:hover:bg-[#B7F229]/15 text-[11px] font-semibold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Icon className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#B7F229] shrink-0" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {promptOverflow.start && (
+                  <button
+                    type="button"
+                    onClick={() => scrollPromptsBy('start')}
+                    aria-label="Desplazar sugerencias hacia atrás"
+                    className="absolute start-1.5 top-[calc(50%+2px)] -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-[#0B1A2D]/95 border border-[#E5E7EB] dark:border-white/20 text-[#0B1A2D] dark:text-white shadow-xs flex items-center justify-center hover:border-[#8B5CF6] dark:hover:border-[#B7F229] transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5 rtl:rotate-180" />
+                  </button>
+                )}
+
+                {promptOverflow.end && (
+                  <button
+                    type="button"
+                    onClick={() => scrollPromptsBy('end')}
+                    aria-label="Ver más sugerencias"
+                    className="absolute end-1.5 top-[calc(50%+2px)] -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 dark:bg-[#0B1A2D]/95 border border-[#E5E7EB] dark:border-white/20 text-[#0B1A2D] dark:text-white shadow-xs flex items-center justify-center hover:border-[#8B5CF6] dark:hover:border-[#B7F229] transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />
+                  </button>
+                )}
               </div>
             )}
 
-            {/* Formulario inferior con input y microcopy de privacidad debajo */}
+            {/* Formulario inferior con input, enviar lima y microcopy de privacidad debajo */}
             <form
               onSubmit={handleSubmit}
               className={`px-4 pb-3.5 bg-[#F5F7F8] dark:bg-white/[0.04] shrink-0 ${
                 showQuickPrompts ? 'pt-1.5' : 'pt-3 border-t border-[#E5E7EB] dark:border-white/[0.12]'
               }`}
             >
-              <div className="flex items-center gap-2 rounded-full bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-white/[0.16] focus-within:border-[#0B1A2D] dark:focus-within:border-[#B7F229] ps-4 pe-1.5 py-1.5 transition-colors">
+              <div className="flex items-center gap-2 rounded-full bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB] dark:border-white/[0.16] focus-within:border-[#8B5CF6] dark:focus-within:border-[#B7F229] ps-4 pe-1.5 py-1.5 transition-colors">
                 <input
+                  ref={corpInputRef}
                   type="text"
                   value={inputText}
+                  onFocus={() => setIsInputFocused(true)}
+                  onBlur={() => setIsInputFocused(false)}
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder={aiModalCopy.placeholder}
                   className="flex-1 min-w-0 bg-transparent py-1 text-xs text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-white/55 focus:outline-none"
@@ -703,7 +902,7 @@ export const DraggableAIAgent: React.FC = () => {
                 <button
                   type="submit"
                   disabled={!inputText.trim()}
-                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 disabled:opacity-35 disabled:hover:bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center transition active:scale-95 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-[#B7F229] hover:bg-[#B7F229]/90 disabled:opacity-45 disabled:hover:bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center transition active:scale-95 shrink-0 cursor-pointer disabled:cursor-not-allowed"
                   title={aiModalCopy.sendAria}
                   aria-label={aiModalCopy.sendAria}
                 >
