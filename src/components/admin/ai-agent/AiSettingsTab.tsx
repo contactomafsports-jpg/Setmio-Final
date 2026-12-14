@@ -18,6 +18,7 @@ import {
   AiKnowledgeCategory,
 } from '../../../types/aiAgent';
 import { getChannelSetupGuide } from '../../../services/aiChannelsConnector';
+import { AdminHorizontalScroll } from '../AdminUI';
 import { CHANNEL_META } from './ChannelBadge';
 
 interface AiSettingsTabProps {
@@ -636,32 +637,34 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
         </div>
 
         {/* Filtro de categoría */}
-        <div className="px-5 py-2.5 border-b border-slate-100 dark:border-white/5 flex items-center gap-2 overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => setKnowledgeFilter('all')}
-            className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition ${
-              knowledgeFilter === 'all'
-                ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                : 'text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#132A45]'
-            }`}
-          >
-            Todo ({conocimiento.length})
-          </button>
-          {KNOWLEDGE_CATEGORIES.map((cat) => (
+        <div className="px-5 py-2.5 border-b border-slate-100 dark:border-white/5">
+          <AdminHorizontalScroll fadeSurface="card" trackClassName="flex items-center gap-2">
             <button
-              key={cat.id}
               type="button"
-              onClick={() => setKnowledgeFilter(cat.id)}
-              className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition ${
-                knowledgeFilter === cat.id
+              onClick={() => setKnowledgeFilter('all')}
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition ${
+                knowledgeFilter === 'all'
                   ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                   : 'text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#132A45]'
               }`}
             >
-              {cat.label}
+              Todo ({conocimiento.length})
             </button>
-          ))}
+            {KNOWLEDGE_CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setKnowledgeFilter(cat.id)}
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition ${
+                  knowledgeFilter === cat.id
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                    : 'text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#132A45]'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </AdminHorizontalScroll>
         </div>
 
         {newKnowledgeOpen && canManageSettings && (

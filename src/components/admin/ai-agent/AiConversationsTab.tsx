@@ -211,7 +211,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
           onChange={(e) => onChangeVenueFilter(e.target.value)}
           className="min-h-[44px] px-3.5 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none"
         >
-          <option value="all">Todas las sedes</option>
+          <option value="all">Todo el club</option>
           {venues
             .filter((v) => v.id !== 'all')
             .map((v) => (
@@ -336,7 +336,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                     </button>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white truncate">
+                        <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
                           {activeConv.anonimizada
                             ? 'Usuario anonimizado'
                             : activeConv.cliente?.nombre || activeConv.id_externo}

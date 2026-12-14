@@ -24,7 +24,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminConfirmModal, AdminKPIStrip, AdminTaskSheet } from './AdminUI';
+import { AdminConfirmModal, AdminHorizontalScroll, AdminKPIStrip, AdminTaskSheet } from './AdminUI';
 import { AdminDocumentViewer, AdminDocumentKind, AdminDocumentPayload } from './AdminDocumentViewer';
 import {
   formatEuro,
@@ -324,7 +324,7 @@ export const AdminInvoices: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
+    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
       {/* ======================================================================
           1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE UNIFICADO
           ====================================================================== */}
@@ -424,7 +424,7 @@ export const AdminInvoices: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#1A314D]">
           <div className="flex items-center gap-2 min-w-0">
             <CreditCard className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-            <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white truncate">
+            <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white break-words">
               Desglose por Canal de Cobro
             </h2>
           </div>
@@ -610,7 +610,10 @@ export const AdminInvoices: React.FC = () => {
           </div>
 
           {/* Fila 2: Sub-tabs compactos de Estado */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x">
+          <AdminHorizontalScroll
+            fadeSurface="page"
+            trackClassName="flex items-center gap-2"
+          >
             {[
               { id: 'all', label: 'Todas', count: venueScopedInvoices.length },
               { id: 'paid', label: 'Cobradas', count: venueScopedInvoices.filter((i) => i.status === 'paid').length },
@@ -637,7 +640,7 @@ export const AdminInvoices: React.FC = () => {
                 </span>
               </button>
             ))}
-          </div>
+          </AdminHorizontalScroll>
         </div>
       </div>
 

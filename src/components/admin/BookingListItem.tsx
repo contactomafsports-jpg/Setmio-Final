@@ -220,7 +220,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
           </div>
 
           {/* Línea 2: Cliente */}
-          <h4 className="text-[15.5px] sm:text-[16px] font-bold text-[#0B1A2D] dark:text-white truncate leading-snug">
+          <h4 className="text-[15.5px] sm:text-[16px] font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
             {booking.creatorName}
           </h4>
 

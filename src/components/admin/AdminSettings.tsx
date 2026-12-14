@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { AdminNotificationSettings } from './AdminNotificationSettings';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminConfirmModal, AdminTaskSheet } from './AdminUI';
+import { AdminConfirmModal, AdminHorizontalScroll, AdminTaskSheet } from './AdminUI';
 
 export interface DaySchedule {
   day: string;
@@ -709,15 +709,18 @@ export const AdminSettings: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto pb-28 sm:pb-20 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
+    <div className="max-w-7xl mx-auto pb-28 sm:pb-20 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
       {/* =====================================================================
           1. CABECERA LIMPIA Y SELECTOR DE SEDE UNIFICADO
           ===================================================================== */}
       <AdminSectionHeader title="Configuración" showVenueChip={false} />
 
       {/* Pestañas limpias con desplazamiento horizontal en móvil */}
-      <div className="overflow-x-auto no-scrollbar border-b border-slate-200/80 dark:border-[#1A314D]">
-        <div className="flex items-center gap-1 sm:gap-2 pb-3 min-w-max">
+      <AdminHorizontalScroll
+        fadeSurface="page"
+        className="border-b border-slate-200/80 dark:border-[#1A314D]"
+        trackClassName="flex items-center gap-1 sm:gap-2 pb-3 min-w-max"
+      >
           {tabs.map((tab) => {
             const active = activeSection === tab.id;
             return (
@@ -744,8 +747,7 @@ export const AdminSettings: React.FC = () => {
               </button>
             );
           })}
-        </div>
-      </div>
+      </AdminHorizontalScroll>
 
       {/* =====================================================================
           PESTAÑA 2: SEDES Y HERENCIA DE CONFIGURACIÓN

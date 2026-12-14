@@ -394,7 +394,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                   {documentData.number}
                 </span>
               </div>
-              <h2 className="text-base sm:text-[17px] leading-snug font-bold text-[#0B1A2D] dark:text-white truncate">
+              <h2 className="text-base sm:text-[17px] leading-snug font-bold text-[#0B1A2D] dark:text-white break-words">
                 {documentData.title}
               </h2>
             </div>

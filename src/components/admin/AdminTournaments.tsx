@@ -59,6 +59,7 @@ import {
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
   AdminCollapsibleTitle,
+  AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
   useScrollResetOnOpen,
@@ -1131,12 +1132,12 @@ export const AdminTournaments: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {!selectedTournamentId ? (
         /* ======================================================================
            VISTA 1: LISTADO PRINCIPAL DE COMPETICIONES / RANKINGS
            ====================================================================== */
-        <div className="space-y-5 animate-in fade-in duration-150 motion-reduce:animate-none">
+        <div className="space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
           <AdminSectionHeader
             title="Competiciones"
             allowAllVenues={true}
@@ -1148,7 +1149,7 @@ export const AdminTournaments: React.FC = () => {
                 title="Nueva competición"
                 aria-label="Nueva competición"
               >
-                <Plus className="w-5 h-5 stroke-[2.5]" />
+                <Plus className="w-5 h-5 stroke-2" />
               </button>
             }
           />
@@ -1159,7 +1160,7 @@ export const AdminTournaments: React.FC = () => {
                 label: 'Competiciones',
                 value: venueScopedTournaments.length,
                 hint: isAllVenues
-                  ? 'Todas las sedes'
+                  ? 'Todo el club'
                   : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
                 tone: 'neutral',
               },
@@ -1218,7 +1219,10 @@ export const AdminTournaments: React.FC = () => {
                   />
                 </div>
 
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <AdminHorizontalScroll
+                  fadeSurface="page"
+                  trackClassName="flex items-center gap-2"
+                >
                   {[
                     { id: 'all', label: `Todos (${statusCounts.all})` },
                     { id: 'registration_open', label: `Inscripción abierta (${statusCounts.registration_open})` },
@@ -1236,7 +1240,7 @@ export const AdminTournaments: React.FC = () => {
                       {f.label}
                     </button>
                   ))}
-                </div>
+                </AdminHorizontalScroll>
               </div>
 
               {filteredTournaments.length === 0 ? (
@@ -1392,7 +1396,10 @@ export const AdminTournaments: React.FC = () => {
                     />
                   </div>
 
-                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                  <AdminHorizontalScroll
+                    fadeSurface="page"
+                    trackClassName="flex items-center gap-2"
+                  >
                     {rankingCategoryOptions.map((rFilter) => (
                       <button
                         key={rFilter.id}
@@ -1407,7 +1414,7 @@ export const AdminTournaments: React.FC = () => {
                         {rFilter.label}
                       </button>
                     ))}
-                  </div>
+                  </AdminHorizontalScroll>
                 </div>
               </div>
 
@@ -1586,7 +1593,10 @@ export const AdminTournaments: React.FC = () => {
 
           {/* Pestañas fijas: Resumen Inscripciones Cuadros Partidos Bases Ajustes */}
           <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-16 z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 py-2.5 bg-[#F5F7F8]/95 dark:bg-[#071220]/95 backdrop-blur-md border-b border-[#E5E7EB] dark:border-[#1A314D]">
-            <div className={`${ADMIN_TABS_TRACK} text-xs font-semibold overflow-x-auto no-scrollbar w-full sm:w-fit`}>
+            <AdminHorizontalScroll
+              fadeSurface="deep"
+              trackClassName={`${ADMIN_TABS_TRACK} text-xs font-semibold flex items-center gap-1 w-max`}
+            >
               {[
                 { id: 'resumen' as const, label: 'Resumen', icon: Award },
                 { id: 'inscripciones' as const, label: `Inscripciones (${realTotalPairs})`, icon: Users },
@@ -1611,7 +1621,7 @@ export const AdminTournaments: React.FC = () => {
                   </button>
                 );
               })}
-            </div>
+            </AdminHorizontalScroll>
           </div>
 
           {/* 1. RESUMEN */}
@@ -1843,7 +1853,10 @@ export const AdminTournaments: React.FC = () => {
                     className={ADMIN_SEARCH_INPUT_CLASS}
                   />
                 </div>
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <AdminHorizontalScroll
+                  fadeSurface="page"
+                  trackClassName="flex items-center gap-2"
+                >
                   <button
                     type="button"
                     onClick={() => setInscriptionCategoryFilter('all')}
@@ -1868,7 +1881,7 @@ export const AdminTournaments: React.FC = () => {
                       </button>
                     );
                   })}
-                </div>
+                </AdminHorizontalScroll>
               </div>
 
               {filteredPairs.length === 0 ? (
@@ -2014,7 +2027,10 @@ export const AdminTournaments: React.FC = () => {
           {detailSubTab === 'cuadros' && (
             <div className="space-y-5 animate-in fade-in duration-150 motion-reduce:animate-none">
               <div className={`${ADMIN_CARD_CLASS} flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 shadow-xs`}>
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                <AdminHorizontalScroll
+                  fadeSurface="card"
+                  trackClassName="flex items-center gap-2 py-0.5"
+                >
                   {selectedTournament.categories.map((cat) => (
                     <button
                       key={cat.name}
@@ -2027,7 +2043,7 @@ export const AdminTournaments: React.FC = () => {
                       {cat.name}
                     </button>
                   ))}
-                </div>
+                </AdminHorizontalScroll>
 
                 <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                   <div className={ADMIN_TABS_TRACK}>
@@ -2117,7 +2133,10 @@ export const AdminTournaments: React.FC = () => {
                     </div>
 
                     {/* Navegación rápida de rondas (snap) */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <AdminHorizontalScroll
+                      fadeSurface="card"
+                      trackClassName="flex items-center gap-2"
+                    >
                       {[
                         ...(cuartosMatches.length > 0 ? ['Cuartos'] : []),
                         ...(semiMatches.length > 0 ? ['Semifinales'] : []),
@@ -2127,12 +2146,12 @@ export const AdminTournaments: React.FC = () => {
                           key={label}
                           type="button"
                           onClick={() => scrollBracketToRound(idx)}
-                          className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-[#B7F229]/25 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 whitespace-nowrap cursor-pointer transition"
+                          className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-[#B7F229]/25 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 whitespace-nowrap cursor-pointer transition shrink-0"
                         >
                           {label}
                         </button>
                       ))}
-                    </div>
+                    </AdminHorizontalScroll>
                   </div>
 
                   {/* Contenedor horizontal con scroll-snap por ronda */}
@@ -2679,7 +2698,10 @@ export const AdminTournaments: React.FC = () => {
           {detailSubTab === 'partidos' && (
             <div className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <AdminHorizontalScroll
+                  fadeSurface="page"
+                  trackClassName="flex items-center gap-2"
+                >
                   {[
                     { id: 'all', label: `Todos (${matchCounts.all})` },
                     { id: 'live', label: `En directo (${matchCounts.live})` },
@@ -2697,7 +2719,7 @@ export const AdminTournaments: React.FC = () => {
                       {f.label}
                     </button>
                   ))}
-                </div>
+                </AdminHorizontalScroll>
 
                 <button
                   type="button"

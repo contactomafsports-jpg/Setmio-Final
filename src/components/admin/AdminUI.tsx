@@ -5,10 +5,18 @@ import type { AdminTab } from '../../context/AppContext';
 
 export type AdminPageArchetype = 'principal' | 'secundaria' | 'detalle' | 'formulario';
 
+const DEFAULT_PRIMARY_TABS: ReadonlySet<AdminTab> = new Set([
+  'dashboard',
+  'agenda',
+  'matches',
+  'pos_cafe',
+]);
+
 export function getAdminPageArchetype(
   adminTab: AdminTab,
   hasEmbeddedDetail = false,
-  override?: AdminPageArchetype | null
+  override?: AdminPageArchetype | null,
+  primaryTabIds?: AdminTab[]
 ): AdminPageArchetype {
   if (override) return override;
   if (
@@ -25,7 +33,13 @@ export function getAdminPageArchetype(
   if (adminTab === 'booking_detail' || hasEmbeddedDetail) {
     return 'detalle';
   }
-  if (adminTab === 'dashboard') {
+  if (adminTab === 'all_bookings') {
+    return 'secundaria';
+  }
+  if (primaryTabIds && primaryTabIds.length > 0) {
+    return primaryTabIds.includes(adminTab) ? 'principal' : 'secundaria';
+  }
+  if (DEFAULT_PRIMARY_TABS.has(adminTab)) {
     return 'principal';
   }
   return 'secundaria';
@@ -122,11 +136,13 @@ const AdminShellContext = createContext<AdminShellContextValue>({
 
 export const AdminShellProvider: React.FC<{
   adminTab: AdminTab;
+  primaryTabIds?: AdminTab[];
   children: React.ReactNode;
-}> = ({ adminTab, children }) => {
+}> = ({ adminTab, primaryTabIds, children }) => {
+  const primaryKey = primaryTabIds?.join(',') || '';
   const [state, setState] = useState<AdminShellState>(() => ({
     ...DEFAULT_SHELL_STATE,
-    pageArchetype: getAdminPageArchetype(adminTab, false, null),
+    pageArchetype: getAdminPageArchetype(adminTab, false, null, primaryTabIds),
   }));
 
   useEffect(() => {
@@ -138,9 +154,10 @@ export const AdminShellProvider: React.FC<{
       pageArchetypeOverride: null,
       backAction: null,
       statusBadge: null,
-      pageArchetype: getAdminPageArchetype(adminTab, false, null),
+      pageArchetype: getAdminPageArchetype(adminTab, false, null, primaryTabIds),
     }));
-  }, [adminTab]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adminTab, primaryKey]);
 
   const setHeaderSync = (patch: Partial<AdminShellState>) => {
     setState((prev) => {
@@ -148,7 +165,8 @@ export const AdminShellProvider: React.FC<{
       next.pageArchetype = getAdminPageArchetype(
         adminTab,
         next.hasEmbeddedDetail,
-        next.pageArchetypeOverride
+        next.pageArchetypeOverride,
+        primaryTabIds
       );
       return next;
     });
@@ -160,7 +178,12 @@ export const AdminShellProvider: React.FC<{
       return {
         ...prev,
         hasEmbeddedDetail: active,
-        pageArchetype: getAdminPageArchetype(adminTab, active, prev.pageArchetypeOverride),
+        pageArchetype: getAdminPageArchetype(
+          adminTab,
+          active,
+          prev.pageArchetypeOverride,
+          primaryTabIds
+        ),
       };
     });
   };
@@ -254,13 +277,13 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
 
   return (
     <div ref={sentinelRef} className={`flex items-start justify-between gap-3 ${className}`}>
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1 space-y-1.5">
         {eyebrow && (
-          <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 block truncate">
+          <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
             {eyebrow}
           </span>
         )}
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           <h1 className="text-[24px] sm:text-[28px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white break-words">
             {title}
           </h1>
@@ -268,6 +291,47 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
         </div>
       </div>
       {rightSlot && <div className="shrink-0 flex items-center gap-2">{rightSlot}</div>}
+    </div>
+  );
+};
+
+/* ============================================================================
+   HORIZONTAL SCROLL CON PEEK Y DEGRADADO SIN BARRAS VISIBLES
+   ============================================================================ */
+
+export const AdminHorizontalScroll: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  trackClassName?: string;
+  fadeSurface?: 'page' | 'card' | 'deep';
+  bleedOnMobile?: boolean;
+}> = ({
+  children,
+  className = '',
+  trackClassName = 'flex items-center gap-2',
+  fadeSurface = 'page',
+  bleedOnMobile = false,
+}) => {
+  const fadeGradient =
+    fadeSurface === 'card'
+      ? 'from-white via-white/85 to-transparent dark:from-[#0E2239] dark:via-[#0E2239]/85 dark:to-transparent'
+      : fadeSurface === 'deep'
+        ? 'from-[#0B1A2D] via-[#0B1A2D]/85 to-transparent'
+        : 'from-[#F5F7F8] via-[#F5F7F8]/85 to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/85 dark:to-transparent';
+
+  return (
+    <div className={`relative min-w-0 ${bleedOnMobile ? '-mx-4 sm:mx-0' : ''} ${className}`}>
+      <div
+        className={`overflow-x-auto hide-scrollbar scroll-smooth snap-x touch-pan-x ${
+          bleedOnMobile ? 'px-4 sm:px-0 pr-12 sm:pr-10' : 'pr-10 sm:pr-8'
+        } ${trackClassName}`}
+      >
+        {children}
+      </div>
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-12 bg-gradient-to-l ${fadeGradient}`}
+      />
     </div>
   );
 };
@@ -375,7 +439,7 @@ export const AdminKPIStrip: React.FC<{
 
   return (
     <div
-      className={`grid ${colClass} gap-x-4 gap-y-3 py-3 border-y border-[#E5E7EB] dark:border-[#1A314D] ${className}`}
+      className={`grid ${colClass} gap-x-5 gap-y-4 py-4 sm:py-5 border-y border-[#E5E7EB] dark:border-[#1A314D] ${className}`}
       data-purpose="kpi-strip"
     >
       {items.map((item, idx) => {
@@ -388,13 +452,13 @@ export const AdminKPIStrip: React.FC<{
               : 'text-[#0B1A2D] dark:text-white';
 
         const content = (
-          <div className="min-w-0 space-y-1 text-left">
+          <div className="min-w-0 space-y-1.5 text-left">
             <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-tight">
               {item.label}
             </div>
             <div className="flex items-baseline gap-2 flex-wrap">
               <span
-                className={`text-[20px] sm:text-[22px] leading-tight font-extrabold tabular-nums ${valueColorClass}`}
+                className={`text-[21px] sm:text-[23px] leading-tight font-extrabold tabular-nums ${valueColorClass}`}
               >
                 {item.value}
               </span>
@@ -406,7 +470,7 @@ export const AdminKPIStrip: React.FC<{
             </div>
             {tone !== 'delta' && item.hint && (
               <div
-                className={`text-[11.5px] font-semibold leading-snug ${
+                className={`text-[12px] font-semibold leading-snug ${
                   tone === 'alert'
                     ? 'text-rose-600 dark:text-rose-400'
                     : 'text-[#64748B] dark:text-slate-400'
@@ -416,7 +480,7 @@ export const AdminKPIStrip: React.FC<{
               </div>
             )}
             {typeof item.progressPercent === 'number' && (
-              <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] overflow-hidden mt-1">
+              <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] overflow-hidden mt-1.5">
                 <div
                   className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
                   style={{ width: `${Math.max(0, Math.min(100, item.progressPercent))}%` }}
@@ -427,7 +491,7 @@ export const AdminKPIStrip: React.FC<{
         );
 
         const dividerClasses =
-          idx > 0 ? 'sm:pl-4 sm:border-l sm:border-[#E5E7EB] sm:dark:border-[#1A314D]' : '';
+          idx > 0 ? 'sm:pl-5 sm:border-l sm:border-[#E5E7EB] sm:dark:border-[#1A314D]' : '';
 
         if (item.onClick) {
           return (
@@ -601,13 +665,13 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
       >
         <div className="w-10 h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 shrink-0" />
 
-        <div className="px-5 py-3.5 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0">
-          <div className="min-w-0">
-            <h2 className="text-[17px] leading-snug font-bold text-[#0B1A2D] dark:text-white truncate">
+        <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[17px] leading-snug font-bold text-[#0B1A2D] dark:text-white break-words">
               {title}
             </h2>
             {subtitle && (
-              <p className="text-xs text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+              <p className="text-xs text-[#64748B] dark:text-slate-400 break-words mt-0.5">
                 {subtitle}
               </p>
             )}
@@ -882,14 +946,14 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
         <div className="w-10 h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 shrink-0" />
 
         {/* Cabecera fija */}
-        <header className="px-4 sm:px-6 py-3.5 bg-[#F5F7F8] dark:bg-[#071220] border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0">
+        <header className="px-4 sm:px-6 py-4 bg-[#F5F7F8] dark:bg-[#071220] border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0 flex-1">
             {eyebrow && (
-              <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 block truncate">
+              <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
                 {eyebrow}
               </span>
             )}
-            <h2 className="text-[20px] sm:text-[22px] leading-tight font-extrabold tracking-tight text-[#0B1A2D] dark:text-white truncate">
+            <h2 className="text-[20px] sm:text-[22px] leading-tight font-extrabold tracking-tight text-[#0B1A2D] dark:text-white break-words">
               {title}
             </h2>
           </div>

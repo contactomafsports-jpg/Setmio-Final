@@ -581,7 +581,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             <Building2 className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">{venueShort}</span>
           </div>
-          <h2 className="text-[20px] leading-[26px] font-bold text-white truncate">
+          <h2 className="text-[20px] leading-[26px] font-bold text-white break-words">
             {courtShort}
           </h2>
           <p className="text-[12.5px] text-slate-300 truncate">
@@ -1284,8 +1284,8 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
             <div className="w-full sm:max-w-lg bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
               <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white truncate">Editar Reserva</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{reservation.creatorName}</p>
+                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white break-words">Editar Reserva</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 break-words">{reservation.creatorName}</p>
                 </div>
                 <button
                   type="button"

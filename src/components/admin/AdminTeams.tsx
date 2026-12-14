@@ -33,6 +33,7 @@ import {
   ADMIN_INPUT_CLASS,
   ADMIN_SEARCH_INPUT_CLASS,
   AdminCollapsibleTitle,
+  AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
   useScrollResetOnOpen,
@@ -972,7 +973,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         </div>
 
         {/* NAVEGACIÓN POR SUBPESTAÑAS DE LA FICHA DEL EQUIPO */}
-        <div className="flex items-center gap-1 overflow-x-auto pb-1 border-b border-slate-200 dark:border-[#1A314D] scrollbar-none">
+        <AdminHorizontalScroll
+          fadeSurface="page"
+          className="border-b border-slate-200 dark:border-[#1A314D]"
+          trackClassName="flex items-center gap-1 pb-1"
+        >
           {[
             { id: 'players', label: `Plantilla (${totalPlayers})`, icon: Users },
             { id: 'standings', label: 'Clasificación', icon: Trophy },
@@ -988,7 +993,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTeamTab(tab.id as any)}
-                className={`flex items-center gap-2 px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition cursor-pointer ${
+                className={`flex items-center gap-2 px-4 py-3 text-xs font-bold whitespace-nowrap shrink-0 border-b-2 transition cursor-pointer ${
                   isActive
                     ? 'border-[#0B1A2D] text-[#0B1A2D] dark:border-[#B7F229] dark:text-[#B7F229]'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -999,7 +1004,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               </button>
             );
           })}
-        </div>
+        </AdminHorizontalScroll>
 
         {/* ===================================================================
             SUBPESTAÑA 1: PLANTILLA OFICIAL DE JUGADORES
@@ -2137,7 +2142,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
   // VISTA PRINCIPAL: EQUIPOS (DISEÑO MINIMALISTA SETMIO)
   // =========================================================================
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
+    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
       {/* 1. Cabecera Limpia con Título "Equipos" + Menú Desplegable "+" + Selector de Sede Unificado */}
       <AdminSectionHeader
         title="Equipos"
@@ -2180,7 +2185,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           {
             label: 'Equipos',
             value: venueScopedTeams.length,
-            hint: isAllVenues ? 'Todas las sedes' : 'Sede actual',
+            hint: isAllVenues ? 'Todo el club' : 'Sede actual',
           },
           {
             label: 'Jugadores',

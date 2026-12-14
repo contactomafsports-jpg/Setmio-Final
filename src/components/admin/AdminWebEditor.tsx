@@ -30,7 +30,7 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminTaskSheet } from './AdminUI';
+import { AdminHorizontalScroll, AdminTaskSheet } from './AdminUI';
 
 export interface PublicPageConfigItem {
   id: string;
@@ -1487,13 +1487,13 @@ export const AdminWebEditor: React.FC = () => {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-xs">
+          <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-1.5 pb-1 text-xs">
             {pagesList.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => setPreviewPageId(p.id)}
-                className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition cursor-pointer ${
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   previewPageId === p.id
                     ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
                     : 'bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1502,7 +1502,7 @@ export const AdminWebEditor: React.FC = () => {
                 {p.name}
               </button>
             ))}
-          </div>
+          </AdminHorizontalScroll>
 
           {/* Simulador de Navegador */}
           <div

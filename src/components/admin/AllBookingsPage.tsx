@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminKPIStrip, AdminTaskSheet } from './AdminUI';
+import { AdminHorizontalScroll, AdminKPIStrip, AdminTaskSheet } from './AdminUI';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
 import {
   BOOKING_STATUS_FILTER_OPTIONS,
@@ -390,7 +390,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   const activeVenueObj = availableVenues.find((v) => v.id === selectedVenueId);
   const venueScopeLabel =
     isConsolidatedView || selectedVenueId === 'all'
-      ? `Todas las sedes · ${activeVenuesCount}`
+      ? 'Todo el club'
       : cleanVenueShortName(activeVenueObj?.shortName || activeVenueObj?.name, selectedVenueId);
 
   const periodLabel =
@@ -428,7 +428,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   };
 
   return (
-    <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-12 font-sans antialiased">
+    <div className="space-y-7 sm:space-y-8 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-12 font-sans antialiased">
       <AdminSectionHeader
         title="Todas las reservas"
         allowAllVenues={true}
@@ -441,7 +441,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             title="Nueva reserva"
             aria-label="Nueva reserva"
           >
-            <Plus className="w-5 h-5 stroke-[2.5]" />
+            <Plus className="w-5 h-5 stroke-2" />
           </button>
         }
       />
@@ -473,7 +473,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           ====================================================================== */}
       <section
         aria-label="Buscador y filtros rápidos de reservas"
-        className="sticky top-2 z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-[20px] border border-slate-200/90 dark:border-[#1A314D] p-3 shadow-sm space-y-2.5"
+        className="sticky top-2 z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-[22px] border border-slate-200/90 dark:border-[#1A314D] p-3.5 sm:p-4 shadow-sm space-y-3"
       >
         {/* Fila 1: Buscador + Botón Filtros en la misma fila */}
         <div className="flex items-center gap-2">
@@ -515,7 +515,10 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         </div>
 
         {/* Fila 2: Presets de fecha */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+        <AdminHorizontalScroll
+          fadeSurface="card"
+          trackClassName="flex items-center gap-2 pb-0.5"
+        >
           {[
             { id: 'today' as const, label: 'Hoy' },
             { id: 'tomorrow' as const, label: 'Mañana' },
@@ -542,13 +545,13 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               </button>
             );
           })}
-        </div>
+        </AdminHorizontalScroll>
       </section>
 
       {/* ======================================================================
           4. LISTADO AGRUPADO POR DÍA
           ====================================================================== */}
-      <section className="space-y-4 pt-1">
+      <section className="space-y-5 pt-1">
         <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#64748B] dark:text-slate-300 px-1 tabular-nums">
           <span className="font-bold text-[#0B1A2D] dark:text-white">
             {`${filteredBookings.length} ${
@@ -591,10 +594,10 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             </div>
           </div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-6">
             {groupedByDay.map((group) => (
-              <div key={group.dayIso} className="space-y-2.5">
-                <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-200/75 dark:border-[#1A314D]">
+              <div key={group.dayIso} className="space-y-3">
+                <div className="flex items-center justify-between px-1 pb-1.5 border-b border-slate-200/75 dark:border-[#1A314D]">
                   <h2 className="text-[14px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
                     {group.label}
                   </h2>
@@ -603,7 +606,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                   </span>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {group.items.map((b) => (
                     <BookingListItem
                       key={b.id}
@@ -663,7 +666,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                       onChange={(e) => setDraftVenueId(e.target.value)}
                       className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                     >
-                      <option value="all">{`Todas las sedes · ${activeVenuesCount}`}</option>
+                      <option value="all">{`Todo el club (${activeVenuesCount} sedes)`}</option>
                       {availableVenues.map((v) => (
                         <option key={v.id} value={v.id}>
                           {cleanVenueShortName(v.shortName || v.name, v.id)}

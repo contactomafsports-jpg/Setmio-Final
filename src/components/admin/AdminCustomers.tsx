@@ -1063,7 +1063,7 @@ export const AdminCustomers: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* Cabecera Estándar con Selector de Sede Unificado (Filtro con Todas) */}
       <AdminSectionHeader
         title={crmSubTab === 'members' ? 'Clientes' : 'Grupo'}

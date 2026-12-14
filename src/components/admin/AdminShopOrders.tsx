@@ -32,6 +32,7 @@ import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   AdminFormFooter,
   AdminFormHeader,
+  AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
   useScrollResetOnOpen,
@@ -1115,7 +1116,7 @@ export const AdminShopOrders: React.FC = () => {
             {/* Top Ventas del Mes (Sin Cajas Anidadas + Miniaturas Uniformes) */}
             <div className="lg:col-span-5 p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3 min-w-0">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[#1A314D]">
-                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white truncate">
+                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white break-words">
                   Top Ventas del Mes
                 </h2>
                 <span className="text-[11px] font-bold text-[#8B5CF6] dark:text-[#B7F229] shrink-0">
@@ -1187,7 +1188,10 @@ export const AdminShopOrders: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x">
+              <AdminHorizontalScroll
+                fadeSurface="page"
+                trackClassName="flex items-center gap-2"
+              >
                 {[
                   { id: 'all', label: 'Todos' },
                   { id: 'palas', label: 'Palas' },
@@ -1207,7 +1211,7 @@ export const AdminShopOrders: React.FC = () => {
                     {cat.label}
                   </button>
                 ))}
-              </div>
+              </AdminHorizontalScroll>
             </div>
 
             {filteredProducts.length === 0 ? (
@@ -1384,7 +1388,10 @@ export const AdminShopOrders: React.FC = () => {
               </select>
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x">
+            <AdminHorizontalScroll
+              fadeSurface="page"
+              trackClassName="flex items-center gap-2"
+            >
               {([
                 { id: 'all', label: 'Todos' },
                 { id: 'pendiente', label: 'Pendientes' },
@@ -1404,7 +1411,7 @@ export const AdminShopOrders: React.FC = () => {
                   {st.label}
                 </button>
               ))}
-            </div>
+            </AdminHorizontalScroll>
           </div>
 
           {/* Listado de Pedidos: Tarjetas en móvil + Tabla en escritorio */}

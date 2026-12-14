@@ -47,6 +47,7 @@ import {
   AdminConfirmModal,
   AdminFormFooter,
   AdminFormHeader,
+  AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
   useScrollResetOnOpen,
@@ -923,6 +924,7 @@ export const AdminCafePOS: React.FC = () => {
 
   // Modal: Arqueo / Cierre de Caja (siempre sede única)
   const [arqueoModalOpen, setArqueoModalOpen] = useState(false);
+  const [isQuickActionSheetOpen, setIsQuickActionSheetOpen] = useState(false);
   const [arqueoVenueFilter, setArqueoVenueFilter] = useState<string>(effectivePosVenueId);
   const [isArqueoVenueSelectorOpen, setIsArqueoVenueSelectorOpen] = useState(false);
 
@@ -1512,18 +1514,28 @@ export const AdminCafePOS: React.FC = () => {
         posCart.length > 0 && !isCatalogManagementOpen && !transactionsModalOpen
           ? 'pb-44 lg:pb-16'
           : 'pb-28 sm:pb-16'
-      } space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased`}
+      } space-y-6 sm:space-y-7 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased`}
     >
       {/* ======================================================================
-          1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE UNIFICADO
-          (Oculta cuando se abre una subpágina de Nivel 2 para evitar sangrado inferior)
+          1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE + ACCIÓN +48
           ====================================================================== */}
       {!isCatalogManagementOpen && !transactionsModalOpen && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <AdminSectionHeader
             title="TPV"
             allowAllVenues={false}
             onVenueSelect={(venueId) => setPosVenueFilter(venueId)}
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setIsQuickActionSheetOpen(true)}
+                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                title="Acciones rápidas TPV"
+                aria-label="Acciones rápidas TPV"
+              >
+                <Plus className="w-5 h-5 stroke-2" />
+              </button>
+            }
           />
 
           <AdminKPIStrip
@@ -1873,8 +1885,12 @@ export const AdminCafePOS: React.FC = () => {
         {/* Products Grid */}
         <div className="lg:col-span-7 space-y-4">
           {/* Categories bar con botón minimalista para gestionar categorías */}
-          <div className="flex items-center justify-between gap-2 pb-1">
-            <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar">
+          <div className="flex items-center justify-between gap-2.5 pb-1">
+            <AdminHorizontalScroll
+              fadeSurface="page"
+              className="min-w-0 flex-1"
+              trackClassName="flex items-center gap-2"
+            >
               {categories.map((c) => (
                 <button
                   key={c}
@@ -1889,7 +1905,7 @@ export const AdminCafePOS: React.FC = () => {
                   {c === 'all' ? 'Todos los Artículos' : c}
                 </button>
               ))}
-            </div>
+            </AdminHorizontalScroll>
 
             <div className="flex items-center gap-1.5 shrink-0">
               <button
@@ -1991,7 +2007,7 @@ export const AdminCafePOS: React.FC = () => {
                 <div className="w-9 h-9 rounded-full bg-[#8B5CF6]/10 text-[#8B5CF6] flex items-center justify-center shrink-0">
                   <ShoppingCart className="w-4 h-4 text-[#8B5CF6]" />
                 </div>
-                <h2 className="font-bold text-lg sm:text-[20px] text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
+                <h2 className="font-bold text-lg sm:text-[20px] text-[#0B1A2D] dark:text-white tracking-tight break-words">
                   Ticket en Curso
                 </h2>
                 <span className="font-bold text-xs px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap tabular-nums shrink-0">
@@ -2132,7 +2148,7 @@ export const AdminCafePOS: React.FC = () => {
           <div className="space-y-4 pt-1">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap">
+                <h3 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words">
                   Últimos Pagos
                 </h3>
               </div>
@@ -3511,7 +3527,11 @@ export const AdminCafePOS: React.FC = () => {
 
                           <div className="flex items-center justify-between pt-1">
                             {/* Presets rápidos */}
-                            <div className="flex items-center gap-1 overflow-x-auto hide-scrollbar">
+                            <AdminHorizontalScroll
+                              fadeSurface="card"
+                              className="min-w-0 flex-1 mr-2"
+                              trackClassName="flex items-center gap-1.5"
+                            >
                               {CAFE_PRESET_PRODUCT_IMAGES.slice(0, 3).map((p) => (
                                 <button
                                   key={p.label}
@@ -3522,7 +3542,7 @@ export const AdminCafePOS: React.FC = () => {
                                   {p.label}
                                 </button>
                               ))}
-                            </div>
+                            </AdminHorizontalScroll>
 
                             <button
                               type="submit"
@@ -3635,6 +3655,95 @@ export const AdminCafePOS: React.FC = () => {
           <p>SETMIO PADEL PRO — Sistema de Gestión Deportiva</p>
         </div>
       </div>
+
+      <AdminTaskSheet
+        isOpen={isQuickActionSheetOpen}
+        onClose={() => setIsQuickActionSheetOpen(false)}
+        title="Acciones rápidas TPV"
+        subtitle="Operativa rápida en mostrador"
+      >
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setIsQuickActionSheetOpen(false);
+              openNewProductModal();
+            }}
+            className="w-full min-h-[54px] p-4 rounded-2xl bg-[#B7F229]/20 hover:bg-[#B7F229]/30 border border-[#B7F229]/60 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center shrink-0">
+                <ShoppingBag className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Nuevo producto</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-300">Añadir artículo al catálogo del TPV</div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsQuickActionSheetOpen(false);
+              setAssignModalOpen(true);
+            }}
+            className="w-full min-h-[54px] p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 text-left transition cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+                <Calendar className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Asignar reserva</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-300">Vincular pista o recargar monedero</div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsQuickActionSheetOpen(false);
+              setArqueoModalOpen(true);
+            }}
+            className="w-full min-h-[54px] p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 text-left transition cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white flex items-center justify-center shrink-0">
+                <Calculator className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Arqueo de caja</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-300">Revisar cobros y cierre del turno</div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsQuickActionSheetOpen(false);
+              openTransactionsView();
+            }}
+            className="w-full min-h-[54px] p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 text-left transition cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white flex items-center justify-center shrink-0">
+                <Receipt className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Historial de pagos</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-300">Tickets y movimientos registrados</div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
+          </button>
+        </div>
+      </AdminTaskSheet>
 
       <AdminDocumentViewer
         isOpen={Boolean(posViewerDoc)}

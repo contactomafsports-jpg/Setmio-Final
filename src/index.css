@@ -149,7 +149,8 @@ html[data-cold-intro="1"], html[data-cold-intro="1"] body { background: #0B1A2D 
 @media (prefers-reduced-motion: reduce) { .card-lift:hover { transform: none; } }
 
 @media (max-width: 767px) {
-  [data-admin-shell] main { padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); }
+  [data-admin-shell][data-has-dock="true"] main { padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); }
+  [data-admin-shell][data-has-dock="false"] main { padding-bottom: calc(3.25rem + env(safe-area-inset-bottom, 0px)); }
   body { padding-top: 0 !important; }
 }
 
@@ -203,11 +204,15 @@ h1.tracking-tight, h2.tracking-tight, h3.tracking-tight, h4.tracking-tight {
 
 @layer utilities {
   .text-balance { text-wrap: balance; }
-  .hide-scrollbar {
+  .hide-scrollbar,
+  .no-scrollbar,
+  .scrollbar-none {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-  .hide-scrollbar::-webkit-scrollbar {
+  .hide-scrollbar::-webkit-scrollbar,
+  .no-scrollbar::-webkit-scrollbar,
+  .scrollbar-none::-webkit-scrollbar {
     display: none;
     width: 0;
     height: 0;

@@ -45,6 +45,7 @@ import {
   ADMIN_TAB_INACTIVE,
   AdminCollapsibleTitle,
   AdminConfirmModal,
+  AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
   useScrollResetOnOpen,
@@ -1308,12 +1309,12 @@ export const AdminSchool: React.FC = () => {
   });
 
   return (
-    <div className="space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased max-w-7xl mx-auto pb-24 sm:pb-16">
+    <div className="space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased max-w-7xl mx-auto pb-24 sm:pb-16">
       {/* =====================================================================
           DETALLE DE CURSO / CLASE (SUBVISTA INDEPENDIENTE)
           ===================================================================== */}
       {selectedGroupDetail ? (
-        <div className="space-y-5">
+        <div className="space-y-6">
           <AdminCollapsibleTitle
             variant="detalle"
             eyebrow="Escuela"
@@ -2253,7 +2254,7 @@ export const AdminSchool: React.FC = () => {
               {
                 label: 'Cursos y clases',
                 value: venueScopedGroups.length,
-                hint: isAllVenues ? 'Todas las sedes' : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
+                hint: isAllVenues ? 'Todo el club' : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
                 tone: 'neutral',
               },
               {
@@ -2284,7 +2285,7 @@ export const AdminSchool: React.FC = () => {
               />
             </div>
 
-            <div className={ADMIN_TABS_TRACK}>
+            <AdminHorizontalScroll fadeSurface="page" trackClassName={ADMIN_TABS_TRACK}>
               <button
                 type="button"
                 onClick={() => setActiveMainTab('courses')}
@@ -2321,7 +2322,7 @@ export const AdminSchool: React.FC = () => {
               >
                 {t('school.tabs.coaches', 'Profesores')}
               </button>
-            </div>
+            </AdminHorizontalScroll>
           </div>
 
           {/* =====================================================================
@@ -2511,7 +2512,7 @@ export const AdminSchool: React.FC = () => {
               ===================================================================== */}
           {activeMainTab === 'students' && (
             <div className="space-y-4 mb-8">
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setStudentFilter('all')}
@@ -2545,7 +2546,7 @@ export const AdminSchool: React.FC = () => {
                 >
                   {t('school.filterSingleStudents', 'Alumnos Clases Sueltas')}
                 </button>
-              </div>
+              </AdminHorizontalScroll>
 
               <div className={`${ADMIN_CARD_CLASS} overflow-hidden shadow-xs`}>
                 <div className="overflow-x-auto">
@@ -2677,11 +2678,11 @@ export const AdminSchool: React.FC = () => {
           {activeMainTab === 'coaches' && (
             <div className="space-y-4 mb-8">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-1.5 bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full text-xs shadow-2xs">
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <AdminHorizontalScroll fadeSurface="card" className="min-w-0 flex-1" trackClassName="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setCoachCalendarView(false)}
-                    className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition cursor-pointer whitespace-nowrap tabular-nums ${
+                    className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition cursor-pointer whitespace-nowrap tabular-nums shrink-0 ${
                       !coachCalendarView ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
                     }`}
                   >
@@ -2690,14 +2691,14 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setCoachCalendarView(true)}
-                    className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                       coachCalendarView ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
                     }`}
                   >
                     <CalendarDays className="w-3.5 h-3.5" />
                     <span>Calendario General por Profesor</span>
                   </button>
-                </div>
+                </AdminHorizontalScroll>
 
                 {coachCalendarView && (
                   <div className="flex items-center gap-2 pr-1">
@@ -2734,7 +2735,7 @@ export const AdminSchool: React.FC = () => {
                             className="w-12 h-12 rounded-2xl object-cover border border-[#E5E7EB] dark:border-[#1A314D] shrink-0"
                           />
                           <div className="min-w-0">
-                            <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">{coach.name}</h3>
+                            <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug break-words">{coach.name}</h3>
                             <p className="text-xs text-[#8B5CF6] dark:text-[#B7F229] font-semibold truncate">
                               {coach.roleTitle}
                             </p>

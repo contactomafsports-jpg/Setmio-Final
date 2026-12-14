@@ -24,7 +24,7 @@ export const PrivateMobileNav: React.FC<PrivateMobileNavProps> = ({
 
   const isTabMatched = (tabId: AdminTab) => {
     if (currentTab === tabId) return true;
-    if (tabId === 'agenda' && (currentTab === 'bookings' || currentTab === 'all_bookings')) {
+    if (tabId === 'agenda' && currentTab === 'bookings') {
       return true;
     }
     return false;

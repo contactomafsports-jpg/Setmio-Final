@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useApp, AdminTab } from '../../context/AppContext';
-import { LogOut, X, User, ChevronRight, Check, Sun, Moon } from 'lucide-react';
+import { LogOut, X, User, ChevronRight, Check, Sun, Moon, Globe } from 'lucide-react';
 import { AdminHeader } from './AdminHeader';
 import { PrivateMobileNav } from '../common/PrivateMobileNav';
 import { getAdminNavConfig, AdminNavItem } from '../../lib/adminNavigation';
@@ -8,6 +8,9 @@ import { SetmioLogo } from '../common/SetmioLogo';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 import { NewBookingModal } from './NewBookingModal';
 import { NewMatchModal } from './NewMatchModal';
+import { OfficialFlag } from '../common/OfficialFlag';
+import { SUPPORTED_LANGUAGES } from '../../lib/i18n';
+import { i18n } from '../../i18n';
 import {
   AdminShellProvider,
   AdminTaskSheet,
@@ -34,7 +37,10 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     isAdminPanelOpen,
     setIsAdminPanelOpen,
     adminTheme,
+    setAdminTheme,
     toggleAdminTheme,
+    language,
+    setLanguage,
     bookings,
     openMatches,
     bookingFormSheet,
@@ -91,9 +97,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Bottom bar appears on BOTH 'principal' and 'secundaria', hidden on 'detalle' & 'formulario'
-  const showMobileBottomDock =
-    pageArchetype === 'principal' || pageArchetype === 'secundaria';
+  // Barra inferior móvil solo en Principal; oculta en Secundaria, Detalle y Formularios
+  const showMobileBottomDock = pageArchetype === 'principal';
 
   // Simple 1-column list for "Más" strictly excluding primary dock destinations/labels (no duplicates, no mixed create grid)
   const primaryIds = new Set(primaryItems.slice(0, 4).map((p) => p.id));
@@ -105,6 +110,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
   return (
     <div
       data-admin-shell
+      data-has-dock={showMobileBottomDock ? 'true' : 'false'}
       className={`min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 flex flex-col md:flex-row ${
         showMobileBottomDock ? 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-0' : 'pb-0'
       } transition-colors duration-200 w-full max-w-full overflow-x-clip font-sans`}
@@ -306,12 +312,12 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
         />
 
         {/* Contenido Dinámico */}
-        <main className="flex-1 px-4 py-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-4 py-5 sm:p-7 lg:p-9 max-w-7xl w-full mx-auto">
           {children}
         </main>
       </div>
 
-      {/* BARRA INFERIOR MÓVIL UNIFICADA (Principal + Secundarias; oculta en Detalle y Formularios largos) */}
+      {/* BARRA INFERIOR MÓVIL UNIFICADA (Solo Principal; oculta en Secundaria, Detalle y Formularios) */}
       {showMobileBottomDock && (
         <PrivateMobileNav
           currentTab={adminTab}
@@ -417,24 +423,29 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
         </div>
       </AdminTaskSheet>
 
-      {/* Modal de Perfil de Usuario (Cuenta — aquí sí se muestra el Club) */}
+      {/* Modal/Sheet Coherente de Mi Cuenta (Móvil bottom sheet / Desktop diálogo) */}
       {isProfileModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#071220]/70 backdrop-blur-sm animate-in fade-in duration-150"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mi Cuenta"
+          className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#071220]/70 backdrop-blur-xs animate-in fade-in duration-150"
           onClick={() => setIsProfileModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xl p-6 space-y-5 text-[#0B1A2D] dark:text-white"
+            className="w-full sm:max-w-md max-h-[90dvh] rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#0E2239] border-t sm:border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-[#B7F229]">
+            <div className="w-10 h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 sm:hidden shrink-0" />
+
+            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center shrink-0">
                   <User className="w-5 h-5" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-base">Mi Cuenta</h3>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-base leading-snug break-words">Mi Cuenta</h3>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                     {isReception ? 'Personal de Recepción' : `Gestor Oficial · ${currentTenant.shortName}`}
                   </p>
                 </div>
@@ -442,58 +453,139 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => setIsProfileModalOpen(false)}
-                className="w-10 h-10 rounded-full hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
+                className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
                 aria-label="Cerrar perfil"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex items-center gap-4 p-4 rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-              {currentUser.avatarUrl ? (
-                <img
-                  src={currentUser.avatarUrl}
-                  alt={currentUser.name}
-                  className="w-14 h-14 rounded-2xl object-cover border border-[#0B1A2D]/20 dark:border-[#B7F229]/40"
-                />
-              ) : (
-                <div className="w-14 h-14 rounded-2xl bg-[#0B1A2D] text-[#B7F229] font-black text-lg flex items-center justify-center">
-                  {currentUser.name.slice(0, 2).toUpperCase()}
+            <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-5">
+              <div className="flex items-center gap-4 p-4 rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                {currentUser.avatarUrl ? (
+                  <img
+                    src={currentUser.avatarUrl}
+                    alt={currentUser.name}
+                    className="w-14 h-14 rounded-full object-cover border border-[#0B1A2D]/20 dark:border-[#B7F229]/40 shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-full bg-[#0B1A2D] text-[#B7F229] font-black text-lg flex items-center justify-center shrink-0">
+                    {currentUser.name.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="font-extrabold text-base break-words">{currentUser.name}</div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 break-all mt-0.5">
+                    {currentUser.email || (isReception ? `recepcion@${currentTenant.slug}.es` : `direccion@${currentTenant.slug}.es`)}
+                  </div>
+                  <div className="mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229]">
+                    {isReception ? 'Recepción · Mostrador' : roleSubtitle}
+                  </div>
                 </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="font-extrabold text-base truncate">{currentUser.name}</div>
-                <div className="text-xs text-[#64748B] dark:text-slate-400 truncate">
-                  {currentUser.email || (isReception ? `recepcion@${currentTenant.slug}.es` : `direccion@${currentTenant.slug}.es`)}
+              </div>
+
+              {/* Apariencia e Idioma unificados con el menú global */}
+              <div className="space-y-3.5 py-1">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    {adminTheme === 'dark' ? (
+                      <Moon className="w-4 h-4 text-[#B7F229] shrink-0" />
+                    ) : (
+                      <Sun className="w-4 h-4 text-[#0B1A2D] shrink-0" />
+                    )}
+                    <span className="text-[13px] font-bold">Apariencia</span>
+                  </div>
+                  <div className="relative flex items-center bg-[#F5F7F8] dark:bg-[#071220] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] w-40 shrink-0">
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full transition-transform duration-200 pointer-events-none ${
+                        adminTheme === 'dark'
+                          ? 'left-1 translate-x-full bg-[#132A45] border border-[#1E3B5C]'
+                          : 'left-1 translate-x-0 bg-white border border-[#E5E7EB] shadow-2xs'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setAdminTheme('light')}
+                      className={`relative z-10 flex-1 py-1.5 rounded-full text-xs flex items-center justify-center gap-1 cursor-pointer ${
+                        adminTheme !== 'dark' ? 'text-[#0B1A2D] font-bold' : 'text-slate-400 font-semibold'
+                      }`}
+                    >
+                      <Sun className="w-3.5 h-3.5" />
+                      <span>Claro</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdminTheme('dark')}
+                      className={`relative z-10 flex-1 py-1.5 rounded-full text-xs flex items-center justify-center gap-1 cursor-pointer ${
+                        adminTheme === 'dark' ? 'text-[#B7F229] font-bold' : 'text-[#64748B] font-semibold'
+                      }`}
+                    >
+                      <Moon className="w-3.5 h-3.5" />
+                      <span>Oscuro</span>
+                    </button>
+                  </div>
                 </div>
-                <div className="mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229]">
-                  {isReception ? 'Recepción · Mostrador' : roleSubtitle}
+
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <Globe className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                    <span className="text-[13px] font-bold">Idioma</span>
+                  </div>
+                  <div className="relative">
+                    <select
+                      aria-label="Seleccionar idioma"
+                      value={language}
+                      onChange={(e) => {
+                        i18n.changeLanguage(e.target.value);
+                        setLanguage(e.target.value as typeof language);
+                      }}
+                      className="min-h-[38px] pl-3 pr-7 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white cursor-pointer"
+                    >
+                      {SUPPORTED_LANGUAGES.map((l) => (
+                        <option key={l.code} value={l.code}>
+                          {l.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-xs border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                <div className="flex justify-between gap-3 py-3">
+                  <span className="text-[#64748B] dark:text-slate-400 font-medium">Club / Entidad</span>
+                  <span className="font-bold text-right">{currentTenant.name}</span>
+                </div>
+                <div className="flex justify-between gap-3 py-3">
+                  <span className="text-[#64748B] dark:text-slate-400 font-medium">Ubicación</span>
+                  <span className="font-bold text-right">{currentTenant.city}, {currentTenant.region}</span>
+                </div>
+                <div className="flex justify-between gap-3 py-3">
+                  <span className="text-[#64748B] dark:text-slate-400 font-medium">Infraestructura</span>
+                  <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] text-right">
+                    {hasPhysicalInfrastructure ? 'Pistas y domótica activas' : 'Sin instalaciones fijas'}
+                  </span>
                 </div>
               </div>
             </div>
 
-            <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-xs">
-              <div className="flex justify-between py-2.5">
-                <span className="text-[#64748B] dark:text-slate-400 font-medium">Club / Entidad</span>
-                <span className="font-bold">{currentTenant.name}</span>
-              </div>
-              <div className="flex justify-between py-2.5">
-                <span className="text-[#64748B] dark:text-slate-400 font-medium">Ubicación</span>
-                <span className="font-bold">{currentTenant.city}, {currentTenant.region}</span>
-              </div>
-              <div className="flex justify-between py-2.5">
-                <span className="text-[#64748B] dark:text-slate-400 font-medium">Infraestructura</span>
-                <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                  {hasPhysicalInfrastructure ? 'Pistas y domótica activas' : 'Sin instalaciones fijas'}
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-1 flex items-center justify-end">
+            <div className="px-5 sm:px-6 py-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsProfileModalOpen(false);
+                  logoutOrExitDemo();
+                }}
+                className="min-h-[46px] px-4 rounded-full bg-rose-500/10 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Salir</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setIsProfileModalOpen(false)}
-                className="min-h-[46px] px-6 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm transition cursor-pointer"
+                className="flex-1 min-h-[46px] px-6 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm transition cursor-pointer"
               >
                 Cerrar
               </button>
@@ -543,9 +635,12 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
 };
 
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
-  const { adminTab } = useApp();
+  const { adminTab, currentTenant, currentUser, isMultiVenue, venues } = useApp();
+  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
+  const primaryTabIds = navConfig.primaryItems.slice(0, 4).map((item) => item.id);
+
   return (
-    <AdminShellProvider adminTab={adminTab}>
+    <AdminShellProvider adminTab={adminTab} primaryTabIds={primaryTabIds}>
       <AdminLayoutShell>{children}</AdminLayoutShell>
     </AdminShellProvider>
   );

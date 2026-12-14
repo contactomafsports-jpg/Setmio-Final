@@ -3,8 +3,6 @@ import { useApp, AdminTab } from '../../context/AppContext';
 import {
   Sparkles,
   ExternalLink,
-  Sun,
-  Moon,
   ChevronDown,
   Check,
   Globe,
@@ -32,8 +30,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     currentTenant,
     currentUser,
     viewEntityWeb,
-    adminTheme,
-    toggleAdminTheme,
     language,
     setLanguage,
     isMultiVenue,
@@ -67,24 +63,33 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [langDropdownOpen]);
 
+  // Secundaria: sin cabecera global
+  if (pageArchetype === 'secundaria') {
+    return null;
+  }
+
   const isSubPageMode = pageArchetype === 'detalle' || pageArchetype === 'formulario';
+  const effectiveBackAction =
+    backAction || (isSubPageMode ? () => (onSelectTab ? onSelectTab('dashboard') : setAdminTab('dashboard')) : null);
   const showCollapsedTitle =
     (pageArchetype === 'principal' || pageArchetype === 'detalle') &&
     isTitleCollapsed &&
     Boolean(stickyTitle);
-  const showAlwaysFormTitle = pageArchetype === 'formulario' && Boolean(stickyTitle);
+  const showDetailOrFormTitle =
+    (pageArchetype === 'detalle' && Boolean(stickyTitle)) ||
+    (pageArchetype === 'formulario' && Boolean(stickyTitle));
 
   return (
-    <header className="flex sticky top-0 z-40 h-14 w-full px-3.5 sm:px-6 items-center justify-between gap-2 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] transition-colors shrink-0">
+    <header className="flex sticky top-0 z-40 min-h-14 py-1.5 w-full px-3.5 sm:px-6 items-center justify-between gap-2.5 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] transition-colors shrink-0">
       {/* Left: fixed-height slot preventing layout jump when title collapses on scroll */}
-      <div className="flex items-center gap-2.5 min-w-0 flex-1 h-10">
+      <div className="flex items-center gap-2.5 min-w-0 flex-1 min-h-10">
         {isSubPageMode ? (
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            {backAction && (
+            {effectiveBackAction && (
               <button
                 type="button"
-                onClick={backAction}
-                className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
+                onClick={effectiveBackAction}
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
                 title="Volver"
                 aria-label="Volver"
               >
@@ -92,18 +97,18 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               </button>
             )}
             <span
-              className={`text-[15px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate transition-all duration-200 motion-reduce:transition-none ${
-                showCollapsedTitle || showAlwaysFormTitle
+              className={`text-[14.5px] sm:text-[15px] leading-tight font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words transition-all duration-200 motion-reduce:transition-none ${
+                showCollapsedTitle || showDetailOrFormTitle
                   ? 'opacity-100 translate-y-0'
                   : 'opacity-0 translate-y-1 pointer-events-none'
               }`}
-              aria-hidden={!showCollapsedTitle && !showAlwaysFormTitle}
+              aria-hidden={!showCollapsedTitle && !showDetailOrFormTitle}
             >
               {stickyTitle}
             </span>
           </div>
         ) : (
-          <div className="relative flex items-center min-w-0 h-10 flex-1">
+          <div className="relative flex items-center min-w-0 min-h-10 flex-1">
             {/* Brand wordmark (default on non-scrolled top) */}
             <button
               type="button"
@@ -119,10 +124,10 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
             </button>
 
-            {/* Compact collapsed title synced on Inicio scroll without height jump */}
+            {/* Compact collapsed title synced on scroll without height jump or truncation */}
             {pageArchetype === 'principal' && (
               <span
-                className={`text-[15px] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate transition-all duration-200 motion-reduce:transition-none ${
+                className={`text-[15px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight break-words transition-all duration-200 motion-reduce:transition-none ${
                   showCollapsedTitle
                     ? 'opacity-100 translate-y-0'
                     : 'opacity-0 translate-y-1 pointer-events-none absolute left-0'
@@ -246,21 +251,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             </div>
           )}
         </div>
-
-        {/* Conmutador Tema Claro / Oscuro (móvil y escritorio) */}
-        <button
-          type="button"
-          onClick={toggleAdminTheme}
-          className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#0E2239] transition cursor-pointer shrink-0"
-          title={adminTheme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          aria-label="Cambiar tema"
-        >
-          {adminTheme === 'dark' ? (
-            <Sun className="w-[18px] h-[18px] text-[#B7F229]" />
-          ) : (
-            <Moon className="w-[18px] h-[18px] text-[#0B1A2D]" />
-          )}
-        </button>
 
         {/* Notificaciones */}
         <NotificationsPopover variant="admin" />

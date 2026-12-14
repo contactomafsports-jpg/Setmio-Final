@@ -32,6 +32,7 @@ import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   AdminCollapsibleTitle,
   AdminConfirmModal,
+  AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
   useScrollResetOnOpen,
@@ -1080,7 +1081,7 @@ export const AdminMatches: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {liveDetailMatch ? (
         (() => {
           const matchDetailSocioPrice =
@@ -1091,7 +1092,7 @@ export const AdminMatches: React.FC = () => {
           const pendingRequests = matchDetailRequests.filter((r) => r.status === 'pending');
 
           return (
-            <div className="max-w-3xl mx-auto space-y-5 pb-28">
+            <div className="max-w-3xl mx-auto space-y-6 pb-28">
               <AdminCollapsibleTitle
                 variant="detalle"
                 eyebrow="Partida abierta"
@@ -1526,7 +1527,7 @@ export const AdminMatches: React.FC = () => {
           <AdminSectionHeader
             title="Partidas"
             allowAllVenues={true}
-            rightSlot={
+              rightSlot={
               <button
                 type="button"
                 onClick={() =>
@@ -1538,7 +1539,7 @@ export const AdminMatches: React.FC = () => {
                 title="Nueva partida"
                 aria-label="Nueva partida"
               >
-                <Plus className="w-[22px] h-[22px] stroke-[2.5]" />
+                <Plus className="w-5 h-5 stroke-2" />
               </button>
             }
           />
@@ -1656,7 +1657,10 @@ export const AdminMatches: React.FC = () => {
         </div>
 
         {/* Fila 3: Filtro local de fecha */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <AdminHorizontalScroll
+          fadeSurface="page"
+          trackClassName="flex items-center gap-2 pb-0.5"
+        >
           {[
             { id: 'all' as const, label: 'Todas las fechas' },
             { id: 'today' as const, label: 'Hoy' },
@@ -1679,7 +1683,7 @@ export const AdminMatches: React.FC = () => {
               </button>
             );
           })}
-        </div>
+        </AdminHorizontalScroll>
 
         {/* Chips de filtros activos para borrado rápido */}
         {activeFiltersCount > 0 && (
@@ -1904,7 +1908,7 @@ export const AdminMatches: React.FC = () => {
                         </div>
                       ))}
 
-                      {/* Plazas libres con placeholder circular interactivo */}
+                      {/* Plazas libres con indicador sutil interactivo */}
                       {Array.from({ length: openSlots }).map((_, emptyIdx) => (
                         <button
                           key={`empty-${emptyIdx}`}
@@ -1913,10 +1917,11 @@ export const AdminMatches: React.FC = () => {
                             e.stopPropagation();
                             setSelectedMatchForAdd(m);
                           }}
-                          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:border-slate-400 dark:hover:border-slate-500 transition-colors cursor-pointer bg-slate-50/50 dark:bg-slate-800/40 shrink-0"
+                          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center text-slate-400 hover:border-[#8B5CF6] hover:text-[#8B5CF6] transition-colors cursor-pointer bg-slate-50/70 dark:bg-slate-800/40 shrink-0"
                           title="Inscribir jugador en esta plaza"
+                          aria-label="Inscribir jugador en esta plaza"
                         >
-                          <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 stroke-[2.5]" />
+                          <Plus className="w-3.5 h-3.5 stroke-[1.75]" />
                         </button>
                       ))}
                     </div>
@@ -1987,9 +1992,8 @@ export const AdminMatches: React.FC = () => {
                           e.stopPropagation();
                           setSelectedMatchForAdd(m);
                         }}
-                        className="inline-flex items-center justify-center gap-1.5 min-h-[44px] h-11 px-4 bg-[#0B1A2D] hover:bg-[#132A45] text-white rounded-full text-xs sm:text-[13px] font-bold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                        className="inline-flex items-center justify-center min-h-[44px] h-11 px-4 bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] rounded-full text-xs sm:text-[13px] font-bold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white stroke-[2.5] shrink-0" />
                         <span>Inscribir</span>
                       </button>
                     )}

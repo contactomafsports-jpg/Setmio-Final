@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Building2, Check, ChevronDown, Layers } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
-import { AdminCollapsibleTitle } from './AdminUI';
+import { buildClubAdminPath } from '../../lib/bookingStatus';
+import { AdminCollapsibleTitle, useAdminShell } from './AdminUI';
 
 export interface AdminSectionHeaderProps {
   title: string;
@@ -63,8 +64,11 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     currentUser.role === 'TENANT_OWNER' ||
     currentUser.role === 'TENANT_ADMIN';
 
+  const { pageArchetype } = useAdminShell();
   const isPrincipal =
-    variant === 'principal' || variant === 'greeting' || adminTab === 'dashboard';
+    variant === 'principal' ||
+    variant === 'greeting' ||
+    (variant !== 'secondary' && pageArchetype === 'principal');
 
   // Enforce single operational venue whenever 'Todas' is not allowed (e.g. TPV, Agenda, Partidas, etc.)
   useEffect(() => {
@@ -104,12 +108,22 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     setIsVenueSelectorOpen(false);
   };
 
+  const defaultSecondaryBack = () => {
+    setAdminTab('dashboard');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', buildClubAdminPath('/gestion', currentTenant.slug));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const resolvedBack = onBack || (!isPrincipal ? defaultSecondaryBack : undefined);
+
   const effectiveLeftSlot =
     leftSlot ||
-    (onBack ? (
+    (resolvedBack ? (
       <button
         type="button"
-        onClick={onBack}
+        onClick={resolvedBack}
         className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
         title="Volver"
         aria-label="Volver"
@@ -146,7 +160,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
                 effectiveConsolidated ? 'text-[#B7F229] dark:text-[#0B1A2D]' : 'text-[#8B5CF6]'
               }`}
             />
-            <span>Todas las sedes ({activeVenuesCount})</span>
+            <span>Todo el club ({activeVenuesCount} sedes)</span>
           </span>
           {effectiveConsolidated && <Check className="w-4 h-4 shrink-0" />}
         </button>
@@ -212,9 +226,9 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             ) : (
               <Building2 className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0" />
             )}
-            <span className="truncate max-w-[145px] sm:max-w-[200px] whitespace-nowrap">
+            <span className="truncate max-w-[165px] sm:max-w-[220px] whitespace-nowrap">
               {effectiveConsolidated
-                ? `Todas (${activeVenuesCount})`
+                ? 'Todo el club'
                 : effectiveVenueObj?.shortName || effectiveVenueObj?.name || 'Sede'}
             </span>
             <ChevronDown
@@ -232,7 +246,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
           </span>
         )}
 
-        {isPrincipal && !effectiveConsolidated && (
+        {isPrincipal && adminTab === 'dashboard' && !effectiveConsolidated && (
           <button
             type="button"
             onClick={toggleClubOpenState}
@@ -252,34 +266,57 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     ) : null;
 
   return (
-    <section className={isPrincipal ? 'space-y-3' : 'space-y-2'} data-purpose="header-section">
+    <section className="space-y-3.5" data-purpose="header-section">
       {isPrincipal ? (
         <>
           <AdminCollapsibleTitle
             title={title}
-            compactTitle={compactTitle || 'Inicio'}
+            compactTitle={compactTitle || title}
             eyebrow={eyebrow}
             badge={titleBadge}
-            rightSlot={rightSlot}
             variant="principal"
           />
-          {venueButtonNode}
+          {(venueButtonNode || rightSlot) && (
+            <div className="flex items-center justify-between gap-3 min-w-0">
+              <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                {venueButtonNode}
+              </div>
+              {rightSlot && (
+                <div className="shrink-0 flex items-center gap-2 ml-auto">{rightSlot}</div>
+              )}
+            </div>
+          )}
         </>
       ) : (
-        <div className="flex items-center justify-between gap-2 sm:gap-3 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-            {effectiveLeftSlot && <div className="shrink-0">{effectiveLeftSlot}</div>}
-            <h1 className="text-[22px] sm:text-[28px] leading-[1.18] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate">
-              {title}
-            </h1>
-            {titleBadge && <div className="shrink-0">{titleBadge}</div>}
-            {venueButtonNode}
+        <>
+          <div className="flex items-start gap-3 min-w-0">
+            {effectiveLeftSlot && <div className="shrink-0 pt-0.5">{effectiveLeftSlot}</div>}
+            <div className="min-w-0 flex-1 space-y-1">
+              {eyebrow && (
+                <span className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
+                  {eyebrow}
+                </span>
+              )}
+              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                <h1 className="text-[24px] sm:text-[28px] leading-[1.18] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight break-words">
+                  {title}
+                </h1>
+                {titleBadge && <div className="shrink-0">{titleBadge}</div>}
+              </div>
+            </div>
           </div>
 
-          {rightSlot && (
-            <div className="shrink-0 flex items-center gap-2">{rightSlot}</div>
+          {(venueButtonNode || rightSlot) && (
+            <div className="flex items-center justify-between gap-3 min-w-0">
+              <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                {venueButtonNode}
+              </div>
+              {rightSlot && (
+                <div className="shrink-0 flex items-center gap-2 ml-auto">{rightSlot}</div>
+              )}
+            </div>
           )}
-        </div>
+        </>
       )}
     </section>
   );

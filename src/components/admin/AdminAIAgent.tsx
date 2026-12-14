@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { checkPermission } from '../../lib/permissions';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { AdminHorizontalScroll } from './AdminUI';
 import {
   AiChannelId,
   AiConversacion,
@@ -530,7 +531,7 @@ export function AdminAIAgent() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* Cabecera unificada idéntica a Inicio y TPV */}
       <AdminSectionHeader
         title="Agente IA"
@@ -545,30 +546,32 @@ export function AdminAIAgent() {
       {/* Navegación interna minimalista */}
       <nav
         aria-label="Secciones de Agente IA"
-        className="flex items-center gap-1.5 pb-3 border-b border-slate-200/80 dark:border-[#1A314D] overflow-x-auto no-scrollbar"
+        className="pb-3 border-b border-slate-200/80 dark:border-[#1A314D]"
       >
-        {subTabs.map((tab) => {
-          const isActive = activeSubTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveSubTab(tab.id)}
-              className={`min-h-[38px] px-4 py-2 rounded-full text-xs sm:text-[13px] font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
-                isActive
-                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#0E2239]'
-              }`}
-            >
-              <span>{tab.label}</span>
-              {typeof tab.count === 'number' && tab.count > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] text-[10px] font-bold tabular-nums">
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-1.5">
+          {subTabs.map((tab) => {
+            const isActive = activeSubTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveSubTab(tab.id)}
+                className={`min-h-[38px] px-4 py-2 rounded-full text-xs sm:text-[13px] font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
+                  isActive
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#0E2239]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {typeof tab.count === 'number' && tab.count > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] text-[10px] font-bold tabular-nums">
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </AdminHorizontalScroll>
       </nav>
 
       {/* Contenido activo */}

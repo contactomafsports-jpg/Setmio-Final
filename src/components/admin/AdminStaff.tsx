@@ -26,6 +26,7 @@ import {
   AdminConfirmModal,
   AdminFormFooter,
   AdminFormHeader,
+  AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
   useScrollResetOnOpen,
@@ -80,7 +81,7 @@ const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     roleTitle: 'Director Deportivo & Head Coach',
     venueId: 'all',
     venueIds: ['all'],
-    venueName: 'Todas las sedes (Red Galicia)',
+    venueName: 'Todo el club (Red Galicia)',
     status: 'active',
     avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
     hourlyRate: 42.0,
@@ -653,7 +654,7 @@ export const AdminStaff: React.FC = () => {
       : realVenues.filter((v) => cleanedVenueIds.includes(v.id));
     const primaryVenue = targetVenues[0] || realVenues[0] || venues[0];
     const resolvedVenueName = isAllSelected
-      ? `Todas las sedes (${realVenues.length})`
+      ? `Todo el club (${realVenues.length} sedes)`
       : targetVenues.map((v) => v.shortName || v.name).join(' · ');
 
     setStaffList((prev) =>
@@ -700,7 +701,7 @@ export const AdminStaff: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-32 sm:pb-20 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+    <div className="max-w-7xl mx-auto pb-32 sm:pb-20 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* ======================================================================
           VISTA DE DETALLE DE SEGUNDO NIVEL (EMPLEADO SELECCIONADO)
           ====================================================================== */}
@@ -1101,17 +1102,17 @@ export const AdminStaff: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+              <AdminHorizontalScroll fadeSurface="card" className="min-w-0 shrink-0 max-w-full" trackClassName="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setUserAssignedVenues(['all'])}
-                  className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
                     !currentUser.assignedVenueIds?.length || currentUser.assignedVenueIds.includes('all')
                       ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                       : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                   }`}
                 >
-                  Todas
+                  Todo el club
                 </button>
                 {realVenues.map((rv) => {
                   const isAssigned =
@@ -1123,7 +1124,7 @@ export const AdminStaff: React.FC = () => {
                       key={rv.id}
                       type="button"
                       onClick={() => setUserAssignedVenues([rv.id])}
-                      className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
                         isAssigned && currentUser.assignedVenueIds?.length === 1 && currentUser.assignedVenueIds[0] === rv.id
                           ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                           : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
@@ -1133,14 +1134,18 @@ export const AdminStaff: React.FC = () => {
                     </button>
                   );
                 })}
-              </div>
+              </AdminHorizontalScroll>
             </div>
           )}
 
           {/* ======================================================================
               3. NAVEGACIÓN POR PESTAÑAS DEL MÓDULO (DESLIZABLE TÁCTIL)
               ====================================================================== */}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#071220] rounded-full border border-slate-200/80 dark:border-[#1A314D] overflow-x-auto no-scrollbar shadow-2xs touch-pan-x snap-x">
+          <AdminHorizontalScroll
+            fadeSurface="page"
+            className="p-1 bg-slate-100 dark:bg-[#071220] rounded-full border border-slate-200/80 dark:border-[#1A314D] shadow-2xs"
+            trackClassName="flex items-center gap-1"
+          >
             <button
               type="button"
               onClick={() => setActiveTab('directorio')}
@@ -1192,7 +1197,7 @@ export const AdminStaff: React.FC = () => {
               <Shield className="w-3.5 h-3.5 shrink-0" />
               <span>Auditoría</span>
             </button>
-          </div>
+          </AdminHorizontalScroll>
 
       {/* ======================================================================
           TAB 1: DIRECTORIO DE PERSONAL (TARJETAS LIGERAS + ACCESO A DETALLE)
@@ -1596,7 +1601,7 @@ export const AdminStaff: React.FC = () => {
                           className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-[#1A314D] shrink-0"
                         />
                         <div className="min-w-0">
-                          <h4 className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
+                          <h4 className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug break-words">
                             {coach.name}
                           </h4>
                           <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block truncate">
@@ -1940,7 +1945,7 @@ export const AdminStaff: React.FC = () => {
               }}
               className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
             />
-            <span>Todas las sedes ({realVenues.length})</span>
+            <span>Todo el club ({realVenues.length} sedes)</span>
           </label>
 
           <div className="grid grid-cols-1 gap-1.5 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
@@ -2030,7 +2035,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
     ? realVenues
     : realVenues.filter((v) => cleanedVenueIds.includes(v.id));
   const resolvedVenueSummary = isAllSelected
-    ? `Todas las sedes (${realVenues.length})`
+    ? `Todo el club (${realVenues.length} sedes)`
     : targetVenues.map((v) => cleanVenueShortName(v.shortName || v.name, v.id)).join(' · ');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -2049,7 +2054,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
 
     const primaryVenue = targetVenues[0] || realVenues[0] || venues[0];
     const resolvedVenueName = isAllSelected
-      ? `Todas las sedes (${realVenues.length})`
+      ? `Todo el club (${realVenues.length} sedes)`
       : targetVenues.map((v) => v.shortName || v.name).join(' · ');
 
     const newMember: StaffMember = {
@@ -2233,7 +2238,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                     }}
                     className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                   />
-                  <span>Todas las sedes ({realVenues.length})</span>
+                  <span>Todo el club ({realVenues.length} sedes)</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2 border-t border-slate-200/70 dark:border-[#1A314D]">
                   {realVenues.map((v) => {

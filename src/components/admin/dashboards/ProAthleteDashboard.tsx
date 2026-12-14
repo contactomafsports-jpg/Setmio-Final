@@ -34,6 +34,7 @@ import {
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
   AdminCollapsibleTitle,
+  AdminHorizontalScroll,
 } from '../AdminUI';
 
 export const ProAthleteDashboard: React.FC = () => {
@@ -336,28 +337,30 @@ export const ProAthleteDashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-4 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto scrollbar-none text-xs font-bold">
-          {[
-            { id: 'all', label: 'Vista general' },
-            { id: 'branding', label: 'Marca y palmarés' },
-            { id: 'matches', label: 'Exhibiciones' },
-            { id: 'sponsors', label: 'Patrocinadores' },
-            { id: 'agenda', label: 'Agenda FIP' },
-            { id: 'services', label: 'Servicios' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 transition cursor-pointer ${
-                activeTab === tab.id
-                  ? 'bg-[#B7F229] text-[#0B1A2D]'
-                  : 'bg-white/8 hover:bg-white/15 text-slate-200'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="pt-4 border-t border-white/10">
+          <AdminHorizontalScroll fadeSurface="deep" trackClassName="flex items-center gap-1.5 text-xs font-bold">
+            {[
+              { id: 'all', label: 'Vista general' },
+              { id: 'branding', label: 'Marca y palmarés' },
+              { id: 'matches', label: 'Exhibiciones' },
+              { id: 'sponsors', label: 'Patrocinadores' },
+              { id: 'agenda', label: 'Agenda FIP' },
+              { id: 'services', label: 'Servicios' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 transition cursor-pointer ${
+                  activeTab === tab.id
+                    ? 'bg-[#B7F229] text-[#0B1A2D]'
+                    : 'bg-white/8 hover:bg-white/15 text-slate-200'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </AdminHorizontalScroll>
         </div>
       </div>
 
@@ -650,7 +653,7 @@ export const ProAthleteDashboard: React.FC = () => {
                       {sponsor.brand.slice(0, 2).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">{sponsor.brand}</h3>
+                      <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug break-words">{sponsor.brand}</h3>
                       <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{sponsor.category}</p>
                     </div>
                   </div>

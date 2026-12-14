@@ -33,6 +33,7 @@ import {
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
   AdminConfirmModal,
+  AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
 } from './AdminUI';
@@ -394,7 +395,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
           {/* Nombre de la pista */}
           <div className="absolute bottom-3 left-3 right-28 text-white min-w-0">
-            <h3 className="text-base font-bold tracking-tight truncate">{court.name}</h3>
+            <h3 className="text-base font-bold tracking-tight break-words leading-snug">{court.name}</h3>
             <div className="text-xs text-slate-300 truncate">{court.surface}</div>
           </div>
         </div>
@@ -528,7 +529,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+    <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* 1. CABECERA LIMPIA Y SIMÉTRICA CON MENÚ RÁPIDO "+" Y SELECTOR DE SEDE UNIFICADO */}
       <AdminSectionHeader
         title="Pistas y domótica"
@@ -709,7 +710,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       {activeTab === 'logs' && (
         <div className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+            <AdminHorizontalScroll fadeSurface="page" className="min-w-0 flex-1" trackClassName="flex items-center gap-1.5">
               {(
                 [
                   { id: 'all', label: 'Todos' },
@@ -728,7 +729,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   {chip.label}
                 </button>
               ))}
-            </div>
+            </AdminHorizontalScroll>
 
             <span className="text-[11px] px-2.5 py-1 rounded-full bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] tabular-nums font-bold border border-[#B7F229]/45">
               {filteredAuditLogs.length} eventos

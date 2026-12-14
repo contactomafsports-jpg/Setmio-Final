@@ -13,6 +13,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { AdminHorizontalScroll, AdminTaskSheet } from './AdminUI';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
 import {
@@ -44,6 +45,7 @@ export const ClubDashboard: React.FC = () => {
   } = useApp();
 
   const [showAllQuickActions, setShowAllQuickActions] = useState(false);
+  const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false);
 
   const nonConsolidatedVenues = venues.filter((v) => v.id !== 'all');
   const todayIso = getTodayIso();
@@ -69,7 +71,7 @@ export const ClubDashboard: React.FC = () => {
     totalCourtsCount > 0 ? Math.round((occupiedCourtsCount / totalCourtsCount) * 100) : 0;
 
   const activeVenueLabel = isConsolidatedView
-    ? `Todas las sedes · ${nonConsolidatedVenues.length}`
+    ? 'Todo el club'
     : cleanVenueShortName(selectedVenue.shortName || selectedVenue.name, selectedVenueId);
 
   const todayActiveBookings = React.useMemo(() => {
@@ -234,9 +236,9 @@ export const ClubDashboard: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-8 space-y-6 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+    <div className="max-w-7xl mx-auto pb-10 space-y-8 sm:space-y-9 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* ======================================================================
-          1. CABECERA SALUDO (26px) + ACCESO DIRECTO A AJUSTES (SIN +)
+          1. CABECERA PRINCIPAL: SALUDO + SEDE IZQ + ACCIÓN +48 DERECHA
           ====================================================================== */}
       <AdminSectionHeader
         title={`Hola, ${firstName}`}
@@ -247,20 +249,20 @@ export const ClubDashboard: React.FC = () => {
         rightSlot={
           <button
             type="button"
-            onClick={() => navigateAdmin('settings', '/gestion/ajustes')}
-            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
-            title="Ajustes del club"
-            aria-label="Ajustes del club"
+            onClick={() => setIsCreateSheetOpen(true)}
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            title="Crear"
+            aria-label="Crear"
           >
-            <Settings className="w-5 h-5" />
+            <Plus className="w-5 h-5 stroke-2" />
           </button>
         }
       />
 
       {/* ======================================================================
-          2. ACCIONES RÁPIDAS (BOTONES 56px + CÍRCULOS 56px / ICONO 24px)
+          2. ACCIONES RÁPIDAS (AIRE Y PROPORCIONES EQUILIBRADAS)
           ====================================================================== */}
-      <section className="space-y-4">
+      <section className="space-y-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
             Acciones rápidas
@@ -279,8 +281,8 @@ export const ClubDashboard: React.FC = () => {
           </button>
         </div>
 
-        {/* Botones Principales 56px */}
-        <div className="grid grid-cols-2 gap-3">
+        {/* Botones Principales 48px */}
+        <div className="grid grid-cols-2 gap-3.5">
           <button
             type="button"
             onClick={() =>
@@ -292,9 +294,9 @@ export const ClubDashboard: React.FC = () => {
                 { syncAgendaDate: false }
               )
             }
-            className="w-full min-h-[56px] flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-extrabold text-[14px] shadow-2xs border border-[#a3dd1c] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
+            className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#a3dd1c] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
           >
-            <Plus className="w-4.5 h-4.5 stroke-[2.5] text-[#0B1A2D] shrink-0" />
+            <Plus className="w-4 h-4 stroke-2 text-[#0B1A2D] shrink-0" />
             <span>Nueva reserva</span>
           </button>
 
@@ -306,15 +308,15 @@ export const ClubDashboard: React.FC = () => {
                 defaultVenueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
               })
             }
-            className="w-full min-h-[56px] flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
+            className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
           >
-            <Plus className="w-4.5 h-4.5 stroke-[2.5] text-[#B7F229] shrink-0" />
+            <Plus className="w-4 h-4 stroke-2 text-[#B7F229] shrink-0" />
             <span>Nueva partida</span>
           </button>
         </div>
 
         {/* 4 Accesos Circulares 56px con icono 24px */}
-        <div className="grid grid-cols-4 gap-3 text-center pt-1">
+        <div className="grid grid-cols-4 gap-3.5 text-center pt-1.5">
           <button
             type="button"
             onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
@@ -370,7 +372,7 @@ export const ClubDashboard: React.FC = () => {
 
         {/* Módulos Adicionales si se pulsa "Ver más" */}
         {showAllQuickActions && (
-          <div className="grid grid-cols-4 gap-3 text-center mt-3 pt-4 border-t border-slate-200/80 dark:border-[#1A314D] animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
+          <div className="grid grid-cols-4 gap-3.5 text-center mt-3 pt-4 border-t border-slate-200/80 dark:border-[#1A314D] animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
             <button
               type="button"
               onClick={() => navigateAdmin('pos_cafe', '/gestion/tpv')}
@@ -432,17 +434,17 @@ export const ClubDashboard: React.FC = () => {
       {/* ======================================================================
           3. RENDIMIENTO EN VIVO (JERARQUÍA PROPORCIONAL POR IMPORTANCIA, NO CLONES)
           ====================================================================== */}
-      <section className="space-y-3">
-        <div className="flex items-baseline justify-between gap-2">
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
             Rendimiento en vivo
           </h2>
-          <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap shrink-0 truncate max-w-[175px]">
+          <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap shrink-0">
             Hoy · {activeVenueLabel}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-12 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
           {/* Bloque principal protagonista: Ocupación actual */}
           <button
             type="button"
@@ -450,7 +452,7 @@ export const ClubDashboard: React.FC = () => {
             className="col-span-2 lg:col-span-6 rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 sm:p-6 text-left text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] hover:bg-[#132A45] transition cursor-pointer flex flex-col justify-between gap-4"
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">
                   Ocupación actual
                 </span>
@@ -469,7 +471,7 @@ export const ClubDashboard: React.FC = () => {
               </span>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <div className="h-2 w-full rounded-full bg-white/12 overflow-hidden">
                 <div
                   className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
@@ -490,14 +492,14 @@ export const ClubDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('all_bookings', '/gestion/reservas/todas')}
-            className="col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-4 sm:p-5 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3"
+            className="col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5"
           >
             <div className="flex items-start justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                 Facturación hoy
               </span>
               <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[10.5px] font-bold tabular-nums shrink-0">
-                {todayActiveBookings.length} {todayActiveBookings.length === 1 ? 'res.' : 'res.'}
+                {todayActiveBookings.length} res.
               </span>
             </div>
             <div>
@@ -514,7 +516,7 @@ export const ClubDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('all_bookings', '/gestion/reservas/todas')}
-            className={`col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border p-4 sm:p-5 text-left transition cursor-pointer flex flex-col justify-between gap-3 ${
+            className={`col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border p-5 sm:p-6 text-left transition cursor-pointer flex flex-col justify-between gap-3.5 ${
               pendingTodaySum > 0
                 ? 'border-rose-300 dark:border-rose-500/45 hover:border-rose-400'
                 : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[#244369]'
@@ -553,13 +555,13 @@ export const ClubDashboard: React.FC = () => {
       </section>
 
       {/* ======================================================================
-          4. PARTIDAS ABIERTAS HOY (HORIZONTAL COMPACTA CON JUGADORES Y HUECOS, SOLO SI HAY)
+          4. PARTIDAS ABIERTAS HOY (PEEK DEGRADADO SIN BARRA VISIBLE, SOLO SI HAY)
           ====================================================================== */}
       {todayOpenMatches.length > 0 && (
-        <section className="space-y-3">
+        <section className="space-y-4">
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">
-              <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+              <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words">
                 Partidas abiertas hoy
               </h2>
               <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD] text-[11px] font-extrabold tabular-nums shrink-0">
@@ -577,7 +579,11 @@ export const ClubDashboard: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex gap-3 overflow-x-auto snap-x hide-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <AdminHorizontalScroll
+            bleedOnMobile
+            fadeSurface="page"
+            trackClassName="flex gap-4 pb-1"
+          >
             {todayOpenMatches.map((m) => {
               const openSlots = Math.max(0, 4 - m.players.length);
               const timeHm = m.startTime.includes('T')
@@ -594,14 +600,14 @@ export const ClubDashboard: React.FC = () => {
                   key={m.id}
                   type="button"
                   onClick={() => openMatchDetail(m.id)}
-                  className="min-w-[264px] max-w-[292px] snap-start shrink-0 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 text-left transition cursor-pointer space-y-3 shadow-2xs"
+                  className="w-[78vw] min-w-[264px] max-w-[296px] snap-start shrink-0 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 sm:p-5 text-left transition cursor-pointer space-y-3.5 shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums truncate">
+                      <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums break-words">
                         {timeHm} h · {courtNameShort}
                       </div>
-                      <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                      <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
                         Nivel {m.minLevel.toFixed(1)}–{m.maxLevel.toFixed(1)} · {m.gender === 'female' ? 'Fem.' : m.gender === 'male' ? 'Masc.' : 'Mixta'}
                       </div>
                     </div>
@@ -611,7 +617,7 @@ export const ClubDashboard: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">
                     <div className="flex items-center -space-x-1.5 shrink-0">
                       {m.players.map((p, idx) => (
                         <span
@@ -624,9 +630,9 @@ export const ClubDashboard: React.FC = () => {
                       {Array.from({ length: openSlots }).map((_, slotIdx) => (
                         <span
                           key={`${m.id}-free-${slotIdx}`}
-                          className="w-7 h-7 rounded-full border border-dashed border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] text-[11px] font-bold flex items-center justify-center"
+                          className="w-7 h-7 rounded-full border border-dashed border-[#8B5CF6]/70 bg-[#8B5CF6]/8 text-[#8B5CF6] text-[11px] font-semibold flex items-center justify-center"
                         >
-                          +
+                          ·
                         </span>
                       ))}
                     </div>
@@ -643,17 +649,17 @@ export const ClubDashboard: React.FC = () => {
                 </button>
               );
             })}
-          </div>
+          </AdminHorizontalScroll>
         </section>
       )}
 
       {/* ======================================================================
           5. PRÓXIMAS RESERVAS DE HOY (FILA UNIFICADA <BookingListItem />)
           ====================================================================== */}
-      <section className="space-y-3.5">
+      <section className="space-y-4">
         <div className="flex items-center justify-between gap-2.5">
           <div className="min-w-0">
-            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words">
               Próximas reservas
             </h2>
             {isShowingNextScheduled && (
@@ -681,7 +687,7 @@ export const ClubDashboard: React.FC = () => {
                 No hay reservas registradas en esta sede
               </h3>
               <p className="text-[13px] text-[#64748B] dark:text-slate-400">
-                Crea una reserva directa o cambia a todas las sedes para revisar la red completa.
+                Crea una reserva directa o cambia a Todo el club para revisar la red completa.
               </p>
             </div>
             <button
@@ -697,12 +703,12 @@ export const ClubDashboard: React.FC = () => {
               }
               className="min-h-[48px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-[13.5px] shadow-2xs transition-colors duration-200 motion-reduce:transition-none cursor-pointer"
             >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <Plus className="w-4 h-4 stroke-2" />
               <span>Crear reserva</span>
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
             {displayedBookings.map((item) => (
               <BookingListItem
                 key={item.id}
@@ -715,6 +721,65 @@ export const ClubDashboard: React.FC = () => {
           </div>
         )}
       </section>
+
+      {/* Sheet corta de creación desde +48 de cabecera */}
+      <AdminTaskSheet
+        isOpen={isCreateSheetOpen}
+        onClose={() => setIsCreateSheetOpen(false)}
+        title="Crear"
+        subtitle="Elige qué quieres registrar ahora"
+      >
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setIsCreateSheetOpen(false);
+              openNewBookingSheet(
+                {
+                  date: todayIso,
+                  venueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+                },
+                { syncAgendaDate: false }
+              );
+            }}
+            className="w-full min-h-[56px] p-4 rounded-2xl bg-[#B7F229]/20 hover:bg-[#B7F229]/30 border border-[#B7F229]/60 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center shrink-0">
+                <Calendar className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Nueva reserva</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-300">Asignar pista, fecha y jugadores</div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsCreateSheetOpen(false);
+              openNewMatchSheet({
+                defaultDate: todayIso,
+                defaultVenueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+              });
+            }}
+            className="w-full min-h-[56px] p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 text-left transition cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
+                <Trophy className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Nueva partida abierta</div>
+                <div className="text-xs text-[#64748B] dark:text-slate-300">Abrir convocatoria nivelada para socios</div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
+          </button>
+        </div>
+      </AdminTaskSheet>
     </div>
   );
 };

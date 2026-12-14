@@ -22,6 +22,7 @@ import {
   ADMIN_CHIP_ACTIVE,
   ADMIN_CHIP_BASE,
   ADMIN_CHIP_INACTIVE,
+  AdminHorizontalScroll,
   AdminTaskSheet,
 } from './AdminUI';
 import { formatEuro, getTodayIso, isSameIsoDate } from '../../lib/format';
@@ -431,7 +432,7 @@ export const AdminAgenda: React.FC = () => {
   }, [selectedCourtInfo, bookingsByCourt, availableVenues]);
 
   return (
-    <div className="max-w-7xl mx-auto pb-8 space-y-6 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+    <div className="max-w-7xl mx-auto pb-10 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* 1. CABECERA ESTÁNDAR (28px) + BOTÓN PRIMARIO + (48px) */}
       <AdminSectionHeader
         title={t('agenda.title', 'Reservas')}
@@ -795,13 +796,13 @@ export const AdminAgenda: React.FC = () => {
       </section>
 
       {/* 4. BLOQUE "RESERVAS DEL DÍA" */}
-      <section className="pt-2 space-y-3.5">
-        <div className="flex items-center justify-between gap-2.5 border-b border-slate-200/70 dark:border-[#1A314D] pb-2.5">
-          <div className="flex items-baseline gap-2 min-w-0">
-            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap shrink-0">
+      <section className="pt-2 space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2.5 border-b border-slate-200/70 dark:border-[#1A314D] pb-3">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
               Reservas del día
             </h2>
-            <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 truncate whitespace-nowrap tabular-nums">
+            <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 whitespace-nowrap tabular-nums">
               {`${formattedDayTitleLabel} · ${dayBookings.length}`}
             </span>
           </div>
@@ -816,7 +817,10 @@ export const AdminAgenda: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+        <AdminHorizontalScroll
+          fadeSurface="page"
+          trackClassName="flex items-center gap-2 pb-0.5"
+        >
           {[
             { id: 'all' as const, label: 'Todas' },
             { id: 'confirmed' as const, label: 'Confirmadas' },
@@ -835,7 +839,7 @@ export const AdminAgenda: React.FC = () => {
               </button>
             );
           })}
-        </div>
+        </AdminHorizontalScroll>
 
         {isGridTransitioning ? (
           <div className="space-y-2.5">
