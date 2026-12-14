@@ -1128,13 +1128,37 @@ interface AppContextType {
   shouldRestoreAgendaScroll: boolean;
   setShouldRestoreAgendaScroll: (val: boolean) => void;
 
-  // Booking detail / edit / admin panel navigation
+  // Booking detail / edit / admin panel navigation & unified form sheets
   selectedBookingId: string | null;
   setSelectedBookingId: (id: string | null) => void;
   bookingReturnTab: AdminTab;
   setBookingReturnTab: (tab: AdminTab) => void;
   openBookingDetail: (bookingId: string, returnTab?: AdminTab) => void;
   openEditBooking: (bookingId: string, returnTab?: AdminTab) => void;
+  bookingFormSheet: {
+    open: boolean;
+    mode: 'create' | 'edit';
+    bookingId?: string | null;
+    draft?: BookingDraft | null;
+    syncAgendaDate?: boolean;
+  } | null;
+  openNewBookingSheet: (draft?: BookingDraft | null, opts?: { syncAgendaDate?: boolean }) => void;
+  openEditBookingSheet: (bookingId: string) => void;
+  closeBookingFormSheet: () => void;
+  matchFormSheet: {
+    open: boolean;
+    mode: 'create' | 'edit';
+    matchId?: string | null;
+    defaultDate?: string;
+    defaultCourtId?: string;
+    defaultVenueId?: string;
+  } | null;
+  openNewMatchSheet: (opts?: { defaultDate?: string; defaultCourtId?: string; defaultVenueId?: string }) => void;
+  openEditMatchSheet: (matchId: string) => void;
+  closeMatchFormSheet: () => void;
+  pendingMatchDetailId: string | null;
+  openMatchDetail: (matchId: string) => void;
+  clearPendingMatchDetail: () => void;
   isAdminPanelOpen: boolean;
   setIsAdminPanelOpen: (open: boolean) => void;
 }
@@ -3877,6 +3901,104 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [adminTab, bookingReturnTab, currentTenant.slug, saveScrollSnapshot]
   );
 
+  const [bookingFormSheet, setBookingFormSheet] = useState<{
+    open: boolean;
+    mode: 'create' | 'edit';
+    bookingId?: string | null;
+    draft?: BookingDraft | null;
+    syncAgendaDate?: boolean;
+  } | null>(null);
+
+  const [matchFormSheet, setMatchFormSheet] = useState<{
+    open: boolean;
+    mode: 'create' | 'edit';
+    matchId?: string | null;
+    defaultDate?: string;
+    defaultCourtId?: string;
+    defaultVenueId?: string;
+  } | null>(null);
+
+  const [pendingMatchDetailId, setPendingMatchDetailId] = useState<string | null>(null);
+
+  const openNewBookingSheet = useCallback(
+    (draft?: BookingDraft | null, opts?: { syncAgendaDate?: boolean }) => {
+      setIsAdminPanelOpen(false);
+      setBookingFormSheet({
+        open: true,
+        mode: 'create',
+        bookingId: null,
+        draft: draft || null,
+        syncAgendaDate: opts?.syncAgendaDate ?? adminTab === 'agenda',
+      });
+    },
+    [adminTab]
+  );
+
+  const openEditBookingSheet = useCallback(
+    (bookingId: string) => {
+      setIsAdminPanelOpen(false);
+      setBookingFormSheet({
+        open: true,
+        mode: 'edit',
+        bookingId,
+        draft: null,
+        syncAgendaDate: adminTab === 'agenda',
+      });
+    },
+    [adminTab]
+  );
+
+  const closeBookingFormSheet = useCallback(() => {
+    setBookingFormSheet(null);
+  }, []);
+
+  const openNewMatchSheet = useCallback(
+    (opts?: { defaultDate?: string; defaultCourtId?: string; defaultVenueId?: string }) => {
+      setIsAdminPanelOpen(false);
+      setMatchFormSheet({
+        open: true,
+        mode: 'create',
+        matchId: null,
+        defaultDate: opts?.defaultDate,
+        defaultCourtId: opts?.defaultCourtId,
+        defaultVenueId: opts?.defaultVenueId,
+      });
+    },
+    []
+  );
+
+  const openEditMatchSheet = useCallback((matchId: string) => {
+    setIsAdminPanelOpen(false);
+    setMatchFormSheet({
+      open: true,
+      mode: 'edit',
+      matchId,
+    });
+  }, []);
+
+  const closeMatchFormSheet = useCallback(() => {
+    setMatchFormSheet(null);
+  }, []);
+
+  const openMatchDetail = useCallback(
+    (matchId: string) => {
+      setIsAdminPanelOpen(false);
+      setPendingMatchDetailId(matchId);
+      setCurrentViewState('admin');
+      setAdminTabState('matches');
+      if (typeof window !== 'undefined') {
+        const isPRoute = window.location.pathname.startsWith('/p/');
+        const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
+        window.history.pushState({}, '', `${prefix}/gestion/partidas/${matchId}`);
+      }
+    },
+    [currentTenant.slug]
+  );
+
+  const clearPendingMatchDetail = useCallback(() => {
+    setPendingMatchDetailId(null);
+  }, []);
+
   const openEditBooking = useCallback(
     (bookingId: string, returnTab?: AdminTab) => {
       const resolvedReturn = returnTab || bookingReturnTab;
@@ -4403,6 +4525,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setBookingReturnTab,
         openBookingDetail,
         openEditBooking,
+        bookingFormSheet,
+        openNewBookingSheet,
+        openEditBookingSheet,
+        closeBookingFormSheet,
+        matchFormSheet,
+        openNewMatchSheet,
+        openEditMatchSheet,
+        closeMatchFormSheet,
+        pendingMatchDetailId,
+        openMatchDetail,
+        clearPendingMatchDetail,
         isAdminPanelOpen,
         setIsAdminPanelOpen,
       }}

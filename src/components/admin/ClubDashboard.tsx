@@ -13,7 +13,6 @@ import {
   Plus,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminDashboardKPI } from './AdminUI';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
 import {
@@ -30,10 +29,14 @@ export const ClubDashboard: React.FC = () => {
     currentUser,
     courts,
     bookings,
+    openMatches,
     customers,
     setAdminTab,
     setSelectedCustomerId,
     openBookingDetail,
+    openNewBookingSheet,
+    openNewMatchSheet,
+    openMatchDetail,
     venues,
     selectedVenueId,
     selectedVenue,
@@ -101,6 +104,24 @@ export const ClubDashboard: React.FC = () => {
   }, [todayActiveBookings]);
 
   const totalTodayBookingsAmount = Math.round((paidTodaySum + pendingTodaySum) * 100) / 100;
+
+  const todayOpenMatches = React.useMemo(() => {
+    return openMatches
+      .filter((m) => {
+        if (m.players.length >= 4) return false;
+        const mDate = m.startTime.includes('T')
+          ? m.startTime.split('T')[0]
+          : m.startTime.slice(0, 10);
+        if (mDate !== todayIso) return false;
+        if (!isConsolidatedView) {
+          const court = courts.find((c) => c.id === m.courtId);
+          const vId = m.venueId || court?.venueId || 'venue-san-mateo';
+          if (vId !== selectedVenueId) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  }, [openMatches, courts, isConsolidatedView, selectedVenueId, todayIso]);
 
   const firstName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Mateo';
 
@@ -262,7 +283,15 @@ export const ClubDashboard: React.FC = () => {
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
-            onClick={() => navigateAdmin('new_booking', '/gestion/reservas/nueva')}
+            onClick={() =>
+              openNewBookingSheet(
+                {
+                  date: todayIso,
+                  venueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+                },
+                { syncAgendaDate: false }
+              )
+            }
             className="w-full min-h-[56px] flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-extrabold text-[14px] shadow-2xs border border-[#a3dd1c] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
           >
             <Plus className="w-4.5 h-4.5 stroke-[2.5] text-[#0B1A2D] shrink-0" />
@@ -271,7 +300,12 @@ export const ClubDashboard: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => navigateAdmin('new_match', '/gestion/partidas/nueva')}
+            onClick={() =>
+              openNewMatchSheet({
+                defaultDate: todayIso,
+                defaultVenueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+              })
+            }
             className="w-full min-h-[56px] flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
           >
             <Plus className="w-4.5 h-4.5 stroke-[2.5] text-[#B7F229] shrink-0" />
@@ -396,7 +430,7 @@ export const ClubDashboard: React.FC = () => {
       </section>
 
       {/* ======================================================================
-          3. RENDIMIENTO EN VIVO (TIRA COMPACTA 3 COLUMNAS, SIN PASTEL, TABULAR)
+          3. RENDIMIENTO EN VIVO (JERARQUÍA PROPORCIONAL POR IMPORTANCIA, NO CLONES)
           ====================================================================== */}
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
@@ -408,48 +442,213 @@ export const ClubDashboard: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <AdminDashboardKPI
-            variant="progreso"
-            label="Ocupación actual"
-            value={`${occupancyPercentage}%`}
-            badgeText={`${occupiedCourtsCount}/${totalCourtsCount} pistas`}
-            progressPercent={occupancyPercentage}
-            subtitle="Pistas activas en tiempo real"
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-3">
+          {/* Bloque principal protagonista: Ocupación actual */}
+          <button
+            type="button"
             onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-          />
+            className="col-span-2 lg:col-span-6 rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 sm:p-6 text-left text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] hover:bg-[#132A45] transition cursor-pointer flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">
+                  Ocupación actual
+                </span>
+                <div className="flex items-baseline gap-2.5 flex-wrap">
+                  <span className="text-[34px] sm:text-[38px] leading-none font-extrabold tabular-nums text-white">
+                    {occupancyPercentage}%
+                  </span>
+                  <span className="text-[13px] font-semibold text-slate-300 tabular-nums">
+                    {occupiedCourtsCount}/{totalCourtsCount} pistas activas
+                  </span>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0B1A2D]" />
+                <span>En vivo</span>
+              </span>
+            </div>
 
-          <AdminDashboardKPI
-            variant="delta"
-            label="Facturación hoy"
-            value={formatEuro(totalTodayBookingsAmount)}
-            badgeText={`${todayActiveBookings.length} ${todayActiveBookings.length === 1 ? 'reserva' : 'reservas'}`}
-            subtitle={`Cobrado ${formatEuro(paidTodaySum)}`}
+            <div className="space-y-2">
+              <div className="h-2 w-full rounded-full bg-white/12 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
+                  style={{ width: `${Math.max(0, Math.min(100, occupancyPercentage))}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[12px] text-slate-300">
+                <span>Cuadrante operativo en tiempo real</span>
+                <span className="font-bold text-[#B7F229] inline-flex items-center gap-1 shrink-0">
+                  <span>Ver pistas</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </div>
+          </button>
+
+          {/* Bloque secundario: Facturación hoy */}
+          <button
+            type="button"
             onClick={() => navigateAdmin('all_bookings', '/gestion/reservas/todas')}
-          />
+            className="col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-4 sm:p-5 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                Facturación hoy
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[10.5px] font-bold tabular-nums shrink-0">
+                {todayActiveBookings.length} {todayActiveBookings.length === 1 ? 'res.' : 'res.'}
+              </span>
+            </div>
+            <div>
+              <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                {formatEuro(totalTodayBookingsAmount)}
+              </div>
+              <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1 tabular-nums">
+                Cobrado {formatEuro(paidTodaySum)}
+              </p>
+            </div>
+          </button>
 
-          <AdminDashboardKPI
-            variant="alerta"
-            label="Pendiente de cobro"
-            value={formatEuro(pendingTodaySum)}
-            badgeText={
-              pendingTodayCount > 0
-                ? `${pendingTodayCount} ${pendingTodayCount === 1 ? 'cobro' : 'cobros'}`
-                : 'Al día'
-            }
-            isAlertActive={pendingTodaySum > 0}
-            subtitle={
+          {/* Bloque compacto de estado/alerta: Pendiente de cobro */}
+          <button
+            type="button"
+            onClick={() => navigateAdmin('all_bookings', '/gestion/reservas/todas')}
+            className={`col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border p-4 sm:p-5 text-left transition cursor-pointer flex flex-col justify-between gap-3 ${
               pendingTodaySum > 0
-                ? 'Requiere liquidación en TPV o enlace'
-                : 'Sin cobros pendientes hoy'
-            }
-            onClick={() => navigateAdmin('all_bookings', '/gestion/reservas/todas')}
-          />
+                ? 'border-rose-300 dark:border-rose-500/45 hover:border-rose-400'
+                : 'border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[#244369]'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                Pendiente cobro
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums shrink-0 ${
+                  pendingTodaySum > 0
+                    ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300'
+                }`}
+              >
+                {pendingTodayCount > 0 ? `${pendingTodayCount}` : 'Al día'}
+              </span>
+            </div>
+            <div>
+              <div
+                className={`text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums ${
+                  pendingTodaySum > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-[#0B1A2D] dark:text-white'
+                }`}
+              >
+                {formatEuro(pendingTodaySum)}
+              </div>
+              <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1">
+                {pendingTodaySum > 0 ? 'Liquidar en TPV o enlace' : 'Sin cobros pendientes hoy'}
+              </p>
+            </div>
+          </button>
         </div>
       </section>
 
       {/* ======================================================================
-          4. PRÓXIMAS RESERVAS DE HOY (FILA UNIFICADA <BookingListItem />)
+          4. PARTIDAS ABIERTAS HOY (HORIZONTAL COMPACTA CON JUGADORES Y HUECOS, SOLO SI HAY)
+          ====================================================================== */}
+      {todayOpenMatches.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+                Partidas abiertas hoy
+              </h2>
+              <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD] text-[11px] font-extrabold tabular-nums shrink-0">
+                {todayOpenMatches.length}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigateAdmin('matches', '/gestion/partidas')}
+              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer transition-opacity whitespace-nowrap shrink-0"
+            >
+              <span>Ver todas</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          </div>
+
+          <div className="flex gap-3 overflow-x-auto snap-x hide-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+            {todayOpenMatches.map((m) => {
+              const openSlots = Math.max(0, 4 - m.players.length);
+              const timeHm = m.startTime.includes('T')
+                ? m.startTime.replace('Z', '').split('T')[1]?.slice(0, 5) || '19:30'
+                : m.startTime.slice(0, 5);
+              const courtNameShort = cleanCourtDisplayName(m.courtName);
+              const playersLabel =
+                m.players.length > 0
+                  ? m.players.map((p) => p.name.split(' ')[0]).join(', ')
+                  : 'Sin jugadores aún';
+
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => openMatchDetail(m.id)}
+                  className="min-w-[264px] max-w-[292px] snap-start shrink-0 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 text-left transition cursor-pointer space-y-3 shadow-2xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums truncate">
+                        {timeHm} h · {courtNameShort}
+                      </div>
+                      <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+                        Nivel {m.minLevel.toFixed(1)}–{m.maxLevel.toFixed(1)} · {m.gender === 'female' ? 'Fem.' : m.gender === 'male' ? 'Masc.' : 'Mixta'}
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-extrabold tabular-nums shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229]" />
+                      <span>{openSlots} {openSlots === 1 ? 'hueco' : 'huecos'}</span>
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                    <div className="flex items-center -space-x-1.5 shrink-0">
+                      {m.players.map((p, idx) => (
+                        <span
+                          key={`${m.id}-p-${idx}`}
+                          className="w-7 h-7 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-white border-2 border-white dark:border-[#0E2239] text-[10px] font-extrabold flex items-center justify-center"
+                        >
+                          {p.name.slice(0, 2).toUpperCase()}
+                        </span>
+                      ))}
+                      {Array.from({ length: openSlots }).map((_, slotIdx) => (
+                        <span
+                          key={`${m.id}-free-${slotIdx}`}
+                          className="w-7 h-7 rounded-full border border-dashed border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] text-[11px] font-bold flex items-center justify-center"
+                        >
+                          +
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="min-w-0 text-right">
+                      <div className="text-[11.5px] font-bold text-[#0B1A2D] dark:text-slate-200 truncate">
+                        {playersLabel}
+                      </div>
+                      <div className="text-[10.5px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
+                        {m.players.length}/4 jugadores
+                      </div>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ======================================================================
+          5. PRÓXIMAS RESERVAS DE HOY (FILA UNIFICADA <BookingListItem />)
           ====================================================================== */}
       <section className="space-y-3.5">
         <div className="flex items-center justify-between gap-2.5">
@@ -475,7 +674,7 @@ export const ClubDashboard: React.FC = () => {
         </div>
 
         {displayedBookings.length === 0 ? (
-          <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-8 border border-dashed border-slate-200 dark:border-[#1A314D] text-center space-y-3">
+          <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-8 border border-dashed border-[#E5E7EB] dark:border-[#1A314D] text-center space-y-3">
             <Calendar className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
             <div className="space-y-1">
               <h3 className="text-[16px] font-bold text-[#0B1A2D] dark:text-white">
@@ -487,7 +686,15 @@ export const ClubDashboard: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={() => navigateAdmin('new_booking', '/gestion/reservas/nueva')}
+              onClick={() =>
+                openNewBookingSheet(
+                  {
+                    date: todayIso,
+                    venueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+                  },
+                  { syncAgendaDate: false }
+                )
+              }
               className="min-h-[48px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-[13.5px] shadow-2xs transition-colors duration-200 motion-reduce:transition-none cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />

@@ -124,160 +124,160 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
       : selectedVenue;
   const effectiveConsolidated = allowAllVenues && isConsolidatedView;
 
+  const venueDropdownNode = isVenueSelectorOpen && hasMultipleVenues && (
+    <div className="absolute top-full left-0 mt-1.5 w-72 sm:w-80 z-50 p-1.5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150 motion-reduce:animate-none">
+      <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] px-2.5 py-1">
+        {allowAllVenues ? 'Sede operativa o consolidado' : 'Sede operativa'}
+      </div>
+
+      {allowAllVenues && activeVenuesCount > 1 && (
+        <button
+          type="button"
+          onClick={() => handleSelectVenue('all')}
+          className={`w-full flex items-center justify-between p-2.5 rounded-2xl text-xs font-bold transition text-left cursor-pointer ${
+            effectiveConsolidated
+              ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+              : 'hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200'
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <Layers
+              className={`w-3.5 h-3.5 shrink-0 ${
+                effectiveConsolidated ? 'text-[#B7F229] dark:text-[#0B1A2D]' : 'text-[#8B5CF6]'
+              }`}
+            />
+            <span>Todas las sedes ({activeVenuesCount})</span>
+          </span>
+          {effectiveConsolidated && <Check className="w-4 h-4 shrink-0" />}
+        </button>
+      )}
+
+      {concreteVenues.map((venue) => {
+        const isSelected = !effectiveConsolidated && effectiveVenueObj?.id === venue.id;
+        return (
+          <button
+            key={venue.id}
+            type="button"
+            onClick={() => handleSelectVenue(venue.id)}
+            className={`w-full flex items-center justify-between p-2.5 rounded-2xl text-xs font-bold transition text-left cursor-pointer ${
+              isSelected
+                ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                : 'hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200'
+            }`}
+          >
+            <span className="flex items-center gap-2 truncate">
+              <Building2 className="w-3.5 h-3.5 opacity-70 shrink-0" />
+              <span className="truncate">{venue.shortName || venue.name}</span>
+            </span>
+            {isSelected && <Check className="w-4 h-4 shrink-0" />}
+          </button>
+        );
+      })}
+
+      {canManageVenues && (
+        <div className="pt-1 mt-1 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+          <button
+            type="button"
+            onClick={() => {
+              setIsVenueSelectorOpen(false);
+              setAdminTab('settings');
+              if (typeof window !== 'undefined') {
+                const isPRoute = window.location.pathname.startsWith('/p/');
+                const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
+                window.history.pushState({}, '', `${prefix}/gestion/ajustes/sedes`);
+              }
+            }}
+            className="w-full px-2.5 py-2 rounded-2xl text-[11.5px] font-bold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition text-left cursor-pointer"
+          >
+            Gestionar sedes →
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  const venueButtonNode =
+    showVenueChip && (hasMultipleVenues || !effectiveConsolidated) ? (
+      <div className="relative inline-flex items-center gap-1.5 shrink-0" ref={venueSelectorRef}>
+        {hasMultipleVenues ? (
+          <button
+            type="button"
+            onClick={() => setIsVenueSelectorOpen((prev) => !prev)}
+            className="min-h-[38px] px-3 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-[#0B1A2D] dark:text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer select-none tabular-nums"
+            title="Cambiar sede operativa"
+            aria-expanded={isVenueSelectorOpen}
+          >
+            {effectiveConsolidated ? (
+              <Layers className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+            ) : (
+              <Building2 className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0" />
+            )}
+            <span className="truncate max-w-[145px] sm:max-w-[200px] whitespace-nowrap">
+              {effectiveConsolidated
+                ? `Todas (${activeVenuesCount})`
+                : effectiveVenueObj?.shortName || effectiveVenueObj?.name || 'Sede'}
+            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-[#64748B] transition-transform duration-200 motion-reduce:transition-none shrink-0 ${
+                isVenueSelectorOpen ? 'rotate-180 text-[#0B1A2D] dark:text-white' : ''
+              }`}
+            />
+          </button>
+        ) : (
+          <span className="min-h-[36px] px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-xs font-bold inline-flex items-center gap-1.5">
+            <Building2 className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0" />
+            <span className="truncate max-w-[160px] sm:max-w-[200px]">
+              {effectiveVenueObj?.shortName || effectiveVenueObj?.name || 'Sede principal'}
+            </span>
+          </span>
+        )}
+
+        {isPrincipal && !effectiveConsolidated && (
+          <button
+            type="button"
+            onClick={toggleClubOpenState}
+            className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full border transition cursor-pointer shrink-0 select-none whitespace-nowrap tabular-nums text-xs font-bold ${
+              isClubOpen
+                ? 'bg-[#B7F229]/22 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
+                : 'bg-rose-600/12 border-rose-500/35 text-rose-700 dark:text-rose-300'
+            }`}
+            title="Conmutar estado de apertura de la sede"
+          >
+            <span>{isClubOpen ? 'Abierto · 23:30' : 'Cerrado'}</span>
+          </button>
+        )}
+
+        {venueDropdownNode}
+      </div>
+    ) : null;
+
   return (
-    <section className="space-y-3" data-purpose="header-section">
-      {/* Cabecera: Principal usa título grande colapsable; Secundaria usa solo título limpio */}
+    <section className={isPrincipal ? 'space-y-3' : 'space-y-2'} data-purpose="header-section">
       {isPrincipal ? (
-        <AdminCollapsibleTitle
-          title={title}
-          compactTitle={compactTitle || 'Inicio'}
-          eyebrow={eyebrow}
-          badge={titleBadge}
-          rightSlot={rightSlot}
-          variant="principal"
-        />
+        <>
+          <AdminCollapsibleTitle
+            title={title}
+            compactTitle={compactTitle || 'Inicio'}
+            eyebrow={eyebrow}
+            badge={titleBadge}
+            rightSlot={rightSlot}
+            variant="principal"
+          />
+          {venueButtonNode}
+        </>
       ) : (
-        <div className="flex items-start justify-between gap-2.5 sm:gap-3">
-          <div className="flex items-start gap-3 min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2 sm:gap-3 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
             {effectiveLeftSlot && <div className="shrink-0">{effectiveLeftSlot}</div>}
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <h1 className="text-[24px] sm:text-[28px] leading-[1.18] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight break-words">
-                  {title}
-                </h1>
-                {titleBadge && <div className="shrink-0">{titleBadge}</div>}
-              </div>
-            </div>
+            <h1 className="text-[22px] sm:text-[28px] leading-[1.18] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+              {title}
+            </h1>
+            {titleBadge && <div className="shrink-0">{titleBadge}</div>}
+            {venueButtonNode}
           </div>
 
           {rightSlot && (
-            <div className="shrink-0 flex items-center gap-2 ml-auto">{rightSlot}</div>
-          )}
-        </div>
-      )}
-
-      {/* Chip único operativo de Sede (+ estado apertura cuando aplica a sede única) */}
-      {showVenueChip && (hasMultipleVenues || !effectiveConsolidated) && (
-        <div className="relative flex flex-wrap items-center gap-2" ref={venueSelectorRef}>
-          {hasMultipleVenues ? (
-            <button
-              type="button"
-              onClick={() => setIsVenueSelectorOpen((prev) => !prev)}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-[#0B1A2D] dark:text-white text-xs font-bold inline-flex items-center gap-2 transition cursor-pointer select-none tabular-nums"
-              title="Cambiar sede operativa"
-              aria-expanded={isVenueSelectorOpen}
-            >
-              {effectiveConsolidated ? (
-                <Layers className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-              ) : (
-                <Building2 className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0" />
-              )}
-              <span className="truncate max-w-[200px] whitespace-nowrap">
-                {effectiveConsolidated
-                  ? `Todas las sedes · ${activeVenuesCount}`
-                  : effectiveVenueObj?.shortName || effectiveVenueObj?.name || 'Sede'}
-              </span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 text-[#64748B] transition-transform duration-200 motion-reduce:transition-none shrink-0 ${
-                  isVenueSelectorOpen ? 'rotate-180 text-[#0B1A2D] dark:text-white' : ''
-                }`}
-              />
-            </button>
-          ) : (
-            <span className="min-h-[36px] px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white text-xs font-bold inline-flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0" />
-              <span className="truncate max-w-[200px]">
-                {effectiveVenueObj?.shortName || effectiveVenueObj?.name || 'Sede principal'}
-              </span>
-            </span>
-          )}
-
-          {!effectiveConsolidated && (
-            <button
-              type="button"
-              onClick={toggleClubOpenState}
-              className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full border transition cursor-pointer shrink-0 select-none whitespace-nowrap tabular-nums text-xs font-bold ${
-                isClubOpen
-                  ? 'bg-[#B7F229]/22 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
-                  : 'bg-rose-600/12 border-rose-500/35 text-rose-700 dark:text-rose-300'
-              }`}
-              title="Conmutar estado de apertura de la sede"
-            >
-              <span>{isClubOpen ? 'Abierto · 23:30' : 'Cerrado'}</span>
-            </button>
-          )}
-
-          {/* Desplegable compacto de Sede */}
-          {isVenueSelectorOpen && hasMultipleVenues && (
-            <div className="absolute top-full left-0 mt-1.5 w-full sm:w-80 z-50 p-1.5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150 motion-reduce:animate-none">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] px-2.5 py-1">
-                {allowAllVenues ? 'Sede operativa o consolidado' : 'Sede operativa'}
-              </div>
-
-              {allowAllVenues && activeVenuesCount > 1 && (
-                <button
-                  type="button"
-                  onClick={() => handleSelectVenue('all')}
-                  className={`w-full flex items-center justify-between p-2.5 rounded-2xl text-xs font-bold transition text-left cursor-pointer ${
-                    effectiveConsolidated
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Layers
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        effectiveConsolidated ? 'text-[#B7F229] dark:text-[#0B1A2D]' : 'text-[#8B5CF6]'
-                      }`}
-                    />
-                    <span>Todas las sedes ({activeVenuesCount})</span>
-                  </span>
-                  {effectiveConsolidated && <Check className="w-4 h-4 shrink-0" />}
-                </button>
-              )}
-
-              {concreteVenues.map((venue) => {
-                const isSelected = !effectiveConsolidated && effectiveVenueObj?.id === venue.id;
-                return (
-                  <button
-                    key={venue.id}
-                    type="button"
-                    onClick={() => handleSelectVenue(venue.id)}
-                    className={`w-full flex items-center justify-between p-2.5 rounded-2xl text-xs font-bold transition text-left cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                        : 'hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2 truncate">
-                      <Building2 className="w-3.5 h-3.5 opacity-70 shrink-0" />
-                      <span className="truncate">{venue.shortName || venue.name}</span>
-                    </span>
-                    {isSelected && <Check className="w-4 h-4 shrink-0" />}
-                  </button>
-                );
-              })}
-
-              {canManageVenues && (
-                <div className="pt-1 mt-1 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsVenueSelectorOpen(false);
-                      setAdminTab('settings');
-                      if (typeof window !== 'undefined') {
-                        const isPRoute = window.location.pathname.startsWith('/p/');
-                        const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
-                        window.history.pushState({}, '', `${prefix}/gestion/ajustes/sedes`);
-                      }
-                    }}
-                    className="w-full px-2.5 py-2 rounded-2xl text-[11.5px] font-bold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition text-left cursor-pointer"
-                  >
-                    Gestionar sedes →
-                  </button>
-                </div>
-              )}
-            </div>
+            <div className="shrink-0 flex items-center gap-2">{rightSlot}</div>
           )}
         </div>
       )}

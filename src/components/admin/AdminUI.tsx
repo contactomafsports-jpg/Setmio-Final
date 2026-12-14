@@ -96,6 +96,7 @@ interface AdminShellState {
   pageArchetypeOverride: AdminPageArchetype | null;
   hasEmbeddedDetail: boolean;
   backAction: (() => void) | null;
+  statusBadge: React.ReactNode | null;
 }
 
 interface AdminShellContextValue extends AdminShellState {
@@ -110,6 +111,7 @@ const DEFAULT_SHELL_STATE: AdminShellState = {
   pageArchetypeOverride: null,
   hasEmbeddedDetail: false,
   backAction: null,
+  statusBadge: null,
 };
 
 const AdminShellContext = createContext<AdminShellContextValue>({
@@ -135,6 +137,7 @@ export const AdminShellProvider: React.FC<{
       hasEmbeddedDetail: false,
       pageArchetypeOverride: null,
       backAction: null,
+      statusBadge: null,
       pageArchetype: getAdminPageArchetype(adminTab, false, null),
     }));
   }, [adminTab]);
@@ -215,6 +218,7 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
       stickyTitle: compactTitle || title,
       backAction: hasBack ? () => onBackRef.current?.() : null,
       hasEmbeddedDetail: variant === 'detalle',
+      statusBadge: variant === 'detalle' ? (badge ?? null) : null,
     });
     return () => {
       setHeaderSync({
@@ -222,10 +226,11 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
         isTitleCollapsed: false,
         backAction: null,
         hasEmbeddedDetail: false,
+        statusBadge: null,
       });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, compactTitle, variant, hasBack]);
+  }, [title, compactTitle, variant, hasBack, badge]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -594,7 +599,7 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
         className={`w-full ${maxWidthClass} max-h-[90dvh] bg-white dark:bg-[#0E2239] border-t sm:border border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] sm:rounded-[24px] shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="w-10 h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 shrink-0" />
 
         <div className="px-5 py-3.5 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
@@ -810,3 +815,136 @@ export const AdminFormFooter: React.FC<AdminFormFooterProps> = ({
     </div>
   </footer>
 );
+
+/* ============================================================================
+   ARCHETYPE 4B: SHEET DE FORMULARIO 92-96% (AdminFormSheet)
+   Asa superior + cabecera fija + cuerpo desplazable + pie fijo resumen/CTA
+   ============================================================================ */
+
+export interface AdminFormSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  eyebrow?: string;
+  children: React.ReactNode;
+  summaryLeft?: React.ReactNode;
+  summaryRight?: React.ReactNode;
+  cancelLabel?: string;
+  submitLabel: string;
+  formId: string;
+  disabled?: boolean;
+  maxWidthClass?: string;
+}
+
+export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
+  isOpen,
+  onClose,
+  title,
+  eyebrow,
+  children,
+  summaryLeft,
+  summaryRight,
+  cancelLabel = 'Cancelar',
+  submitLabel,
+  formId,
+  disabled = false,
+  maxWidthClass = 'sm:max-w-2xl lg:max-w-3xl',
+}) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const sheetNode = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-[105] flex items-end sm:items-center justify-center bg-[#071220]/70 backdrop-blur-xs p-0 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className={`w-full ${maxWidthClass} h-[94dvh] max-h-[96dvh] sm:h-auto sm:max-h-[92dvh] bg-[#F5F7F8] dark:bg-[#071220] border-t sm:border border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] sm:rounded-[24px] shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Asa */}
+        <div className="w-10 h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 shrink-0" />
+
+        {/* Cabecera fija */}
+        <header className="px-4 sm:px-6 py-3.5 bg-[#F5F7F8] dark:bg-[#071220] border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0 flex-1">
+            {eyebrow && (
+              <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 block truncate">
+                {eyebrow}
+              </span>
+            )}
+            <h2 className="text-[20px] sm:text-[22px] leading-tight font-extrabold tracking-tight text-[#0B1A2D] dark:text-white truncate">
+              {title}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
+            aria-label="Cerrar"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </header>
+
+        {/* Cuerpo desplazable */}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4">
+          {children}
+        </div>
+
+        {/* Pie resumen + CTA fijo */}
+        <footer className="px-4 sm:px-6 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#1A314D] shrink-0 shadow-[0_-8px_24px_rgba(11,26,45,0.08)]">
+          <div className="space-y-2.5">
+            {(summaryLeft || summaryRight) && (
+              <div className="flex items-center justify-between gap-2 text-[13px] min-w-0">
+                <div className="font-medium text-[#64748B] dark:text-slate-300 truncate">
+                  {summaryLeft}
+                </div>
+                {summaryRight && (
+                  <div className="font-extrabold text-[17px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
+                    {summaryRight}
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-3 w-full">
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
+              >
+                {cancelLabel}
+              </button>
+              <button
+                type="submit"
+                form={formId}
+                disabled={disabled}
+                className="w-full min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+              >
+                {submitLabel}
+              </button>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+  );
+
+  return typeof document !== 'undefined' ? createPortal(sheetNode, document.body) : sheetNode;
+};

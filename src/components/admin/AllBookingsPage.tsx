@@ -73,7 +73,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     isConsolidatedView,
     setAdminTab,
     setShouldRestoreAgendaScroll,
-    setNewBookingDraft,
+    openNewBookingSheet,
     openBookingDetail,
     saveScrollSnapshot,
     agendaDate,
@@ -216,25 +216,19 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   };
 
   const handleOpenNewBooking = () => {
-    saveScrollSnapshot('origin:all_bookings');
-    setNewBookingDraft({
-      date:
-        datePreset === 'tomorrow'
-          ? tomorrowStr
-          : datePreset === 'custom' && customDate
-          ? customDate
-          : todayStr,
-      venueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
-      courtId: courtFilter !== 'all' ? courtFilter : undefined,
-    });
-    setAdminTab('new_booking');
-    if (typeof window !== 'undefined') {
-      window.history.pushState(
-        {},
-        '',
-        buildClubAdminPath('/gestion/reservas/nueva', currentTenant.slug)
-      );
-    }
+    openNewBookingSheet(
+      {
+        date:
+          datePreset === 'tomorrow'
+            ? tomorrowStr
+            : datePreset === 'custom' && customDate
+            ? customDate
+            : todayStr,
+        venueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+        courtId: courtFilter !== 'all' ? courtFilter : undefined,
+      },
+      { syncAgendaDate: false }
+    );
   };
 
   const mapBookingToItemData = (b: Booking): BookingListItemData => {

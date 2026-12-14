@@ -141,8 +141,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     navigateToPlayerProfile,
     updateBooking,
     deleteBooking,
-    openEditBooking,
-    bookingReturnTab,
+    openEditBookingSheet,
     language,
     t,
   } = useApp();
@@ -200,7 +199,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const handleOpenEditModal = () => {
     if (!reservation) return;
     if (variant === 'page' && !isPlayerRole) {
-      openEditBooking(reservation.id, bookingReturnTab);
+      openEditBookingSheet(reservation.id);
       return;
     }
     setEditCourtName(reservation.courtName);
@@ -1556,13 +1555,11 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           compactTitle={`${courtShort} · ${reservation.creatorName}`}
           onBack={onClose}
           badge={
-            showOperationalStatusBadge ? (
-              <span
-                className={`inline-flex items-center px-2.5 py-1 rounded-full border text-[11.5px] font-bold shrink-0 ${unifiedBookingStatus.badgeClass}`}
-              >
-                {unifiedBookingStatus.label}
-              </span>
-            ) : undefined
+            <span
+              className={`inline-flex items-center px-2.5 py-1 rounded-full border text-[11.5px] font-bold shrink-0 ${unifiedBookingStatus.badgeClass}`}
+            >
+              {unifiedBookingStatus.label}
+            </span>
           }
         />
 

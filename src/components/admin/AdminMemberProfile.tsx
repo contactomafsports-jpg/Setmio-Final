@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CustomerItem } from '../../types/database';
 import { formatDateEsShort, formatEuro, getTodayIso } from '../../lib/format';
-import { buildClubAdminPath } from '../../lib/bookingStatus';
 import { extractTimeHmSafe, PlayerAvatar } from './modalShared';
 import {
   Calendar,
@@ -59,9 +58,8 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     bookings,
     openMatches,
     selectedVenueId,
-    setNewBookingDraft,
     setAdminTab,
-    saveScrollSnapshot,
+    openNewBookingSheet,
     triggerDemoToast,
   } = useApp();
 
@@ -188,22 +186,15 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   const whatsappUrl = `https://wa.me/${cleanWhatsappDigits.startsWith('34') ? cleanWhatsappDigits : `34${cleanWhatsappDigits}`}`;
 
   const handleCreateBookingForMember = () => {
-    saveScrollSnapshot('origin:customers');
-    setNewBookingDraft({
-      customerId: liveMember.id,
-      customerName: liveMember.name,
-      date: todayIso,
-      venueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
-    });
-    setAdminTab('new_booking');
-    if (typeof window !== 'undefined') {
-      window.history.pushState(
-        {},
-        '',
-        buildClubAdminPath('/gestion/reservas/nueva', currentTenant.slug)
-      );
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }
+    openNewBookingSheet(
+      {
+        customerId: liveMember.id,
+        customerName: liveMember.name,
+        date: todayIso,
+        venueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+      },
+      { syncAgendaDate: false }
+    );
   };
 
   const handleWalletTopUp = (amount: number) => {

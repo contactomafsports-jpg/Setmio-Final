@@ -34,8 +34,7 @@ export function AdminAIAgent() {
     currentTenant,
     currentUser,
     venues,
-    setAdminTab,
-    setNewBookingDraft,
+    openNewBookingSheet,
     navigateToPlayerProfile,
     triggerDemoToast,
   } = useApp();
@@ -267,15 +266,14 @@ export function AdminAIAgent() {
   };
 
   const handleCreateBookingFromConv = (conv: AiConversacion) => {
-    setNewBookingDraft({
-      venueId: conv.sede_id,
-      customerId: conv.cliente?.id,
-      customerName: conv.anonimizada ? undefined : conv.cliente?.nombre,
-    });
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/gestion/reservas/nueva');
-    }
-    setAdminTab('new_booking');
+    openNewBookingSheet(
+      {
+        venueId: conv.sede_id,
+        customerId: conv.cliente?.id,
+        customerName: conv.anonimizada ? undefined : conv.cliente?.nombre,
+      },
+      { syncAgendaDate: false }
+    );
   };
 
   const handleViewCustomerProfile = (customerId: string) => {

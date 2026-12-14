@@ -6,6 +6,8 @@ import { PrivateMobileNav } from '../common/PrivateMobileNav';
 import { getAdminNavConfig, AdminNavItem } from '../../lib/adminNavigation';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
+import { NewBookingModal } from './NewBookingModal';
+import { NewMatchModal } from './NewMatchModal';
 import {
   AdminShellProvider,
   AdminTaskSheet,
@@ -33,6 +35,12 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     setIsAdminPanelOpen,
     adminTheme,
     toggleAdminTheme,
+    bookings,
+    openMatches,
+    bookingFormSheet,
+    closeBookingFormSheet,
+    matchFormSheet,
+    closeMatchFormSheet,
   } = useApp();
 
   const { pageArchetype } = useAdminShell();
@@ -98,7 +106,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     <div
       data-admin-shell
       className={`min-h-screen bg-[#F5F7F8] dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 flex flex-col md:flex-row ${
-        showMobileBottomDock ? 'pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0' : 'pb-0'
+        showMobileBottomDock ? 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-0' : 'pb-0'
       } transition-colors duration-200 w-full max-w-full overflow-x-clip font-sans`}
     >
       {/* SIDEBAR LATERAL UNIFICADO (ESCRITORIO / TABLET) */}
@@ -492,6 +500,43 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Sheets unificados 92-96% de Nueva/Editar Reserva y Nueva/Editar Partida */}
+      {bookingFormSheet?.open && (
+        <NewBookingModal
+          isOpen={true}
+          onClose={closeBookingFormSheet}
+          variant="sheet"
+          syncAgendaDate={bookingFormSheet.syncAgendaDate ?? false}
+          editingBooking={
+            bookingFormSheet.mode === 'edit' && bookingFormSheet.bookingId
+              ? bookings.find((b) => b.id === bookingFormSheet.bookingId) || null
+              : null
+          }
+          defaultDate={bookingFormSheet.draft?.date}
+          defaultTime={bookingFormSheet.draft?.time}
+          defaultCourtId={bookingFormSheet.draft?.courtId}
+          defaultVenueId={bookingFormSheet.draft?.venueId}
+          defaultCustomerId={bookingFormSheet.draft?.customerId}
+          defaultCustomerName={bookingFormSheet.draft?.customerName}
+        />
+      )}
+
+      {matchFormSheet?.open && (
+        <NewMatchModal
+          isOpen={true}
+          onClose={closeMatchFormSheet}
+          variant="sheet"
+          editingMatch={
+            matchFormSheet.mode === 'edit' && matchFormSheet.matchId
+              ? openMatches.find((m) => m.id === matchFormSheet.matchId) || null
+              : null
+          }
+          defaultDate={matchFormSheet.defaultDate}
+          defaultCourtId={matchFormSheet.defaultCourtId}
+          defaultVenueId={matchFormSheet.defaultVenueId}
+        />
       )}
     </div>
   );

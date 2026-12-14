@@ -95,7 +95,7 @@ export const AdminAgenda: React.FC = () => {
     adminTab,
     setAdminTab,
     openBookingDetail,
-    setNewBookingDraft,
+    openNewBookingSheet,
     agendaDate,
     setAgendaDate,
     setAgendaScrollY,
@@ -339,26 +339,16 @@ export const AdminAgenda: React.FC = () => {
   };
 
   const handleNewBooking = (courtId?: string, time?: string) => {
-    if (typeof window !== 'undefined') {
-      setAgendaScrollY(window.scrollY || 0);
-    }
     const targetCourt = courtId ? courts.find((c) => c.id === courtId) : undefined;
-    if (setNewBookingDraft) {
-      setNewBookingDraft({
+    openNewBookingSheet(
+      {
         courtId,
         time,
         date: isPastDate ? todayIso : currentDate,
         venueId: targetCourt?.venueId || (selectedVenueId !== 'all' ? selectedVenueId : 'venue-san-mateo'),
-      });
-    }
-    setAdminTab('new_booking');
-    if (typeof window !== 'undefined') {
-      window.history.pushState(
-        {},
-        '',
-        buildClubAdminPath('/gestion/reservas/nueva', currentTenant.slug)
-      );
-    }
+      },
+      { syncAgendaDate: true }
+    );
   };
 
   const handleOpenAllBookings = () => {

@@ -73,7 +73,6 @@ export const AdminMatches: React.FC = () => {
     venues,
     selectedVenueId,
     triggerDemoToast,
-    setAdminTab,
     navigateToPlayerProfile,
     playerGroups,
     sendGroupConvocatoria,
@@ -81,6 +80,10 @@ export const AdminMatches: React.FC = () => {
     sendNotification,
     saveScrollSnapshot,
     consumeScrollSnapshot,
+    openNewMatchSheet,
+    openEditMatchSheet,
+    pendingMatchDetailId,
+    clearPendingMatchDetail,
     t,
   } = useApp();
 
@@ -193,6 +196,16 @@ export const AdminMatches: React.FC = () => {
     window.addEventListener('popstate', handleUrlSync);
     return () => window.removeEventListener('popstate', handleUrlSync);
   }, [openMatches]);
+
+  React.useEffect(() => {
+    if (!pendingMatchDetailId) return;
+    const found = openMatches.find((m) => m.id === pendingMatchDetailId);
+    if (found) {
+      setSelectedMatchForDetail(found);
+      setShowMatchMoreActions(false);
+    }
+    clearPendingMatchDetail();
+  }, [pendingMatchDetailId, openMatches, clearPendingMatchDetail]);
 
   const openMatchDetail = (m: OpenMatch) => {
     saveScrollSnapshot('origin:matches_detail');
@@ -1396,7 +1409,7 @@ export const AdminMatches: React.FC = () => {
               </div>
 
               {/* Barra inferior fija de detalle */}
-              <div className="fixed inset-x-0 bottom-0 z-40 px-4 sm:px-6 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md">
+              <div className="fixed inset-x-0 md:left-64 bottom-0 z-40 px-4 sm:px-6 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md">
                 <div className="max-w-3xl mx-auto flex items-center gap-2">
                   <button
                     type="button"
@@ -1479,7 +1492,7 @@ export const AdminMatches: React.FC = () => {
                             type="button"
                             onClick={() => {
                               setShowMatchMoreActions(false);
-                              handleOpenEditMatch(liveDetailMatch);
+                              openEditMatchSheet(liveDetailMatch.id);
                             }}
                             className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
                           >
@@ -1516,13 +1529,11 @@ export const AdminMatches: React.FC = () => {
             rightSlot={
               <button
                 type="button"
-                onClick={() => {
-                  saveScrollSnapshot('origin:matches');
-                  setAdminTab('new_match');
-                  if (typeof window !== 'undefined') {
-                    window.history.pushState({}, '', buildClubAdminPath('/gestion/partidas/nueva', currentTenant.slug));
-                  }
-                }}
+                onClick={() =>
+                  openNewMatchSheet({
+                    defaultVenueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+                  })
+                }
                 className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                 title="Nueva partida"
                 aria-label="Nueva partida"
@@ -1719,14 +1730,14 @@ export const AdminMatches: React.FC = () => {
 
       {/* 4. Listado de Partidas con Tarjetas Estándar Pro */}
       {filteredMatches.length === 0 ? (
-        <div className="p-12 text-center rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center">
+        <div className="p-12 text-center rounded-3xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] mx-auto flex items-center justify-center">
             <Trophy className="w-6 h-6" />
           </div>
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h3 className="text-lg font-bold text-[#0B1A2D] dark:text-white">
             {t('matches.emptyTitle', 'No se encontraron partidas abiertas')}
           </h3>
-          <p className="text-sm text-slate-600 dark:text-slate-300 max-w-sm mx-auto">
+          <p className="text-sm text-[#64748B] dark:text-slate-300 max-w-sm mx-auto">
             {t(
               'matches.emptyDesc',
               'Crea una nueva partida abierta para dinamizar la ocupación de pistas y fomentar el juego nivelado entre los socios.'
@@ -1734,13 +1745,11 @@ export const AdminMatches: React.FC = () => {
           </p>
           <button
             type="button"
-            onClick={() => {
-              saveScrollSnapshot('origin:matches');
-              setAdminTab('new_match');
-              if (typeof window !== 'undefined') {
-                window.history.pushState({}, '', buildClubAdminPath('/gestion/partidas/nueva', currentTenant.slug));
-              }
-            }}
+            onClick={() =>
+              openNewMatchSheet({
+                defaultVenueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+              })
+            }
             className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db22] text-white dark:text-[#0B1A2D] font-extrabold text-sm transition cursor-pointer active:scale-95 shadow-md"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -1774,10 +1783,10 @@ export const AdminMatches: React.FC = () => {
               <article
                 key={m.id}
                 onClick={() => openMatchDetail(m)}
-                className={`w-full min-w-0 overflow-hidden p-5 sm:p-6 rounded-[22px] bg-white dark:bg-slate-900 border transition-all duration-200 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 flex flex-col justify-between cursor-pointer group space-y-4 ${
+                className={`w-full min-w-0 overflow-hidden p-5 sm:p-6 rounded-[22px] bg-white dark:bg-[#0E2239] border transition-all duration-200 shadow-xs hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] flex flex-col justify-between cursor-pointer group space-y-4 ${
                   isFull
-                    ? 'border-slate-300/80 dark:border-slate-700'
-                    : 'border-slate-200/80 dark:border-slate-800 hover:shadow-md'
+                    ? 'border-[#E5E7EB] dark:border-[#1A314D]'
+                    : 'border-[#E5E7EB] dark:border-[#1A314D] hover:shadow-md'
                 }`}
               >
                 {/* 1. Fila Superior: Fecha y Hora Simplificada + Badges de Plazas y Género (Una sola línea) */}
@@ -1787,7 +1796,7 @@ export const AdminMatches: React.FC = () => {
                     <span className="text-[#0B1A2D] dark:text-white font-bold truncate whitespace-nowrap">
                       {formatSimplifiedMatchDate(m.startTime)}
                     </span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[11px] font-bold text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0">
                       {m.durationMinutes || 90} min
                     </span>
                   </div>
@@ -1799,7 +1808,7 @@ export const AdminMatches: React.FC = () => {
                         <span>Completa</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-slate-200 dark:border-slate-700 whitespace-nowrap shrink-0 tabular-nums">
+                      <span className="inline-flex items-center gap-1 bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap shrink-0 tabular-nums">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0"></span>
                         <span>{openSlots} {openSlots === 1 ? 'libre' : 'libres'}</span>
                       </span>
@@ -1821,13 +1830,13 @@ export const AdminMatches: React.FC = () => {
                   </h2>
                   <div className="flex items-center gap-2 min-w-0">
                     <p
-                      className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium line-clamp-2 break-words min-w-0"
+                      className="text-xs sm:text-sm text-[#64748B] dark:text-slate-300 font-medium line-clamp-2 break-words min-w-0"
                       title={organizerDisplay}
                     >
                       {organizerDisplay}
                     </p>
                     {isMultiVenue && (m.venueShortName || m.venueName) && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0B1A2D]/5 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[11px] border border-slate-200/80 dark:border-[#B7F229]/30 shrink-0 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0B1A2D]/5 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[11px] border border-[#E5E7EB] dark:border-[#B7F229]/30 shrink-0 whitespace-nowrap">
                         <Building2 className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                         <span className="truncate max-w-[90px]">{m.venueShortName || m.venueName}</span>
                       </span>
@@ -1836,10 +1845,10 @@ export const AdminMatches: React.FC = () => {
                 </div>
 
                 {/* 3. Nivel ELO & Desglose de Precios (Socio / No socio) */}
-                <div className="flex items-center justify-between gap-2 px-3.5 sm:px-4 py-3 bg-slate-50 dark:bg-slate-950/70 rounded-xl text-xs sm:text-sm border border-slate-100 dark:border-slate-800/80 min-w-0">
+                <div className="flex items-center justify-between gap-2 px-3.5 sm:px-4 py-3 bg-[#F5F7F8] dark:bg-[#071220] rounded-xl text-xs sm:text-sm border border-[#E5E7EB] dark:border-[#1A314D] min-w-0">
                   <div className="font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5 min-w-0">
                     <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold whitespace-nowrap">Nivel:</span>
-                    <span className="text-[#0B1A2D] dark:text-white font-bold bg-white dark:bg-slate-900 px-2 py-0.5 rounded-md border border-slate-200/60 dark:border-slate-800 shadow-2xs text-xs sm:text-[13px] whitespace-nowrap tabular-nums">
+                    <span className="text-[#0B1A2D] dark:text-white font-bold bg-white dark:bg-[#0E2239] px-2 py-0.5 rounded-md border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs text-xs sm:text-[13px] whitespace-nowrap tabular-nums">
                       {m.minLevel.toFixed(2)} – {m.maxLevel.toFixed(2)}
                     </span>
                   </div>
@@ -1932,7 +1941,7 @@ export const AdminMatches: React.FC = () => {
                 </div>
 
                 {/* 5. Footer de Acciones Rápidas (Fluido 100% ancho sin desbordamiento) */}
-                <div className="w-full flex items-center justify-between gap-2 pt-4 border-t border-slate-100 dark:border-slate-800/80 min-w-0">
+                <div className="w-full flex items-center justify-between gap-2 pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] min-w-0">
                   <div className="flex items-center gap-1.5 text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium min-w-0 flex-1">
                     <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />
                     <span className="truncate whitespace-nowrap">
@@ -1952,7 +1961,7 @@ export const AdminMatches: React.FC = () => {
                         e.stopPropagation();
                         handleCopyMatchLink(m.id);
                       }}
-                      className="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/60 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                      className="w-11 h-11 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
                       title="Copiar enlace"
                     >
                       <Copy className="w-4 h-4" />
@@ -1965,7 +1974,7 @@ export const AdminMatches: React.FC = () => {
                         e.stopPropagation();
                         handleOpenShareNotifyHub(m);
                       }}
-                      className="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/60 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                      className="w-11 h-11 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
                       title="Compartir o notificar"
                     >
                       <Share2 className="w-4 h-4" />

@@ -4,18 +4,18 @@ import { OpenMatch } from '../../types/database';
 import { formatDateDdMmYyyy, formatEuro } from '../../lib/format';
 import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
 import {
-  X,
   Users,
   Shield,
   UserCheck,
   Check,
 } from 'lucide-react';
-import { AdminFormFooter, AdminFormHeader, useScrollResetOnOpen } from './AdminUI';
+import { AdminFormFooter, AdminFormHeader, AdminFormSheet, useScrollResetOnOpen } from './AdminUI';
 
 export interface NewMatchModalProps {
   isOpen: boolean;
   onClose: () => void;
-  variant?: 'page' | 'modal';
+  variant?: 'page' | 'modal' | 'sheet';
+  editingMatch?: OpenMatch | null;
   defaultDate?: string;
   defaultCourtId?: string;
   defaultVenueId?: string;
@@ -25,6 +25,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
   isOpen,
   onClose,
   variant = 'page',
+  editingMatch = null,
   defaultDate,
   defaultCourtId,
   defaultVenueId,
@@ -36,6 +37,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
     isMultiVenue,
     selectedVenueId,
     createOpenMatch,
+    updateOpenMatch,
     customers,
     currentTenant,
     triggerDemoToast,
@@ -78,6 +80,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
   const [visibility, setVisibility] = useState<'public' | 'group'>('public');
 
   const isPage = variant === 'page';
+  const isEditing = Boolean(editingMatch);
 
   // Prevenir scroll de fondo solo en variante modal
   useEffect(() => {
@@ -108,20 +111,82 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
     }
   }, [availableCourts, selectedCourtId]);
 
-  // Sync default props when modal opens
+  // Sync editingMatch or default props when modal opens
   React.useEffect(() => {
-    if (isOpen) {
-      if (defaultDate) setMatchDate(defaultDate);
-      if (defaultCourtId) setSelectedCourtId(defaultCourtId);
-      if (defaultVenueId && defaultVenueId !== 'all') setModalVenueId(defaultVenueId);
+    if (!isOpen) return;
+    if (editingMatch) {
+      const matchCourt = courts.find((c) => c.id === editingMatch.courtId);
+      const resolvedVenue = editingMatch.venueId || matchCourt?.venueId;
+      if (resolvedVenue && resolvedVenue !== 'all') {
+        setModalVenueId(resolvedVenue);
+      }
+      setSelectedCourtId(editingMatch.courtId || courts[0]?.id || 'court-1');
+      const rawStart = editingMatch.startTime || '';
+      const dPart = rawStart.split('T')[0];
+      const tPart = rawStart.includes('T') ? rawStart.replace('Z', '').split('T')[1]?.slice(0, 5) : '19:30';
+      if (dPart) setMatchDate(dPart);
+      if (tPart) setMatchTime(tPart);
+      const dur = editingMatch.durationMinutes;
+      setMatchDuration(dur === 60 || dur === 120 ? dur : 90);
+      setMinLevel(editingMatch.minLevel ?? 3.0);
+      setMaxLevel(editingMatch.maxLevel ?? 4.5);
+      setPricePerPlayer(editingMatch.pricePerPlayer ?? 7.5);
+      setMemberPricePerPlayer(
+        editingMatch.memberPricePerPlayer !== undefined && editingMatch.memberPricePerPlayer > 0
+          ? editingMatch.memberPricePerPlayer
+          : Math.max(0, (editingMatch.pricePerPlayer ?? 7.5) - 1.5)
+      );
+      setMatchMode(editingMatch.mode === 'friendly' ? 'friendly' : 'competitive');
+      setGender(editingMatch.gender || 'mixed');
+      setVisibility(editingMatch.visibility === 'group' ? 'group' : 'public');
+      setIsClubCreator(editingMatch.isClubCreated !== false);
+      if (editingMatch.creatorName) setCreatorName(editingMatch.creatorName);
+      if (editingMatch.creatorLevel) setCreatorLevel(editingMatch.creatorLevel);
+      return;
     }
-  }, [isOpen, defaultDate, defaultCourtId, defaultVenueId]);
+    if (defaultDate) setMatchDate(defaultDate);
+    if (defaultCourtId) setSelectedCourtId(defaultCourtId);
+    if (defaultVenueId && defaultVenueId !== 'all') setModalVenueId(defaultVenueId);
+  }, [isOpen, editingMatch, courts, defaultDate, defaultCourtId, defaultVenueId]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const court = courts.find((c) => c.id === selectedCourtId) || availableCourts[0] || courts[0];
+    const chosenVenue = isMultiVenue
+      ? (venues.find((v) => v.id === modalVenueId) || venues[1] || venues[0])
+      : (court?.venueId ? venues.find((v) => v.id === court.venueId) : venues[0]);
+
+    if (isEditing && editingMatch) {
+      const startISO = `${matchDate}T${matchTime}:00`;
+      updateOpenMatch(editingMatch.id, {
+        courtId: court?.id || editingMatch.courtId,
+        courtName: court?.name || editingMatch.courtName,
+        venueId: isMultiVenue ? chosenVenue?.id : court?.venueId,
+        venueName: isMultiVenue ? chosenVenue?.name : court?.venueName,
+        venueShortName: isMultiVenue ? chosenVenue?.shortName : undefined,
+        startTime: startISO,
+        durationMinutes: matchDuration,
+        minLevel: Number(minLevel),
+        maxLevel: Number(maxLevel),
+        pricePerPlayer: Number(pricePerPlayer),
+        memberPricePerPlayer: Number(memberPricePerPlayer),
+        mode: matchMode,
+        visibility,
+        gender,
+      });
+
+      triggerDemoToast(
+        'Partida actualizada',
+        `${cleanCourtDisplayName(court?.name || editingMatch.courtName)} · ${formatDateDdMmYyyy(matchDate)} · ${matchTime} h (${matchDuration} min).`,
+        'success'
+      );
+
+      onClose();
+      return;
+    }
+
     const startISO = `${matchDate}T${matchTime}:00Z`;
     const finalCreatorName = isClubCreator
       ? `${currentTenant?.name || 'Club'} (Oficial)`
@@ -153,10 +218,6 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
         pair: 1,
       });
     }
-
-    const chosenVenue = isMultiVenue
-      ? (venues.find((v) => v.id === modalVenueId) || venues[1] || venues[0])
-      : (court?.venueId ? venues.find((v) => v.id === court.venueId) : venues[0]);
 
     createOpenMatch({
       courtId: court?.id || 'court-1',
@@ -200,39 +261,14 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
   const venueLabel = cleanVenueShortName(currentVenueObj?.shortName || currentVenueObj?.name, currentVenueObj?.id);
   const courtLabel = cleanCourtDisplayName(currentCourtObj?.name);
 
-  const formContent = (
-    <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100">
-      {isPage ? (
-        <AdminFormHeader
-          title="Nueva partida"
-          eyebrow={venueLabel}
-          onBack={onClose}
-        />
-      ) : (
-        <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3.5">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-[22px] leading-[28px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words">
-              Nueva partida
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-slate-500 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] inline-flex items-center justify-center transition cursor-pointer shrink-0"
-            title="Cerrar"
-            aria-label="Cerrar"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-      )}
-
+  const formBody = (
       <form
         id="new-match-form"
         onSubmit={handleSubmit}
-        className={`space-y-5 text-slate-900 dark:text-slate-100 ${isPage ? 'pb-40 sm:pb-36' : 'pb-4'}`}
+        className={`space-y-5 text-slate-900 dark:text-slate-100 ${isPage ? 'pb-40 sm:pb-36' : 'pb-2'}`}
       >
-        {/* 1. Modalidad de Apertura: Creado por Club vs Socio */}
+        {/* 1. Modalidad de Apertura: Creado por Club vs Socio (solo en creación) */}
+        {!isEditing && (
         <section className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight flex items-center gap-2">
@@ -355,6 +391,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
             </div>
           )}
         </section>
+        )}
 
         {/* 2. Sede, Pista, Fecha, Hora y Duración */}
         <section className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
@@ -614,59 +651,48 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
           </div>
         </section>
       </form>
-
-      {isPage ? (
-        <AdminFormFooter
-          summaryLeft={`${venueLabel} · ${courtLabel} · ${formatDateDdMmYyyy(matchDate)} · ${matchTime} (${matchDuration}')`}
-          summaryRight={`${formatEuro(pricePerPlayer)} / plaza`}
-          onCancel={onClose}
-          submitLabel="Publicar partida"
-          formId="new-match-form"
-        />
-      ) : (
-        <div className="sticky bottom-0 z-20 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white/95 dark:bg-[#071220]/95">
-          <div className="max-w-7xl mx-auto space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[13px] min-w-0">
-              <span className="font-medium text-[#64748B] dark:text-slate-300 truncate">
-                {venueLabel} · {courtLabel} · {formatDateDdMmYyyy(matchDate)} · {matchTime} ({matchDuration}&apos;)
-              </span>
-              <span className="font-extrabold text-[16px] text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
-                {formatEuro(pricePerPlayer)} / plaza
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 w-full">
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full min-h-[48px] px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-sm border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer inline-flex items-center justify-center"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                form="new-match-form"
-                className="w-full min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
-              >
-                Publicar partida
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
   );
 
+  const sheetTitle = isEditing ? 'Editar partida' : 'Nueva partida';
+  const submitLabel = isEditing ? 'Guardar cambios' : 'Publicar partida';
+  const summaryLeft = `${venueLabel} · ${courtLabel} · ${formatDateDdMmYyyy(matchDate)} · ${matchTime} (${matchDuration}')`;
+  const summaryRight = `${formatEuro(pricePerPlayer)} / plaza`;
+
   if (isPage) {
-    return <div className="max-w-3xl mx-auto w-full">{formContent}</div>;
+    return (
+      <div className="max-w-3xl mx-auto w-full">
+        <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100">
+          <AdminFormHeader
+            title={sheetTitle}
+            eyebrow={venueLabel}
+            onBack={onClose}
+          />
+          {formBody}
+          <AdminFormFooter
+            summaryLeft={summaryLeft}
+            summaryRight={summaryRight}
+            onCancel={onClose}
+            submitLabel={submitLabel}
+            formId="new-match-form"
+          />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/60 dark:bg-black/75 backdrop-blur-xs p-0 sm:p-4 lg:p-6 overflow-y-auto">
-      <div className="w-full flex flex-col bg-white dark:bg-[#071220] rounded-t-[28px] sm:rounded-3xl shadow-2xl border-t border-slate-200/90 dark:border-[#1A314D] sm:border max-h-[92vh] sm:max-w-2xl lg:max-w-3xl overflow-hidden mt-auto sm:my-auto p-5 sm:p-6 overflow-y-auto">
-        {formContent}
-      </div>
-    </div>
+    <AdminFormSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={sheetTitle}
+      eyebrow={venueLabel}
+      summaryLeft={summaryLeft}
+      summaryRight={summaryRight}
+      submitLabel={submitLabel}
+      formId="new-match-form"
+    >
+      {formBody}
+    </AdminFormSheet>
   );
 };
 
