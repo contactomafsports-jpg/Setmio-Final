@@ -38,6 +38,7 @@ import {
 } from './AdminUI';
 import { formatEuro } from '../../lib/format';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
+import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 export interface ShopOrder {
   id: string;
@@ -1406,9 +1407,113 @@ export const AdminShopOrders: React.FC = () => {
             </div>
           </div>
 
-          {/* Tabla de Pedidos */}
+          {/* Listado de Pedidos: Tarjetas en móvil + Tabla en escritorio */}
           <div className="rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
+            {/* Móvil (< md): Tarjetas */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-[#1A314D]">
+              {filteredOrders.length === 0 ? (
+                <div className="py-10 px-4 text-center text-xs text-slate-400">
+                  No hay pedidos que coincidan con los filtros seleccionados.
+                </div>
+              ) : (
+                filteredOrders.map((o) => {
+                  const payLabel =
+                    o.paymentMethod === 'card'
+                      ? 'Tarjeta'
+                      : o.paymentMethod === 'cash'
+                      ? 'Efectivo'
+                      : o.paymentMethod === 'wallet'
+                      ? 'Monedero'
+                      : 'Domiciliación';
+
+                  return (
+                    <div key={o.id} className="p-4 space-y-3 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
+                              {o.id}
+                            </span>
+                            <span className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                              {o.createdAt}
+                            </span>
+                          </div>
+                          <div className="font-bold text-sm text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
+                            <span className="truncate">{o.customerName}</span>
+                            {o.memberNum && (
+                              <button
+                                type="button"
+                                onClick={() => navigateToPlayerProfile(o.customerName, 'pos_cafe')}
+                                className="text-[11px] text-[#8B5CF6] dark:text-[#B7F229] font-bold hover:underline cursor-pointer shrink-0"
+                              >
+                                ({o.memberNum})
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0">
+                          <div className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                            {formatEuro(o.totalAmount)}
+                          </div>
+                          <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                            {payLabel}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] px-3 py-2 space-y-1">
+                        {o.items.map((it, idx) => (
+                          <div key={idx} className="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300">
+                            <span className="truncate">
+                              <strong className="text-[#0B1A2D] dark:text-white tabular-nums">{it.quantity}x</strong>{' '}
+                              {it.productName}
+                            </span>
+                            <span className="tabular-nums font-bold shrink-0">{formatEuro(it.subtotal)}</span>
+                          </div>
+                        ))}
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                          {o.venueName || 'Sede Central'}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <select
+                          value={o.status}
+                          onChange={(e) => handleUpdateOrderStatus(o.id, e.target.value as ShopOrder['status'])}
+                          className={`min-h-[38px] px-3 py-1 rounded-full text-[11px] font-bold uppercase cursor-pointer border ${
+                            o.status === 'entregado'
+                              ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/50'
+                              : o.status === 'preparado'
+                              ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD] border-[#8B5CF6]/30'
+                              : o.status === 'cancelado'
+                              ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60'
+                              : 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
+                          }`}
+                        >
+                          <option value="pendiente">Pendiente</option>
+                          <option value="preparado">Preparado</option>
+                          <option value="entregado">Entregado</option>
+                          <option value="cancelado">Cancelado</option>
+                        </select>
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOrderDetail(o)}
+                          className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] transition font-bold text-[11px] cursor-pointer inline-flex items-center gap-1.5"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Ver ticket</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Escritorio (>= md): Tabla completa */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-50/80 dark:bg-[#071220] border-b border-slate-200/80 dark:border-[#1A314D] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -2007,86 +2112,67 @@ export const AdminShopOrders: React.FC = () => {
       </AdminTaskSheet>
 
       {/* =====================================================================
-          SHEET: TICKET DETALLADO DE PEDIDO
+          VISOR INTERNO: TICKET DETALLADO DE PEDIDO
           ===================================================================== */}
-      <AdminTaskSheet
+      <AdminDocumentViewer
         isOpen={Boolean(selectedOrderDetail)}
         onClose={() => setSelectedOrderDetail(null)}
-        title={selectedOrderDetail ? `Ticket #${selectedOrderDetail.id}` : 'Ticket de pedido'}
-        subtitle={selectedOrderDetail ? `${selectedOrderDetail.customerName} · ${selectedOrderDetail.createdAt}` : undefined}
-        maxWidthClass="sm:max-w-lg"
-        footer={
-          selectedOrderDetail ? (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  window.print();
-                  triggerDemoToast('Imprimiendo Ticket', `Ticket ${selectedOrderDetail.id} enviado a la impresora.`, 'info');
-                }}
-                className="flex-1 min-h-[46px] py-2 px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Printer className="w-4 h-4" />
-                <span>Imprimir</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  triggerDemoToast('Enviado por WhatsApp', `Copia del ticket enviada a ${selectedOrderDetail.customerName}.`, 'success');
-                }}
-                className="flex-1 min-h-[46px] py-2 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Share2 className="w-4 h-4" />
-                <span>WhatsApp</span>
-              </button>
-            </div>
-          ) : undefined
+        documentData={
+          selectedOrderDetail
+            ? ({
+                kind: 'ticket',
+                id: selectedOrderDetail.id,
+                number: selectedOrderDetail.id,
+                title: `Ticket de tienda · ${selectedOrderDetail.customerName}`,
+                subtitle: `${currentTenant.name} · Tienda Pro`,
+                issueDate: selectedOrderDetail.createdAt,
+                statusLabel:
+                  selectedOrderDetail.status === 'entregado'
+                    ? 'Entregado'
+                    : selectedOrderDetail.status === 'preparado'
+                    ? 'Preparado'
+                    : selectedOrderDetail.status === 'cancelado'
+                    ? 'Cancelado'
+                    : 'Pendiente',
+                statusTone:
+                  selectedOrderDetail.status === 'entregado'
+                    ? 'paid'
+                    : selectedOrderDetail.status === 'cancelado'
+                    ? 'danger'
+                    : 'pending',
+                venueName: selectedOrderDetail.venueName || 'Sede Central',
+                paymentMethodLabel:
+                  selectedOrderDetail.paymentMethod === 'card'
+                    ? 'Tarjeta / TPV'
+                    : selectedOrderDetail.paymentMethod === 'cash'
+                    ? 'Efectivo'
+                    : selectedOrderDetail.paymentMethod === 'wallet'
+                    ? 'Monedero socio'
+                    : 'Domiciliación',
+                recipient: {
+                  label: 'Cliente',
+                  name: selectedOrderDetail.customerName,
+                  taxId: selectedOrderDetail.memberNum ? `Socio #${selectedOrderDetail.memberNum}` : 'Cliente mostrador',
+                },
+                items: selectedOrderDetail.items.map((item, idx) => ({
+                  id: `${selectedOrderDetail.id}-${idx}`,
+                  description: item.productName,
+                  subtitle: item.category,
+                  quantity: item.quantity,
+                  unitPrice: item.unitPrice,
+                  taxPercent: 21,
+                  total: item.subtotal,
+                })),
+                subtotal: Number((selectedOrderDetail.totalAmount / 1.21).toFixed(2)),
+                taxLabel: 'IVA incluido (21%)',
+                taxAmount: Number((selectedOrderDetail.totalAmount - selectedOrderDetail.totalAmount / 1.21).toFixed(2)),
+                total: selectedOrderDetail.totalAmount,
+                notes: selectedOrderDetail.notes,
+                shareRecipientHint: selectedOrderDetail.customerName,
+              } satisfies AdminDocumentPayload)
+            : null
         }
-      >
-        {selectedOrderDetail && (
-          <div className="space-y-3 text-xs">
-            <div className="p-4 rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[#64748B]">Cliente:</span>
-                <strong className="text-[#0B1A2D] dark:text-white">{selectedOrderDetail.customerName}</strong>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#64748B]">Sede:</span>
-                <span className="font-semibold text-slate-700 dark:text-slate-300">{selectedOrderDetail.venueName || 'Sede Central'}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#64748B]">Fecha:</span>
-                <span className="tabular-nums text-slate-700 dark:text-slate-300">{selectedOrderDetail.createdAt}</span>
-              </div>
-            </div>
-
-            <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] rounded-[18px] border border-[#E5E7EB] dark:border-[#1A314D] px-3.5">
-              {selectedOrderDetail.items.map((item, idx) => (
-                <div key={idx} className="py-2.5 flex items-center justify-between">
-                  <div>
-                    <span className="font-bold text-[#0B1A2D] dark:text-white">
-                      {item.quantity}x {item.productName}
-                    </span>
-                    <div className="text-[10px] text-[#64748B] tabular-nums">
-                      {formatEuro(item.unitPrice)} / ud
-                    </div>
-                  </div>
-                  <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                    {formatEuro(item.subtotal)}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="pt-2 flex items-center justify-between text-sm font-bold">
-              <span>Total Abonado:</span>
-              <span className="text-xl tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
-                {formatEuro(selectedOrderDetail.totalAmount)}
-              </span>
-            </div>
-          </div>
-        )}
-      </AdminTaskSheet>
+      />
 
 
 

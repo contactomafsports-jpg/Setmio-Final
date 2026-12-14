@@ -2747,8 +2747,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [coaches] = useState<Coach[]>(INITIAL_COACHES);
   const [academyGroups] = useState<AcademyGroup[]>(INITIAL_ACADEMY_GROUPS);
-  const [tournaments, setTournaments] = useState<Tournament[]>(() => readDemoState('setmio_demo_tournaments_v2', INITIAL_TOURNAMENTS));
-  const [rankings, setRankings] = useState<ClubRanking[]>(() => readDemoState('setmio_demo_rankings_v1', INITIAL_RANKINGS));
+  const [tournaments, setTournaments] = useState<Tournament[]>(() => readDemoState('setmio_demo_tournaments_v3', INITIAL_TOURNAMENTS));
+  const [rankings, setRankings] = useState<ClubRanking[]>(() => readDemoState('setmio_demo_rankings_v2', INITIAL_RANKINGS));
   const [playerGroups, setPlayerGroups] = useState<PlayerGroup[]>(() => readDemoState('setmio_demo_player_groups_v2', INITIAL_PLAYER_GROUPS));
   const [groupConvocatorias, setGroupConvocatorias] = useState<PlayerGroupConvocatoria[]>(() => readDemoState('setmio_demo_group_convocatorias_v2', INITIAL_GROUP_CONVOCATORIAS));
   const [products, setProducts] = useState<Product[]>(() => readDemoState('setmio_demo_shop_products_v2', INITIAL_PRODUCTS));
@@ -2860,8 +2860,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveDemoState('setmio_demo_courts_v3', courts);
     saveDemoState('setmio_demo_bookings_v2', bookings);
     saveDemoState('setmio_demo_matches_v3', openMatches);
-    saveDemoState('setmio_demo_tournaments_v2', tournaments);
-    saveDemoState('setmio_demo_rankings_v1', rankings);
+    saveDemoState('setmio_demo_tournaments_v3', tournaments);
+    saveDemoState('setmio_demo_rankings_v2', rankings);
     saveDemoState('setmio_demo_page_blocks_v2', pageBlocks);
     saveDemoState('setmio_demo_cart_v1', cart);
     saveDemoState('setmio_demo_favorites_v1', favorites);
@@ -3461,16 +3461,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const registerTournamentTeam = (tournamentId: string, categoryName: string, teamName: string) => {
+    const parts = teamName.split('/').map((s) => s.trim()).filter(Boolean);
+    const p1Name = parts[0] || teamName || 'Jugador 1';
+    const p2Name = parts[1] || 'Compañero por confirmar';
     setTournaments((prev) =>
       prev.map((t) => {
         if (t.id !== tournamentId) return t;
+        const newPair = {
+          id: `pair-${Date.now()}`,
+          tournamentId,
+          player1: {
+            id: `u-${Date.now()}-1`,
+            name: p1Name,
+            email: `${p1Name.toLowerCase().replace(/\s+/g, '.')}@email.es`,
+            phone: '+34 611 00 00 00',
+            level: 4.0,
+          },
+          player2: {
+            id: `u-${Date.now()}-2`,
+            name: p2Name,
+            email: `${p2Name.toLowerCase().replace(/\s+/g, '.')}@email.es`,
+            phone: '+34 622 00 00 00',
+            level: 4.0,
+          },
+          category: categoryName,
+          paymentStatus: 'pending' as const,
+          paymentMethod: 'club' as const,
+          status: 'confirmed' as const,
+          createdAt: new Date().toISOString().split('T')[0],
+        };
+        const updatedPairs = [newPair, ...(t.registeredPairs || [])];
         const updatedCategories = t.categories.map((c) => {
           if (c.name === categoryName) {
-            return { ...c, teamsCount: Math.min(c.maxTeams, c.teamsCount + 1) };
+            return { ...c, teamsCount: Math.min(c.maxTeams, updatedPairs.filter((p) => p.category === c.name).length) };
           }
           return c;
         });
-        return { ...t, categories: updatedCategories };
+        return { ...t, categories: updatedCategories, registeredPairs: updatedPairs };
       })
     );
     triggerDemoToast(

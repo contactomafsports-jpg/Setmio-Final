@@ -58,6 +58,7 @@ import {
   SETMIO_TPV_PLACEHOLDERS,
   getSetmioProductPlaceholder,
 } from './SetmioMediaSlot';
+import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 const DEFAULT_CAFE_CATEGORIES = ['Bebidas', 'Café', 'Snacks', 'Bocadillos', 'Grip/Pelotas'];
 
@@ -557,6 +558,7 @@ export const AdminCafePOS: React.FC = () => {
   // Modal Nivel 3: Pagos Consolidados (Historial Global de Todos los Turnos y Recepcionistas)
   const [transactionsModalOpen, setTransactionsModalOpen] = useState(false);
   const [selectedPaymentDetail, setSelectedPaymentDetail] = useState<POSTransactionItem | null>(null);
+  const [posViewerDoc, setPosViewerDoc] = useState<AdminDocumentPayload | null>(null);
 
   useScrollResetOnOpen(isCatalogManagementOpen || transactionsModalOpen);
 
@@ -1291,9 +1293,78 @@ export const AdminCafePOS: React.FC = () => {
     triggerDemoToast('Recarga Añadida al Ticket', `+${formatEuro(finalAmount)} para ${selectedWalletMember.name}.`, 'success');
   };
 
-  // Print Thermal Arqueo Ticket
+  const openPosTransactionDoc = (tx: POSTransactionItem, kind: 'ticket' | 'recibo') => {
+    setPosViewerDoc({
+      kind,
+      id: `${kind}-${tx.id}`,
+      number: kind === 'recibo' ? `REC-${tx.id}` : tx.id,
+      title: kind === 'recibo' ? `Recibo de cobro · ${tx.concept}` : `Ticket TPV · ${tx.concept}`,
+      subtitle: `${currentTenant.name} · ${formatVenueDisplayName(tx.venueName, tx.venueId)}`,
+      issueDate: `${tx.date || 'Hoy'} · ${tx.time}`,
+      statusLabel: 'Cobrado',
+      statusTone: 'paid',
+      venueName: formatVenueDisplayName(tx.venueName, tx.venueId),
+      paymentMethodLabel: tx.paymentMethod,
+      recipient: {
+        label: 'Cliente / Socio',
+        name: tx.customerName || 'Cliente Mostrador',
+      },
+      items:
+        tx.items && tx.items.length > 0
+          ? tx.items.map((item, idx) => ({
+              id: `${tx.id}-${idx}`,
+              description: item.name,
+              subtitle: item.category || tx.shift,
+              quantity: item.qty,
+              unitPrice: item.unitPrice,
+              taxPercent: 10,
+              total: Number((item.qty * item.unitPrice).toFixed(2)),
+            }))
+          : [
+              {
+                id: tx.id,
+                description: tx.concept,
+                quantity: 1,
+                unitPrice: tx.amount,
+                taxPercent: 10,
+                total: tx.amount,
+              },
+            ],
+      subtotal: Number((tx.amount / 1.1).toFixed(2)),
+      taxLabel: 'IVA incluido (10% / 21%)',
+      taxAmount: Number((tx.amount - tx.amount / 1.1).toFixed(2)),
+      total: tx.amount,
+      notes: `Atendido por: ${tx.cashierName || currentUser?.name || 'Recepción Mostrador'}`,
+      shareRecipientHint: tx.customerName || 'cliente',
+    });
+  };
+
+  // Abrir Ticket de Arqueo en el visor interno
   const handlePrintThermalArqueo = () => {
-    window.print();
+    const venueLabel = formatVenueDisplayName(
+      venues.find((v) => v.id === arqueoVenueFilter)?.name,
+      arqueoVenueFilter
+    );
+    setPosViewerDoc({
+      kind: 'ticket',
+      id: `arqueo-${arqueoVenueFilter}`,
+      number: `ARQ-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}`,
+      title: `Ticket de Arqueo · ${venueLabel}`,
+      subtitle: `${currentTenant.name} · Cierre de caja TPV`,
+      issueDate: `${new Date().toLocaleDateString('es-ES')} · Turno Activo`,
+      statusLabel: 'Turno Activo',
+      statusTone: 'paid',
+      venueName: venueLabel,
+      paymentMethodLabel: 'Resumen consolidado TPV',
+      items: [
+        { id: 'arq-card', description: 'Ventas Datáfono / Tarjeta', quantity: 1, unitPrice: Number((sessionSalesTotal * 0.58).toFixed(2)), total: Number((sessionSalesTotal * 0.58).toFixed(2)) },
+        { id: 'arq-cash', description: 'Ventas Efectivo en caja', quantity: 1, unitPrice: Number((sessionSalesTotal * 0.28).toFixed(2)), total: Number((sessionSalesTotal * 0.28).toFixed(2)) },
+        { id: 'arq-wallet', description: 'Cobros Saldo Monedero Socio', quantity: 1, unitPrice: Number((sessionSalesTotal * 0.14).toFixed(2)), total: Number((sessionSalesTotal * 0.14).toFixed(2)) },
+      ],
+      total: sessionSalesTotal,
+      notes: `Responsable de caja: ${currentUser?.name || 'Recepción Mostrador'}`,
+      shareRecipientHint: currentTenant.contactEmail || currentTenant.name,
+    });
   };
 
   // Export Arqueo CSV
@@ -2523,25 +2594,23 @@ export const AdminCafePOS: React.FC = () => {
             </div>
 
             <div className="pt-2 border-t border-slate-100 dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => openPosTransactionDoc(selectedPaymentDetail, 'ticket')}
                   className={ADMIN_BTN_SECONDARY}
                 >
-                  <Printer className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Imprimir</span>
+                  <Receipt className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <span>Ver ticket</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    triggerDemoToast('Recibo Enviado', `Comprobante digital enviado a ${selectedPaymentDetail.customerName || 'cliente'}.`, 'success');
-                  }}
+                  onClick={() => openPosTransactionDoc(selectedPaymentDetail, 'recibo')}
                   className={ADMIN_BTN_SECONDARY}
                 >
-                  <Share2 className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                  <span>Enviar Recibo</span>
+                  <FileText className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <span>Ver recibo</span>
                 </button>
               </div>
 
@@ -2758,8 +2827,8 @@ export const AdminCafePOS: React.FC = () => {
                 onClick={handlePrintThermalArqueo}
                 className={ADMIN_BTN_SECONDARY}
               >
-                <Printer className="w-4 h-4 text-slate-500 shrink-0" />
-                <span>Imprimir</span>
+                <Receipt className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                <span>Ver ticket</span>
               </button>
             </div>
 
@@ -3566,6 +3635,12 @@ export const AdminCafePOS: React.FC = () => {
           <p>SETMIO PADEL PRO — Sistema de Gestión Deportiva</p>
         </div>
       </div>
+
+      <AdminDocumentViewer
+        isOpen={Boolean(posViewerDoc)}
+        onClose={() => setPosViewerDoc(null)}
+        documentData={posViewerDoc}
+      />
     </div>
   );
 };

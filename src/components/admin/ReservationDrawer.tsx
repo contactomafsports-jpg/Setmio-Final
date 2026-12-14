@@ -42,6 +42,7 @@ import {
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
 import { AdminCollapsibleTitle, AdminConfirmModal, useScrollResetOnOpen } from './AdminUI';
+import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 export interface ReservationDrawerParticipant {
   name: string;
@@ -1129,60 +1130,63 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
   const overlaysContent = (
     <>
-      {/* SUBMODAL VER TICKET */}
-      {ticketModalOpen && (
-        <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-slate-950/75 p-0 sm:p-4 backdrop-blur-sm">
-          <div className="w-full sm:max-w-md bg-white dark:bg-[#0E2239] border-t sm:border border-slate-200 dark:border-[#1A314D] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">Ticket de Reserva</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  #{reservation.id.slice(-6).toUpperCase()}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTicketModalOpen(false)}
-                className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-[#132A45] cursor-pointer"
-                aria-label="Cerrar ticket"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="px-5 py-4 space-y-3 text-xs divide-y divide-slate-100 dark:divide-[#1A314D]">
-              <div className="space-y-1 pb-2">
-                <div className="font-bold text-[#0B1A2D] dark:text-white">{venueDisplayName}</div>
-                <div className="text-slate-500 dark:text-slate-400">
-                  {reservation.courtName} · {formattedExplicitDate} · {cleanTimeSlot}
-                </div>
-              </div>
-              <div className="pt-2 space-y-1.5">
-                {participants.map((p, idx) => (
-                  <div key={idx} className="flex justify-between">
-                    <span className="text-slate-600 dark:text-slate-300">{p.name}</span>
-                    <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                      {formatEuro(p.amount ?? pricePerPlayer)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="pt-3 flex items-baseline justify-between font-bold text-sm">
-                <span>Total abonado</span>
-                <span className="tabular-nums text-lg">{formatEuro(totalCourtPrice)}</span>
-              </div>
-            </div>
-            <div className="px-5 py-3.5 border-t border-slate-100 dark:border-[#1A314D]">
-              <button
-                type="button"
-                onClick={() => setTicketModalOpen(false)}
-                className="w-full min-h-[48px] rounded-full bg-[#0B1A2D] text-white font-bold text-xs cursor-pointer"
-              >
-                Cerrar ticket
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* VISOR INTERNO: TICKET DE RESERVA */}
+      <AdminDocumentViewer
+        isOpen={ticketModalOpen}
+        onClose={() => setTicketModalOpen(false)}
+        documentData={
+          ticketModalOpen
+            ? ({
+                kind: 'ticket',
+                id: reservation.id,
+                number: `RES-${reservation.id.slice(-6).toUpperCase()}`,
+                title: `Ticket de reserva · ${reservation.courtName}`,
+                subtitle: `${venueDisplayName} · Pista y participantes`,
+                issueDate: `${formattedExplicitDate} · ${cleanTimeSlot}`,
+                statusLabel: isPaid ? 'Cobrado' : 'Pendiente',
+                statusTone: isPaid ? 'paid' : 'pending',
+                venueName: venueDisplayName,
+                paymentMethodLabel:
+                  participants.find((p) => p.paymentMethod)?.paymentMethod ||
+                  (isPaid ? 'Pago confirmado' : 'Pendiente en club'),
+                recipient: {
+                  label: 'Titular de la reserva',
+                  name: reservation.creatorName,
+                  taxId: reservation.creatorMemberNum ? `Socio #${reservation.creatorMemberNum}` : undefined,
+                  phone: reservation.creatorPhone,
+                },
+                items:
+                  participants.length > 0
+                    ? participants.map((p, idx) => ({
+                        id: `${reservation.id}-p-${idx}`,
+                        description: p.name,
+                        subtitle: p.position || (p.paid ? 'Parte abonada' : 'Pendiente'),
+                        quantity: 1,
+                        unitPrice: p.amount ?? pricePerPlayer,
+                        total: p.amount ?? pricePerPlayer,
+                        badge: p.paid ? 'Pagado' : 'Pendiente',
+                        statusTone: p.paid ? 'paid' : 'pending',
+                      }))
+                    : [
+                        {
+                          id: reservation.id,
+                          description: `${reservation.courtName} (${cleanTimeSlot})`,
+                          quantity: 1,
+                          unitPrice: totalCourtPrice,
+                          total: totalCourtPrice,
+                        },
+                      ],
+                subtotal: Number((totalCourtPrice / 1.21).toFixed(2)),
+                taxLabel: 'IVA incluido (21%)',
+                taxAmount: Number((totalCourtPrice - totalCourtPrice / 1.21).toFixed(2)),
+                total: totalCourtPrice,
+                referenceCode: reservation.accessPin ? `PIN ${reservation.accessPin}` : undefined,
+                notes: reservation.notes,
+                shareRecipientHint: reservation.creatorPhone || reservation.creatorName,
+              } satisfies AdminDocumentPayload)
+            : null
+        }
+      />
 
         <AdminConfirmModal
           isOpen={isDeleteConfirmOpen}

@@ -21,9 +21,11 @@ import {
   Check,
   RefreshCw,
   Globe,
+  FileText,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { AdminConfirmModal, AdminKPIStrip, AdminTaskSheet } from './AdminUI';
+import { AdminDocumentViewer, AdminDocumentKind, AdminDocumentPayload } from './AdminDocumentViewer';
 import {
   formatEuro,
   formatDateDdMmYyyy,
@@ -72,6 +74,7 @@ export const AdminInvoices: React.FC = () => {
 
   // Modals state
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+  const [viewerKind, setViewerKind] = useState<'factura' | 'recibo'>('factura');
   const [showVerifactuModal, setShowVerifactuModal] = useState<Invoice | null>(null);
   const [showNewInvoiceModal, setShowNewInvoiceModal] = useState(false);
   const [showRectifyModal, setShowRectifyModal] = useState<Invoice | null>(null);
@@ -229,23 +232,83 @@ export const AdminInvoices: React.FC = () => {
     setRectifyReason('');
   };
 
-  const handleDownloadPdf = (inv: Invoice) => {
-    triggerDemoToast(
-      'Descargando Factura PDF',
-      isSpainClub
-        ? `Factura ${inv.number} generada en formato PDF con firma digital y código QR Veri*factu AEAT.`
-        : `Factura ${inv.number} generada en formato PDF con firma digital.`,
-      'success'
-    );
+  const openInvoiceViewer = (inv: Invoice, kind: 'factura' | 'recibo' = 'factura') => {
+    setViewerKind(kind);
+    setSelectedInvoice(inv);
   };
 
-  const handleResendEmail = (inv: Invoice) => {
-    triggerDemoToast(
-      'Factura Reenviada por Email',
-      `Enviada copia oficial de la factura ${inv.number} a ${inv.customerEmail || inv.customerName}.`,
-      'info'
-    );
-  };
+  const selectedInvoiceDoc = useMemo<AdminDocumentPayload | null>(() => {
+    if (!selectedInvoice) return null;
+    const methodLabel =
+      selectedInvoice.paymentMethod === 'online'
+        ? 'Online (Stripe)'
+        : selectedInvoice.paymentMethod === 'pos_terminal'
+        ? 'TPV Datáfono'
+        : selectedInvoice.paymentMethod === 'cash'
+        ? 'Efectivo'
+        : selectedInvoice.paymentMethod === 'wallet'
+        ? 'Monedero socio'
+        : 'Transferencia / SEPA';
+
+    const statusLabel =
+      viewerKind === 'recibo'
+        ? 'Recibo emitido'
+        : selectedInvoice.status === 'paid'
+        ? 'Cobrada'
+        : selectedInvoice.status === 'pending'
+        ? 'Pendiente de cobro'
+        : 'Rectificativa';
+
+    const statusTone: AdminDocumentPayload['statusTone'] =
+      selectedInvoice.status === 'paid'
+        ? 'paid'
+        : selectedInvoice.status === 'pending'
+        ? 'pending'
+        : 'neutral';
+
+    return {
+      kind: viewerKind as AdminDocumentKind,
+      id: selectedInvoice.id,
+      number: viewerKind === 'recibo' ? `REC-${selectedInvoice.number}` : selectedInvoice.number,
+      title: viewerKind === 'recibo' ? `Recibo de pago · ${selectedInvoice.concept}` : selectedInvoice.concept,
+      subtitle: `${currentTenant.name} · ${
+        selectedInvoice.type === 'rectificative' ? 'Documento rectificativo' : 'Facturación oficial'
+      }`,
+      issueDate: formatDateDdMmYyyy(selectedInvoice.issueDate),
+      statusLabel,
+      statusTone,
+      paymentMethodLabel: methodLabel,
+      recipient: {
+        label: 'Cliente / Receptor',
+        name: selectedInvoice.customerName,
+        taxId: selectedInvoice.customerNif ? `NIF/CIF: ${selectedInvoice.customerNif}` : undefined,
+        address: selectedInvoice.customerAddress || 'Cliente registrado en club',
+        email: selectedInvoice.customerEmail,
+      },
+      items: selectedInvoice.items.map((item) => ({
+        id: item.id,
+        description: item.description,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        taxPercent: item.taxPercent,
+        total: item.total,
+      })),
+      subtotal: selectedInvoice.subtotal,
+      taxLabel: 'Cuota IVA',
+      taxAmount: selectedInvoice.taxAmount,
+      total: selectedInvoice.total,
+      notes: selectedInvoice.notes,
+      verifactu: isSpainClub
+        ? {
+            enabled: true,
+            synced: selectedInvoice.verifactu_status === 'synced',
+            hash: selectedInvoice.verifactu_hash,
+            syncedAt: selectedInvoice.verifactu_synced_at,
+          }
+        : undefined,
+      shareRecipientHint: selectedInvoice.customerEmail || selectedInvoice.customerName,
+    };
+  }, [selectedInvoice, viewerKind, currentTenant.name, isSpainClub]);
 
   const handleConfirmFiscalSync = () => {
     if (!syncConfirmTarget) return;
@@ -579,10 +642,154 @@ export const AdminInvoices: React.FC = () => {
       </div>
 
       {/* ======================================================================
-          5. TABLA DE FACTURAS LIMPIA Y DESPLAZABLE HORIZONTALMENTE
+          5. LISTADO DE FACTURAS: TARJETAS EN MÓVIL + TABLA EN ESCRITORIO
           ====================================================================== */}
       <div className="bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[22px] overflow-hidden shadow-2xs mb-8">
-        <div className="overflow-x-auto">
+        {/* Vista Móvil (< md): Tarjetas sin scroll horizontal */}
+        <div className="md:hidden divide-y divide-slate-100 dark:divide-[#1A314D]">
+          {filteredInvoices.length === 0 ? (
+            <div className="py-10 px-4 text-center text-slate-400 text-xs">
+              No se han encontrado facturas que coincidan con los filtros aplicados.
+            </div>
+          ) : (
+            filteredInvoices.map((inv) => {
+              const isPaid = inv.status === 'paid';
+              const isPending = inv.status === 'pending';
+              const isRectified = inv.status === 'rectified';
+              const isSynced = inv.verifactu_status === 'synced';
+              const channelLabel =
+                inv.paymentMethod === 'online'
+                  ? 'Online'
+                  : inv.paymentMethod === 'pos_terminal'
+                  ? 'TPV'
+                  : inv.paymentMethod === 'cash'
+                  ? 'Efectivo'
+                  : inv.paymentMethod === 'wallet'
+                  ? 'Monedero'
+                  : 'Transferencia';
+
+              return (
+                <div key={inv.id} className="p-4 space-y-3 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white inline-flex items-center gap-1">
+                          <Receipt className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                          <span>{inv.number}</span>
+                        </span>
+                        <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                          {formatDateDdMmYyyy(inv.issueDate)}
+                        </span>
+                      </div>
+                      <div className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
+                        {inv.customerName}
+                      </div>
+                      {inv.customerNif && (
+                        <div className="text-[11px] text-slate-400 tabular-nums">NIF: {inv.customerNif}</div>
+                      )}
+                    </div>
+
+                    <div className="text-right shrink-0 space-y-1">
+                      <div
+                        className={`text-base font-extrabold tabular-nums ${
+                          inv.total < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[#0B1A2D] dark:text-white'
+                        }`}
+                      >
+                        {formatEuro(inv.total)}
+                      </div>
+                      <div>
+                        {isPaid && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229] border border-[#B7F229]/50">
+                            <Check className="w-2.5 h-2.5" />
+                            <span>Cobrada</span>
+                          </span>
+                        )}
+                        {isPending && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/12 text-[#6D28D9] dark:bg-[#8B5CF6]/20 dark:text-[#C4B5FD] border border-[#8B5CF6]/25">
+                            <Clock className="w-2.5 h-2.5" />
+                            <span>Pendiente</span>
+                          </span>
+                        )}
+                        {isRectified && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 dark:bg-[#071220] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]">
+                            <RotateCcw className="w-2.5 h-2.5" />
+                            <span>Rectificativa</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-2xl px-3 py-2">
+                    <span className="truncate font-medium flex-1 min-w-0">{inv.concept}</span>
+                    <span className="font-bold text-slate-500 dark:text-slate-400 shrink-0">{channelLabel}</span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    {isSpainClub ? (
+                      isSynced ? (
+                        <button
+                          type="button"
+                          onClick={() => setShowVerifactuModal(inv)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F0FCCF] text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] border border-[#B7F229]/45 cursor-pointer"
+                        >
+                          <ShieldCheck className="w-3 h-3" />
+                          <span>AEAT OK</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setSyncConfirmTarget(inv)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-[#0B1A2D] dark:bg-[#071220] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
+                        >
+                          <AlertTriangle className="w-3 h-3" />
+                          <span>Enviar AEAT</span>
+                        </button>
+                      )
+                    ) : (
+                      <span />
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openInvoiceViewer(inv, 'factura')}
+                        className="min-h-[38px] px-3 py-1.5 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Ver factura</span>
+                      </button>
+
+                      {isPaid && (
+                        <button
+                          type="button"
+                          onClick={() => openInvoiceViewer(inv, 'recibo')}
+                          className="min-h-[38px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <FileText className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                          <span>Recibo</span>
+                        </button>
+                      )}
+
+                      {isPending && (
+                        <button
+                          type="button"
+                          onClick={() => markInvoicePaid(inv.id)}
+                          className="min-h-[38px] px-3 py-1.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-bold text-[11px] cursor-pointer"
+                        >
+                          Cobrar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Vista Escritorio (>= md): Tabla completa */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-slate-50 dark:bg-[#071220] border-b border-slate-200/80 dark:border-[#1A314D] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
@@ -759,30 +966,42 @@ export const AdminInvoices: React.FC = () => {
                         <div className="inline-flex items-center justify-end gap-0.5">
                           <button
                             type="button"
-                            onClick={() => setSelectedInvoice(inv)}
+                            onClick={() => openInvoiceViewer(inv, 'factura')}
                             className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                            title="Ver detalle de factura"
-                            aria-label="Ver detalle de factura"
+                            title="Abrir en visor de factura"
+                            aria-label="Abrir en visor de factura"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
 
+                          {isPaid && (
+                            <button
+                              type="button"
+                              onClick={() => openInvoiceViewer(inv, 'recibo')}
+                              className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-500 hover:text-[#8B5CF6] dark:text-slate-400 dark:hover:text-[#C4B5FD] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                              title="Ver recibo de cobro"
+                              aria-label="Ver recibo de cobro"
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
                           <button
                             type="button"
-                            onClick={() => handleDownloadPdf(inv)}
+                            onClick={() => openInvoiceViewer(inv, 'factura')}
                             className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                            title="Descargar PDF"
-                            aria-label="Descargar PDF"
+                            title="Descargar desde visor"
+                            aria-label="Descargar desde visor"
                           >
                             <Download className="w-3.5 h-3.5" />
                           </button>
 
                           <button
                             type="button"
-                            onClick={() => handleResendEmail(inv)}
+                            onClick={() => openInvoiceViewer(inv, 'factura')}
                             className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                            title="Reenviar por Email"
-                            aria-label="Reenviar por Email"
+                            title="Compartir desde visor"
+                            aria-label="Compartir desde visor"
                           >
                             <Send className="w-3.5 h-3.5" />
                           </button>
@@ -824,180 +1043,31 @@ export const AdminInvoices: React.FC = () => {
       </div>
 
       {/* =========================================================================
-          SHEET: DETALLE COMPLETO DE FACTURA (VISTA PREVIA IMPRESIÓN)
+          VISOR INTERNO: FACTURA / RECIBO CON DESCARGA Y ENVÍO CONFIRMADOS
           ========================================================================= */}
-      <AdminTaskSheet
+      <AdminDocumentViewer
         isOpen={Boolean(selectedInvoice && !showRectifyModal)}
         onClose={() => setSelectedInvoice(null)}
-        title={selectedInvoice ? `Factura ${selectedInvoice.number}` : 'Factura'}
-        subtitle={
-          selectedInvoice
-            ? `${selectedInvoice.status === 'paid' ? 'Cobrada' : selectedInvoice.status === 'pending' ? 'Pendiente' : 'Rectificativa'} · ${formatDateDdMmYyyy(selectedInvoice.issueDate)}`
-            : undefined
+        documentData={selectedInvoiceDoc}
+        onOpenVerifactuQr={
+          isSpainClub && selectedInvoice ? () => setShowVerifactuModal(selectedInvoice) : undefined
         }
-        maxWidthClass="sm:max-w-2xl"
-        footer={
-          selectedInvoice ? (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => handleDownloadPdf(selectedInvoice)}
-                className="min-h-[46px] px-4 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                <span>Descargar PDF</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleResendEmail(selectedInvoice)}
-                className="min-h-[46px] px-4 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
-              >
-                <Send className="w-4 h-4" />
-                <span>Reenviar Email</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSelectedInvoice(null)}
-                className="min-h-[46px] px-5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
+        onSyncVerifactu={
+          isSpainClub && selectedInvoice ? () => setSyncConfirmTarget(selectedInvoice) : undefined
+        }
+        extraFooterSlot={
+          selectedInvoice && selectedInvoice.status === 'paid' ? (
+            <button
+              type="button"
+              onClick={() => setViewerKind((prev) => (prev === 'factura' ? 'recibo' : 'factura'))}
+              className="min-h-[44px] px-4 py-2 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#6D28D9] dark:text-[#C4B5FD] font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <FileText className="w-4 h-4" />
+              <span>{viewerKind === 'factura' ? 'Ver recibo' : 'Ver factura'}</span>
+            </button>
           ) : undefined
         }
-      >
-        {selectedInvoice && (
-          <div className="space-y-5">
-            {/* Emisor y Receptor */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Emisor</span>
-                <div className="font-bold text-[#0B1A2D] dark:text-white text-sm">{currentTenant.name}</div>
-                <div className="text-[#64748B] dark:text-slate-400 tabular-nums">NIF: B15998877</div>
-                <div className="text-[#64748B] dark:text-slate-400">{currentTenant.address}</div>
-                <div className="text-[#64748B] dark:text-slate-400">{currentTenant.contactEmail}</div>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Cliente / Receptor</span>
-                <div className="font-bold text-[#0B1A2D] dark:text-white text-sm">{selectedInvoice.customerName}</div>
-                <div className="text-[#64748B] dark:text-slate-400 tabular-nums">
-                  NIF/CIF: {selectedInvoice.customerNif || 'No especificado'}
-                </div>
-                <div className="text-[#64748B] dark:text-slate-400">
-                  {selectedInvoice.customerAddress || 'Cliente particular'}
-                </div>
-                <div className="text-[#64748B] dark:text-slate-400">
-                  {selectedInvoice.customerEmail || 'Sin email registrado'}
-                </div>
-              </div>
-            </div>
-
-            {/* Desglose de Líneas de Factura */}
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">Líneas y Conceptos</div>
-              <div className="rounded-xl border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden text-xs">
-                <table className="w-full text-left">
-                  <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 font-bold">
-                    <tr>
-                      <th className="py-2.5 px-3">Descripción</th>
-                      <th className="py-2.5 px-2 text-center">Cant.</th>
-                      <th className="py-2.5 px-3 text-right">Precio Ud.</th>
-                      <th className="py-2.5 px-2 text-center">IVA %</th>
-                      <th className="py-2.5 px-3 text-right">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
-                    {selectedInvoice.items.map((item) => (
-                      <tr key={item.id}>
-                        <td className="py-2.5 px-3 text-[#0B1A2D] dark:text-slate-200 font-medium">{item.description}</td>
-                        <td className="py-2.5 px-2 text-center text-[#64748B] tabular-nums">{item.quantity}</td>
-                        <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B] dark:text-slate-400">
-                          {formatEuro(item.unitPrice)}
-                        </td>
-                        <td className="py-2.5 px-2 text-center tabular-nums text-[#64748B]">{item.taxPercent}%</td>
-                        <td className="py-2.5 px-3 text-right tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                          {formatEuro(item.total)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Totales e Impuestos */}
-            <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <div className="space-y-1">
-                <div>
-                  Método de pago:{' '}
-                  <strong className="text-[#0B1A2D] dark:text-white uppercase">{selectedInvoice.paymentMethod}</strong>
-                </div>
-                <div>
-                  Fecha de expedición:{' '}
-                  <strong className="text-[#0B1A2D] dark:text-white tabular-nums">
-                    {formatDateDdMmYyyy(selectedInvoice.issueDate)}
-                  </strong>
-                </div>
-                {selectedInvoice.notes && <div className="text-[#64748B] italic">{selectedInvoice.notes}</div>}
-              </div>
-
-              <div className="text-right space-y-1 tabular-nums">
-                <div className="text-[#64748B]">
-                  Base Imponible: <strong>{formatEuro(selectedInvoice.subtotal)}</strong>
-                </div>
-                <div className="text-[#64748B]">
-                  Cuota IVA: <strong>{formatEuro(selectedInvoice.taxAmount)}</strong>
-                </div>
-                <div className="text-lg font-extrabold text-[#0B1A2D] dark:text-white border-t border-[#E5E7EB] dark:border-[#1A314D] pt-1">
-                  Total Factura: {formatEuro(selectedInvoice.total)}
-                </div>
-              </div>
-            </div>
-
-            {/* Bloque Veri*factu del Documento (solo España) */}
-            {isSpainClub && (
-              <div className="p-3.5 rounded-2xl bg-[#B7F229]/15 dark:bg-[#B7F229]/10 border border-[#B7F229]/45 flex items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <ShieldCheck className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                  <div className="min-w-0">
-                    <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                      {selectedInvoice.verifactu_status === 'synced'
-                        ? 'Factura Homologada Veri*factu (AEAT Sincronizada)'
-                        : 'Factura en cola Veri*factu (Pendiente de Transmisión)'}
-                    </div>
-                    <div className="text-[10px] text-[#64748B] dark:text-slate-300 font-mono truncate max-w-sm">
-                      {selectedInvoice.verifactu_hash
-                        ? `Hash: ${selectedInvoice.verifactu_hash.slice(0, 32)}...`
-                        : 'Registro contable inalterable según Ley 11/2021'}
-                    </div>
-                  </div>
-                </div>
-
-                {selectedInvoice.verifactu_status === 'pending' ? (
-                  <button
-                    type="button"
-                    onClick={() => setSyncConfirmTarget(selectedInvoice)}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer shrink-0"
-                  >
-                    Sincronizar AEAT
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setShowVerifactuModal(selectedInvoice)}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#B7F229]/40 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer shrink-0"
-                  >
-                    Ver QR Tributario
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </AdminTaskSheet>
+      />
 
       {/* =========================================================================
           SHEET: CÓDIGO QR Y HUELLA CRIPTOGRÁFICA VERI*FACTU (AEAT)

@@ -15,8 +15,11 @@ import {
   Tag,
   Trophy,
   X,
+  FileText,
+  Receipt,
 } from 'lucide-react';
 import { AdminCollapsibleTitle, AdminKPIStrip, useScrollResetOnOpen } from './AdminUI';
+import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 export interface AdminMemberData {
   id: string;
@@ -80,6 +83,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   }, [customers, member]);
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('actividad');
+  const [memberViewerDoc, setMemberViewerDoc] = useState<AdminDocumentPayload | null>(null);
 
   // Notes & Tags local drafts synced to customer
   const [notesDraft, setNotesDraft] = useState<string>(liveMember.internalNotes || '');
@@ -606,9 +610,95 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
 
             {/* Historial de cobros en reservas */}
             <section className="space-y-3">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Movimientos de reservas ({playerBookings.length})
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Movimientos de reservas ({playerBookings.length})
+                </h2>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const paidTotal = playerBookings.reduce((sum, b) => {
+                      if (b.status === 'canceled') return sum;
+                      const participant = (b.participants || []).find(
+                        (p) => p.name.trim().toLowerCase() === normalizedMemberName
+                      );
+                      const amount = participant ? participant.amount : b.totalPrice;
+                      const isPaid = participant ? participant.paid : b.paymentStatus === 'paid';
+                      return sum + (isPaid ? amount : 0);
+                    }, 0);
+
+                    const pendingTotal = playerBookings.reduce((sum, b) => {
+                      if (b.status === 'canceled') return sum;
+                      const participant = (b.participants || []).find(
+                        (p) => p.name.trim().toLowerCase() === normalizedMemberName
+                      );
+                      const amount = participant ? participant.amount : b.totalPrice;
+                      const isPaid = participant ? participant.paid : b.paymentStatus === 'paid';
+                      return sum + (!isPaid ? amount : 0);
+                    }, 0);
+
+                    setMemberViewerDoc({
+                      kind: 'movimientos',
+                      id: `mov-${liveMember.id}`,
+                      number: `EXT-${liveMember.memberNum || liveMember.id.slice(-4).toUpperCase()}`,
+                      title: `Extracto de movimientos · ${liveMember.name}`,
+                      subtitle: `${currentTenant.name} · Cuenta cliente y monedero`,
+                      issueDate: formatDateEsShort(todayIso),
+                      statusLabel: liveMember.status || 'Activo',
+                      statusTone: 'paid',
+                      recipient: {
+                        label: 'Cliente / Socio',
+                        name: liveMember.name,
+                        taxId: liveMember.memberNum ? `Socio #${liveMember.memberNum}` : 'Jugador registrado',
+                        email: liveMember.email,
+                        phone: liveMember.phone,
+                      },
+                      walletSummary: {
+                        balance: liveMember.balance,
+                        paidTotal,
+                        pendingTotal,
+                        movementsCount: playerBookings.length,
+                      },
+                      items:
+                        playerBookings.length > 0
+                          ? playerBookings.map((b) => {
+                              const dateIso = b.startTime.split('T')[0] || todayIso;
+                              const participant = (b.participants || []).find(
+                                (p) => p.name.trim().toLowerCase() === normalizedMemberName
+                              );
+                              const amount = participant ? participant.amount : b.totalPrice;
+                              const isPaid = participant ? participant.paid : b.paymentStatus === 'paid';
+                              return {
+                                id: b.id,
+                                description: `Reserva ${b.courtName}`,
+                                subtitle: `${extractTimeHmSafe(b.startTime)} · ${b.venueName || currentTenant.name}`,
+                                date: dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso),
+                                total: amount,
+                                badge: isPaid ? 'Cobrado' : 'Pendiente',
+                                statusTone: isPaid ? 'paid' : 'pending',
+                              };
+                            })
+                          : [
+                              {
+                                id: 'saldo-actual',
+                                description: 'Saldo disponible en monedero del club',
+                                date: 'Hoy',
+                                total: liveMember.balance,
+                                badge: 'Disponible',
+                                statusTone: 'paid',
+                              },
+                            ],
+                      total: paidTotal + pendingTotal,
+                      shareRecipientHint: liveMember.email || liveMember.name,
+                    });
+                  }}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition hover:opacity-90"
+                >
+                  <FileText className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#8B5CF6]" />
+                  <span>Ver extracto</span>
+                </button>
+              </div>
 
               {playerBookings.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400 py-4">
@@ -633,17 +723,64 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                             {dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso)}
                           </div>
                         </div>
-                        <div className="text-right shrink-0">
-                          <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                            {formatEuro(amount)}
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <div className="text-right">
+                            <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                              {formatEuro(amount)}
+                            </div>
+                            <span
+                              className={`text-[11px] font-bold ${
+                                isPaid ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#8B5CF6] dark:text-[#C4B5FD]'
+                              }`}
+                            >
+                              {isPaid ? 'Cobrado' : 'Pendiente'}
+                            </span>
                           </div>
-                          <span
-                            className={`text-[11px] font-bold ${
-                              isPaid ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#8B5CF6] dark:text-[#C4B5FD]'
-                            }`}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMemberViewerDoc({
+                                kind: 'recibo',
+                                id: `rec-${b.id}`,
+                                number: `REC-${b.id.slice(-5).toUpperCase()}`,
+                                title: `Recibo · Reserva ${b.courtName}`,
+                                subtitle: `${currentTenant.name} · Comprobante de cliente`,
+                                issueDate: dateIso === todayIso ? 'Hoy' : formatDateEsShort(dateIso),
+                                statusLabel: isPaid ? 'Cobrado' : 'Pendiente de cobro',
+                                statusTone: isPaid ? 'paid' : 'pending',
+                                venueName: b.venueName || currentTenant.name,
+                                paymentMethodLabel: isPaid ? 'Pago confirmado en club' : 'Pendiente de cobro',
+                                recipient: {
+                                  label: 'Cliente / Socio',
+                                  name: liveMember.name,
+                                  taxId: liveMember.memberNum ? `Socio #${liveMember.memberNum}` : undefined,
+                                  email: liveMember.email,
+                                  phone: liveMember.phone,
+                                },
+                                items: [
+                                  {
+                                    id: b.id,
+                                    description: `Reserva ${b.courtName} (${extractTimeHmSafe(b.startTime)})`,
+                                    subtitle: participant ? 'Cuota jugador' : 'Reserva completa',
+                                    quantity: 1,
+                                    unitPrice: amount,
+                                    taxPercent: 21,
+                                    total: amount,
+                                  },
+                                ],
+                                subtotal: Number((amount / 1.21).toFixed(2)),
+                                taxLabel: 'IVA incluido (21%)',
+                                taxAmount: Number((amount - amount / 1.21).toFixed(2)),
+                                total: amount,
+                                shareRecipientHint: liveMember.email || liveMember.name,
+                              })
+                            }
+                            className="min-h-[36px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer hover:border-[#0B1A2D] dark:hover:border-[#B7F229]"
+                            title="Abrir recibo en visor"
                           >
-                            {isPaid ? 'Cobrado' : 'Pendiente'}
-                          </span>
+                            <Receipt className="w-3 h-3 text-[#8B5CF6]" />
+                            <span>Recibo</span>
+                          </button>
                         </div>
                       </div>
                     );
@@ -901,6 +1038,11 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           </form>
         )}
       </div>
+      <AdminDocumentViewer
+        isOpen={Boolean(memberViewerDoc)}
+        onClose={() => setMemberViewerDoc(null)}
+        documentData={memberViewerDoc}
+      />
     </div>
   );
 };

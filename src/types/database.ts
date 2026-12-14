@@ -453,6 +453,7 @@ export interface TournamentSponsor {
 
 export interface RegisteredPair {
   id: string;
+  tournamentId?: string;
   player1: {
     id: string;
     name: string;
@@ -469,21 +470,33 @@ export interface RegisteredPair {
   };
   category: string;
   paymentStatus: 'paid' | 'pending';
-  paymentMethod: 'online' | 'club';
+  paymentMethod: 'online' | 'club' | 'wallet';
   status: 'confirmed' | 'pending_partner';
   createdAt: string;
 }
 
 export interface TournamentBracketMatch {
   id: string;
-  round: string; // '1/16', 'Octavos', 'Cuartos', 'Semifinal', 'Final'
+  category?: string;
+  round: 'Cuartos' | 'Semifinal' | 'Final' | string;
   matchIndex: number;
+  seed1?: string;
   team1: string;
+  seed2?: string;
   team2: string;
   score?: string;
   scheduledTime?: string;
   courtName?: string;
   courtId?: string;
+  status?: 'live' | 'completed' | 'scheduled';
+  liveStatusLabel?: string;
+  set1Team1?: number;
+  set1Team2?: number;
+  set2Team1?: number;
+  set2Team2?: number;
+  set3Team1?: number;
+  set3Team2?: number;
+  winner?: 1 | 2;
   isCompleted: boolean;
 }
 
@@ -514,6 +527,9 @@ export interface Tournament {
     quarterfinalist: number;
   };
   paymentMethod?: 'online' | 'club' | 'both';
+  officialBall?: string;
+  welcomePack?: string;
+  rulesSummary?: string;
   sponsors?: TournamentSponsor[];
   registeredPairs?: RegisteredPair[];
   brackets?: TournamentBracketMatch[];

@@ -21,6 +21,7 @@ import {
   AdminTaskSheet,
 } from './AdminUI';
 import { formatEuro } from '../../lib/format';
+import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 export const AdminSubscription: React.FC = () => {
   const { currentTenant, plans, venues, customers, updateCurrentTenant, triggerDemoToast } = useApp();
@@ -31,6 +32,7 @@ export const AdminSubscription: React.FC = () => {
   const [cardLast4, setCardLast4] = useState('4829');
   const [cardExpiry, setCardExpiry] = useState('09/28');
   const [cardHolder, setCardHolder] = useState(currentTenant?.name || 'Centro de Pádel San Mateo');
+  const [selectedSubInvoiceDoc, setSelectedSubInvoiceDoc] = useState<AdminDocumentPayload | null>(null);
 
   const plansSectionRef = useRef<HTMLDivElement>(null);
 
@@ -421,12 +423,52 @@ export const AdminSubscription: React.FC = () => {
                   </span>
                   <button
                     type="button"
-                    onClick={() =>
-                      triggerDemoToast('Factura descargada', `Descargando PDF de ${inv.id}.`, 'info')
-                    }
+                    onClick={() => {
+                      const numericAmount = parseFloat(inv.amount.replace('.', '').replace(',', '.').replace(/[^\d.-]/g, '')) || 159;
+                      setSelectedSubInvoiceDoc({
+                        kind: 'factura',
+                        id: inv.id,
+                        number: inv.id,
+                        title: `Suscripción ${inv.plan}`,
+                        subtitle: 'Facturación Setmio Platform',
+                        issueDate: inv.date,
+                        statusLabel: inv.status,
+                        statusTone: 'paid',
+                        paymentMethodLabel: `${cardBrand} terminada en ${cardLast4}`,
+                        issuer: {
+                          label: 'Emisor',
+                          name: 'Setmio Sports Cloud S.L.',
+                          taxId: 'NIF: B70889911',
+                          address: 'Av. de la Marina 42, A Coruña',
+                          email: 'facturacion@setmio.com',
+                        },
+                        recipient: {
+                          label: 'Cliente / Club',
+                          name: currentTenant.name,
+                          address: currentTenant.address,
+                          email: currentTenant.contactEmail,
+                        },
+                        items: [
+                          {
+                            id: inv.id,
+                            description: `Licencia Software ${inv.plan}`,
+                            subtitle: `Ciclo mensual · ${activeVenuesCount} sede(s)`,
+                            quantity: 1,
+                            unitPrice: Number((numericAmount / 1.21).toFixed(2)),
+                            taxPercent: 21,
+                            total: numericAmount,
+                          },
+                        ],
+                        subtotal: Number((numericAmount / 1.21).toFixed(2)),
+                        taxLabel: 'IVA (21%)',
+                        taxAmount: Number((numericAmount - numericAmount / 1.21).toFixed(2)),
+                        total: numericAmount,
+                        shareRecipientHint: currentTenant.contactEmail,
+                      });
+                    }}
                     className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-[#F5F7F8] dark:hover:bg-[#071220] transition cursor-pointer"
-                    title="Descargar PDF"
-                    aria-label={`Descargar factura ${inv.id}`}
+                    title="Ver y descargar factura"
+                    aria-label={`Ver factura ${inv.id}`}
                   >
                     <Download className="w-4 h-4" />
                   </button>
@@ -521,6 +563,11 @@ export const AdminSubscription: React.FC = () => {
           </div>
         </form>
       </AdminTaskSheet>
+      <AdminDocumentViewer
+        isOpen={Boolean(selectedSubInvoiceDoc)}
+        onClose={() => setSelectedSubInvoiceDoc(null)}
+        documentData={selectedSubInvoiceDoc}
+      />
     </div>
   );
 };
