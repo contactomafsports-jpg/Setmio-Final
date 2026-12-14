@@ -45,14 +45,30 @@ import {
   ADMIN_BTN_SECONDARY,
   AdminCollapsibleTitle,
   AdminConfirmModal,
+  AdminFormFooter,
+  AdminFormHeader,
+  AdminKPIStrip,
   AdminTaskSheet,
+  useScrollResetOnOpen,
 } from './AdminUI';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatQuantity } from '../../lib/format';
+import { buildClubAdminPath } from '../../lib/bookingStatus';
 import {
   SETMIO_COURT_INDOOR_SVG,
   SETMIO_TPV_PLACEHOLDERS,
   getSetmioProductPlaceholder,
 } from './SetmioMediaSlot';
+
+const DEFAULT_CAFE_CATEGORIES = ['Bebidas', 'Café', 'Snacks', 'Bocadillos', 'Grip/Pelotas'];
+
+const CAFE_PRESET_PRODUCT_IMAGES = [
+  { label: 'Bebida / Agua', url: SETMIO_TPV_PLACEHOLDERS.Bebidas },
+  { label: 'Cafetería', url: SETMIO_TPV_PLACEHOLDERS['Café'] },
+  { label: 'Bocadillo / Tosta', url: SETMIO_TPV_PLACEHOLDERS.Bocadillos },
+  { label: 'Snack / Barrita', url: SETMIO_TPV_PLACEHOLDERS.Snacks },
+  { label: 'Bolas / Overgrip', url: SETMIO_TPV_PLACEHOLDERS['Grip/Pelotas'] },
+  { label: 'Reserva Pista', url: SETMIO_TPV_PLACEHOLDERS['Reserva Pista'] },
+];
 
 interface LinkedChargeMeta {
   bookingId?: string;
@@ -92,6 +108,353 @@ export const formatVenueDisplayName = (name?: string, venueId?: string): string 
   return clean || 'Narón';
 };
 
+export const NewCafeProductPage: React.FC = () => {
+  const {
+    currentTenant,
+    cafeProducts,
+    addCafeProduct,
+    updateCafeProduct,
+    editingCafeProductId,
+    setEditingCafeProductId,
+    setAdminTab,
+    triggerDemoToast,
+    getAccessibleVenues,
+    selectedVenueId,
+    selectedVenue,
+  } = useApp();
+
+  useScrollResetOnOpen(true);
+
+  const concreteVenues = useMemo(
+    () => getAccessibleVenues().filter((v) => v.id !== 'all'),
+    [getAccessibleVenues]
+  );
+  const defaultVenueId =
+    selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
+      : concreteVenues[0]?.id || 'venue-san-mateo';
+
+  const editingProduct = useMemo(
+    () => (editingCafeProductId ? cafeProducts.find((p) => p.id === editingCafeProductId) || null : null),
+    [editingCafeProductId, cafeProducts]
+  );
+
+  const [categoryOptions, setCategoryOptions] = useState<string[]>(() => {
+    const existingCats = cafeProducts
+      .map((p) => p.category)
+      .filter((c) => Boolean(c) && c !== 'Reserva Pista' && c !== 'Monedero');
+    return Array.from(new Set([...DEFAULT_CAFE_CATEGORIES, ...existingCats]));
+  });
+  const [showInlineNewCategory, setShowInlineNewCategory] = useState(false);
+  const [inlineCategoryName, setInlineCategoryName] = useState('');
+
+  const [productFormData, setProductFormData] = useState({
+    name: editingProduct?.name || '',
+    category: editingProduct?.category || DEFAULT_CAFE_CATEGORIES[0],
+    price: editingProduct?.price ?? 2.5,
+    stock: editingProduct?.stock ?? 50,
+    imageUrl: editingProduct?.imageUrl || getSetmioProductPlaceholder(DEFAULT_CAFE_CATEGORIES[0]),
+    venueId: editingProduct?.venueId || defaultVenueId,
+  });
+
+  useEffect(() => {
+    if (editingProduct) {
+      setProductFormData({
+        name: editingProduct.name,
+        category: editingProduct.category,
+        price: editingProduct.price,
+        stock: editingProduct.stock,
+        imageUrl: editingProduct.imageUrl || getSetmioProductPlaceholder(editingProduct.category),
+        venueId: editingProduct.venueId || defaultVenueId,
+      });
+    }
+  }, [editingProduct, defaultVenueId]);
+
+  const handleBack = () => {
+    setEditingCafeProductId(null);
+    setAdminTab('pos_cafe');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', buildClubAdminPath('/gestion/tpv', currentTenant.slug));
+    }
+  };
+
+  const handleCreateInlineCategory = () => {
+    const clean = inlineCategoryName.trim();
+    if (!clean) return;
+    if (!categoryOptions.some((c) => c.toLowerCase() === clean.toLowerCase())) {
+      setCategoryOptions((prev) => [...prev, clean]);
+    }
+    setProductFormData((prev) => ({ ...prev, category: clean }));
+    setShowInlineNewCategory(false);
+    setInlineCategoryName('');
+    triggerDemoToast('Categoría creada', `Categoría "${clean}" añadida y seleccionada.`, 'success');
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!productFormData.name.trim()) {
+      triggerDemoToast('Error', 'El nombre del producto es obligatorio.', 'warning');
+      return;
+    }
+
+    const assignedVenue = concreteVenues.find((v) => v.id === productFormData.venueId);
+    const venueName = assignedVenue?.name || selectedVenue?.name || 'Sede Central';
+    const resolvedImage =
+      productFormData.imageUrl.trim() || getSetmioProductPlaceholder(productFormData.category);
+
+    if (editingProduct) {
+      updateCafeProduct(editingProduct.id, {
+        name: productFormData.name.trim(),
+        category: productFormData.category,
+        price: Number(productFormData.price) || 0,
+        stock: Math.max(0, Number(productFormData.stock) || 0),
+        imageUrl: resolvedImage,
+        venueId: productFormData.venueId,
+        venueName,
+      });
+      triggerDemoToast('Producto actualizado', `"${productFormData.name.trim()}" actualizado en el catálogo.`, 'success');
+    } else {
+      addCafeProduct({
+        name: productFormData.name.trim(),
+        category: productFormData.category,
+        price: Number(productFormData.price) || 0,
+        stock: Math.max(0, Number(productFormData.stock) || 0),
+        active: true,
+        imageUrl: resolvedImage,
+        tenantId: currentTenant.id,
+        venueId: productFormData.venueId,
+        venueName,
+      });
+      triggerDemoToast('Producto añadido', `"${productFormData.name.trim()}" disponible en TPV.`, 'success');
+    }
+
+    handleBack();
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto pb-28 sm:pb-24 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
+      <AdminFormHeader
+        title={editingProduct ? 'Editar producto TPV' : 'Nuevo producto TPV'}
+        eyebrow="TPV / Caja"
+        onBack={handleBack}
+      />
+
+      <form
+        id="new-cafe-product-form"
+        onSubmit={handleSubmit}
+        className="p-5 sm:p-6 rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4 sm:space-y-5 text-xs"
+      >
+        <div>
+          <label className="block text-[#0B1A2D] dark:text-slate-200 font-bold mb-1.5 text-xs">
+            Nombre del Producto <span className="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            required
+            value={productFormData.name}
+            onChange={(e) => setProductFormData({ ...productFormData, name: e.target.value })}
+            placeholder="Ej: Zumo de Naranja Natural"
+            className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-semibold text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+          />
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-[#0B1A2D] dark:text-slate-200 font-bold text-xs">
+              Categoría <span className="text-rose-500">*</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowInlineNewCategory(!showInlineNewCategory)}
+              className="min-h-[36px] px-3 rounded-full text-[11px] font-bold text-[#8B5CF6] hover:bg-[#8B5CF6]/10 flex items-center gap-1 cursor-pointer transition"
+            >
+              {showInlineNewCategory ? (
+                <span>Cancelar</span>
+              ) : (
+                <>
+                  <Plus className="w-3 h-3 stroke-[2.5]" />
+                  <span>Añadir categoría</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {showInlineNewCategory ? (
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Nombre de la nueva categoría..."
+                value={inlineCategoryName}
+                onChange={(e) => setInlineCategoryName(e.target.value)}
+                className="flex-1 min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#8B5CF6] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleCreateInlineCategory}
+                className="min-h-[44px] px-5 py-2.5 bg-[#0B1A2D] hover:bg-[#132A45] text-white rounded-full font-bold text-xs flex items-center gap-1.5 cursor-pointer shrink-0 transition"
+              >
+                <Check className="w-3.5 h-3.5 text-[#B7F229]" />
+                <span>Crear</span>
+              </button>
+            </div>
+          ) : (
+            <select
+              required
+              value={productFormData.category}
+              onChange={(e) => setProductFormData({ ...productFormData, category: e.target.value })}
+              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            >
+              {categoryOptions.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3.5">
+          <div>
+            <label className="block text-[#0B1A2D] dark:text-slate-200 font-bold mb-1.5 text-xs">
+              Precio (€) <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="number"
+              step="0.10"
+              min="0"
+              required
+              value={productFormData.price}
+              onChange={(e) => setProductFormData({ ...productFormData, price: parseFloat(e.target.value) || 0 })}
+              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-bold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[#0B1A2D] dark:text-slate-200 font-bold mb-1.5 text-xs">
+              Stock Inicial (uds)
+            </label>
+            <input
+              type="number"
+              min="0"
+              value={productFormData.stock}
+              onChange={(e) => setProductFormData({ ...productFormData, stock: parseInt(e.target.value, 10) || 0 })}
+              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-bold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            />
+          </div>
+        </div>
+
+        {concreteVenues.length > 0 && (
+          <div>
+            <label className="block text-[#0B1A2D] dark:text-slate-200 font-bold mb-1.5 text-xs">
+              Sede Asignada
+            </label>
+            <select
+              value={productFormData.venueId}
+              onChange={(e) => setProductFormData({ ...productFormData, venueId: e.target.value })}
+              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            >
+              {concreteVenues.map((v) => (
+                <option key={`prod-form-venue-${v.id}`} value={v.id}>
+                  {v.shortName || v.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className="space-y-2.5">
+          <label className="block text-[#0B1A2D] dark:text-slate-200 font-bold text-xs">
+            Imagen del Producto
+          </label>
+
+          {productFormData.imageUrl && (
+            <div className="relative rounded-[20px] overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] h-36 flex items-center justify-center">
+              <img
+                src={productFormData.imageUrl}
+                alt="Vista previa"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = getSetmioProductPlaceholder(productFormData.category);
+                }}
+                className="w-full h-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => setProductFormData({ ...productFormData, imageUrl: '' })}
+                className="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center bg-[#0B1A2D]/80 hover:bg-[#0B1A2D] text-white transition cursor-pointer"
+                title="Eliminar imagen"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          <div>
+            <span className="text-[10px] text-[#64748B] font-bold uppercase tracking-wider block mb-1.5">
+              Presets de imagen recomendados
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {CAFE_PRESET_PRODUCT_IMAGES.map((imgItem) => (
+                <button
+                  key={imgItem.label}
+                  type="button"
+                  onClick={() => setProductFormData({ ...productFormData, imageUrl: imgItem.url })}
+                  className={`min-h-[36px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                    productFormData.imageUrl === imgItem.url
+                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] border-transparent shadow-xs'
+                      : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                  }`}
+                >
+                  {imgItem.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+            <input
+              type="url"
+              value={productFormData.imageUrl}
+              onChange={(e) => setProductFormData({ ...productFormData, imageUrl: e.target.value })}
+              placeholder="URL de imagen (https://...)"
+              className="flex-1 min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            />
+            <label className="min-h-[44px] px-4 py-2.5 bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold rounded-full cursor-pointer flex items-center gap-1.5 shrink-0 transition text-xs border border-[#E5E7EB] dark:border-[#1A314D]">
+              <Upload className="w-3.5 h-3.5 text-[#8B5CF6]" />
+              <span>Subir</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (evt) => {
+                      if (evt.target?.result) {
+                        setProductFormData({ ...productFormData, imageUrl: String(evt.target.result) });
+                      }
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }}
+              />
+            </label>
+          </div>
+        </div>
+      </form>
+
+      <AdminFormFooter
+        summaryLeft={`${productFormData.category} · ${Number(productFormData.stock) || 0} uds`}
+        summaryRight={formatEuro(Number(productFormData.price) || 0)}
+        onCancel={handleBack}
+        submitLabel={editingProduct ? 'Guardar cambios' : 'Guardar Producto'}
+        formId="new-cafe-product-form"
+      />
+    </div>
+  );
+};
+
 export const AdminCafePOS: React.FC = () => {
   const {
     currentTenant,
@@ -106,6 +469,9 @@ export const AdminCafePOS: React.FC = () => {
     posPendingCharge,
     setPosPendingCharge,
     setAdminTab,
+    setEditingCafeProductId,
+    saveScrollSnapshot,
+    consumeScrollSnapshot,
     isMultiVenue,
     venues,
     selectedVenueId,
@@ -191,6 +557,38 @@ export const AdminCafePOS: React.FC = () => {
   // Modal Nivel 3: Pagos Consolidados (Historial Global de Todos los Turnos y Recepcionistas)
   const [transactionsModalOpen, setTransactionsModalOpen] = useState(false);
   const [selectedPaymentDetail, setSelectedPaymentDetail] = useState<POSTransactionItem | null>(null);
+
+  useScrollResetOnOpen(isCatalogManagementOpen || transactionsModalOpen);
+
+  const openCatalogView = () => {
+    saveScrollSnapshot('origin:pos_cafe_sub');
+    setIsCatalogManagementOpen(true);
+  };
+
+  const closeCatalogView = () => {
+    setIsCatalogManagementOpen(false);
+    const saved = consumeScrollSnapshot('origin:pos_cafe_sub');
+    if (saved !== null) {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+      });
+    }
+  };
+
+  const openTransactionsView = () => {
+    saveScrollSnapshot('origin:pos_cafe_sub');
+    setTransactionsModalOpen(true);
+  };
+
+  const closeTransactionsView = () => {
+    setTransactionsModalOpen(false);
+    const saved = consumeScrollSnapshot('origin:pos_cafe_sub');
+    if (saved !== null) {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+      });
+    }
+  };
 
   // Filtros Avanzados para Pagos Globales
   const [paymentShiftFilter, setPaymentShiftFilter] = useState<string>('all');
@@ -576,39 +974,14 @@ export const AdminCafePOS: React.FC = () => {
 
   // Modal: Gestión de Catálogo de Productos
   const [catalogModalOpen, setCatalogModalOpen] = useState(false);
-  const [productFormModalOpen, setProductFormModalOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<CafeProduct | null>(null);
   const [selectedProductDetail, setSelectedProductDetail] = useState<CafeProduct | null>(null);
   const [productToDelete, setProductToDelete] = useState<CafeProduct | null>(null);
-  const [showInlineNewCategory, setShowInlineNewCategory] = useState(false);
-  const [inlineCategoryName, setInlineCategoryName] = useState('');
-
-  const [productFormData, setProductFormData] = useState({
-    name: '',
-    category: 'Bebidas',
-    price: 2.0,
-    stock: 50,
-    imageUrl: '',
-    venueId: '',
-  });
-
-  const PRESET_PRODUCT_IMAGES = [
-    { label: 'Bebida / Agua', url: SETMIO_TPV_PLACEHOLDERS.Bebidas },
-    { label: 'Cafetería', url: SETMIO_TPV_PLACEHOLDERS['Café'] },
-    { label: 'Bocadillo / Tosta', url: SETMIO_TPV_PLACEHOLDERS.Bocadillos },
-    { label: 'Snack / Barrita', url: SETMIO_TPV_PLACEHOLDERS.Snacks },
-    { label: 'Bolas / Overgrip', url: SETMIO_TPV_PLACEHOLDERS['Grip/Pelotas'] },
-    { label: 'Reserva Pista', url: SETMIO_TPV_PLACEHOLDERS['Reserva Pista'] },
-  ];
 
   const getFallbackProductImage = (cat?: string) => getSetmioProductPlaceholder(cat);
 
-  // Prevenir scroll global únicamente cuando un modal propio clásico está abierto
+  // Prevenir scroll global únicamente cuando un modal clásico está abierto
   useEffect(() => {
-    const isAnyModalOpen =
-      catalogModalOpen ||
-      productFormModalOpen ||
-      Boolean(selectedProductDetail);
+    const isAnyModalOpen = catalogModalOpen || Boolean(selectedProductDetail);
 
     if (isAnyModalOpen) {
       const originalOverflow = document.body.style.overflow;
@@ -617,11 +990,7 @@ export const AdminCafePOS: React.FC = () => {
         document.body.style.overflow = originalOverflow;
       };
     }
-  }, [
-    catalogModalOpen,
-    productFormModalOpen,
-    selectedProductDetail,
-  ]);
+  }, [catalogModalOpen, selectedProductDetail]);
 
   // Club members synchronized from unified customers store
   const walletMembers = useMemo(
@@ -707,23 +1076,6 @@ export const AdminCafePOS: React.FC = () => {
     triggerDemoToast('Categoría Creada', `Categoría "${clean}" añadida con éxito.`, 'success');
   };
 
-  const handleCreateInlineCategory = () => {
-    const clean = inlineCategoryName.trim();
-    if (!clean) return;
-    if (customCategories.some((c) => c.toLowerCase() === clean.toLowerCase())) {
-      triggerDemoToast('Aviso', 'Esta categoría ya existe.', 'warning');
-      setProductFormData((prev) => ({ ...prev, category: clean }));
-      setShowInlineNewCategory(false);
-      setInlineCategoryName('');
-      return;
-    }
-    setCustomCategories((prev) => [...prev, clean]);
-    setProductFormData((prev) => ({ ...prev, category: clean }));
-    setShowInlineNewCategory(false);
-    setInlineCategoryName('');
-    triggerDemoToast('Categoría Creada', `Categoría "${clean}" añadida y seleccionada.`, 'success');
-  };
-
   const handleSaveEditCategory = (oldName: string) => {
     const clean = editingCategoryNew.trim();
     if (!clean || clean === oldName) {
@@ -766,9 +1118,11 @@ export const AdminCafePOS: React.FC = () => {
     setCatProductForm({ name: '', price: 2.5, stock: 50, imageUrl: '' });
   };
 
-  const filteredProducts = cafeProducts.filter(
-    (p) => activeCategory === 'all' || p.category === activeCategory
-  );
+  const filteredProducts = cafeProducts.filter((p) => {
+    const matchCategory = activeCategory === 'all' || p.category === activeCategory;
+    const matchVenue = !p.venueId || p.venueId === effectivePosVenueId;
+    return matchCategory && matchVenue;
+  });
 
   const addItemToPOS = (p: CafeProduct) => {
     setPosCart((prev) => {
@@ -964,74 +1318,27 @@ export const AdminCafePOS: React.FC = () => {
     triggerDemoToast('Informe Exportado', 'El desglose de cierre de caja se ha descargado en formato CSV.', 'success');
   };
 
-  // Open Create/Edit Product Form Modal
+  // Abrir página completa de creación/edición de producto TPV
   const openNewProductModal = () => {
-    setEditingProduct(null);
-    const defaultVenueId = selectedVenueId !== 'all' ? selectedVenueId : (venues?.[0]?.id || 'v-1');
-    const defaultCat = customCategories[0] || 'Bebidas';
-    setProductFormData({
-      name: '',
-      category: defaultCat,
-      price: 2.5,
-      stock: 50,
-      imageUrl: getSetmioProductPlaceholder(defaultCat),
-      venueId: defaultVenueId,
-    });
-    setShowInlineNewCategory(false);
-    setProductFormModalOpen(true);
+    saveScrollSnapshot('origin:pos_cafe');
+    setCatalogModalOpen(false);
+    setSelectedProductDetail(null);
+    setEditingCafeProductId(null);
+    setAdminTab('new_cafe_product');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', buildClubAdminPath('/gestion/tpv/productos/nuevo', currentTenant.slug));
+    }
   };
 
   const openEditProductModal = (prod: CafeProduct) => {
-    setEditingProduct(prod);
-    setProductFormData({
-      name: prod.name,
-      category: prod.category,
-      price: prod.price,
-      stock: prod.stock,
-      imageUrl: prod.imageUrl || '',
-      venueId: prod.venueId || (selectedVenueId !== 'all' ? selectedVenueId : (venues?.[0]?.id || 'v-1')),
-    });
-    setShowInlineNewCategory(false);
-    setProductFormModalOpen(true);
-  };
-
-  const handleSaveProductSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!productFormData.name.trim()) {
-      triggerDemoToast('Error', 'El nombre del producto es obligatorio.', 'warning');
-      return;
+    saveScrollSnapshot('origin:pos_cafe');
+    setCatalogModalOpen(false);
+    setSelectedProductDetail(null);
+    setEditingCafeProductId(prod.id);
+    setAdminTab('new_cafe_product');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', buildClubAdminPath('/gestion/tpv/productos/nuevo', currentTenant.slug));
     }
-
-    const assignedVenue = venues.find((v) => v.id === productFormData.venueId);
-    const venueName = assignedVenue?.name || selectedVenue?.name || 'Sede Central';
-
-    if (editingProduct) {
-      updateCafeProduct(editingProduct.id, {
-        name: productFormData.name,
-        category: productFormData.category,
-        price: Number(productFormData.price),
-        stock: Number(productFormData.stock),
-        imageUrl: productFormData.imageUrl,
-        venueId: productFormData.venueId,
-        venueName,
-      });
-      triggerDemoToast('Producto Actualizado', `"${productFormData.name}" actualizado en el catálogo.`, 'success');
-    } else {
-      addCafeProduct({
-        name: productFormData.name,
-        category: productFormData.category,
-        price: Number(productFormData.price),
-        stock: Number(productFormData.stock),
-        active: true,
-        imageUrl: productFormData.imageUrl || getSetmioProductPlaceholder(productFormData.category),
-        tenantId: currentTenant.id,
-        venueId: productFormData.venueId,
-        venueName,
-      });
-      triggerDemoToast('Producto Añadido', `"${productFormData.name}" disponible en TPV.`, 'success');
-    }
-
-    setProductFormModalOpen(false);
   };
 
   // Helper: Conmutar producto destacado en mostrador TPV (destacadoEnTPV / isFeatured)
@@ -1148,52 +1455,31 @@ export const AdminCafePOS: React.FC = () => {
             onVenueSelect={(venueId) => setPosVenueFilter(venueId)}
           />
 
-          {/* Componente Superior Compacto (3 columnas: Total turno, Cobros, Ticket medio) */}
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
-            <div className="p-3 sm:p-4 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between min-h-[80px] min-w-0">
-              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
-                Total turno
-              </span>
-              <span className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight tabular-nums truncate">
-                {formatEuro(sessionSalesTotal)}
-              </span>
-              <span className="text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate whitespace-nowrap">
-                {formatVenueDisplayName(effectivePosVenue?.shortName || effectivePosVenue?.name, effectivePosVenueId)}
-              </span>
-            </div>
-
-            <div className="p-3 sm:p-4 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between min-h-[80px] min-w-0">
-              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
-                Cobros
-              </span>
-              <div className="flex items-baseline gap-1 whitespace-nowrap">
-                <span className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight tabular-nums">
-                  {activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length}
-                </span>
-                <span className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium">tickets</span>
-              </div>
-              <span className="inline-flex items-center gap-1 text-[10.5px] sm:text-xs text-[#0B1A2D] dark:text-[#B7F229] font-semibold truncate whitespace-nowrap">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0" />
-                <span>Abierta</span>
-              </span>
-            </div>
-
-            <div className="p-3 sm:p-4 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between min-h-[80px] min-w-0">
-              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
-                Ticket medio
-              </span>
-              <span className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight tabular-nums truncate">
-                {formatEuro(
+          <AdminKPIStrip
+            items={[
+              {
+                label: 'Total turno',
+                value: formatEuro(sessionSalesTotal),
+                hint: formatVenueDisplayName(effectivePosVenue?.shortName || effectivePosVenue?.name, effectivePosVenueId),
+                tone: 'delta',
+              },
+              {
+                label: 'Cobros',
+                value: `${activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length} tickets`,
+                hint: 'Caja abierta',
+                tone: 'delta',
+              },
+              {
+                label: 'Ticket medio',
+                value: formatEuro(
                   activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length > 0
                     ? sessionSalesTotal / activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length
                     : 0
-                )}
-              </span>
-              <span className="text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate whitespace-nowrap">
-                Promedio
-              </span>
-            </div>
-          </div>
+                ),
+                hint: 'Promedio turno',
+              },
+            ]}
+          />
 
         {/* Retícula Simétrica 2x2 de Acciones Principales */}
         <div className="grid grid-cols-2 gap-3 w-full pt-1">
@@ -1215,7 +1501,7 @@ export const AdminCafePOS: React.FC = () => {
           {/* 2. Pagos */}
           <button
             type="button"
-            onClick={() => setTransactionsModalOpen(true)}
+            onClick={openTransactionsView}
             className="w-full h-14 px-3.5 sm:px-4 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
             title="Ver pagos consolidados de todos los turnos y recepcionistas"
           >
@@ -1233,7 +1519,7 @@ export const AdminCafePOS: React.FC = () => {
           {/* 3. Productos */}
           <button
             type="button"
-            onClick={() => setIsCatalogManagementOpen(true)}
+            onClick={openCatalogView}
             className="w-full h-14 px-3.5 sm:px-4 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
             title="Gestión de catálogo, existencias y productos destacados en mostrador"
           >
@@ -1273,7 +1559,7 @@ export const AdminCafePOS: React.FC = () => {
             <AdminCollapsibleTitle
               variant="detalle"
               title="Productos"
-              onBack={() => setIsCatalogManagementOpen(false)}
+              onBack={closeCatalogView}
               badge={
                 <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-[#0B1A2D] dark:text-[#B7F229] text-xs font-bold tabular-nums shrink-0">
                   {filteredCatalogProducts.length}
@@ -1283,7 +1569,7 @@ export const AdminCafePOS: React.FC = () => {
                 <button
                   type="button"
                   onClick={openNewProductModal}
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                   title="Nuevo Producto"
                   aria-label="Nuevo Producto"
                 >
@@ -1292,37 +1578,32 @@ export const AdminCafePOS: React.FC = () => {
               }
             />
 
-            {/* Tarjetas de Métricas de Inventario */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="p-3 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Artículos</span>
-                <div className="text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
-                  {cafeProducts.length}
-                </div>
-                <span className="text-[10px] text-slate-400 font-medium">En catálogo oficial</span>
-              </div>
-              <div className="p-3 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Destacados TPV</span>
-                <div className="text-xl font-black text-[#8B5CF6] dark:text-[#C4B5FD] tabular-nums mt-0.5">
-                  {cafeProducts.filter((p) => p.isFeatured !== false).length}
-                </div>
-                <span className="text-[10px] text-slate-400 font-medium">Visibles en mostrador</span>
-              </div>
-              <div className="p-3 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Existencias Totales</span>
-                <div className="text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums mt-0.5">
-                  {cafeProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} uds
-                </div>
-                <span className="text-[10px] text-slate-400 font-medium">Unidades en stock</span>
-              </div>
-              <div className="p-3 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Valor Inventario</span>
-                <div className="text-xl font-black text-[#0B1A2D] dark:text-[#B7F229] tabular-nums mt-0.5">
-                  {formatEuro(cafeProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0))}
-                </div>
-                <span className="text-[10px] text-slate-400 font-medium">PVP acumulado</span>
-              </div>
-            </div>
+            <AdminKPIStrip
+              items={[
+                {
+                  label: 'Total artículos',
+                  value: String(cafeProducts.length),
+                  hint: 'En catálogo',
+                },
+                {
+                  label: 'Destacados TPV',
+                  value: String(cafeProducts.filter((p) => p.isFeatured !== false).length),
+                  hint: 'En mostrador',
+                  tone: 'accent',
+                },
+                {
+                  label: 'Existencias',
+                  value: `${cafeProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} uds`,
+                  hint: 'Stock total',
+                },
+                {
+                  label: 'Valor inventario',
+                  value: formatEuro(cafeProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0)),
+                  hint: 'PVP acumulado',
+                  tone: 'delta',
+                },
+              ]}
+            />
 
             {/* Filtros Limpios de Catálogo: Búsqueda, Sede y Categoría (Sin caja exterior pesada) */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
@@ -1786,7 +2067,7 @@ export const AdminCafePOS: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setTransactionsModalOpen(true)}
+                onClick={openTransactionsView}
                 className="text-sm font-semibold text-[#0B1A2D] dark:text-slate-200 hover:underline cursor-pointer whitespace-nowrap shrink-0"
               >
                 ver todos
@@ -1901,7 +2182,7 @@ export const AdminCafePOS: React.FC = () => {
             <AdminCollapsibleTitle
               variant="detalle"
               title="Pagos"
-              onBack={() => setTransactionsModalOpen(false)}
+              onBack={closeTransactionsView}
               badge={
                 <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-[#0B1A2D] dark:text-[#B7F229] text-xs font-bold tabular-nums shrink-0">
                   {filteredGlobalPayments.length}
@@ -1919,55 +2200,50 @@ export const AdminCafePOS: React.FC = () => {
               }
             />
 
-            {/* KPIs Resumen Superior Compacto */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="p-3 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Cobrado</span>
-                <span className="text-xl font-black text-[#0B1A2D] dark:text-[#B7F229] tabular-nums mt-0.5 block">
-                  {formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
-                </span>
-                <span className="text-[10px] text-slate-400 font-medium">Todos los turnos</span>
-              </div>
-              <div className="p-3 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Datáfono</span>
-                <span className="text-xl font-black text-[#8B5CF6] dark:text-[#C4B5FD] tabular-nums mt-0.5 block">
-                  {formatEuro(
+            <AdminKPIStrip
+              items={[
+                {
+                  label: 'Total cobrado',
+                  value: formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0)),
+                  hint: 'Todos los turnos',
+                  tone: 'delta',
+                },
+                {
+                  label: 'Datáfono',
+                  value: formatEuro(
                     filteredGlobalPayments
                       .filter((t) => {
                         const pm = t.paymentMethod.toLowerCase();
                         return pm.includes('tarjeta') || pm.includes('datáfono');
                       })
                       .reduce((a, b) => a + b.amount, 0)
-                  )}
-                </span>
-                <span className="text-[10px] text-slate-400 font-medium">Tarjeta y TPV</span>
-              </div>
-              <div className="p-3 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Efectivo</span>
-                <span className="text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums mt-0.5 block">
-                  {formatEuro(
+                  ),
+                  hint: 'Tarjeta y TPV',
+                  tone: 'accent',
+                },
+                {
+                  label: 'Efectivo',
+                  value: formatEuro(
                     filteredGlobalPayments
                       .filter((t) => t.paymentMethod.toLowerCase().includes('efectivo'))
                       .reduce((a, b) => a + b.amount, 0)
-                  )}
-                </span>
-                <span className="text-[10px] text-slate-400 font-medium">Cajón portamonedas</span>
-              </div>
-              <div className="p-3 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Monedero / App</span>
-                <span className="text-xl font-black text-[#0B1A2D] dark:text-white tabular-nums mt-0.5 block">
-                  {formatEuro(
+                  ),
+                  hint: 'Caja',
+                },
+                {
+                  label: 'Monedero / App',
+                  value: formatEuro(
                     filteredGlobalPayments
                       .filter((t) => {
                         const pm = t.paymentMethod.toLowerCase();
                         return !pm.includes('tarjeta') && !pm.includes('datáfono') && !pm.includes('efectivo');
                       })
                       .reduce((a, b) => a + b.amount, 0)
-                  )}
-                </span>
-                <span className="text-[10px] text-slate-400 font-medium">Saldo y Bizum</span>
-              </div>
-            </div>
+                  ),
+                  hint: 'Saldo y Bizum',
+                },
+              ]}
+            />
 
             {/* Barra de Filtros Compactos Integrados (Sin caja exterior pesada) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 text-xs">
@@ -2611,260 +2887,7 @@ export const AdminCafePOS: React.FC = () => {
         </div>
       )}
 
-      {/* ======================================================================
-          FORMULARIO NUEVO / EDITAR PRODUCTO (CON SELECTOR DE CATEGORÍA OBLIGATORIO Y ACCESO DIRECTO PARA CREAR NUEVA)
-          ====================================================================== */}
-      {productFormModalOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/60 dark:bg-black/75 backdrop-blur-xs p-0 sm:p-4 lg:p-6 animate-in fade-in duration-200 overflow-y-auto">
-          <div className="w-full flex flex-col bg-white dark:bg-[#071220] rounded-t-[28px] sm:rounded-3xl sm:shadow-2xl border-t border-slate-200/90 dark:border-[#1A314D] sm:border sm:max-w-lg max-h-[90vh] sm:max-h-[92vh] overflow-hidden mt-auto sm:my-auto animate-in slide-in-from-bottom-4 duration-200">
-            {/* Drag handle táctil en móvil */}
-            <div className="w-12 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto my-2.5 sm:hidden shrink-0" />
 
-            {/* Cabecera Limpia y Exclusiva con botón X */}
-            <div className="sticky top-0 z-20 px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md shrink-0">
-              <h2 className="text-lg sm:text-xl font-black text-[#0B1A2D] dark:text-white tracking-tight">
-                {editingProduct ? 'Editar Producto TPV' : 'Nuevo Producto TPV'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setProductFormModalOpen(false)}
-                className="w-11 h-11 rounded-full flex items-center justify-center -mr-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#0E2239] transition-colors cursor-pointer shrink-0"
-                title="Cerrar formulario"
-                aria-label="Cerrar"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Contenido sin scrollbars anidadas - Estilo Linear/Stripe */}
-            <form onSubmit={handleSaveProductSubmit} className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4 sm:space-y-5 text-xs text-slate-900 dark:text-slate-100">
-              {/* Nombre del Producto */}
-              <div>
-                <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5 text-xs">
-                  Nombre del Producto <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={productFormData.name}
-                  onChange={(e) => setProductFormData({ ...productFormData, name: e.target.value })}
-                  placeholder="Ej: Zumo de Naranja Natural"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
-                />
-              </div>
-
-              {/* Selector Obligatorio de Categoría + Acceso Directo para Crear Nueva */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-slate-700 dark:text-slate-300 font-bold text-xs">
-                    Categoría <span className="text-rose-500">*</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowInlineNewCategory(!showInlineNewCategory)}
-                    className="min-h-[36px] px-3 rounded-full text-[11px] font-bold text-[#8B5CF6] hover:bg-[#8B5CF6]/10 flex items-center gap-1 cursor-pointer transition"
-                  >
-                    {showInlineNewCategory ? (
-                      <span>Cancelar</span>
-                    ) : (
-                      <>
-                        <Plus className="w-3 h-3 stroke-[2.5]" />
-                        <span>Añadir categoría</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {showInlineNewCategory ? (
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Nombre de la nueva categoría..."
-                      value={inlineCategoryName}
-                      onChange={(e) => setInlineCategoryName(e.target.value)}
-                      className="flex-1 min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#8B5CF6] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#8B5CF6]"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleCreateInlineCategory}
-                      className="min-h-[44px] px-5 py-2.5 bg-[#0B1A2D] hover:bg-[#132A45] text-white rounded-full font-bold text-xs flex items-center gap-1.5 cursor-pointer shrink-0 transition"
-                    >
-                      <Check className="w-3.5 h-3.5 text-[#B7F229]" />
-                      <span>Crear</span>
-                    </button>
-                  </div>
-                ) : (
-                  <select
-                    required
-                    value={productFormData.category}
-                    onChange={(e) => setProductFormData({ ...productFormData, category: e.target.value })}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
-                  >
-                    {customCategories.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              {/* Precio y Stock Inicial - Retícula limpia 2 columnas */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5 text-xs">
-                    Precio (€) <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    step="0.10"
-                    required
-                    value={productFormData.price}
-                    onChange={(e) => setProductFormData({ ...productFormData, price: parseFloat(e.target.value) || 0 })}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5 text-xs">
-                    Stock Inicial (uds)
-                  </label>
-                  <input
-                    type="number"
-                    value={productFormData.stock}
-                    onChange={(e) => setProductFormData({ ...productFormData, stock: parseInt(e.target.value) || 0 })}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
-                  />
-                </div>
-              </div>
-
-              {/* Selector de Sede Asignada al Producto */}
-              {venues && venues.length > 0 && (
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5 text-xs">
-                    Sede Asignada
-                  </label>
-                  <select
-                    value={productFormData.venueId}
-                    onChange={(e) => setProductFormData({ ...productFormData, venueId: e.target.value })}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
-                  >
-                    {venues.map((v) => (
-                      <option key={`prod-form-venue-${v.id}`} value={v.id}>
-                        {v.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {/* Imagen del Producto (URL o Presets) */}
-              <div className="space-y-2">
-                <label className="block text-slate-700 dark:text-slate-300 font-bold text-xs">
-                  Imagen del Producto
-                </label>
-
-                {productFormData.imageUrl && (
-                  <div className="relative rounded-[20px] overflow-hidden border border-slate-200/80 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] h-32 flex items-center justify-center">
-                    <img
-                      src={productFormData.imageUrl}
-                      alt="Vista previa"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = getFallbackProductImage(productFormData.category);
-                      }}
-                      className="w-full h-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setProductFormData({ ...productFormData, imageUrl: '' })}
-                      className="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center bg-slate-900/70 hover:bg-slate-900 text-white transition cursor-pointer"
-                      title="Eliminar imagen"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
-
-                {/* Presets de imágenes de catálogo oficiales */}
-                <div>
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1.5">
-                    Presets de imagen recomendados
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {PRESET_PRODUCT_IMAGES.map((imgItem) => (
-                      <button
-                        key={imgItem.label}
-                        type="button"
-                        onClick={() => setProductFormData({ ...productFormData, imageUrl: imgItem.url })}
-                        className={`min-h-[36px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
-                          productFormData.imageUrl === imgItem.url
-                            ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] border-transparent shadow-xs'
-                            : 'bg-slate-100 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
-                        }`}
-                      >
-                        {imgItem.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Input URL + Botón Subir Archivo */}
-                <div className="flex gap-2">
-                  <input
-                    type="url"
-                    value={productFormData.imageUrl}
-                    onChange={(e) => setProductFormData({ ...productFormData, imageUrl: e.target.value })}
-                    placeholder="URL de imagen (https://...)"
-                    className="flex-1 min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#B7F229] focus:border-[#B7F229] transition shadow-2xs"
-                  />
-                  <label className="min-h-[44px] px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold rounded-full cursor-pointer flex items-center gap-1.5 shrink-0 transition text-xs border border-slate-200/80 dark:border-[#1A314D]">
-                    <Upload className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                    <span>Subir</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          const reader = new FileReader();
-                          reader.onload = (evt) => {
-                            if (evt.target?.result) {
-                              setProductFormData({ ...productFormData, imageUrl: String(evt.target.result) });
-                            }
-                          };
-                          reader.readAsDataURL(file);
-                        }
-                      }}
-                    />
-                  </label>
-                </div>
-              </div>
-            </form>
-
-            {/* Modal Footer Sólido y Simétrico a Ancho Completo (Distribución Equitativa 50/50) */}
-            <div className="sticky bottom-0 z-20 px-5 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 dark:border-[#1A314D] bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md shrink-0 mt-auto">
-              <div className="grid grid-cols-2 gap-3 w-full">
-                <button
-                  type="button"
-                  onClick={() => setProductFormModalOpen(false)}
-                  className="w-full min-h-[48px] py-3 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer active:scale-[0.99] flex items-center justify-center text-center whitespace-nowrap"
-                >
-                  <span>Cancelar</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveProductSubmit}
-                  className="w-full min-h-[48px] py-3 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#a6e61f] dark:text-[#0B1A2D] font-bold text-xs sm:text-sm border border-transparent shadow-md transition active:scale-[0.99] cursor-pointer flex items-center justify-center text-center whitespace-nowrap"
-                >
-                  <span>Guardar Producto</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ======================================================================
           MODAL: PÁGINA DE DETALLE COMPLETO DE PRODUCTO
@@ -3420,7 +3443,7 @@ export const AdminCafePOS: React.FC = () => {
                           <div className="flex items-center justify-between pt-1">
                             {/* Presets rápidos */}
                             <div className="flex items-center gap-1 overflow-x-auto hide-scrollbar">
-                              {PRESET_PRODUCT_IMAGES.slice(0, 3).map((p) => (
+                              {CAFE_PRESET_PRODUCT_IMAGES.slice(0, 3).map((p) => (
                                 <button
                                   key={p.label}
                                   type="button"

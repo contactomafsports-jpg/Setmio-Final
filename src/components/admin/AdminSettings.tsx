@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
-import { DiscountCoupon, ClassVoucher } from '../../types/database';
+import { ClubVenue, useApp } from '../../context/AppContext';
+import { DiscountCoupon, ClassVoucher, VenueSettingsOverride } from '../../types/database';
 import { formatEuro, formatDateDdMmYyyy } from '../../lib/format';
+import { buildClubAdminPath } from '../../lib/bookingStatus';
 import {
   Save,
   Sun,
@@ -14,10 +15,15 @@ import {
   EyeOff,
   Check,
   Trash2,
+  Building2,
+  Edit3,
+  Archive,
+  RotateCcw,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { AdminNotificationSettings } from './AdminNotificationSettings';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminTaskSheet } from './AdminUI';
+import { AdminConfirmModal, AdminTaskSheet } from './AdminUI';
 
 export interface DaySchedule {
   day: string;
@@ -46,10 +52,26 @@ const SUBTEXT_CLASS =
   'text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed';
 
 export const AdminSettings: React.FC = () => {
-  const { currentTenant, updateCurrentTenant, triggerDemoToast, theme, setTheme, courts, t } = useApp();
+  const {
+    currentTenant,
+    updateCurrentTenant,
+    triggerDemoToast,
+    theme,
+    setTheme,
+    courts,
+    allVenues,
+    addVenue,
+    updateVenue,
+    archiveVenue,
+    restoreVenue,
+    updateVenueSettingsOverride,
+    resetVenueSettingsOverride,
+    getEffectiveVenueSettings,
+    t,
+  } = useApp();
 
   const [activeSection, setActiveSection] = useState<
-    'general' | 'payments' | 'promos' | 'ai' | 'shipping' | 'notifications'
+    'general' | 'venues' | 'payments' | 'promos' | 'ai' | 'shipping' | 'notifications'
   >('general');
 
   // Sync URL subroutes
@@ -64,6 +86,8 @@ export const AdminSettings: React.FC = () => {
         pathname.includes('/avisos')
       ) {
         setActiveSection('notifications');
+      } else if (pathname.includes('/sedes')) {
+        setActiveSection('venues');
       } else if (pathname === '/gestion/ajustes/ia' || pathname.endsWith('/ia')) {
         setActiveSection('ai');
       } else if (
@@ -96,6 +120,119 @@ export const AdminSettings: React.FC = () => {
     window.addEventListener('popstate', handleUrlSettings);
     return () => window.removeEventListener('popstate', handleUrlSettings);
   }, []);
+
+  // Venues & Inheritance State
+  const managedVenues = React.useMemo(
+    () => (allVenues || []).filter((v) => v.id !== 'all'),
+    [allVenues]
+  );
+  const activeVenuesList = managedVenues.filter((v) => !v.archived);
+  const archivedVenuesList = managedVenues.filter((v) => v.archived);
+  const [selectedConfigVenueId, setSelectedConfigVenueId] = useState<string>(
+    () => managedVenues[0]?.id || 'venue-san-mateo'
+  );
+  const [isVenueFormOpen, setIsVenueFormOpen] = useState(false);
+  const [editingVenueId, setEditingVenueId] = useState<string | null>(null);
+  const [venueToArchive, setVenueToArchive] = useState<ClubVenue | null>(null);
+  const [venueForm, setVenueForm] = useState({
+    name: '',
+    shortName: '',
+    city: '',
+    address: '',
+    phone: '',
+    email: '',
+    indoorCourts: 4,
+    outdoorCourts: 2,
+  });
+
+  const configVenue =
+    managedVenues.find((v) => v.id === selectedConfigVenueId) || activeVenuesList[0] || managedVenues[0];
+  const effectiveConfigVenue = configVenue ? getEffectiveVenueSettings(configVenue.id) : null;
+  const [venueOverrideDraft, setVenueOverrideDraft] = useState<VenueSettingsOverride>({
+    inheritClubSettings: true,
+  });
+
+  useEffect(() => {
+    if (!configVenue) return;
+    const eff = getEffectiveVenueSettings(configVenue.id);
+    setVenueOverrideDraft({
+      inheritClubSettings: eff.isInherited,
+      bookingAdvanceDays: eff.bookingAdvanceDays,
+      cancellationWindowHours: eff.cancellationWindowHours,
+      splitPaymentAllowed: eff.splitPaymentAllowed,
+      playerMatchCreationAllowed: eff.playerMatchCreationAllowed,
+      globalPaymentOption: eff.globalPaymentOption,
+      contactPhone: eff.contactPhone,
+      contactEmail: eff.contactEmail,
+    });
+  }, [configVenue?.id, configVenue?.settingsOverride, getEffectiveVenueSettings]);
+
+  const handleOpenNewVenue = () => {
+    setEditingVenueId(null);
+    setVenueForm({
+      name: '',
+      shortName: '',
+      city: '',
+      address: '',
+      phone: currentTenant.contactPhone || '',
+      email: currentTenant.contactEmail || '',
+      indoorCourts: 4,
+      outdoorCourts: 0,
+    });
+    setIsVenueFormOpen(true);
+  };
+
+  const handleOpenEditVenue = (v: ClubVenue) => {
+    setEditingVenueId(v.id);
+    setVenueForm({
+      name: v.name,
+      shortName: v.shortName,
+      city: v.city,
+      address: v.address,
+      phone: v.phone || currentTenant.contactPhone || '',
+      email: v.email || currentTenant.contactEmail || '',
+      indoorCourts: v.indoorCourts,
+      outdoorCourts: v.outdoorCourts,
+    });
+    setIsVenueFormOpen(true);
+  };
+
+  const handleSaveVenueForm = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!venueForm.name.trim()) return;
+    const indoor = Math.max(0, Number(venueForm.indoorCourts) || 0);
+    const outdoor = Math.max(0, Number(venueForm.outdoorCourts) || 0);
+    const totalCourts = Math.max(1, indoor + outdoor);
+
+    if (editingVenueId) {
+      updateVenue(editingVenueId, {
+        name: venueForm.name.trim(),
+        shortName: venueForm.shortName.trim() || venueForm.name.trim(),
+        city: venueForm.city.trim(),
+        address: venueForm.address.trim(),
+        phone: venueForm.phone.trim() || undefined,
+        email: venueForm.email.trim() || undefined,
+        indoorCourts: indoor,
+        outdoorCourts: outdoor,
+        courtsCount: totalCourts,
+      });
+    } else {
+      const created = addVenue({
+        name: venueForm.name.trim(),
+        shortName: venueForm.shortName.trim() || venueForm.name.trim(),
+        city: venueForm.city.trim() || 'Galicia',
+        address: venueForm.address.trim() || 'Dirección por definir',
+        phone: venueForm.phone.trim() || undefined,
+        email: venueForm.email.trim() || undefined,
+        indoorCourts: indoor,
+        outdoorCourts: outdoor,
+        courtsCount: totalCourts,
+      });
+      setSelectedConfigVenueId(created.id);
+    }
+    setIsVenueFormOpen(false);
+    setEditingVenueId(null);
+  };
 
   // General Club Identity & Fiscal Fields
   const [clubName, setClubName] = useState(currentTenant.name || 'Centro de Pádel San Mateo');
@@ -561,13 +698,14 @@ export const AdminSettings: React.FC = () => {
     );
   };
 
-  const tabs: { id: typeof activeSection; label: string }[] = [
-    { id: 'general', label: 'General' },
-    { id: 'payments', label: 'Pagos y Políticas' },
-    { id: 'promos', label: 'Cupones y Bonos' },
-    { id: 'ai', label: 'IA Multicanal' },
-    { id: 'shipping', label: 'Envíos' },
-    { id: 'notifications', label: 'Notificaciones' },
+  const tabs: { id: typeof activeSection; label: string; subPath: string }[] = [
+    { id: 'general', label: 'General', subPath: '/gestion/ajustes' },
+    { id: 'venues', label: 'Sedes', subPath: '/gestion/ajustes/sedes' },
+    { id: 'payments', label: 'Pagos y Políticas', subPath: '/gestion/ajustes/pagos' },
+    { id: 'promos', label: 'Cupones y Bonos', subPath: '/gestion/ajustes/cupones' },
+    { id: 'ai', label: 'IA Multicanal', subPath: '/gestion/ajustes/ia' },
+    { id: 'shipping', label: 'Envíos', subPath: '/gestion/ajustes/envios' },
+    { id: 'notifications', label: 'Notificaciones', subPath: '/gestion/ajustes/notificaciones' },
   ];
 
   return (
@@ -586,7 +724,16 @@ export const AdminSettings: React.FC = () => {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveSection(tab.id)}
+                onClick={() => {
+                  setActiveSection(tab.id);
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState(
+                      {},
+                      '',
+                      buildClubAdminPath(tab.subPath, currentTenant.slug)
+                    );
+                  }
+                }}
                 className={`min-h-[38px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   active
                     ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
@@ -599,6 +746,344 @@ export const AdminSettings: React.FC = () => {
           })}
         </div>
       </div>
+
+      {/* =====================================================================
+          PESTAÑA 2: SEDES Y HERENCIA DE CONFIGURACIÓN
+          ===================================================================== */}
+      {activeSection === 'venues' && (
+        <div className="divide-y divide-slate-200/80 dark:divide-[#1A314D] space-y-8">
+          <section className="pb-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
+                  Sedes del club ({activeVenuesList.length})
+                </h2>
+                <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
+                  Añade, edita, configura o archiva sedes. Por defecto cada sede hereda la configuración global del club.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenNewVenue}
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer shrink-0 self-start sm:self-auto"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>Añadir sede</span>
+              </button>
+            </div>
+
+            <div className="divide-y divide-slate-200/80 dark:divide-[#1A314D] border-t border-b border-slate-200/80 dark:border-[#1A314D]">
+              {activeVenuesList.map((v) => {
+                const eff = getEffectiveVenueSettings(v.id);
+                const isSelectedForConfig = configVenue?.id === v.id;
+                return (
+                  <div
+                    key={v.id}
+                    className={`py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 transition ${
+                      isSelectedForConfig ? 'bg-[#F5F7F8]/80 dark:bg-[#0E2239]/55 px-3 -mx-3 rounded-2xl' : ''
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                          {v.shortName || v.name}
+                        </span>
+                        {v.isMain && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]">
+                            Principal
+                          </span>
+                        )}
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            eff.isInherited
+                              ? 'bg-slate-100 dark:bg-[#071220] text-[#64748B] dark:text-slate-300'
+                              : 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD]'
+                          }`}
+                        >
+                          {eff.isInherited ? 'Heredado del club' : 'Personalizado en esta sede'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#64748B] dark:text-slate-400">
+                        {v.city} · {v.address} ·{' '}
+                        <span className="font-semibold tabular-nums text-[#0B1A2D] dark:text-slate-200">
+                          {v.courtsCount} pistas
+                        </span>{' '}
+                        ({v.indoorCourts} indoor, {v.outdoorCourts} exterior)
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditVenue(v)}
+                        className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Editar</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedConfigVenueId(v.id)}
+                        className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
+                          isSelectedForConfig
+                            ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                            : 'border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200'
+                        }`}
+                      >
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                        <span>Configurar</span>
+                      </button>
+
+                      {!v.isMain && (
+                        <button
+                          type="button"
+                          onClick={() => setVenueToArchive(v)}
+                          className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Archive className="w-3.5 h-3.5" />
+                          <span>Archivar</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {archivedVenuesList.length > 0 && (
+              <div className="pt-3 space-y-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Sedes archivadas ({archivedVenuesList.length})
+                </h3>
+                <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
+                  {archivedVenuesList.map((v) => (
+                    <div
+                      key={v.id}
+                      className="py-3 flex items-center justify-between gap-3 text-xs opacity-80"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-bold text-[#0B1A2D] dark:text-white">
+                          {v.shortName || v.name}
+                        </span>
+                        <span className="text-[#64748B] dark:text-slate-400 ml-2">{v.city}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => restoreVenue(v.id)}
+                        className="min-h-[38px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Restaurar</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Herencia club vs sede seleccionada */}
+          {configVenue && effectiveConfigVenue && (
+            <section className="pt-4 pb-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                    <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
+                      Herencia y ajustes de {configVenue.shortName || configVenue.name}
+                    </h3>
+                  </div>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
+                    {venueOverrideDraft.inheritClubSettings
+                      ? 'Esta sede hereda automáticamente antelación, cancelaciones, cobro y contacto del club.'
+                      : 'Modo personalizado activo: estos valores prevalecen sobre la configuración general del club.'}
+                  </p>
+                </div>
+
+                {!venueOverrideDraft.inheritClubSettings && (
+                  <button
+                    type="button"
+                    onClick={() => resetVenueSettingsOverride(configVenue.id)}
+                    className="min-h-[40px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Restablecer herencia del club</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVenueOverrideDraft((prev) => ({ ...prev, inheritClubSettings: true }));
+                    updateVenueSettingsOverride(configVenue.id, { inheritClubSettings: true });
+                  }}
+                  className={`p-4 rounded-[18px] border text-left transition cursor-pointer ${
+                    venueOverrideDraft.inheritClubSettings
+                      ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239]'
+                      : 'border-slate-200/80 dark:border-[#1A314D]'
+                  }`}
+                >
+                  <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                    Heredado del club
+                  </div>
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-1">
+                    Usa las reglas globales definidas en General y Pagos ({currentTenant.settings?.bookingAdvanceDays ?? 14} días antelación, {currentTenant.settings?.cancellationWindowHours ?? 12}h cancelación).
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVenueOverrideDraft((prev) => ({ ...prev, inheritClubSettings: false }))
+                  }
+                  className={`p-4 rounded-[18px] border text-left transition cursor-pointer ${
+                    !venueOverrideDraft.inheritClubSettings
+                      ? 'border-[#8B5CF6] bg-white dark:bg-[#0E2239]'
+                      : 'border-slate-200/80 dark:border-[#1A314D]'
+                  }`}
+                >
+                  <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                    Personalizado en esta sede
+                  </div>
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-1">
+                    Sobrescribe reglas de reserva, cobro y contacto solo para {configVenue.shortName}.
+                  </p>
+                </button>
+              </div>
+
+              {!venueOverrideDraft.inheritClubSettings && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    updateVenueSettingsOverride(configVenue.id, {
+                      ...venueOverrideDraft,
+                      inheritClubSettings: false,
+                    });
+                  }}
+                  className="space-y-5 pt-2"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-4">
+                    <div>
+                      <label className={LABEL_CLASS}>Días de antelación (sede)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={90}
+                        value={venueOverrideDraft.bookingAdvanceDays ?? 14}
+                        onChange={(e) =>
+                          setVenueOverrideDraft((prev) => ({
+                            ...prev,
+                            bookingAdvanceDays: parseInt(e.target.value, 10) || 14,
+                          }))
+                        }
+                        className={`${INPUT_CLASS} tabular-nums`}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Cancelación libre (horas)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={72}
+                        value={venueOverrideDraft.cancellationWindowHours ?? 12}
+                        onChange={(e) =>
+                          setVenueOverrideDraft((prev) => ({
+                            ...prev,
+                            cancellationWindowHours: parseInt(e.target.value, 10) || 12,
+                          }))
+                        }
+                        className={`${INPUT_CLASS} tabular-nums`}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Opción de cobro (sede)</label>
+                      <select
+                        value={venueOverrideDraft.globalPaymentOption || 'both'}
+                        onChange={(e) =>
+                          setVenueOverrideDraft((prev) => ({
+                            ...prev,
+                            globalPaymentOption: e.target.value as VenueSettingsOverride['globalPaymentOption'],
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      >
+                        <option value="both">Ambos (Online y En Club)</option>
+                        <option value="online_only">Solo Pago Online</option>
+                        <option value="counter_only">Solo En Club (TPV)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Teléfono específico de sede</label>
+                      <input
+                        type="tel"
+                        value={venueOverrideDraft.contactPhone || ''}
+                        onChange={(e) =>
+                          setVenueOverrideDraft((prev) => ({ ...prev, contactPhone: e.target.value }))
+                        }
+                        className={`${INPUT_CLASS} tabular-nums`}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Email específico de sede</label>
+                      <input
+                        type="email"
+                        value={venueOverrideDraft.contactEmail || ''}
+                        onChange={(e) =>
+                          setVenueOverrideDraft((prev) => ({ ...prev, contactEmail: e.target.value }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div className="flex flex-col justify-end gap-2">
+                      <label className="flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={venueOverrideDraft.splitPaymentAllowed ?? true}
+                          onChange={(e) =>
+                            setVenueOverrideDraft((prev) => ({
+                              ...prev,
+                              splitPaymentAllowed: e.target.checked,
+                            }))
+                          }
+                          className="w-4 h-4 accent-[#0B1A2D] dark:accent-[#B7F229]"
+                        />
+                        <span>Pago dividido en esta sede</span>
+                      </label>
+                      <label className="flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={venueOverrideDraft.playerMatchCreationAllowed ?? true}
+                          onChange={(e) =>
+                            setVenueOverrideDraft((prev) => ({
+                              ...prev,
+                              playerMatchCreationAllowed: e.target.checked,
+                            }))
+                          }
+                          className="w-4 h-4 accent-[#0B1A2D] dark:accent-[#B7F229]"
+                        />
+                        <span>Jugadores abren partidas</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-sm transition inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>Guardar configuración de sede</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+            </section>
+          )}
+        </div>
+      )}
 
       {/* =====================================================================
           PESTAÑA 1: GENERAL (SIN GRANDES CONTENEDORES EN BLOQUE)
@@ -2210,6 +2695,158 @@ export const AdminSettings: React.FC = () => {
           </div>
         </form>
       </AdminTaskSheet>
+
+      {/* =====================================================================
+          SHEET: AÑADIR / EDITAR SEDE
+          ===================================================================== */}
+      <AdminTaskSheet
+        isOpen={isVenueFormOpen}
+        onClose={() => {
+          setIsVenueFormOpen(false);
+          setEditingVenueId(null);
+        }}
+        title={editingVenueId ? 'Editar sede del club' : 'Nueva sede del club'}
+        subtitle="Configura los datos básicos y pistas de esta instalación"
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setIsVenueFormOpen(false);
+                setEditingVenueId(null);
+              }}
+              className="min-h-[46px] px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="settings-venue-form"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs cursor-pointer"
+            >
+              {editingVenueId ? 'Guardar cambios' : 'Crear sede'}
+            </button>
+          </div>
+        }
+      >
+        <form id="settings-venue-form" onSubmit={handleSaveVenueForm} className="space-y-4 text-xs">
+          <div>
+            <label className={LABEL_CLASS}>Nombre oficial de la sede *</label>
+            <input
+              type="text"
+              required
+              placeholder="Ej. Sede Ferrol · Esteiro Pádel"
+              value={venueForm.name}
+              onChange={(e) => setVenueForm((prev) => ({ ...prev, name: e.target.value }))}
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={LABEL_CLASS}>Nombre corto (selector)</label>
+              <input
+                type="text"
+                placeholder="Ej. Sede Ferrol"
+                value={venueForm.shortName}
+                onChange={(e) => setVenueForm((prev) => ({ ...prev, shortName: e.target.value }))}
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Ciudad / Localidad</label>
+              <input
+                type="text"
+                placeholder="Ferrol"
+                value={venueForm.city}
+                onChange={(e) => setVenueForm((prev) => ({ ...prev, city: e.target.value }))}
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+          <div>
+            <label className={LABEL_CLASS}>Dirección</label>
+            <input
+              type="text"
+              placeholder="Avda. de Esteiro 44"
+              value={venueForm.address}
+              onChange={(e) => setVenueForm((prev) => ({ ...prev, address: e.target.value }))}
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={LABEL_CLASS}>Teléfono</label>
+              <input
+                type="tel"
+                value={venueForm.phone}
+                onChange={(e) => setVenueForm((prev) => ({ ...prev, phone: e.target.value }))}
+                className={`${INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Email</label>
+              <input
+                type="email"
+                value={venueForm.email}
+                onChange={(e) => setVenueForm((prev) => ({ ...prev, email: e.target.value }))}
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={LABEL_CLASS}>Pistas indoor</label>
+              <input
+                type="number"
+                min={0}
+                value={venueForm.indoorCourts}
+                onChange={(e) =>
+                  setVenueForm((prev) => ({
+                    ...prev,
+                    indoorCourts: parseInt(e.target.value, 10) || 0,
+                  }))
+                }
+                className={`${INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Pistas exteriores</label>
+              <input
+                type="number"
+                min={0}
+                value={venueForm.outdoorCourts}
+                onChange={(e) =>
+                  setVenueForm((prev) => ({
+                    ...prev,
+                    outdoorCourts: parseInt(e.target.value, 10) || 0,
+                  }))
+                }
+                className={`${INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+          </div>
+        </form>
+      </AdminTaskSheet>
+
+      <AdminConfirmModal
+        isOpen={Boolean(venueToArchive)}
+        onClose={() => setVenueToArchive(null)}
+        onConfirm={() => {
+          if (venueToArchive) {
+            archiveVenue(venueToArchive.id);
+            setVenueToArchive(null);
+          }
+        }}
+        title="Archivar sede"
+        description={
+          venueToArchive
+            ? `La sede "${venueToArchive.shortName || venueToArchive.name}" dejará de mostrarse en los selectores operativos. Podrás restaurarla cuando quieras.`
+            : ''
+        }
+        confirmLabel="Archivar sede"
+        tone="danger"
+      />
     </div>
   );
 };

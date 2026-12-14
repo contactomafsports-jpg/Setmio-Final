@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OpenMatch } from '../../types/database';
 import { formatDateDdMmYyyy, formatEuro } from '../../lib/format';
@@ -10,7 +10,7 @@ import {
   UserCheck,
   Check,
 } from 'lucide-react';
-import { AdminFormFooter, useAdminShell } from './AdminUI';
+import { AdminFormFooter, AdminFormHeader, useScrollResetOnOpen } from './AdminUI';
 
 export interface NewMatchModalProps {
   isOpen: boolean;
@@ -31,7 +31,8 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 }) => {
   const {
     courts,
-    venues,
+    venues: allVenues,
+    getAccessibleVenues,
     isMultiVenue,
     selectedVenueId,
     createOpenMatch,
@@ -39,6 +40,8 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
     currentTenant,
     triggerDemoToast,
   } = useApp();
+
+  const venues = getAccessibleVenues();
 
   const todayStr = useMemo(() => {
     if (defaultDate) return defaultDate;
@@ -51,7 +54,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
   // Form State
   const [modalVenueId, setModalVenueId] = useState<string>(
-    defaultVenueId || (selectedVenueId !== 'all' ? selectedVenueId : (venues[1]?.id || venues[0]?.id || 'venue-san-mateo'))
+    defaultVenueId || (selectedVenueId !== 'all' ? selectedVenueId : (venues.find((v) => v.id !== 'all')?.id || allVenues[1]?.id || allVenues[0]?.id || 'venue-san-mateo'))
   );
   const [selectedCourtId, setSelectedCourtId] = useState<string>(defaultCourtId || courts[0]?.id || 'court-1');
   const [matchDate, setMatchDate] = useState<string>(todayStr);
@@ -87,24 +90,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
     }
   }, [isOpen, isPage]);
 
-  const { setHeaderSync } = useAdminShell();
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  useEffect(() => {
-    if (!isOpen || !isPage) return;
-    setHeaderSync({
-      stickyTitle: 'Nueva partida',
-      backAction: () => onCloseRef.current(),
-    });
-    return () => {
-      setHeaderSync({
-        stickyTitle: '',
-        backAction: null,
-      });
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, isPage]);
+  useScrollResetOnOpen(isOpen && isPage);
 
   // Filter courts by venue
   const availableCourts = useMemo(() => {
@@ -216,10 +202,16 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
   const formContent = (
     <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100">
-      {!isPage && (
+      {isPage ? (
+        <AdminFormHeader
+          title="Nueva partida"
+          eyebrow={venueLabel}
+          onBack={onClose}
+        />
+      ) : (
         <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3.5">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[22px] leading-[28px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
+            <h2 className="text-[22px] leading-[28px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words">
               Nueva partida
             </h2>
           </div>

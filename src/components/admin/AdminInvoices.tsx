@@ -23,7 +23,7 @@ import {
   Globe,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminConfirmModal, AdminTaskSheet } from './AdminUI';
+import { AdminConfirmModal, AdminKPIStrip, AdminTaskSheet } from './AdminUI';
 import {
   formatEuro,
   formatDateDdMmYyyy,
@@ -43,8 +43,12 @@ export const AdminInvoices: React.FC = () => {
     createRectificativeInvoice,
     currentTenant,
     selectedVenue,
+    selectedVenueId,
+    isMultiVenue,
     triggerDemoToast,
   } = useApp();
+
+  const isAllVenues = !isMultiVenue || !selectedVenueId || selectedVenueId === 'all';
 
   // Validación geográfica y fiscal: Veri*factu / AEAT aplica exclusivamente a sedes/clubes en España
   const isSpainClub = useMemo(() => {
@@ -90,9 +94,15 @@ export const AdminInvoices: React.FC = () => {
   const thirtyDaysAgoIso = getRelativeIsoDate(-30);
   const currentMonthPrefix = todayIso.slice(0, 7);
 
+  const venueScopedInvoices = useMemo(() => {
+    return isAllVenues
+      ? invoices
+      : invoices.filter((inv) => !inv.venueId || inv.venueId === selectedVenueId);
+  }, [invoices, isAllVenues, selectedVenueId]);
+
   // Filtered invoices
   const filteredInvoices = useMemo(() => {
-    return invoices.filter((inv) => {
+    return venueScopedInvoices.filter((inv) => {
       // Status filter
       if (statusFilter !== 'all') {
         if (statusFilter === 'rectified' && inv.status !== 'rectified') return false;
@@ -132,32 +142,32 @@ export const AdminInvoices: React.FC = () => {
       }
       return true;
     });
-  }, [invoices, statusFilter, dateFilter, todayIso, sevenDaysAgoIso, thirtyDaysAgoIso, currentMonthPrefix, channelFilter, verifactuFilter, searchQuery, isSpainClub]);
+  }, [venueScopedInvoices, statusFilter, dateFilter, todayIso, sevenDaysAgoIso, thirtyDaysAgoIso, currentMonthPrefix, channelFilter, verifactuFilter, searchQuery, isSpainClub]);
 
   // Financial KPI calculations
   const totalInvoiced = useMemo(() => {
-    return invoices.reduce((sum, inv) => sum + (inv.status !== 'canceled' ? inv.total : 0), 0);
-  }, [invoices]);
+    return venueScopedInvoices.reduce((sum, inv) => sum + (inv.status !== 'canceled' ? inv.total : 0), 0);
+  }, [venueScopedInvoices]);
 
   const totalPaid = useMemo(() => {
-    return invoices
+    return venueScopedInvoices
       .filter((inv) => inv.status === 'paid')
       .reduce((sum, inv) => sum + inv.total, 0);
-  }, [invoices]);
+  }, [venueScopedInvoices]);
 
   const totalPending = useMemo(() => {
-    return invoices
+    return venueScopedInvoices
       .filter((inv) => inv.status === 'pending')
       .reduce((sum, inv) => sum + inv.total, 0);
-  }, [invoices]);
+  }, [venueScopedInvoices]);
 
   const pendingVerifactuCount = useMemo(() => {
-    return invoices.filter((inv) => inv.verifactu_status === 'pending').length;
-  }, [invoices]);
+    return venueScopedInvoices.filter((inv) => inv.verifactu_status === 'pending').length;
+  }, [venueScopedInvoices]);
 
   // Payment channel breakdown
   const channelBreakdown = useMemo(() => {
-    const paidInvoices = invoices.filter((i) => i.status === 'paid');
+    const paidInvoices = venueScopedInvoices.filter((i) => i.status === 'paid');
     const online = paidInvoices
       .filter((i) => i.paymentMethod === 'online')
       .reduce((sum, i) => sum + i.total, 0);
@@ -182,7 +192,7 @@ export const AdminInvoices: React.FC = () => {
       other,
       otherPercent: Math.round((other / total) * 100),
     };
-  }, [invoices]);
+  }, [venueScopedInvoices]);
 
   // Handler for creating invoice
   const handleCreateInvoiceSubmit = (e: React.FormEvent) => {
@@ -199,6 +209,7 @@ export const AdminInvoices: React.FC = () => {
       total: Number(newAmount),
       paymentMethod: newPaymentMethod,
       status: newStatus,
+      venueId: !isAllVenues ? selectedVenueId : undefined,
     });
 
     setShowNewInvoiceModal(false);
@@ -261,7 +272,7 @@ export const AdminInvoices: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowNewInvoiceModal(true)}
-            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva factura"
             aria-label="Nueva factura"
           >
@@ -307,75 +318,41 @@ export const AdminInvoices: React.FC = () => {
       )}
 
       {/* ======================================================================
-          2. KPIS FINANCIEROS COMPACTOS (SINGLE-ELEVATION)
+          2. KPIS FINANCIEROS (STRIP UNIFICADO SIN CAJAS)
           ====================================================================== */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-          <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
-            Total Facturado
-          </span>
-          <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight truncate">
-            {formatEuro(totalInvoiced)}
-          </div>
-          <span className="text-xs text-[#64748B] dark:text-slate-400 font-medium tracking-normal truncate">
-            {formatQuantity(invoices.length, 'factura emitida', 'facturas emitidas')}
-          </span>
-        </div>
-
-        <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-          <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
-            Cobros Realizados
-          </span>
-          <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums tracking-tight truncate">
-            {formatEuro(totalPaid)}
-          </div>
-          <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium truncate">
-            Efectividad:{' '}
-            <strong className="text-[#0B1A2D] dark:text-white tabular-nums">
-              {Math.round((totalPaid / (totalInvoiced || 1)) * 100)}%
-            </strong>
-          </span>
-        </div>
-
-        <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-          <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
-            Pendiente de Cobro
-          </span>
-          <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight truncate">
-            {formatEuro(totalPending)}
-          </div>
-          <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium truncate">
-            Transferencias / mostrador
-          </span>
-        </div>
-
-        {isSpainClub ? (
-          <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
-              Cumplimiento AEAT
-            </span>
-            <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight">
-              {invoices.length - pendingVerifactuCount} / {invoices.length}
-            </div>
-            <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium flex items-center gap-1 truncate">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-              <span>Huella SHA-256</span>
-            </span>
-          </div>
-        ) : (
-          <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
-              Ticket Medio
-            </span>
-            <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight truncate">
-              {formatEuro(totalInvoiced / (invoices.length || 1))}
-            </div>
-            <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium truncate">
-              Media por factura emitida
-            </span>
-          </div>
-        )}
-      </div>
+      <AdminKPIStrip
+        items={[
+          {
+            label: 'Total Facturado',
+            value: formatEuro(totalInvoiced),
+            hint: formatQuantity(venueScopedInvoices.length, 'factura emitida', 'facturas emitidas'),
+          },
+          {
+            label: 'Cobros Realizados',
+            value: formatEuro(totalPaid),
+            hint: `Efectividad ${Math.round((totalPaid / (totalInvoiced || 1)) * 100)}%`,
+            tone: 'delta',
+          },
+          {
+            label: 'Pendiente de Cobro',
+            value: formatEuro(totalPending),
+            hint: 'Transferencias / mostrador',
+            tone: totalPending > 0 ? 'accent' : 'neutral',
+          },
+          isSpainClub
+            ? {
+                label: 'Cumplimiento AEAT',
+                value: `${venueScopedInvoices.length - pendingVerifactuCount} / ${venueScopedInvoices.length}`,
+                hint: 'Huella SHA-256',
+                tone: pendingVerifactuCount > 0 ? 'accent' : 'delta',
+              }
+            : {
+                label: 'Ticket Medio',
+                value: formatEuro(totalInvoiced / (venueScopedInvoices.length || 1)),
+                hint: 'Media por factura',
+              },
+        ]}
+      />
 
       {/* ======================================================================
           3. DESGLOSE POR CANAL DE COBRO (COMPACTO Y SIN CAJAS ANIDADAS)
@@ -572,10 +549,10 @@ export const AdminInvoices: React.FC = () => {
           {/* Fila 2: Sub-tabs compactos de Estado */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x">
             {[
-              { id: 'all', label: 'Todas', count: invoices.length },
-              { id: 'paid', label: 'Cobradas', count: invoices.filter((i) => i.status === 'paid').length },
-              { id: 'pending', label: 'Pendientes', count: invoices.filter((i) => i.status === 'pending').length },
-              { id: 'rectified', label: 'Rectificativas', count: invoices.filter((i) => i.status === 'rectified').length },
+              { id: 'all', label: 'Todas', count: venueScopedInvoices.length },
+              { id: 'paid', label: 'Cobradas', count: venueScopedInvoices.filter((i) => i.status === 'paid').length },
+              { id: 'pending', label: 'Pendientes', count: venueScopedInvoices.filter((i) => i.status === 'pending').length },
+              { id: 'rectified', label: 'Rectificativas', count: venueScopedInvoices.filter((i) => i.status === 'rectified').length },
             ].map((tab) => (
               <button
                 key={tab.id}

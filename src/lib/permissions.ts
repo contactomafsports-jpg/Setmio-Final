@@ -25,7 +25,7 @@ export type PermissionAction =
 
 export interface PermissionCheckResult {
   allowed: boolean;
-  reason?: 'role_forbidden' | 'plan_limit' | 'tenant_type_mismatch' | 'demo_locked';
+  reason?: 'role_forbidden' | 'plan_limit' | 'tenant_type_mismatch' | 'demo_locked' | 'venue_forbidden';
   message?: string;
   requiredPlan?: PlanTier;
 }
@@ -35,11 +35,30 @@ export function checkPermission(
   action: PermissionAction,
   tenantType: TenantType,
   plan: PlanTier,
-  isDemoLocked: boolean = false
+  isDemoLocked: boolean = false,
+  assignedVenueIds?: string[],
+  targetVenueId?: string
 ): PermissionCheckResult {
   // Superadmin has absolute access across the entire platform
   if (role === 'SUPERADMIN') {
     return { allowed: true };
+  }
+
+  // Venue scope check for non-owner staff when operating on a specific venue
+  if (
+    targetVenueId &&
+    targetVenueId !== 'all' &&
+    role !== 'TENANT_OWNER' &&
+    Array.isArray(assignedVenueIds) &&
+    assignedVenueIds.length > 0 &&
+    !assignedVenueIds.includes('all') &&
+    !assignedVenueIds.includes(targetVenueId)
+  ) {
+    return {
+      allowed: false,
+      reason: 'venue_forbidden',
+      message: 'Tu perfil no tiene permisos asignados sobre esta sede operativa.',
+    };
   }
 
   // Demo locked protection (Section 10: Non-superadmin cannot change structural demo configuration)

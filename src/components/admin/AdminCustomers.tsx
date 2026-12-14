@@ -33,21 +33,480 @@ import {
   Lock,
   Crown,
 } from 'lucide-react';
+import { buildClubAdminPath } from '../../lib/bookingStatus';
 import { AdminMemberProfile } from './AdminMemberProfile';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
-  ADMIN_CARD_CLASS,
   ADMIN_INPUT_CLASS,
   ADMIN_TABS_TRACK,
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
   AdminConfirmModal,
+  AdminFormFooter,
+  AdminFormHeader,
+  AdminKPIStrip,
   AdminTaskSheet,
+  useScrollResetOnOpen,
 } from './AdminUI';
 
 export type { CustomerItem };
+
+export const NewCustomerPage: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
+  const {
+    currentTenant,
+    customers: customerList,
+    addCustomer,
+    setAdminTab,
+    isMultiVenue,
+    getAccessibleVenues,
+    selectedVenueId,
+    triggerDemoToast,
+    t,
+  } = useApp();
+
+  useScrollResetOnOpen(true);
+
+  const concreteVenues = getAccessibleVenues().filter((v) => v.id !== 'all');
+  const defaultVenueId =
+    selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
+      : concreteVenues[0]?.id || 'venue-san-mateo';
+
+  const [newPlayerForm, setNewPlayerForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    level: 3.5,
+    isMember: true,
+    memberNum: `SM-${415 + customerList.length}`,
+    position: 'Revés' as 'Drive' | 'Revés' | 'Ambas',
+    hand: 'Diestro' as 'Diestro' | 'Zurdo',
+    venueId: defaultVenueId,
+    initialBalance: 0,
+    feeAmount: 45,
+    isZeroFee: false,
+    chargeInitialFeeInPOS: true,
+    initialFeePaymentMethod: 'card' as 'cash' | 'card' | 'app',
+    recurringBilling: true,
+    recurringBillingType: 'stripe' as 'stripe' | 'manual',
+    recurringInterval: 'monthly' as 'monthly' | 'quarterly' | 'annual',
+  });
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const handleBack = () => {
+    if (onBack) {
+      onBack();
+      return;
+    }
+    setAdminTab('customers');
+    if (typeof window !== 'undefined') {
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath('/gestion/clientes', currentTenant.slug)
+      );
+    }
+  };
+
+  const validateNewPlayer = () => {
+    const errs: Record<string, string> = {};
+    if (!newPlayerForm.name.trim()) errs.name = 'El nombre y apellidos son obligatorios.';
+    if (!newPlayerForm.email.trim()) {
+      errs.email = 'El email es obligatorio.';
+    } else if (!/\S+@\S+\.\S+/.test(newPlayerForm.email)) {
+      errs.email = 'Introduce un email válido (ej: usuario@email.com).';
+    }
+    if (!newPlayerForm.phone.trim()) {
+      errs.phone = 'El teléfono es obligatorio.';
+    } else if (newPlayerForm.phone.replace(/[^\d]/g, '').length < 8) {
+      errs.phone = 'El teléfono debe contener al menos 8 dígitos.';
+    }
+    if (newPlayerForm.level < 1.0 || newPlayerForm.level > 7.0) {
+      errs.level = 'El nivel debe estar comprendido entre 1.00 y 7.00.';
+    }
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const handleCreatePlayer = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validateNewPlayer()) return;
+
+    const feeText = newPlayerForm.isMember
+      ? newPlayerForm.isZeroFee
+        ? 'Activo (Cuota 0€ · Exenta)'
+        : `Activo (${newPlayerForm.feeAmount}€/${
+            newPlayerForm.recurringInterval === 'monthly'
+              ? 'mes'
+              : newPlayerForm.recurringInterval === 'quarterly'
+              ? 'trim'
+              : 'año'
+          })`
+      : 'Esporádico';
+
+    const newPlayer = addCustomer({
+      name: newPlayerForm.name.trim(),
+      email: newPlayerForm.email.trim().toLowerCase(),
+      phone: newPlayerForm.phone.trim(),
+      memberNum: newPlayerForm.isMember
+        ? newPlayerForm.memberNum || `SM-${420 + customerList.length}`
+        : 'No socio',
+      level: Number(newPlayerForm.level),
+      balance: Number(newPlayerForm.initialBalance) || 0,
+      isMember: newPlayerForm.isMember,
+      hand: newPlayerForm.hand,
+      position: newPlayerForm.position,
+      status: feeText,
+      venueId: newPlayerForm.venueId,
+    });
+
+    const feeChargedNotice = newPlayerForm.isMember
+      ? newPlayerForm.isZeroFee
+        ? 'Socio registrado con Cuota 0 € (Convenio/Cortesía).'
+        : newPlayerForm.chargeInitialFeeInPOS
+        ? `Cuota inicial (${formatEuro(newPlayerForm.feeAmount)}) cobrada vía ${
+            newPlayerForm.initialFeePaymentMethod === 'cash'
+              ? 'Efectivo'
+              : newPlayerForm.initialFeePaymentMethod === 'card'
+              ? 'Tarjeta/Datáfono'
+              : 'App Push'
+          } en TPV.`
+        : 'Cuota pendiente de abono.'
+      : '';
+
+    triggerDemoToast(
+      'Cliente registrado',
+      `Ficha creada para ${newPlayer.name} con nivel ${newPlayer.level.toFixed(2)}. ${feeChargedNotice}`,
+      'success'
+    );
+
+    handleBack();
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto w-full space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+      <AdminFormHeader
+        title="Nuevo cliente"
+        eyebrow="Clientes"
+        onBack={handleBack}
+      />
+
+      <form
+        id="new-customer-form"
+        noValidate
+        onSubmit={handleCreatePlayer}
+        className="space-y-5 pb-40 sm:pb-36"
+      >
+        <section className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
+          <h2 className="text-[18px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            Datos personales y contacto
+          </h2>
+
+          <div>
+            <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              Nombre y apellidos *
+            </label>
+            <input
+              type="text"
+              placeholder="Ej: Marcos Regueiro"
+              value={newPlayerForm.name}
+              onChange={(e) => {
+                setNewPlayerForm({ ...newPlayerForm, name: e.target.value });
+                if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
+              }}
+              className={ADMIN_INPUT_CLASS}
+            />
+            {errors.name && <span className="text-rose-600 dark:text-rose-400 text-xs mt-1 block">{errors.name}</span>}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Email *
+              </label>
+              <input
+                type="email"
+                placeholder="marcos@email.com"
+                value={newPlayerForm.email}
+                onChange={(e) => {
+                  setNewPlayerForm({ ...newPlayerForm, email: e.target.value });
+                  if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
+                }}
+                className={ADMIN_INPUT_CLASS}
+              />
+              {errors.email && <span className="text-rose-600 dark:text-rose-400 text-xs mt-1 block">{errors.email}</span>}
+            </div>
+
+            <div>
+              <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Teléfono *
+              </label>
+              <input
+                type="tel"
+                placeholder="+34 600 11 22 33"
+                value={newPlayerForm.phone}
+                onChange={(e) => {
+                  setNewPlayerForm({ ...newPlayerForm, phone: e.target.value });
+                  if (errors.phone) setErrors((prev) => ({ ...prev, phone: '' }));
+                }}
+                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+              />
+              {errors.phone && <span className="text-rose-600 dark:text-rose-400 text-xs mt-1 block">{errors.phone}</span>}
+            </div>
+          </div>
+
+          {isMultiVenue && concreteVenues.length > 1 && (
+            <div>
+              <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Sede habitual
+              </label>
+              <select
+                value={newPlayerForm.venueId}
+                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, venueId: e.target.value })}
+                className={ADMIN_INPUT_CLASS}
+              >
+                {concreteVenues.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.shortName || v.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </section>
+
+        <section className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
+          <h2 className="text-[18px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            Perfil deportivo
+          </h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Nivel FEP (1.0 - 7.0)
+              </label>
+              <input
+                type="number"
+                step="0.05"
+                min="1.0"
+                max="7.0"
+                value={newPlayerForm.level}
+                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, level: parseFloat(e.target.value) || 3.5 })}
+                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+              />
+              {errors.level && <span className="text-rose-600 dark:text-rose-400 text-xs mt-1 block">{errors.level}</span>}
+            </div>
+
+            <div>
+              <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Posición
+              </label>
+              <select
+                value={newPlayerForm.position}
+                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, position: e.target.value as 'Drive' | 'Revés' | 'Ambas' })}
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="Revés">Revés</option>
+                <option value="Drive">Drive</option>
+                <option value="Ambas">Ambas</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Mano hábil
+              </label>
+              <select
+                value={newPlayerForm.hand}
+                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, hand: e.target.value as 'Diestro' | 'Zurdo' })}
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="Diestro">Diestro</option>
+                <option value="Zurdo">Zurdo</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
+          <label className="flex items-center gap-2.5 cursor-pointer font-bold text-[14px] text-[#0B1A2D] dark:text-white">
+            <input
+              type="checkbox"
+              checked={newPlayerForm.isMember}
+              onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isMember: e.target.checked })}
+              className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229] accent-[#0B1A2D] dark:accent-[#B7F229]"
+            />
+            <span>Es socio del club con cuota de membresía</span>
+          </label>
+
+          {newPlayerForm.isMember && (
+            <div className="space-y-4 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300 mb-1">
+                    Número de socio
+                  </label>
+                  <input
+                    type="text"
+                    value={newPlayerForm.memberNum}
+                    onChange={(e) => setNewPlayerForm({ ...newPlayerForm, memberNum: e.target.value })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300 mb-1">
+                    Saldo inicial de monedero (€)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="5"
+                    value={newPlayerForm.initialBalance}
+                    onChange={(e) => setNewPlayerForm({ ...newPlayerForm, initialBalance: parseFloat(e.target.value) || 0 })}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={newPlayerForm.isZeroFee}
+                  onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isZeroFee: e.target.checked })}
+                  className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                />
+                <span>{t('crm.zeroFeeOption', 'Registrar socio con cuota 0 € (Cortesía / Convenio / Cantera)')}</span>
+              </label>
+
+              {!newPlayerForm.isZeroFee && (
+                <div className="space-y-3.5 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                  <div className="grid grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-300 mb-1">
+                        {t('crm.initialFee', 'Cuota inicial (€)')}
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        step="5"
+                        value={newPlayerForm.feeAmount}
+                        onChange={(e) => setNewPlayerForm({ ...newPlayerForm, feeAmount: parseFloat(e.target.value) || 0 })}
+                        className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-300 mb-1">
+                        {t('crm.recurringInterval', 'Periodicidad')}
+                      </label>
+                      <select
+                        value={newPlayerForm.recurringInterval}
+                        onChange={(e) => setNewPlayerForm({ ...newPlayerForm, recurringInterval: e.target.value as 'monthly' | 'quarterly' | 'annual' })}
+                        className={ADMIN_INPUT_CLASS}
+                      >
+                        <option value="monthly">{t('crm.intervalMonthly', 'Mensual')}</option>
+                        <option value="quarterly">{t('crm.intervalQuarterly', 'Trimestral')}</option>
+                        <option value="annual">{t('crm.intervalAnnual', 'Anual')}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={newPlayerForm.chargeInitialFeeInPOS}
+                        onChange={(e) => setNewPlayerForm({ ...newPlayerForm, chargeInitialFeeInPOS: e.target.checked })}
+                        className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                      />
+                      <span>{t('crm.chargeInPOS', 'Cobrar cuota inicial directamente en el TPV')}</span>
+                    </label>
+
+                    {newPlayerForm.chargeInitialFeeInPOS && (
+                      <div className="grid grid-cols-3 gap-2 pt-1">
+                        {([
+                          { id: 'card', label: t('crm.methodCard', 'Tarjeta / Datáfono') },
+                          { id: 'cash', label: t('crm.methodCash', 'Efectivo') },
+                          { id: 'app', label: t('crm.methodApp', 'Cobro Push / App') },
+                        ] as const).map((method) => (
+                          <button
+                            key={method.id}
+                            type="button"
+                            onClick={() => setNewPlayerForm({ ...newPlayerForm, initialFeePaymentMethod: method.id })}
+                            className={`min-h-[42px] px-3 rounded-full text-xs font-bold border transition cursor-pointer ${
+                              newPlayerForm.initialFeePaymentMethod === method.id
+                                ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                                : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                            }`}
+                          >
+                            {method.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={newPlayerForm.recurringBilling}
+                        onChange={(e) => setNewPlayerForm({ ...newPlayerForm, recurringBilling: e.target.checked })}
+                        className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                      />
+                      <span>{t('crm.recurringBilling', 'Activar cobro recurrente periódico')}</span>
+                    </label>
+
+                    {newPlayerForm.recurringBilling && (
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setNewPlayerForm({ ...newPlayerForm, recurringBillingType: 'stripe' })}
+                          className={`min-h-[42px] px-3 rounded-full text-xs font-bold border transition cursor-pointer ${
+                            newPlayerForm.recurringBillingType === 'stripe'
+                              ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                              : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                          }`}
+                        >
+                          {t('crm.recurringStripe', 'Suscripción Stripe')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNewPlayerForm({ ...newPlayerForm, recurringBillingType: 'manual' })}
+                          className={`min-h-[42px] px-3 rounded-full text-xs font-bold border transition cursor-pointer ${
+                            newPlayerForm.recurringBillingType === 'manual'
+                              ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                              : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                          }`}
+                        >
+                          {t('crm.recurringManual', 'Mostrador / Remesa')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      </form>
+
+      <AdminFormFooter
+        summaryLeft={newPlayerForm.isMember ? `Socio ${newPlayerForm.memberNum}` : 'Cliente esporádico'}
+        summaryRight={
+          newPlayerForm.isMember && !newPlayerForm.isZeroFee
+            ? formatEuro(newPlayerForm.feeAmount)
+            : '0,00 €'
+        }
+        onCancel={handleBack}
+        submitLabel="Crear ficha de cliente"
+        formId="new-customer-form"
+      />
+    </div>
+  );
+};
 
 export const AdminCustomers: React.FC = () => {
   const {
@@ -59,7 +518,6 @@ export const AdminCustomers: React.FC = () => {
     setPlayerOriginTab,
     setAdminTab,
     customers: customerList,
-    addCustomer,
     updateCustomer,
     deleteCustomer,
     playerGroups,
@@ -68,7 +526,10 @@ export const AdminCustomers: React.FC = () => {
     deletePlayerGroup,
     groupConvocatorias,
     sendGroupConvocatoria,
-    t,
+    isMultiVenue,
+    selectedVenueId,
+    saveScrollSnapshot,
+    consumeScrollSnapshot,
   } = useApp();
 
   const [search, setSearch] = useState('');
@@ -155,7 +616,7 @@ export const AdminCustomers: React.FC = () => {
         return;
       }
 
-      // Si la URL es la lista general (/socios, /crm, /gestion/jugadores, /admin/socios sin id), forzar lista general
+      // Si la URL es la lista general (/socios, /crm, /gestion/clientes, etc.), forzar lista general
       if (
         pathname === '/socios' ||
         pathname === '/crm' ||
@@ -163,6 +624,7 @@ export const AdminCustomers: React.FC = () => {
         pathname === '/admin/crm' ||
         pathname === '/gestion/socios' ||
         pathname === '/gestion/crm' ||
+        pathname === '/gestion/clientes' ||
         pathname === '/gestion/jugadores' ||
         pathname === '/jugadores'
       ) {
@@ -171,9 +633,11 @@ export const AdminCustomers: React.FC = () => {
         return;
       }
 
-      // Check all individual profile paths: /admin/socios/:id, /gestion/socios/:id, /gestion/jugadores/:id, /jugadores/:id
+      // Check all individual profile paths
       let targetSlug = '';
-      if (pathname.includes('/admin/socios/')) {
+      if (pathname.includes('/gestion/clientes/')) {
+        targetSlug = pathname.split('/gestion/clientes/')[1]?.toLowerCase().trim() || '';
+      } else if (pathname.includes('/admin/socios/')) {
         targetSlug = pathname.split('/admin/socios/')[1]?.toLowerCase().trim() || '';
       } else if (pathname.includes('/gestion/socios/')) {
         targetSlug = pathname.split('/gestion/socios/')[1]?.toLowerCase().trim() || '';
@@ -185,6 +649,7 @@ export const AdminCustomers: React.FC = () => {
         targetSlug = pathname.split('/jugadores/')[1]?.toLowerCase().trim() || '';
       }
 
+      if (targetSlug === 'nuevo') return;
       if (targetSlug === 'grupos') {
         setCrmSubTab('groups');
         setSelectedCustomer(null);
@@ -210,7 +675,6 @@ export const AdminCustomers: React.FC = () => {
           return;
         }
 
-        // Fallback limpio usando datos base coherentes sin inventar números aleatorios
         const fallbackPlayerName = selectedCustomerId || lookupKey.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
         const dynamicPlayer: CustomerItem = {
           id: `c-${cleanKey || 'temp'}`,
@@ -241,116 +705,22 @@ export const AdminCustomers: React.FC = () => {
   }, [customerList, selectedCustomerId, setSelectedCustomerId]);
 
   const handleSelectCustomer = (customer: CustomerItem) => {
+    saveScrollSnapshot('origin:customers');
     setSelectedCustomer(customer);
     setSelectedCustomerId(customer.id);
     const slug = customer.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', `/admin/socios/${slug}`);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.history.pushState({}, '', buildClubAdminPath(`/gestion/clientes/${slug}`, currentTenant.slug));
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
   };
-
-  // New Player Registration Modal State (Bug Fix Requerimiento 7)
-  const [isNewPlayerModalOpen, setIsNewPlayerModalOpen] = useState(false);
-  const [newPlayerForm, setNewPlayerForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    level: 3.5,
-    isMember: true,
-    memberNum: `SM-${415 + customerList.length}`,
-    position: 'Revés' as 'Drive' | 'Revés' | 'Ambas',
-    hand: 'Diestro' as 'Diestro' | 'Zurdo',
-    initialBalance: 0,
-    feeAmount: 45,
-    isZeroFee: false,
-    chargeInitialFeeInPOS: true,
-    initialFeePaymentMethod: 'card' as 'cash' | 'card' | 'app',
-    recurringBilling: true,
-    recurringBillingType: 'stripe' as 'stripe' | 'manual',
-    recurringInterval: 'monthly' as 'monthly' | 'quarterly' | 'annual',
-  });
-
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const validateNewPlayer = () => {
-    const errs: Record<string, string> = {};
-    if (!newPlayerForm.name.trim()) errs.name = 'El nombre y apellidos son obligatorios.';
-    if (!newPlayerForm.email.trim()) {
-      errs.email = 'El email es obligatorio.';
-    } else if (!/\S+@\S+\.\S+/.test(newPlayerForm.email)) {
-      errs.email = 'Introduce un email válido (ej: usuario@email.com).';
+  // Venue-filtered customers & handlers
+  const venueScopedCustomers = React.useMemo(() => {
+    if (!isMultiVenue || !selectedVenueId || selectedVenueId === 'all') {
+      return customerList;
     }
-    if (!newPlayerForm.phone.trim()) {
-      errs.phone = 'El teléfono es obligatorio.';
-    } else if (newPlayerForm.phone.replace(/[^\d]/g, '').length < 8) {
-      errs.phone = 'El teléfono debe contener al menos 8 dígitos.';
-    }
-    if (newPlayerForm.level < 1.0 || newPlayerForm.level > 7.0) {
-      errs.level = 'El nivel debe estar comprendido entre 1.00 y 7.00.';
-    }
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
-  };
-
-  const handleCreatePlayer = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateNewPlayer()) return;
-
-    const feeText = newPlayerForm.isMember
-      ? newPlayerForm.isZeroFee
-        ? 'Activo (Cuota 0€ · Exenta)'
-        : `Activo (${newPlayerForm.feeAmount}€/${newPlayerForm.recurringInterval === 'monthly' ? 'mes' : newPlayerForm.recurringInterval === 'quarterly' ? 'trim' : 'año'})`
-      : 'Esporádico';
-
-    const newPlayer = addCustomer({
-      name: newPlayerForm.name.trim(),
-      email: newPlayerForm.email.trim().toLowerCase(),
-      phone: newPlayerForm.phone.trim(),
-      memberNum: newPlayerForm.isMember ? (newPlayerForm.memberNum || `SM-${420 + customerList.length}`) : 'No socio',
-      level: Number(newPlayerForm.level),
-      balance: Number(newPlayerForm.initialBalance) || 0,
-      isMember: newPlayerForm.isMember,
-      hand: newPlayerForm.hand,
-      position: newPlayerForm.position,
-      status: feeText,
-    });
-
-    setIsNewPlayerModalOpen(false);
-    setNewPlayerForm({
-      name: '',
-      email: '',
-      phone: '',
-      level: 3.5,
-      isMember: true,
-      memberNum: `SM-${416 + customerList.length + 1}`,
-      position: 'Revés',
-      hand: 'Diestro',
-      initialBalance: 0,
-      feeAmount: 45,
-      isZeroFee: false,
-      chargeInitialFeeInPOS: true,
-      initialFeePaymentMethod: 'card',
-      recurringBilling: true,
-      recurringBillingType: 'stripe',
-      recurringInterval: 'monthly',
-    });
-    setErrors({});
-
-    const feeChargedNotice = newPlayerForm.isMember
-      ? newPlayerForm.isZeroFee
-        ? 'Socio registrado con Cuota 0 € (Convenio/Cortesía).'
-        : newPlayerForm.chargeInitialFeeInPOS
-        ? `Cuota inicial (${formatEuro(newPlayerForm.feeAmount)}) cobrada vía ${newPlayerForm.initialFeePaymentMethod === 'cash' ? 'Efectivo' : newPlayerForm.initialFeePaymentMethod === 'card' ? 'Tarjeta/Datáfono' : 'App Push'} en TPV.`
-        : 'Cuota pendiente de abono.'
-      : '';
-
-    triggerDemoToast(
-      'Jugador Registrado',
-      `Ficha creada para ${newPlayer.name} con nivel ${newPlayer.level.toFixed(2)}. ${feeChargedNotice}`,
-      'success'
-    );
-  };
+    return customerList.filter((c) => !c.venueId || c.venueId === selectedVenueId);
+  }, [customerList, isMultiVenue, selectedVenueId]);
 
   // Handlers de Edición y Eliminación de Miembros / Clientes
   const handleOpenEditCustomer = (cust: CustomerItem) => {
@@ -649,7 +1019,7 @@ export const AdminCustomers: React.FC = () => {
     return matchesSearch && matchesCat;
   });
 
-  const filtered = customerList.filter((c) => {
+  const filtered = venueScopedCustomers.filter((c) => {
     const matchSearch =
       c.name.toLowerCase().includes(search.toLowerCase()) ||
       c.email.toLowerCase().includes(search.toLowerCase()) ||
@@ -676,16 +1046,16 @@ export const AdminCustomers: React.FC = () => {
             const origin = playerOriginTab;
             setPlayerOriginTab(null);
             setAdminTab(origin);
-            if (typeof window !== 'undefined') {
-              const originRoute = origin === 'agenda' ? '/gestion/reservas' : '/gestion';
-              window.history.pushState({}, '', originRoute);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
             return;
           }
           if (typeof window !== 'undefined') {
-            window.history.pushState({}, '', '/gestion/jugadores');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.history.pushState({}, '', buildClubAdminPath('/gestion/clientes', currentTenant.slug));
+            const savedY = consumeScrollSnapshot('origin:customers');
+            if (typeof savedY === 'number') {
+              requestAnimationFrame(() => window.scrollTo({ top: savedY, left: 0, behavior: 'instant' }));
+            } else {
+              window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+            }
           }
         }}
       />
@@ -694,19 +1064,26 @@ export const AdminCustomers: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
-      {/* Cabecera Estándar con Selector de Sede Unificado */}
+      {/* Cabecera Estándar con Selector de Sede Unificado (Filtro con Todas) */}
       <AdminSectionHeader
         title={crmSubTab === 'members' ? 'Clientes' : 'Grupo'}
-        allowAllVenues={false}
+        allowAllVenues={true}
         rightSlot={
           crmSubTab === 'members' ? (
             <button
               type="button"
               onClick={() => {
-                setErrors({});
-                setIsNewPlayerModalOpen(true);
+                saveScrollSnapshot('origin:customers');
+                setAdminTab('new_customer');
+                if (typeof window !== 'undefined') {
+                  window.history.pushState(
+                    {},
+                    '',
+                    buildClubAdminPath('/gestion/clientes/nuevo', currentTenant.slug)
+                  );
+                }
               }}
-              className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
               title="Nuevo cliente"
               aria-label="Nuevo cliente"
             >
@@ -716,7 +1093,7 @@ export const AdminCustomers: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenNewGroupModal}
-              className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
               title="Nuevo grupo"
               aria-label="Nuevo grupo"
             >
@@ -732,7 +1109,9 @@ export const AdminCustomers: React.FC = () => {
           type="button"
           onClick={() => {
             setCrmSubTab('members');
-            if (typeof window !== 'undefined') window.history.pushState({}, '', '/admin/socios');
+            if (typeof window !== 'undefined') {
+              window.history.pushState({}, '', buildClubAdminPath('/gestion/clientes', currentTenant.slug));
+            }
           }}
           className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             crmSubTab === 'members'
@@ -741,13 +1120,15 @@ export const AdminCustomers: React.FC = () => {
           }`}
         >
           <Users className="w-4 h-4 shrink-0" />
-          <span>Clientes ({customerList.length})</span>
+          <span>Clientes ({venueScopedCustomers.length})</span>
         </button>
         <button
           type="button"
           onClick={() => {
             setCrmSubTab('groups');
-            if (typeof window !== 'undefined') window.history.pushState({}, '', '/admin/socios/grupos');
+            if (typeof window !== 'undefined') {
+              window.history.pushState({}, '', buildClubAdminPath('/gestion/clientes/grupos', currentTenant.slug));
+            }
           }}
           className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             crmSubTab === 'groups'
@@ -772,6 +1153,39 @@ export const AdminCustomers: React.FC = () => {
       {/* VISTA 1: DIRECTORIO DE CLIENTES */}
       {crmSubTab === 'members' && (
         <div className="space-y-6 animate-in fade-in duration-150">
+          <AdminKPIStrip
+            items={[
+              {
+                id: 'crm-total',
+                label: 'Clientes',
+                value: venueScopedCustomers.length,
+                tone: 'neutral',
+              },
+              {
+                id: 'crm-members',
+                label: 'Socios',
+                value: venueScopedCustomers.filter((c) => c.isMember).length,
+                tone: 'delta',
+                hint: `${Math.round((venueScopedCustomers.filter((c) => c.isMember).length / (venueScopedCustomers.length || 1)) * 100)}%`,
+              },
+              {
+                id: 'crm-wallet',
+                label: 'Saldo monederos',
+                value: formatEuro(venueScopedCustomers.reduce((sum, c) => sum + (c.balance || 0), 0)),
+                tone: 'accent',
+              },
+              {
+                id: 'crm-level',
+                label: 'Nivel medio',
+                value: (
+                  venueScopedCustomers.reduce((sum, c) => sum + (c.level || 3.5), 0) /
+                  (venueScopedCustomers.length || 1)
+                ).toFixed(2),
+                tone: 'neutral',
+              },
+            ]}
+          />
+
           {/* Cabecera Fija (Sticky) para Búsqueda y Filtros a Ancho Completo */}
           <div className="sticky top-[52px] sm:top-[56px] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-slate-50/90 dark:bg-[#0B1A2D]/90 backdrop-blur-md border-b border-slate-200/70 dark:border-white/10 transition-colors">
             <div className="flex flex-col gap-2.5 w-full">
@@ -796,7 +1210,7 @@ export const AdminCustomers: React.FC = () => {
                       : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
-                  Todos ({customerList.length})
+                  Todos ({venueScopedCustomers.length})
                 </button>
                 <button
                   type="button"
@@ -807,7 +1221,7 @@ export const AdminCustomers: React.FC = () => {
                       : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
-                  Socios ({customerList.filter((c) => c.isMember).length})
+                  Socios ({venueScopedCustomers.filter((c) => c.isMember).length})
                 </button>
                 <button
                   type="button"
@@ -818,7 +1232,7 @@ export const AdminCustomers: React.FC = () => {
                       : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
-                  No socios ({customerList.filter((c) => !c.isMember).length})
+                  No socios ({venueScopedCustomers.filter((c) => !c.isMember).length})
                 </button>
               </div>
             </div>
@@ -976,57 +1390,36 @@ export const AdminCustomers: React.FC = () => {
             /* INTERFAZ COMPLETA DE GRUPO & CONVOCATORIAS PRO */
             <div className="space-y-6">
               {/* KPIs de Grupo y Convocatorias */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1.5 min-w-0">
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block truncate">
-                    Grupos / Listas
-                  </span>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                    {playerGroups.length}
-                  </div>
-                  <span className="text-xs text-[#0B1A2D] dark:text-[#B7F229] font-semibold flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Segmentación activa</span>
-                  </span>
-                </div>
-
-                <div className="p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1.5 min-w-0">
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block truncate">
-                    Socios Clasificados
-                  </span>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                    {playerGroups.reduce((acc, g) => acc + g.memberCount, 0)}
-                  </div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 block truncate">
-                    Distribuidos en listas
-                  </span>
-                </div>
-
-                <div className="p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1.5 min-w-0">
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block truncate">
-                    Convocatorias
-                  </span>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                    {groupConvocatorias.length}
-                  </div>
-                  <span className="text-xs text-[#8B5CF6] dark:text-[#C4B5FD] font-semibold flex items-center gap-1.5">
-                    <Send className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Histórico guardado</span>
-                  </span>
-                </div>
-
-                <div className="p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-1.5 min-w-0">
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block truncate">
-                    Tiempo Cierre Plaza
-                  </span>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                    ~14 min
-                  </div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 block truncate">
-                    88% tasa de cobertura
-                  </span>
-                </div>
-              </div>
+              <AdminKPIStrip
+                items={[
+                  {
+                    id: 'groups-count',
+                    label: 'Grupos / Listas',
+                    value: playerGroups.length,
+                    tone: 'delta',
+                    hint: 'Activos',
+                  },
+                  {
+                    id: 'groups-members',
+                    label: 'Socios clasificados',
+                    value: playerGroups.reduce((acc, g) => acc + g.memberCount, 0),
+                    tone: 'neutral',
+                  },
+                  {
+                    id: 'groups-conv',
+                    label: 'Convocatorias',
+                    value: groupConvocatorias.length,
+                    tone: 'accent',
+                  },
+                  {
+                    id: 'groups-fill',
+                    label: 'Cierre de plaza',
+                    value: '~14 min',
+                    tone: 'neutral',
+                    hint: '88% cobertura',
+                  },
+                ]}
+              />
 
               {/* Cabecera Fija (Sticky) para Búsqueda y Filtros de Grupo a Ancho Completo */}
               <div className="sticky top-[52px] sm:top-[56px] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-slate-50/90 dark:bg-[#0B1A2D]/90 backdrop-blur-md border-b border-slate-200/70 dark:border-white/10 transition-colors">
@@ -1274,330 +1667,6 @@ export const AdminCustomers: React.FC = () => {
               )}
             </div>
           )}
-        </div>
-      )}
-
-      {/* MODAL NUEVO JUGADOR - NIVEL 4 (HOJA FLUIDA CON BOTONERA INFERIOR SIMÉTRICA) */}
-      {isNewPlayerModalOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/70 dark:bg-black/85 backdrop-blur-md p-0 sm:p-4 lg:p-6 overflow-hidden animate-in fade-in duration-200">
-          <div className="w-full sm:max-w-xl h-full sm:h-auto sm:max-h-[92vh] bg-white dark:bg-[#071220] sm:border border-slate-200/90 dark:border-[#1A314D] sm:rounded-3xl rounded-t-[28px] shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-slate-100">
-            {/* Barra táctil indicadora en móvil */}
-            <div className="w-12 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto my-2 sm:hidden shrink-0" />
-
-            {/* Cabecera Fija */}
-            <div className="px-5 sm:px-6 py-3.5 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between shrink-0 bg-white dark:bg-[#071220]">
-              <div className="flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
-                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-                  Alta de Nuevo Jugador
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsNewPlayerModalOpen(false)}
-                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#0E2239] transition cursor-pointer shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreatePlayer} className="flex flex-col flex-1 overflow-hidden">
-              <div className="p-5 sm:p-6 overflow-y-auto overscroll-contain space-y-4 text-xs flex-1">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Nombre y Apellidos *
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ej: Marcos Regueiro"
-                    value={newPlayerForm.name}
-                    onChange={(e) => setNewPlayerForm({ ...newPlayerForm, name: e.target.value })}
-                    className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                  />
-                  {errors.name && <span className="text-rose-500 text-[11px] mt-0.5 block">{errors.name}</span>}
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Email *
-                    </label>
-                    <input
-                      type="email"
-                      placeholder="marcos@email.com"
-                      value={newPlayerForm.email}
-                      onChange={(e) => setNewPlayerForm({ ...newPlayerForm, email: e.target.value })}
-                      className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    />
-                    {errors.email && <span className="text-rose-500 text-[11px] mt-0.5 block">{errors.email}</span>}
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Teléfono *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="+34 600 11 22 33"
-                      value={newPlayerForm.phone}
-                      onChange={(e) => setNewPlayerForm({ ...newPlayerForm, phone: e.target.value })}
-                      className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    />
-                    {errors.phone && <span className="text-rose-500 text-[11px] mt-0.5 block">{errors.phone}</span>}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Nivel FEP (1.0 - 7.0)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.05"
-                      min="1.0"
-                      max="7.0"
-                      value={newPlayerForm.level}
-                      onChange={(e) => setNewPlayerForm({ ...newPlayerForm, level: parseFloat(e.target.value) || 3.5 })}
-                      className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] tabular-nums text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    />
-                    {errors.level && <span className="text-rose-500 text-[11px] mt-0.5 block">{errors.level}</span>}
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Posición
-                    </label>
-                    <select
-                      value={newPlayerForm.position}
-                      onChange={(e) => setNewPlayerForm({ ...newPlayerForm, position: e.target.value as any })}
-                      className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    >
-                      <option value="Revés">Revés</option>
-                      <option value="Drive">Drive</option>
-                      <option value="Ambas">Ambas</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Mano de Juego
-                    </label>
-                    <select
-                      value={newPlayerForm.hand}
-                      onChange={(e) => setNewPlayerForm({ ...newPlayerForm, hand: e.target.value as any })}
-                      className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    >
-                      <option value="Diestro">Diestro</option>
-                      <option value="Zurdo">Zurdo</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Condición de Socio & Cuotas */}
-                <div className="p-4 rounded-[20px] bg-slate-50/70 dark:bg-[#0E2239]/50 border border-slate-200/80 dark:border-[#1A314D] space-y-3.5">
-                  <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-800 dark:text-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={newPlayerForm.isMember}
-                      onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isMember: e.target.checked })}
-                      className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
-                    />
-                    <span>Es socio del club con cuota de membresía</span>
-                  </label>
-
-                  {newPlayerForm.isMember && (
-                    <div className="space-y-3 pt-1 border-t border-slate-200/80 dark:border-[#1A314D]">
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                            Número de Socio
-                          </label>
-                          <input
-                            type="text"
-                            value={newPlayerForm.memberNum}
-                            onChange={(e) => setNewPlayerForm({ ...newPlayerForm, memberNum: e.target.value })}
-                            className="w-full min-h-[44px] px-3.5 py-2 bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs text-slate-900 dark:text-white"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                            Saldo Inicial de Monedero (€)
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="5"
-                            value={newPlayerForm.initialBalance}
-                            onChange={(e) => setNewPlayerForm({ ...newPlayerForm, initialBalance: parseFloat(e.target.value) || 0 })}
-                            className="w-full min-h-[44px] px-3.5 py-2 bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs tabular-nums text-slate-900 dark:text-white"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Opción Explícita: Cuota 0€ */}
-                      <div className="p-3 rounded-[16px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
-                        <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800 dark:text-slate-200">
-                          <input
-                            type="checkbox"
-                            checked={newPlayerForm.isZeroFee}
-                            onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isZeroFee: e.target.checked })}
-                            className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
-                          />
-                          <span>{t('crm.zeroFeeOption', 'Registrar Socio con Cuota 0€ (Cortesía / Convenio / Cantera)')}</span>
-                        </label>
-                      </div>
-
-                      {/* Importe de la Cuota y Cobro en TPV */}
-                      {!newPlayerForm.isZeroFee && (
-                        <div className="space-y-3 p-3.5 rounded-[16px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
-                          <div className="grid grid-cols-2 gap-3">
-                            <div>
-                              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                {t('crm.initialFee', 'Cuota Inicial de Alta (€)')}
-                              </label>
-                              <input
-                                type="number"
-                                min="1"
-                                step="5"
-                                value={newPlayerForm.feeAmount}
-                                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, feeAmount: parseFloat(e.target.value) || 0 })}
-                                className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs tabular-nums font-bold text-slate-900 dark:text-white"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                {t('crm.recurringInterval', 'Periodicidad de la Cuota')}
-                              </label>
-                              <select
-                                value={newPlayerForm.recurringInterval}
-                                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, recurringInterval: e.target.value as any })}
-                                className="w-full min-h-[44px] px-3.5 py-2 bg-slate-50 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-slate-900 dark:text-white"
-                              >
-                                <option value="monthly">{t('crm.intervalMonthly', 'Mensual')}</option>
-                                <option value="quarterly">{t('crm.intervalQuarterly', 'Trimestral')}</option>
-                                <option value="annual">{t('crm.intervalAnnual', 'Anual')}</option>
-                              </select>
-                            </div>
-                          </div>
-
-                          {/* Cobro inicial en TPV */}
-                          <div className="pt-2 border-t border-slate-100 dark:border-[#1A314D] space-y-2">
-                            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800 dark:text-slate-200">
-                              <input
-                                type="checkbox"
-                                checked={newPlayerForm.chargeInitialFeeInPOS}
-                                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, chargeInitialFeeInPOS: e.target.checked })}
-                                className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
-                              />
-                              <span>{t('crm.chargeInPOS', 'Cobrar cuota inicial directamente en el TPV')}</span>
-                            </label>
-
-                            {newPlayerForm.chargeInitialFeeInPOS && (
-                              <div className="grid grid-cols-3 gap-1.5 pt-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setNewPlayerForm({ ...newPlayerForm, initialFeePaymentMethod: 'card' })}
-                                  className={`min-h-[40px] py-1.5 px-2.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
-                                    newPlayerForm.initialFeePaymentMethod === 'card'
-                                      ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white shadow-xs'
-                                      : 'bg-slate-50 dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300'
-                                  }`}
-                                >
-                                  {t('crm.methodCard', 'Tarjeta / Datáfono')}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setNewPlayerForm({ ...newPlayerForm, initialFeePaymentMethod: 'cash' })}
-                                  className={`min-h-[40px] py-1.5 px-2.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
-                                    newPlayerForm.initialFeePaymentMethod === 'cash'
-                                      ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white shadow-xs'
-                                      : 'bg-slate-50 dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300'
-                                  }`}
-                                >
-                                  {t('crm.methodCash', 'Efectivo (Mostrador)')}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setNewPlayerForm({ ...newPlayerForm, initialFeePaymentMethod: 'app' })}
-                                  className={`min-h-[40px] py-1.5 px-2.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
-                                    newPlayerForm.initialFeePaymentMethod === 'app'
-                                      ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white shadow-xs'
-                                      : 'bg-slate-50 dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300'
-                                  }`}
-                                >
-                                  {t('crm.methodApp', 'Cobro Push / App')}
-                                </button>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Cobro recurrente periódico */}
-                          <div className="pt-2 border-t border-slate-100 dark:border-[#1A314D] space-y-2">
-                            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800 dark:text-slate-200">
-                              <input
-                                type="checkbox"
-                                checked={newPlayerForm.recurringBilling}
-                                onChange={(e) => setNewPlayerForm({ ...newPlayerForm, recurringBilling: e.target.checked })}
-                                className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
-                              />
-                              <span>{t('crm.recurringBilling', 'Activar Cobro Recurrente Periódico')}</span>
-                            </label>
-
-                            {newPlayerForm.recurringBilling && (
-                              <div className="grid grid-cols-2 gap-2 pt-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setNewPlayerForm({ ...newPlayerForm, recurringBillingType: 'stripe' })}
-                                  className={`min-h-[40px] py-1.5 px-3 rounded-full text-[11px] font-bold border text-center transition cursor-pointer ${
-                                    newPlayerForm.recurringBillingType === 'stripe'
-                                      ? 'bg-[#F0FCCF] dark:bg-[#B7F229]/20 border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]'
-                                      : 'bg-slate-50 dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
-                                  }`}
-                                >
-                                  {t('crm.recurringStripe', 'Suscripción Automática Stripe')}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setNewPlayerForm({ ...newPlayerForm, recurringBillingType: 'manual' })}
-                                  className={`min-h-[40px] py-1.5 px-3 rounded-full text-[11px] font-bold border text-center transition cursor-pointer ${
-                                    newPlayerForm.recurringBillingType === 'manual'
-                                      ? 'bg-[#F0FCCF] dark:bg-[#B7F229]/20 border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]'
-                                      : 'bg-slate-50 dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
-                                  }`}
-                                >
-                                  {t('crm.recurringManual', 'Renovación en Mostrador / Remesa')}
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Botonera Inferior Simétrica a Ancho Completo */}
-              <div className="px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-[#1A314D] bg-white dark:bg-[#071220] shrink-0 grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsNewPlayerModalOpen(false)}
-                  className="h-12 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="h-12 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-black text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition active:scale-98 cursor-pointer"
-                >
-                  <Check className="w-4 h-4 stroke-[2.5]" />
-                  <span>Crear Ficha de Jugador</span>
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Booking } from '../../types/database';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
@@ -20,7 +20,7 @@ import {
   Calendar,
   Clock,
 } from 'lucide-react';
-import { AdminFormFooter, useAdminShell } from './AdminUI';
+import { AdminFormFooter, AdminFormHeader, useScrollResetOnOpen } from './AdminUI';
 
 export interface NewBookingModalProps {
   isOpen: boolean;
@@ -72,7 +72,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
   const {
     courts,
     bookings,
-    venues,
+    getAccessibleVenues,
     isMultiVenue,
     selectedVenueId,
     createBooking,
@@ -131,7 +131,8 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     return 90;
   }, [editingBooking]);
 
-  const activeVenues = useMemo(() => venues.filter((v) => v.id !== 'all'), [venues]);
+  const accessibleVenues = getAccessibleVenues();
+  const activeVenues = useMemo(() => accessibleVenues.filter((v) => v.id !== 'all'), [accessibleVenues]);
   const hasMultipleVenues = isMultiVenue && activeVenues.length > 1;
 
   const initialVenueId = useMemo(() => {
@@ -176,24 +177,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     };
   }, [isOpen, isPage]);
 
-  const { setHeaderSync } = useAdminShell();
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  useEffect(() => {
-    if (!isOpen || !isPage) return;
-    setHeaderSync({
-      stickyTitle: isEditing ? 'Editar reserva' : 'Nueva reserva',
-      backAction: () => onCloseRef.current(),
-    });
-    return () => {
-      setHeaderSync({
-        stickyTitle: '',
-        backAction: null,
-      });
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, isPage, isEditing]);
+  useScrollResetOnOpen(isOpen && isPage);
 
   // Socio Club selection
   const clubRegisteredPlayers = useMemo(() => {
@@ -444,7 +428,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
     if (isEditing && editingBooking) {
       const resolvedCourtVenueId = currentCourt.venueId || formVenueId || 'venue-san-mateo';
-      const targetVenue = venues.find((v) => v.id === resolvedCourtVenueId) || activeVenues[0] || venues[0];
+      const targetVenue = activeVenues.find((v) => v.id === resolvedCourtVenueId) || activeVenues[0];
       const startISO = `${formDate}T${formTime}:00`;
       const endISO = `${formDate}T${formatMinsToHm(selectedEndMins)}:00`;
 
@@ -475,7 +459,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
     // 1. Target Venue
     const resolvedCourtVenueId = currentCourt.venueId || formVenueId || 'venue-san-mateo';
-    const targetVenue = venues.find((v) => v.id === resolvedCourtVenueId) || activeVenues[0] || venues[0];
+    const targetVenue = activeVenues.find((v) => v.id === resolvedCourtVenueId) || activeVenues[0];
 
     // 2. Client Name & CRM
     let clientDisplayName = 'Cliente Mostrador';
@@ -603,10 +587,16 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
   const formContent = (
     <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100">
-      {!isPage && (
+      {isPage ? (
+        <AdminFormHeader
+          title={isEditing ? 'Editar reserva' : 'Nueva reserva'}
+          eyebrow={venueLabel}
+          onBack={onClose}
+        />
+      ) : (
         <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3.5">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[22px] leading-[28px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
+            <h2 className="text-[22px] leading-[28px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words">
               {isEditing ? 'Editar reserva' : 'Nueva reserva'}
             </h2>
           </div>

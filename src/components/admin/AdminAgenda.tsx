@@ -107,7 +107,27 @@ export const AdminAgenda: React.FC = () => {
   const setCurrentDate = setAgendaDate;
   const [isGridTransitioning, setIsGridTransitioning] = useState(false);
   const [selectedCourtInfo, setSelectedCourtInfo] = useState<Court | null>(null);
-  const [agendaStatusFilter, setAgendaStatusFilter] = useState<'all' | 'confirmed' | 'pending' | 'completed'>('all');
+  const [agendaStatusFilter, setAgendaStatusFilter] = useState<
+    'all' | 'confirmed' | 'pending' | 'completed'
+  >(() => {
+    try {
+      const saved = sessionStorage.getItem('setmio_agenda_status_filter_v1');
+      if (saved === 'all' || saved === 'confirmed' || saved === 'pending' || saved === 'completed') {
+        return saved;
+      }
+    } catch {
+      // ignore storage error
+    }
+    return 'all';
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('setmio_agenda_status_filter_v1', agendaStatusFilter);
+    } catch {
+      // ignore storage error
+    }
+  }, [agendaStatusFilter]);
   const [nowMinutes, setNowMinutes] = useState<number>(() => {
     const now = new Date();
     return now.getHours() * 60 + now.getMinutes();
@@ -430,7 +450,7 @@ export const AdminAgenda: React.FC = () => {
           <button
             type="button"
             onClick={() => handleNewBooking()}
-            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva reserva"
             aria-label="Nueva reserva"
           >

@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminTaskSheet } from './AdminUI';
+import { AdminKPIStrip, AdminTaskSheet } from './AdminUI';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
 import {
   BOOKING_STATUS_FILTER_OPTIONS,
@@ -75,27 +75,50 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
     setShouldRestoreAgendaScroll,
     setNewBookingDraft,
     openBookingDetail,
+    saveScrollSnapshot,
     agendaDate,
   } = useApp();
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }
-  }, []);
 
   const todayStr = useMemo(() => getTodayIso(), []);
   const tomorrowStr = useMemo(() => addDaysIso(todayStr, 1), [todayStr]);
   const weekEndStr = useMemo(() => addDaysIso(todayStr, 6), [todayStr]);
 
-  const [searchTerm, setSearchTerm] = useState('');
-  const [courtFilter, setCourtFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | UnifiedBookingStatusCode>('all');
-  const [paymentFilter, setPaymentFilter] = useState<'all' | UnifiedPaymentStatusCode>('all');
-  const [datePreset, setDatePreset] = useState<DatePreset>(() =>
-    agendaDate && agendaDate !== todayStr ? 'custom' : 'today'
+  const savedFilters = useMemo(() => {
+    try {
+      const raw = sessionStorage.getItem('setmio_all_bookings_filters_v1');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const [searchTerm, setSearchTerm] = useState<string>(() => savedFilters?.searchTerm ?? '');
+  const [courtFilter, setCourtFilter] = useState<string>(() => savedFilters?.courtFilter ?? 'all');
+  const [statusFilter, setStatusFilter] = useState<'all' | UnifiedBookingStatusCode>(
+    () => savedFilters?.statusFilter ?? 'all'
   );
-  const [customDate, setCustomDate] = useState<string>(agendaDate || todayStr);
+  const [paymentFilter, setPaymentFilter] = useState<'all' | UnifiedPaymentStatusCode>(
+    () => savedFilters?.paymentFilter ?? 'all'
+  );
+  const [datePreset, setDatePreset] = useState<DatePreset>(
+    () =>
+      savedFilters?.datePreset ??
+      (agendaDate && agendaDate !== todayStr ? 'custom' : 'today')
+  );
+  const [customDate, setCustomDate] = useState<string>(
+    () => savedFilters?.customDate ?? agendaDate ?? todayStr
+  );
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        'setmio_all_bookings_filters_v1',
+        JSON.stringify({ searchTerm, courtFilter, statusFilter, paymentFilter, datePreset, customDate })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [searchTerm, courtFilter, statusFilter, paymentFilter, datePreset, customDate]);
 
   const [isFiltersSheetOpen, setIsFiltersSheetOpen] = useState(false);
   const [draftVenueId, setDraftVenueId] = useState<string>(selectedVenueId);
@@ -193,6 +216,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   };
 
   const handleOpenNewBooking = () => {
+    saveScrollSnapshot('origin:all_bookings');
     setNewBookingDraft({
       date:
         datePreset === 'tomorrow'
@@ -419,61 +443,36 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           <button
             type="button"
             onClick={handleOpenNewBooking}
-            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer active:scale-95"
             title="Nueva reserva"
             aria-label="Nueva reserva"
           >
-            <Plus className="w-[22px] h-[22px] stroke-[2.5]" />
+            <Plus className="w-5 h-5 stroke-[2.5]" />
           </button>
         }
       />
 
-      {/* ======================================================================
-          2. TIRA KPI COMPACTA DE 3 COLUMNAS (SIN PASTEL, TABULAR SIN MONO)
-          ====================================================================== */}
-      <section className="grid grid-cols-3 gap-2.5" data-purpose="bento-metrics">
-        <div className="min-h-[80px] bg-white dark:bg-[#0E2239] rounded-[20px] p-3 border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between min-w-0">
-          <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
-            Reservas
-          </span>
-          <div>
-            <div className="text-[19px] sm:text-[21px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-              {metrics.totalCount}
-            </div>
-            <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums truncate mt-0.5">
-              {metrics.activeCount} activas
-            </div>
-          </div>
-        </div>
-
-        <div className="min-h-[80px] bg-white dark:bg-[#0E2239] rounded-[20px] p-3 border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between min-w-0">
-          <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
-            Cobrado
-          </span>
-          <div>
-            <div className="text-[19px] sm:text-[21px] leading-tight font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums truncate">
-              {formatEuro(metrics.collectedSum)}
-            </div>
-            <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums truncate mt-0.5">
-              {metrics.paidCount} pagadas
-            </div>
-          </div>
-        </div>
-
-        <div className="min-h-[80px] bg-white dark:bg-[#0E2239] rounded-[20px] p-3 border border-slate-200/80 dark:border-[#1A314D] flex flex-col justify-between min-w-0">
-          <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
-            Pendiente
-          </span>
-          <div>
-            <div className="text-[19px] sm:text-[21px] leading-tight font-extrabold text-[#8B5CF6] tabular-nums truncate">
-              {formatEuro(metrics.pendingSum)}
-            </div>
-            <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums truncate mt-0.5">
-              {metrics.pendingCount > 0 ? `${metrics.pendingCount} cobros` : 'Al día'}
-            </div>
-          </div>
-        </div>
-      </section>
+      <AdminKPIStrip
+        items={[
+          {
+            label: 'Reservas',
+            value: metrics.totalCount,
+            hint: `${metrics.activeCount} activas`,
+          },
+          {
+            label: 'Cobrado',
+            value: formatEuro(metrics.collectedSum),
+            hint: `${metrics.paidCount} pagadas`,
+            tone: 'delta',
+          },
+          {
+            label: 'Pendiente',
+            value: formatEuro(metrics.pendingSum),
+            hint: metrics.pendingCount > 0 ? `${metrics.pendingCount} cobros` : 'Al día',
+            tone: metrics.pendingCount > 0 ? 'accent' : 'neutral',
+          },
+        ]}
+      />
 
       {/* ======================================================================
           3. BARRA STICKY COMPACTA: BUSCADOR + BOTÓN FILTROS EN MISMA FILA + FECHAS

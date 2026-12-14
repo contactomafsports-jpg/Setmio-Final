@@ -198,7 +198,7 @@ export const AdminDomains: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsAddDomainModalOpen(true)}
-            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Añadir dominio personalizado"
             aria-label="Añadir dominio personalizado"
           >

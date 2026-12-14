@@ -41,9 +41,12 @@ import {
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
   AdminCollapsibleTitle,
+  AdminKPIStrip,
   AdminTaskSheet,
+  useScrollResetOnOpen,
 } from './AdminUI';
 import { formatEuro, formatIntegerEs } from '../../lib/format';
+import { buildClubAdminPath } from '../../lib/bookingStatus';
 
 export interface ProBracketMatch {
   id: string;
@@ -249,18 +252,19 @@ export const AdminTournaments: React.FC = () => {
     venues,
     isMultiVenue,
     selectedVenueId,
+    currentTenant,
+    saveScrollSnapshot,
+    consumeScrollSnapshot,
     t,
   } = useApp();
 
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
-  const effectiveVenueId =
-    selectedVenueId && selectedVenueId !== 'all'
-      ? selectedVenueId
-      : realVenues[0]?.id || 'venue-san-mateo';
+  const isAllVenues = !isMultiVenueActive || !selectedVenueId || selectedVenueId === 'all';
+  const effectiveVenueId = isAllVenues ? 'all' : selectedVenueId;
 
   const venueCourts = courts.filter(
-    (c) => !isMultiVenueActive || !c.venueId || c.venueId === effectiveVenueId
+    (c) => isAllVenues || !c.venueId || c.venueId === effectiveVenueId
   );
 
   // Navigation tab: Competiciones vs Rankings
@@ -443,6 +447,7 @@ export const AdminTournaments: React.FC = () => {
   }, [tournaments]);
 
   const selectedTournament = tournaments.find((item) => item.id === selectedTournamentId) || tournaments[0];
+  useScrollResetOnOpen(Boolean(selectedTournamentId));
 
   // Available categories for currently selected tournament in inscription modal
   const inscriptionTournament = tournaments.find((t) => t.id === selectedTournamentForInscription) || tournaments[0];
@@ -455,11 +460,11 @@ export const AdminTournaments: React.FC = () => {
 
   // Handle opening tournament detail
   const handleOpenDetail = (tournament: Tournament) => {
+    saveScrollSnapshot('origin:tournaments_detail');
     setSelectedTournamentId(tournament.id);
     setDetailSubTab('info');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', `/admin/competiciones/${tournament.id}`);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.history.pushState({}, '', buildClubAdminPath(`/gestion/competiciones/${tournament.id}`, currentTenant.slug));
     }
   };
 
@@ -467,8 +472,13 @@ export const AdminTournaments: React.FC = () => {
   const handleBackToList = () => {
     setSelectedTournamentId(null);
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/admin/competiciones');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.history.pushState({}, '', buildClubAdminPath('/gestion/competiciones', currentTenant.slug));
+      window.requestAnimationFrame(() => {
+        const y = consumeScrollSnapshot('origin:tournaments_detail');
+        if (y !== null) {
+          window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
+        }
+      });
     }
   };
 
@@ -577,10 +587,13 @@ export const AdminTournaments: React.FC = () => {
     setEditingScoreMatch(null);
   };
 
-  // Filter tournaments list (with concrete venue check if venueId present)
-  const filteredTournaments = tournaments.filter((item) => {
+  // Filter tournaments list (respecting Todas or concrete venueId)
+  const venueScopedTournaments = tournaments.filter((item) => {
     const itemVenueId = (item as { venueId?: string }).venueId;
-    const matchVenue = !isMultiVenueActive || !itemVenueId || itemVenueId === effectiveVenueId;
+    return isAllVenues || !itemVenueId || itemVenueId === effectiveVenueId;
+  });
+
+  const filteredTournaments = venueScopedTournaments.filter((item) => {
     const matchSearch =
       item.title.toLowerCase().includes(tournamentSearch.toLowerCase()) ||
       item.description.toLowerCase().includes(tournamentSearch.toLowerCase()) ||
@@ -588,7 +601,7 @@ export const AdminTournaments: React.FC = () => {
       item.categories.some((cat) => cat.name.toLowerCase().includes(tournamentSearch.toLowerCase()));
 
     const matchStatus = statusFilter === 'all' || item.status === statusFilter;
-    return matchVenue && matchSearch && matchStatus;
+    return matchSearch && matchStatus;
   });
 
   // Filter brackets by category
@@ -676,18 +689,41 @@ export const AdminTournaments: React.FC = () => {
         <div className="space-y-5 animate-in fade-in duration-150 motion-reduce:animate-none">
           <AdminSectionHeader
             title="Competiciones"
-            allowAllVenues={false}
+            allowAllVenues={true}
             rightSlot={
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(true)}
-                className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                 title="Nueva competición"
                 aria-label="Nueva competición"
               >
                 <Plus className="w-5 h-5 stroke-[2.5]" />
               </button>
             }
+          />
+
+          <AdminKPIStrip
+            items={[
+              {
+                label: 'Competiciones',
+                value: venueScopedTournaments.length,
+                hint: isAllVenues ? 'Todas las sedes' : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
+                tone: 'neutral',
+              },
+              {
+                label: 'Inscripción abierta',
+                value: venueScopedTournaments.filter((tItem) => tItem.status === 'registration_open').length,
+                hint: 'Plazas activas',
+                tone: 'delta',
+              },
+              {
+                label: 'Rankings',
+                value: rankings.length || 1,
+                hint: 'Circuito oficial',
+                tone: 'accent',
+              },
+            ]}
           />
 
           {/* Selector de Pestañas Consistente: Competiciones vs Rankings */}
@@ -732,7 +768,7 @@ export const AdminTournaments: React.FC = () => {
 
                 <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
                   {[
-                    { id: 'all', label: `Todos (${tournaments.length})` },
+                    { id: 'all', label: `Todos (${venueScopedTournaments.length})` },
                     { id: 'registration_open', label: 'Inscripción Abierta' },
                     { id: 'in_progress', label: 'En Juego' },
                     { id: 'completed', label: 'Finalizados' },
@@ -1039,7 +1075,8 @@ export const AdminTournaments: React.FC = () => {
                   <span>{selectedTournament.dates}</span>
                   <span>·</span>
                   <span className="text-[#64748B] dark:text-slate-400 font-medium">
-                    {realVenues.find((v) => v.id === effectiveVenueId)?.name || 'Sede Oficial'}
+                    {(selectedTournament as { venueName?: string }).venueName ||
+                      (isAllVenues ? 'Todas las sedes' : realVenues.find((v) => v.id === effectiveVenueId)?.name || 'Sede Oficial')}
                   </span>
                 </div>
 
@@ -1048,40 +1085,34 @@ export const AdminTournaments: React.FC = () => {
                 </p>
               </div>
 
-              {/* Métricas Clave */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs">
-                <div className="p-2.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">Inscripción</span>
-                  <span className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-white text-base">
-                    {formatEuro(selectedTournament.entryFee)}
-                  </span>
-                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 block font-medium">por jugador</span>
-                </div>
-
-                <div className="p-2.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">Parejas</span>
-                  <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white text-sm">
-                    {selectedTournament.categories.reduce((acc, c) => acc + c.teamsCount, 0)} inscritas
-                  </span>
-                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 block font-medium">en cuadros oficiales</span>
-                </div>
-
-                <div className="p-2.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">Categorías</span>
-                  <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white text-sm">
-                    {selectedTournament.categories.length} divisiones
-                  </span>
-                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 block font-medium">Masc / Fem / Mixto</span>
-                </div>
-
-                <div className="p-2.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase block">Premios</span>
-                  <span className="tabular-nums font-bold text-[#8B5CF6] dark:text-[#C4B5FD] text-sm">
-                    1.500 € + Trofeos
-                  </span>
-                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 block font-medium">y textil oficial</span>
-                </div>
-              </div>
+              <AdminKPIStrip
+                items={[
+                  {
+                    label: 'Inscripción',
+                    value: formatEuro(selectedTournament.entryFee),
+                    hint: 'por jugador',
+                    tone: 'neutral',
+                  },
+                  {
+                    label: 'Parejas',
+                    value: `${selectedTournament.categories.reduce((acc, c) => acc + c.teamsCount, 0)}`,
+                    hint: 'inscritas en cuadros',
+                    tone: 'delta',
+                  },
+                  {
+                    label: 'Categorías',
+                    value: `${selectedTournament.categories.length}`,
+                    hint: 'divisiones',
+                    tone: 'neutral',
+                  },
+                  {
+                    label: 'Premios',
+                    value: '1.500 €',
+                    hint: '+ Trofeos oficiales',
+                    tone: 'accent',
+                  },
+                ]}
+              />
 
               {/* Botones de Acción */}
               <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">

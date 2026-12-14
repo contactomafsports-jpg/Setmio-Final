@@ -18,6 +18,7 @@ import {
   ADMIN_TABS_TRACK,
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
+  AdminKPIStrip,
   AdminTaskSheet,
 } from './AdminUI';
 
@@ -81,6 +82,10 @@ export const AdminSmartCourts: React.FC = () => {
     setNewDeviceName('');
   };
 
+  const lightDevices = venueDevices.filter((d) => d.deviceType === 'light_relay');
+  const activeLightsCount = lightDevices.filter((d) => d.relayState).length;
+  const locksCount = venueDevices.filter((d) => d.deviceType === 'pin_pad_lock').length;
+
   return (
     <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-24 sm:pb-16">
       <AdminSectionHeader
@@ -93,13 +98,35 @@ export const AdminSmartCourts: React.FC = () => {
               setNewCourtId(venueCourts[0]?.id || courts[0]?.id || 'court-1');
               setShowAddModal(true);
             }}
-            className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Añadir adaptador IoT"
             aria-label="Añadir adaptador IoT"
           >
             <Plus className="w-5 h-5 stroke-[2.5]" />
           </button>
         }
+      />
+
+      <AdminKPIStrip
+        items={[
+          {
+            label: 'Dispositivos',
+            value: venueDevices.length,
+            hint: `${venueCourts.length} pistas`,
+          },
+          {
+            label: 'Luces activas',
+            value: `${activeLightsCount}/${lightDevices.length}`,
+            hint: 'Relés Shelly',
+            tone: activeLightsCount > 0 ? 'accent' : 'neutral',
+          },
+          {
+            label: 'Cerraduras PIN',
+            value: locksCount,
+            hint: 'Salto KS Online',
+            tone: 'delta',
+          },
+        ]}
       />
 
       {/* Integration Info Banner */}

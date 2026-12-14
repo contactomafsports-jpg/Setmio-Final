@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CustomerItem } from '../../types/database';
 import { formatDateEsShort, formatEuro, getTodayIso } from '../../lib/format';
+import { buildClubAdminPath } from '../../lib/bookingStatus';
 import { extractTimeHmSafe, PlayerAvatar } from './modalShared';
 import {
   Calendar,
@@ -16,7 +17,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import { AdminCollapsibleTitle } from './AdminUI';
+import { AdminCollapsibleTitle, AdminKPIStrip, useScrollResetOnOpen } from './AdminUI';
 
 export interface AdminMemberData {
   id: string;
@@ -52,6 +53,7 @@ const PRESET_TAGS = ['VIP', 'Frecuente', 'Torneos', 'Escuela'];
 
 export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, onBack }) => {
   const {
+    currentTenant,
     customers,
     updateCustomer,
     bookings,
@@ -59,8 +61,11 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     selectedVenueId,
     setNewBookingDraft,
     setAdminTab,
+    saveScrollSnapshot,
     triggerDemoToast,
   } = useApp();
+
+  useScrollResetOnOpen(true);
 
   // Always resolve against the freshest customer record in AppContext when available
   const liveMember: CustomerItem = useMemo(() => {
@@ -183,6 +188,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   const whatsappUrl = `https://wa.me/${cleanWhatsappDigits.startsWith('34') ? cleanWhatsappDigits : `34${cleanWhatsappDigits}`}`;
 
   const handleCreateBookingForMember = () => {
+    saveScrollSnapshot('origin:customers');
     setNewBookingDraft({
       customerId: liveMember.id,
       customerName: liveMember.name,
@@ -191,8 +197,12 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     });
     setAdminTab('new_booking');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/gestion/reservas/nueva');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath('/gestion/reservas/nueva', currentTenant.slug)
+      );
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
   };
 
@@ -333,44 +343,36 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         </div>
       </header>
 
-      {/* Barra resumen de 4 métricas */}
-      <section className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-5 border-b border-slate-200/80 dark:border-white/10">
-        <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-            Reservas mes
-          </span>
-          <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-1 block">
-            {bookingsThisMonth}
-          </span>
-        </div>
-
-        <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-            Gasto total
-          </span>
-          <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-1 block">
-            {formatEuro(totalSpent)}
-          </span>
-        </div>
-
-        <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-            Última visita
-          </span>
-          <span className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white mt-1 block truncate">
-            {lastVisitLabel}
-          </span>
-        </div>
-
-        <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-            Saldo
-          </span>
-          <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mt-1 block">
-            {formatEuro(liveMember.balance)}
-          </span>
-        </div>
-      </section>
+      {/* Barra resumen unificada */}
+      <AdminKPIStrip
+        items={[
+          {
+            id: 'bookings-month',
+            label: 'Reservas mes',
+            value: bookingsThisMonth,
+            tone: 'neutral',
+          },
+          {
+            id: 'total-spent',
+            label: 'Gasto total',
+            value: formatEuro(totalSpent),
+            tone: 'neutral',
+          },
+          {
+            id: 'last-visit',
+            label: 'Última visita',
+            value: lastVisitLabel,
+            tone: 'neutral',
+          },
+          {
+            id: 'wallet-balance',
+            label: 'Saldo',
+            value: formatEuro(liveMember.balance),
+            tone: liveMember.balance > 0 ? 'delta' : 'neutral',
+            hint: liveMember.balance > 0 ? 'Monedero' : undefined,
+          },
+        ]}
+      />
 
       {/* 4 Pestañas limpias */}
       <nav

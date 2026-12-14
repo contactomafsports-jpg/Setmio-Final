@@ -25,8 +25,10 @@ import {
   AdminCollapsibleTitle,
   AdminConfirmModal,
   AdminFormFooter,
+  AdminFormHeader,
+  AdminKPIStrip,
   AdminTaskSheet,
-  useAdminShell,
+  useScrollResetOnOpen,
 } from './AdminUI';
 import { formatDateDdMmYyyy, formatEuro, formatQuantity, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
@@ -283,14 +285,20 @@ function readStoredStaffList(): StaffMember[] {
 export const AdminStaff: React.FC = () => {
   const {
     currentTenant,
+    currentUser,
     venues,
     selectedVenueId,
     isMultiVenue,
+    getAccessibleVenues,
+    setUserAssignedVenues,
+    can,
     academyGroups,
     auditLogs,
     addAuditLog,
     triggerDemoToast,
     setAdminTab,
+    saveScrollSnapshot,
+    consumeScrollSnapshot,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'directorio' | 'turnos' | 'asignaciones' | 'auditoria'>('directorio');
@@ -309,6 +317,24 @@ export const AdminStaff: React.FC = () => {
 
   // Vista de detalle de segundo nivel para un empleado
   const [selectedStaffDetailId, setSelectedStaffDetailId] = useState<string | null>(null);
+  useScrollResetOnOpen(Boolean(selectedStaffDetailId));
+
+  const openStaffDetail = (staffId: string) => {
+    saveScrollSnapshot('origin:staff_detail');
+    setSelectedStaffDetailId(staffId);
+  };
+
+  const closeStaffDetail = () => {
+    setSelectedStaffDetailId(null);
+    if (typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        const y = consumeScrollSnapshot('origin:staff_detail');
+        if (y !== null) {
+          window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+        }
+      });
+    }
+  };
 
   // Menú contextual '+'
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
@@ -330,6 +356,7 @@ export const AdminStaff: React.FC = () => {
 
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const isAllVenuesSelected = !isMultiVenueActive || !selectedVenueId || selectedVenueId === 'all';
   const effectiveVenueId =
     selectedVenueId && selectedVenueId !== 'all'
       ? selectedVenueId
@@ -373,9 +400,9 @@ export const AdminStaff: React.FC = () => {
   );
 
   const staffMatchesActiveVenue = (s: StaffMember) => {
-    if (!isMultiVenueActive) return true;
+    if (isAllVenuesSelected) return true;
     const assigned = s.venueIds?.length ? s.venueIds : [s.venueId];
-    return assigned.includes('all') || assigned.includes(effectiveVenueId) || s.venueId === effectiveVenueId;
+    return assigned.includes('all') || assigned.includes(selectedVenueId) || s.venueId === selectedVenueId;
   };
 
   // Filtrado de Personal sincronizado con selector estándar de sede
@@ -391,16 +418,16 @@ export const AdminStaff: React.FC = () => {
         s.roleTitle.toLowerCase().includes(term);
       return matchesVenue && matchesRole && matchesSearch;
     });
-  }, [staffList, isMultiVenueActive, effectiveVenueId, roleFilter, searchQuery]);
+  }, [staffList, isAllVenuesSelected, selectedVenueId, roleFilter, searchQuery]);
 
   // Filtrado de Turnos sincronizado con selector estándar de sede
   const filteredShifts = useMemo(() => {
     return shifts.filter((s) => {
-      const matchesVenue = !isMultiVenueActive || s.venueId === effectiveVenueId;
+      const matchesVenue = isAllVenuesSelected || s.venueId === selectedVenueId;
       const matchesStaff = selectedCoachForCalendar === 'all' || s.staffId === selectedCoachForCalendar;
       return matchesVenue && matchesStaff;
     });
-  }, [shifts, isMultiVenueActive, effectiveVenueId, selectedCoachForCalendar]);
+  }, [shifts, isAllVenuesSelected, selectedVenueId, selectedCoachForCalendar]);
 
   // Filtrado de Logs de Auditoría
   const filteredAuditLogs = useMemo(() => {
@@ -423,12 +450,21 @@ export const AdminStaff: React.FC = () => {
   // KPIs sincronizados con sede activa
   const venueScopedStaff = useMemo(
     () => staffList.filter(staffMatchesActiveVenue),
-    [staffList, isMultiVenueActive, effectiveVenueId]
+    [staffList, isAllVenuesSelected, selectedVenueId]
   );
   const activeStaffCount = venueScopedStaff.filter((s) => s.status === 'active').length;
   const coachesCount = venueScopedStaff.filter((s) => s.role === 'COACH' || s.role === ('HEAD_COACH' as any)).length;
   const todayShiftsCount = filteredShifts.filter((s) => s.date === TODAY_SHIFT_ISO).length;
   const totalAuditActionsCount = auditLogs.length;
+
+  const accessibleRealVenues = getAccessibleVenues().filter((v) => v.id !== 'all');
+  const activeVenuePermissionTarget = isAllVenuesSelected ? undefined : selectedVenueId;
+  const permissionPreviewList = [
+    { label: 'Reservas y agenda', res: can('manage_bookings', activeVenuePermissionTarget) },
+    { label: 'TPV y Cafetería', res: can('manage_pos_cafe', activeVenuePermissionTarget) },
+    { label: 'Configuración', res: can('manage_settings', activeVenuePermissionTarget) },
+    { label: 'Facturación club', res: can('manage_billing', activeVenuePermissionTarget) },
+  ];
 
   // Handlers
   const handleOpenCreateShiftModal = (preselectedStaffId?: string) => {
@@ -681,7 +717,7 @@ export const AdminStaff: React.FC = () => {
                 variant="detalle"
                 eyebrow="Personal"
                 title={selectedStaffDetail.name}
-                onBack={() => setSelectedStaffDetailId(null)}
+                onBack={closeStaffDetail}
                 rightSlot={
                   <div className="flex items-center gap-2">
                     <button
@@ -956,13 +992,13 @@ export const AdminStaff: React.FC = () => {
               ====================================================================== */}
           <AdminSectionHeader
             title="Personal"
-            allowAllVenues={false}
+            allowAllVenues={true}
             rightSlot={
               <div className="relative shrink-0" ref={actionMenuRef}>
                 <button
                   type="button"
                   onClick={() => setIsActionMenuOpen((prev) => !prev)}
-                  className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                   title="Añadir Personal o Nuevo Turno"
                   aria-label="Añadir Personal o Nuevo Turno"
                 >
@@ -975,6 +1011,7 @@ export const AdminStaff: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setIsActionMenuOpen(false);
+                        saveScrollSnapshot('origin:staff');
                         setAdminTab('new_staff');
                         if (typeof window !== 'undefined') {
                           window.history.pushState(
@@ -1005,59 +1042,100 @@ export const AdminStaff: React.FC = () => {
           />
 
           {/* ======================================================================
-              2. KPIS DE PERSONAL Y AUDITORÍA
+              2. KPIS DE PERSONAL (TIRA SIN CONTENEDOR)
               ====================================================================== */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
-                Plantilla Total
-              </span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight">
-                {venueScopedStaff.length}
-              </div>
-              <span className="text-xs text-[#64748B] dark:text-slate-400 font-medium tracking-normal flex items-center gap-1.5 truncate">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                <span>{formatQuantity(activeStaffCount, 'activo hoy', 'activos hoy')}</span>
-              </span>
-            </div>
+          <AdminKPIStrip
+            items={[
+              {
+                id: 'staff-total',
+                label: 'Plantilla',
+                value: venueScopedStaff.length,
+                hint: formatQuantity(activeStaffCount, 'activo hoy', 'activos hoy'),
+                tone: 'delta',
+              },
+              {
+                id: 'staff-coaches',
+                label: 'Profesores',
+                value: coachesCount,
+                hint: 'Docencia y competición',
+              },
+              {
+                id: 'staff-shifts',
+                label: 'Turnos hoy',
+                value: todayShiftsCount,
+                hint: 'Cuadrante activo',
+                tone: 'accent',
+              },
+              {
+                id: 'staff-audit',
+                label: 'Auditoría',
+                value: totalAuditActionsCount,
+                hint: 'Trazabilidad activa',
+              },
+            ]}
+          />
 
-            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
-                Profesores
-              </span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight">
-                {coachesCount}
+          {/* Alcance de permisos globales y sedes asignadas de la sesión */}
+          {isMultiVenueActive && (
+            <div className="py-3 border-b border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+              <div className="min-w-0 space-y-0.5">
+                <div className="font-bold text-[#0B1A2D] dark:text-white flex flex-wrap items-center gap-2">
+                  <span>Alcance de tu sesión ({currentUser.role})</span>
+                  <span className="text-[#64748B] dark:text-slate-400 font-semibold">
+                    · {accessibleRealVenues.length} {accessibleRealVenues.length === 1 ? 'sede accesible' : 'sedes accesibles'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#64748B] dark:text-slate-400">
+                  {permissionPreviewList.map((perm) => (
+                    <span
+                      key={perm.label}
+                      className={
+                        perm.res.allowed
+                          ? 'font-semibold text-[#0B1A2D] dark:text-slate-200'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }
+                    >
+                      {perm.res.allowed ? '✓' : '✕'} {perm.label}
+                    </span>
+                  ))}
+                </div>
               </div>
-              <span className="text-xs text-[#64748B] dark:text-slate-400 truncate">
-                Docencia y competición
-              </span>
-            </div>
 
-            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
-                Turnos Hoy
-              </span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight">
-                {todayShiftsCount}
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setUserAssignedVenues(['all'])}
+                  className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                    !currentUser.assignedVenueIds?.length || currentUser.assignedVenueIds.includes('all')
+                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                      : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                  }`}
+                >
+                  Todas
+                </button>
+                {realVenues.map((rv) => {
+                  const isAssigned =
+                    !currentUser.assignedVenueIds?.length ||
+                    currentUser.assignedVenueIds.includes('all') ||
+                    currentUser.assignedVenueIds.includes(rv.id);
+                  return (
+                    <button
+                      key={rv.id}
+                      type="button"
+                      onClick={() => setUserAssignedVenues([rv.id])}
+                      className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                        isAssigned && currentUser.assignedVenueIds?.length === 1 && currentUser.assignedVenueIds[0] === rv.id
+                          ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                          : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                      }`}
+                    >
+                      {cleanVenueShortName(rv.shortName || rv.name, rv.id)}
+                    </button>
+                  );
+                })}
               </div>
-              <span className="text-xs text-[#64748B] dark:text-slate-400 truncate">
-                Cuadrante activo
-              </span>
             </div>
-
-            <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
-                Auditoría
-              </span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums tracking-tight">
-                {totalAuditActionsCount}
-              </div>
-              <span className="text-xs text-[#64748B] dark:text-slate-400 flex items-center gap-1.5 truncate">
-                <Activity className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-                <span>Trazabilidad activa</span>
-              </span>
-            </div>
-          </div>
+          )}
 
           {/* ======================================================================
               3. NAVEGACIÓN POR PESTAÑAS DEL MÓDULO (DESLIZABLE TÁCTIL)
@@ -1169,7 +1247,7 @@ export const AdminStaff: React.FC = () => {
                 <button
                   key={staff.id}
                   type="button"
-                  onClick={() => setSelectedStaffDetailId(staff.id)}
+                  onClick={() => openStaffDetail(staff.id)}
                   className="w-full text-left p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-center justify-between gap-3.5 cursor-pointer group active:scale-[0.99]"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
@@ -2014,34 +2092,15 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
     handleBack();
   };
 
-  const { setHeaderSync } = useAdminShell();
-  const handleBackRef = useRef(handleBack);
-  handleBackRef.current = handleBack;
-
-  useEffect(() => {
-    setHeaderSync({
-      stickyTitle: 'Nuevo empleado',
-      backAction: () => handleBackRef.current(),
-    });
-    return () => {
-      setHeaderSync({
-        stickyTitle: '',
-        backAction: null,
-      });
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useScrollResetOnOpen(true);
 
   return (
     <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 space-y-5">
-      <header className="space-y-0.5">
-        <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 block">
-          Personal
-        </span>
-        <h1 className="text-[26px] sm:text-[28px] leading-[1.18] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
-          Nuevo empleado
-        </h1>
-      </header>
+      <AdminFormHeader
+        title="Nuevo empleado"
+        eyebrow="Personal"
+        onBack={handleBack}
+      />
 
       <form
         id="new-staff-form"

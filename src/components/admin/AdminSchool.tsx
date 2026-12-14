@@ -45,7 +45,9 @@ import {
   ADMIN_TAB_INACTIVE,
   AdminCollapsibleTitle,
   AdminConfirmModal,
+  AdminKPIStrip,
   AdminTaskSheet,
+  useScrollResetOnOpen,
 } from './AdminUI';
 import { formatEuro, formatTime24h } from '../../lib/format';
 
@@ -476,16 +478,21 @@ export const AdminSchool: React.FC = () => {
     playerGroups,
     sendGroupConvocatoria,
     venues,
+    isMultiVenue,
     selectedVenueId,
+    saveScrollSnapshot,
+    consumeScrollSnapshot,
     t,
   } = useApp();
 
-  const effectiveVenueId =
-    selectedVenueId === 'all' ? venues[0]?.id || 'venue-1' : selectedVenueId;
+  const realVenues = (venues || []).filter((v) => v.id !== 'all');
+  const isAllVenues = !isMultiVenue || !selectedVenueId || selectedVenueId === 'all';
+  const effectiveVenueId = isAllVenues ? 'all' : selectedVenueId;
   const venueCourts = React.useMemo(() => {
+    if (isAllVenues) return courts;
     const scoped = courts.filter((c) => !c.venueId || c.venueId === effectiveVenueId);
     return scoped.length > 0 ? scoped : courts;
-  }, [courts, effectiveVenueId]);
+  }, [courts, effectiveVenueId, isAllVenues]);
 
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement>(null);
@@ -513,6 +520,41 @@ export const AdminSchool: React.FC = () => {
   // Selected Detail Views
   const [selectedGroupDetail, setSelectedGroupDetail] = useState<SchoolGroupItem | null>(null);
   const [selectedCoachDetail, setSelectedCoachDetail] = useState<SchoolCoachItem | null>(null);
+  useScrollResetOnOpen(Boolean(selectedGroupDetail || selectedCoachDetail));
+
+  const openGroupDetail = (group: SchoolGroupItem) => {
+    saveScrollSnapshot('origin:school_detail');
+    setSelectedGroupDetail(group);
+  };
+
+  const closeGroupDetail = () => {
+    setSelectedGroupDetail(null);
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        const y = consumeScrollSnapshot('origin:school_detail');
+        if (y !== null) {
+          window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
+        }
+      });
+    }
+  };
+
+  const openCoachDetail = (coach: SchoolCoachItem) => {
+    saveScrollSnapshot('origin:school_detail');
+    setSelectedCoachDetail(coach);
+  };
+
+  const closeCoachDetail = () => {
+    setSelectedCoachDetail(null);
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        const y = consumeScrollSnapshot('origin:school_detail');
+        if (y !== null) {
+          window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
+        }
+      });
+    }
+  };
 
   // Group Details Sub-tabs: 'sessions' | 'students' | 'notices' | 'rates'
   const [activeGroupTab, setActiveGroupTab] = useState<'sessions' | 'students' | 'notices' | 'rates'>('sessions');
@@ -1211,14 +1253,32 @@ export const AdminSchool: React.FC = () => {
     setConfirmDeleteGroup(null);
   };
 
-  // Filter groups / classes
-  const filteredGroups = groups.filter((g) => {
+  // Venue-scoped groups, coaches & students
+  const venueScopedGroups = groups.filter((g) => {
+    if (isAllVenues) return true;
     const isOtherVenueCourt =
-      venues.length > 1 &&
+      realVenues.length > 1 &&
       courts.some((c) => c.name === g.courtName) &&
       !venueCourts.some((c) => c.name === g.courtName);
-    if (isOtherVenueCourt) return false;
+    return !isOtherVenueCourt;
+  });
 
+  const venueScopedCoaches = isAllVenues
+    ? coachesList
+    : coachesList.filter((coach) =>
+        venueScopedGroups.some((g) => g.coachName === coach.name)
+      );
+
+  const venueScopedStudents = isAllVenues
+    ? studentsList
+    : studentsList.filter((st) =>
+        venueScopedGroups.some(
+          (g) => g.students.includes(st.name) || g.name.toLowerCase().includes(st.groupName.toLowerCase())
+        )
+      );
+
+  // Filter groups / classes
+  const filteredGroups = venueScopedGroups.filter((g) => {
     const matchesSearch =
       g.name.toLowerCase().includes(search.toLowerCase()) ||
       g.coachName.toLowerCase().includes(search.toLowerCase()) ||
@@ -1235,7 +1295,7 @@ export const AdminSchool: React.FC = () => {
   });
 
   // Filter students
-  const filteredStudents = studentsList.filter((st) => {
+  const filteredStudents = venueScopedStudents.filter((st) => {
     const matchesSearch =
       st.name.toLowerCase().includes(search.toLowerCase()) ||
       st.phone.includes(search) ||
@@ -1259,7 +1319,7 @@ export const AdminSchool: React.FC = () => {
             eyebrow="Escuela"
             title={selectedGroupDetail.name}
             compactTitle={selectedGroupDetail.name}
-            onBack={() => setSelectedGroupDetail(null)}
+            onBack={closeGroupDetail}
             rightSlot={
               <div className="flex items-center gap-2 flex-wrap">
                 <button
@@ -1905,7 +1965,7 @@ export const AdminSchool: React.FC = () => {
             eyebrow="Profesores"
             title={selectedCoachDetail.name}
             compactTitle={selectedCoachDetail.name}
-            onBack={() => setSelectedCoachDetail(null)}
+            onBack={closeCoachDetail}
             rightSlot={
               <button
                 type="button"
@@ -1962,33 +2022,37 @@ export const AdminSchool: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-center">
-                <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Tarifa Hora</div>
-                <div className="text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5">
-                  {formatEuro(selectedCoachDetail.hourlyRate)}
-                </div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-center">
-                <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Horas Semanales</div>
-                <div className="text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5">
-                  {selectedCoachDetail.weeklyHours}h
-                </div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-center">
-                <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Honorarios Acumulados</div>
-                <div className="text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mt-0.5">
-                  {formatEuro(selectedCoachDetail.accumulatedFees || (selectedCoachDetail.weeklyHours * selectedCoachDetail.hourlyRate))}
-                </div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-center">
-                <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Valoración Media</div>
-                <div className="text-lg font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5 flex items-center justify-center gap-1">
-                  <Star className="w-4 h-4 fill-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]" />
-                  <span>{selectedCoachDetail.rating}</span>
-                </div>
-              </div>
-            </div>
+            <AdminKPIStrip
+              items={[
+                {
+                  label: 'Tarifa hora',
+                  value: formatEuro(selectedCoachDetail.hourlyRate),
+                  hint: 'Base docencia',
+                  tone: 'neutral',
+                },
+                {
+                  label: 'Horas semanales',
+                  value: `${selectedCoachDetail.weeklyHours}h`,
+                  hint: 'Carga asignada',
+                  tone: 'neutral',
+                },
+                {
+                  label: 'Honorarios',
+                  value: formatEuro(
+                    selectedCoachDetail.accumulatedFees ||
+                      selectedCoachDetail.weeklyHours * selectedCoachDetail.hourlyRate
+                  ),
+                  hint: 'Acumulados',
+                  tone: 'delta',
+                },
+                {
+                  label: 'Valoración',
+                  value: `${selectedCoachDetail.rating} ★`,
+                  hint: `${selectedCoachDetail.reviewsCount} reseñas`,
+                  tone: 'accent',
+                },
+              ]}
+            />
 
             <div className="space-y-3 pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
@@ -2121,13 +2185,13 @@ export const AdminSchool: React.FC = () => {
         <>
           <AdminSectionHeader
             title="Escuela"
-            allowAllVenues={false}
+            allowAllVenues={true}
             rightSlot={
               <div className="relative shrink-0" ref={actionMenuRef}>
                 <button
                   type="button"
                   onClick={() => setIsActionMenuOpen((prev) => !prev)}
-                  className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                   title="Añadir grupo, clase, alumno o profesor"
                   aria-label="Añadir grupo, clase, alumno o profesor"
                   aria-expanded={isActionMenuOpen}
@@ -2182,6 +2246,29 @@ export const AdminSchool: React.FC = () => {
                 )}
               </div>
             }
+          />
+
+          <AdminKPIStrip
+            items={[
+              {
+                label: 'Cursos y clases',
+                value: venueScopedGroups.length,
+                hint: isAllVenues ? 'Todas las sedes' : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
+                tone: 'neutral',
+              },
+              {
+                label: 'Alumnos',
+                value: venueScopedStudents.length,
+                hint: `${venueScopedGroups.reduce((acc, g) => acc + Math.max(0, g.maxStudents - g.currentStudents), 0)} plazas libres`,
+                tone: 'delta',
+              },
+              {
+                label: 'Profesores',
+                value: venueScopedCoaches.length,
+                hint: 'Equipo técnico',
+                tone: 'accent',
+              },
+            ]}
           />
 
           {/* Buscador y Segmented Control Unificado */}
@@ -2269,7 +2356,7 @@ export const AdminSchool: React.FC = () => {
                             <span className="truncate">{group.levelCategory}</span>
                           </div>
                           <h2
-                            onClick={() => setSelectedGroupDetail(group)}
+                            onClick={() => openGroupDetail(group)}
                             className="text-base sm:text-[17px] font-bold text-[#0B1A2D] dark:text-white leading-snug hover:text-[#8B5CF6] dark:hover:text-[#B7F229] cursor-pointer transition"
                           >
                             {group.name}
@@ -2404,7 +2491,7 @@ export const AdminSchool: React.FC = () => {
 
                         <button
                           type="button"
-                          onClick={() => setSelectedGroupDetail(group)}
+                          onClick={() => openGroupDetail(group)}
                           className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] hover:bg-[#132A45] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                           title={`Ver detalles de ${isSingleClass ? 'la clase suelta' : 'este curso'}`}
                         >
@@ -2434,7 +2521,7 @@ export const AdminSchool: React.FC = () => {
                       : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                   }`}
                 >
-                  {t('school.filterAllStudents', 'Todos los Alumnos')} ({studentsList.length})
+                  {t('school.filterAllStudents', 'Todos los Alumnos')} ({venueScopedStudents.length})
                 </button>
                 <button
                   type="button"
@@ -2598,7 +2685,7 @@ export const AdminSchool: React.FC = () => {
                       !coachCalendarView ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
                     }`}
                   >
-                    Fichas de Profesores ({coachesList.length})
+                    Fichas de Profesores ({venueScopedCoaches.length})
                   </button>
                   <button
                     type="button"
@@ -2621,7 +2708,7 @@ export const AdminSchool: React.FC = () => {
                       className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
                     >
                       <option value="all">Todos los Profesores</option>
-                      {coachesList.map((c) => (
+                      {venueScopedCoaches.map((c) => (
                         <option key={c.id} value={c.name}>
                           {c.name}
                         </option>
@@ -2633,7 +2720,7 @@ export const AdminSchool: React.FC = () => {
 
               {!coachCalendarView ? (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-                  {coachesList.map((coach) => (
+                  {venueScopedCoaches.map((coach) => (
                     <div
                       key={coach.id}
                       className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 shadow-2xs space-y-4 hover:border-[#0B1A2D]/25 dark:hover:border-white/20 transition flex flex-col justify-between`}
@@ -2682,7 +2769,7 @@ export const AdminSchool: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setSelectedCoachDetail(coach)}
+                          onClick={() => openCoachDetail(coach)}
                           className="flex-1 min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer text-center whitespace-nowrap"
                         >
                           {t('school.coachProfile', 'Ver Perfil y Cursos')}
@@ -2722,7 +2809,7 @@ export const AdminSchool: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
-                        {groups
+                        {venueScopedGroups
                           .flatMap((grp) =>
                             (grp.sessions || []).map((s) => ({
                               ...s,
@@ -2753,7 +2840,7 @@ export const AdminSchool: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setSelectedGroupDetail(sess.groupItem);
+                                    openGroupDetail(sess.groupItem);
                                   }}
                                   className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold transition cursor-pointer"
                                 >

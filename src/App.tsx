@@ -49,7 +49,7 @@ import { ContextualDashboard } from './components/admin/dashboards/ContextualDas
 import { AdminAgenda } from './components/admin/AdminAgenda';
 import { AdminCourtsManagement } from './components/admin/AdminCourtsManagement';
 import { AllBookingsPage } from './components/admin/AllBookingsPage';
-import { AdminCustomers } from './components/admin/AdminCustomers';
+import { AdminCustomers, NewCustomerPage } from './components/admin/AdminCustomers';
 import { AdminTeams } from './components/admin/AdminTeams';
 import { AdminSchool } from './components/admin/AdminSchool';
 import { AdminTournaments } from './components/admin/AdminTournaments';
@@ -57,9 +57,9 @@ import { AdminMatches } from './components/admin/AdminMatches';
 import { NewMatchPage } from './components/admin/NewMatchPage';
 import { NewBookingPage } from './components/admin/NewBookingPage';
 import { BookingDetailPage } from './components/admin/ReservationDrawer';
-import { AdminShopOrders } from './components/admin/AdminShopOrders';
+import { AdminShopOrders, NewShopProductPage } from './components/admin/AdminShopOrders';
 import { AdminSmartCourts } from './components/admin/AdminSmartCourts';
-import { AdminCafePOS } from './components/admin/AdminCafePOS';
+import { AdminCafePOS, NewCafeProductPage } from './components/admin/AdminCafePOS';
 import { AdminWebEditor } from './components/admin/AdminWebEditor';
 import { AdminDomains } from './components/admin/AdminDomains';
 import { AdminSubscription } from './components/admin/AdminSubscription';
@@ -103,6 +103,7 @@ export function App() {
     setShouldRestoreAgendaScroll,
     selectedBookingId,
     setSelectedBookingId,
+    consumeScrollSnapshot,
   } = useApp();
 
   const [cartOpen, setCartOpen] = useState(false);
@@ -367,12 +368,19 @@ export function App() {
           }
           else if (remaining.includes('/reservas')) setAdminTab('agenda');
           else if (remaining.includes('/pistas') || remaining.includes('/domotica')) setAdminTab('courts_management');
+          else if (remaining.includes('/tpv/productos/nuevo') || remaining.includes('/pos/productos/nuevo')) setAdminTab('new_cafe_product');
           else if (remaining.includes('/tpv') || remaining.includes('/pos') || remaining.includes('/caja')) setAdminTab('pos_cafe');
           else if (remaining.includes('/facturacion')) setAdminTab('invoicing');
           else if (remaining.includes('/escuela')) setAdminTab('academy');
           else if (remaining.includes('/torneos') || remaining.includes('/competiciones')) setAdminTab('tournaments');
+          else if (remaining.includes('/tienda/productos/nuevo')) setAdminTab('new_product');
           else if (remaining.includes('/tienda')) setAdminTab('shop');
           else if (remaining.includes('/equipos')) setAdminTab('teams');
+          else if (
+            remaining.includes('/clientes/nuevo') ||
+            remaining.includes('/socios/nuevo') ||
+            remaining.includes('/jugadores/nuevo')
+          ) setAdminTab('new_customer');
           else if (remaining.includes('/socios') || remaining.includes('/crm') || remaining.includes('/clientes') || remaining.includes('/jugadores')) setAdminTab('customers');
           else if (remaining.includes('/personal/nuevo')) setAdminTab('new_staff');
           else if (remaining.includes('/personal') || remaining.includes('/profesores')) setAdminTab('staff');
@@ -582,10 +590,22 @@ export function App() {
         return;
       }
       if (
+        pathname === '/admin/clientes/nuevo' ||
+        pathname === '/gestion/clientes/nuevo' ||
+        pathname === '/gestion/socios/nuevo'
+      ) {
+        setCurrentView('admin');
+        setAdminTab('new_customer');
+        return;
+      }
+      if (
         pathname === '/admin/socios' ||
         pathname === '/admin/crm' ||
+        pathname === '/admin/clientes' ||
         pathname === '/gestion/socios' ||
-        pathname === '/gestion/crm'
+        pathname === '/gestion/crm' ||
+        pathname === '/gestion/clientes' ||
+        pathname.startsWith('/gestion/clientes/')
       ) {
         setCurrentView('admin');
         setAdminTab('customers');
@@ -615,6 +635,14 @@ export function App() {
         return;
       }
       if (
+        pathname === '/gestion/tpv/productos/nuevo' ||
+        pathname === '/admin/tpv/productos/nuevo'
+      ) {
+        setCurrentView('admin');
+        setAdminTab('new_cafe_product');
+        return;
+      }
+      if (
         pathname === '/gestion/tpv' ||
         pathname === '/admin/tpv' ||
         pathname === '/gestion/pos' ||
@@ -635,6 +663,14 @@ export function App() {
       ) {
         setCurrentView('admin');
         setAdminTab('invoicing');
+        return;
+      }
+      if (
+        pathname === '/gestion/tienda/productos/nuevo' ||
+        pathname === '/admin/tienda/productos/nuevo'
+      ) {
+        setCurrentView('admin');
+        setAdminTab('new_product');
         return;
       }
       if (
@@ -830,17 +866,34 @@ export function App() {
     setPublicPage,
   ]);
 
-  // Scroll Reset Obligatorio: Al cambiar de página/pestaña (excepto al volver a Reservas con scroll guardado)
+  // Scroll Reset Obligatorio: Al cambiar de página/pestaña (excepto al volver a origen con scroll guardado)
   useEffect(() => {
-    if (currentView === 'admin' && adminTab === 'agenda' && shouldRestoreAgendaScroll) {
-      setShouldRestoreAgendaScroll(false);
-      requestAnimationFrame(() => {
-        window.scrollTo({ top: agendaScrollY, left: 0, behavior: 'instant' });
-      });
-      return;
+    if (currentView === 'admin') {
+      if (adminTab === 'agenda' && shouldRestoreAgendaScroll) {
+        setShouldRestoreAgendaScroll(false);
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: agendaScrollY, left: 0, behavior: 'instant' });
+        });
+        return;
+      }
+      const savedOriginScroll = consumeScrollSnapshot(`origin:${adminTab}`);
+      if (savedOriginScroll !== null) {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: savedOriginScroll, left: 0, behavior: 'instant' });
+        });
+        return;
+      }
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [currentView, publicPage, adminTab, shouldRestoreAgendaScroll, agendaScrollY, setShouldRestoreAgendaScroll]);
+  }, [
+    currentView,
+    publicPage,
+    adminTab,
+    shouldRestoreAgendaScroll,
+    agendaScrollY,
+    setShouldRestoreAgendaScroll,
+    consumeScrollSnapshot,
+  ]);
 
   useEffect(() => {
     if (isCorporateLanding) return;
@@ -1075,6 +1128,8 @@ export function App() {
         );
       case 'customers':
         return <AdminCustomers />;
+      case 'new_customer':
+        return <NewCustomerPage />;
       case 'teams':
         return <AdminTeams />;
       case 'academy':
@@ -1087,6 +1142,8 @@ export function App() {
         return <AdminTournaments />;
       case 'shop':
         return <AdminShopOrders />;
+      case 'new_product':
+        return <NewShopProductPage />;
       case 'smart_courts': {
         const hasNoCourtsInfrastructure =
           currentTenant.type === 'COACH' ||
@@ -1100,6 +1157,8 @@ export function App() {
       }
       case 'pos_cafe':
         return <AdminCafePOS />;
+      case 'new_cafe_product':
+        return <NewCafeProductPage />;
       case 'invoicing':
         return <AdminInvoices />;
       case 'web_editor':

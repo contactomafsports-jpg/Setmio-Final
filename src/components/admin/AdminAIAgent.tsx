@@ -34,8 +34,6 @@ export function AdminAIAgent() {
     currentTenant,
     currentUser,
     venues,
-    selectedVenueId,
-    isConsolidatedView,
     setAdminTab,
     setNewBookingDraft,
     navigateToPlayerProfile,
@@ -87,12 +85,8 @@ export function AdminAIAgent() {
     setActiveConversationId(null);
     setChannelFilter('all');
     setStatusFilter('all');
+    setInboxVenueFilter('all');
   }, [clubId, currentTenant.name, currentTenant.shortName, primaryVenueId]);
-
-  // Sincroniza filtro de sede cuando cambia el selector unificado superior
-  useEffect(() => {
-    setInboxVenueFilter(isConsolidatedView ? 'all' : selectedVenueId);
-  }, [selectedVenueId, isConsolidatedView]);
 
   const updateClubDataset = (
     updater: (prev: ClubAiAgentDataset) => ClubAiAgentDataset
@@ -128,21 +122,12 @@ export function AdminAIAgent() {
     currentTenant.planId
   ).allowed;
 
-  // Filtrado por sede activa del club (o todas las sedes) y aislamiento estricto por club_id
-  const venueScopedConversations = useMemo(() => {
-    return currentDataset.conversaciones.filter((c) => {
-      if (c.club_id !== clubId) return false;
-      if (!isConsolidatedView && selectedVenueId !== 'all' && c.sede_id !== selectedVenueId) {
-        return false;
-      }
-      return true;
-    });
-  }, [currentDataset.conversaciones, clubId, isConsolidatedView, selectedVenueId]);
-
   const allClubConversations = useMemo(
     () => currentDataset.conversaciones.filter((c) => c.club_id === clubId),
     [currentDataset.conversaciones, clubId]
   );
+
+  const venueScopedConversations = allClubConversations;
 
   const waitingForHumanCount = useMemo(
     () =>

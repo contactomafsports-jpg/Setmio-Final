@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useApp, AdminTab } from '../../context/AppContext';
-import { LogOut, X, User, ChevronRight, Check } from 'lucide-react';
+import { LogOut, X, User, ChevronRight, Check, Sun, Moon } from 'lucide-react';
 import { AdminHeader } from './AdminHeader';
 import { PrivateMobileNav } from '../common/PrivateMobileNav';
 import { getAdminNavConfig, AdminNavItem } from '../../lib/adminNavigation';
@@ -31,6 +31,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     t,
     isAdminPanelOpen,
     setIsAdminPanelOpen,
+    adminTheme,
+    toggleAdminTheme,
   } = useApp();
 
   const { pageArchetype } = useAdminShell();
@@ -132,7 +134,10 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                       adminTab === 'edit_booking' ||
                       adminTab === 'new_booking')) ||
                   (tab.id === 'matches' && adminTab === 'new_match') ||
-                  (tab.id === 'staff' && adminTab === 'new_staff');
+                  (tab.id === 'staff' && adminTab === 'new_staff') ||
+                  (tab.id === 'customers' && adminTab === 'new_customer') ||
+                  (tab.id === 'shop' && adminTab === 'new_product') ||
+                  (tab.id === 'pos_cafe' && adminTab === 'new_cafe_product');
                 return (
                   <button
                     key={tab.id}
@@ -168,7 +173,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                         adminTab === 'booking_detail' ||
                         adminTab === 'edit_booking' ||
                         adminTab === 'new_booking')) ||
-                    (tab.id === 'matches' && adminTab === 'new_match');
+                    (tab.id === 'matches' && adminTab === 'new_match') ||
+                    (tab.id === 'pos_cafe' && adminTab === 'new_cafe_product');
                   return (
                     <button
                       key={tab.id}
@@ -197,7 +203,9 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                   const Icon = tab.icon;
                   const isActive =
                     adminTab === tab.id ||
-                    (tab.id === 'staff' && adminTab === 'new_staff');
+                    (tab.id === 'staff' && adminTab === 'new_staff') ||
+                    (tab.id === 'customers' && adminTab === 'new_customer') ||
+                    (tab.id === 'shop' && adminTab === 'new_product');
                   return (
                     <button
                       key={tab.id}
@@ -316,7 +324,10 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
           {moreListItems.map((tab) => {
             const Icon = tab.icon;
             const isActive =
-              adminTab === tab.id || (tab.id === 'staff' && adminTab === 'new_staff');
+              adminTab === tab.id ||
+              (tab.id === 'staff' && adminTab === 'new_staff') ||
+              (tab.id === 'customers' && adminTab === 'new_customer') ||
+              (tab.id === 'shop' && adminTab === 'new_product');
             const isAi = tab.id === 'ai_agent';
 
             return (
@@ -364,6 +375,37 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
               </button>
             );
           })}
+        </div>
+
+        <div className="mt-3 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleAdminTheme}
+            className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            {adminTheme === 'dark' ? (
+              <>
+                <Sun className="w-4 h-4 text-[#B7F229]" />
+                <span>Modo claro</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-4 h-4 text-[#0B1A2D]" />
+                <span>Modo oscuro</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setIsAdminPanelOpen(false);
+              setIsProfileModalOpen(true);
+            }}
+            className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <User className="w-4 h-4" />
+            <span>Mi cuenta</span>
+          </button>
         </div>
       </AdminTaskSheet>
 

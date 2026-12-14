@@ -32,7 +32,9 @@ import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   AdminCollapsibleTitle,
   AdminConfirmModal,
+  AdminKPIStrip,
   AdminTaskSheet,
+  useScrollResetOnOpen,
 } from './AdminUI';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h, getTodayIso } from '../../lib/format';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
@@ -77,6 +79,8 @@ export const AdminMatches: React.FC = () => {
     sendGroupConvocatoria,
     customers,
     sendNotification,
+    saveScrollSnapshot,
+    consumeScrollSnapshot,
     t,
   } = useApp();
 
@@ -85,11 +89,8 @@ export const AdminMatches: React.FC = () => {
     currentTenant.domains?.[0]?.hostname ||
     `${currentTenant.slug || 'club'}.es`;
 
-  const concreteVenueId = useMemo(() => {
-    if (!isMultiVenue) return selectedVenueId;
-    if (selectedVenueId && selectedVenueId !== 'all') return selectedVenueId;
-    return venues.find((v) => v.id !== 'all')?.id || selectedVenueId;
-  }, [isMultiVenue, selectedVenueId, venues]);
+  const isAllVenues = !isMultiVenue || !selectedVenueId || selectedVenueId === 'all';
+  const concreteVenueId = !isAllVenues ? selectedVenueId : 'all';
 
   // Filters State (Sede única + filtros locales de fecha y estado)
   const [search, setSearch] = useState('');
@@ -194,10 +195,11 @@ export const AdminMatches: React.FC = () => {
   }, [openMatches]);
 
   const openMatchDetail = (m: OpenMatch) => {
+    saveScrollSnapshot('origin:matches_detail');
     setSelectedMatchForDetail(m);
     setShowMatchMoreActions(false);
     if (typeof window !== 'undefined') {
-      window.history.pushState(null, '', `/admin/partidas/${m.id}`);
+      window.history.pushState(null, '', buildClubAdminPath(`/gestion/partidas/${m.id}`, currentTenant.slug));
     }
   };
 
@@ -205,7 +207,13 @@ export const AdminMatches: React.FC = () => {
     setSelectedMatchForDetail(null);
     setShowMatchMoreActions(false);
     if (typeof window !== 'undefined') {
-      window.history.pushState(null, '', '/admin/partidas');
+      window.history.pushState(null, '', buildClubAdminPath('/gestion/partidas', currentTenant.slug));
+      window.requestAnimationFrame(() => {
+        const y = consumeScrollSnapshot('origin:matches_detail');
+        if (y !== null) {
+          window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
+        }
+      });
     }
   };
 
@@ -373,16 +381,15 @@ export const AdminMatches: React.FC = () => {
     return Array.isArray(openMatches) && openMatches.length > 0 ? openMatches : INITIAL_OPEN_MATCHES;
   }, [openMatches]);
 
-  // Venue-filtered matches for KPIs and base list (sede única operativa)
+  // Venue-filtered matches for KPIs and base list (Todas o sede concreta)
   const venueFilteredMatches = useMemo(() => {
-    const list = effectiveMatches.filter((m) => {
-      if (!isMultiVenue || !concreteVenueId || concreteVenueId === 'all') return true;
+    if (isAllVenues) return effectiveMatches;
+    return effectiveMatches.filter((m) => {
       const court = courts.find((c) => c.id === m.courtId);
-      const matchVenueId = (m as any).venueId || court?.venueId;
+      const matchVenueId = (m as { venueId?: string }).venueId || court?.venueId;
       return !matchVenueId || matchVenueId === concreteVenueId;
     });
-    return list.length > 0 ? list : effectiveMatches;
-  }, [effectiveMatches, concreteVenueId, isMultiVenue, courts]);
+  }, [effectiveMatches, concreteVenueId, isAllVenues, courts]);
 
   const totalOpenSlots = venueFilteredMatches.reduce((acc, m) => acc + Math.max(0, 4 - m.players.length), 0);
   const fullMatchesCount = venueFilteredMatches.filter((m) => m.players.length >= 4).length;
@@ -459,6 +466,8 @@ export const AdminMatches: React.FC = () => {
     if (!selectedMatchForDetail) return null;
     return openMatches.find((m) => m.id === selectedMatchForDetail.id) || selectedMatchForDetail;
   }, [selectedMatchForDetail, openMatches]);
+
+  useScrollResetOnOpen(Boolean(liveDetailMatch));
 
   // Handlers
   const handleCreateSubmit = (e: React.FormEvent) => {
@@ -1503,17 +1512,18 @@ export const AdminMatches: React.FC = () => {
           {/* 1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE ÚNICO */}
           <AdminSectionHeader
             title="Partidas"
-            allowAllVenues={false}
+            allowAllVenues={true}
             rightSlot={
               <button
                 type="button"
                 onClick={() => {
+                  saveScrollSnapshot('origin:matches');
                   setAdminTab('new_match');
                   if (typeof window !== 'undefined') {
                     window.history.pushState({}, '', buildClubAdminPath('/gestion/partidas/nueva', currentTenant.slug));
                   }
                 }}
-                className="w-12 h-12 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                 title="Nueva partida"
                 aria-label="Nueva partida"
               >
@@ -1522,85 +1532,29 @@ export const AdminMatches: React.FC = () => {
             }
           />
 
-      {/* 2. KPIs Compactos de Partidas (3 columnas en móvil y desktop) */}
-      <section className="grid grid-cols-3 gap-2.5 sm:gap-3.5" data-purpose="bento-metrics">
-        {/* Partidas */}
-        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-3 sm:p-4 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between min-h-[82px] min-w-0">
-          <p className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
-            Partidas
-          </p>
-          <div className="flex items-baseline gap-1.5 my-1">
-            <span className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight tabular-nums">
-              {venueFilteredMatches.length}
-            </span>
-          </div>
-          <p className="text-[10.5px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate tabular-nums">
-            {fullMatchesCount} completas
-          </p>
-        </div>
-
-        {/* Plazas libres */}
-        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-3 sm:p-4 border border-[#B7F229]/55 dark:border-[#B7F229]/40 shadow-2xs flex flex-col justify-between min-h-[82px] min-w-0">
-          <div className="flex items-center justify-between gap-1 min-w-0">
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
-              Plazas libres
-            </p>
-            <span className="w-2 h-2 rounded-full bg-[#B7F229] shrink-0" />
-          </div>
-          <div className="my-1">
-            <span className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight tabular-nums">
-              {totalOpenSlots}
-            </span>
-          </div>
-          <p className="text-[10.5px] sm:text-xs font-semibold text-[#0B1A2D] dark:text-[#B7F229] truncate tabular-nums">
-            {activePlayersCount} jugadores
-          </p>
-        </div>
-
-        {/* Solicitudes */}
-        <div
-          onClick={() => {
-            if (matchWithPendingRequest) {
-              openMatchDetail(matchWithPendingRequest);
-            }
-          }}
-          className={`bg-white dark:bg-[#0E2239] rounded-[20px] p-3 sm:p-4 border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between min-h-[82px] transition-all min-w-0 ${
-            matchWithPendingRequest ? 'cursor-pointer hover:border-[#8B5CF6]/60' : ''
-          }`}
-        >
-          <div className="flex items-center justify-between gap-1 min-w-0">
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
-              Solicitudes
-            </p>
-            {pendingRequestsTotal > 0 ? (
-              <Clock className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-            ) : (
-              <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-            )}
-          </div>
-          <div className="my-1">
-            <span
-              className={`text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums ${
-                pendingRequestsTotal > 0 ? 'text-[#8B5CF6] dark:text-[#C4B5FD]' : 'text-[#0B1A2D] dark:text-white'
-              }`}
-            >
-              {pendingRequestsTotal}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-1 min-w-0">
-            {pendingRequestsTotal > 0 ? (
-              <span className="inline-flex items-center gap-1 text-[10.5px] sm:text-xs font-bold text-[#6D28D9] dark:text-[#C4B5FD] truncate">
-                <span>Por aprobar</span>
-                <ArrowRight className="w-3 h-3 shrink-0" />
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#B7F229]/22 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[10px] font-bold truncate">
-                Al día
-              </span>
-            )}
-          </div>
-        </div>
-      </section>
+      <AdminKPIStrip
+        items={[
+          {
+            label: 'Partidas',
+            value: venueFilteredMatches.length,
+            hint: `${fullMatchesCount} completas`,
+            tone: 'neutral',
+          },
+          {
+            label: 'Plazas libres',
+            value: totalOpenSlots,
+            hint: `${activePlayersCount} jugadores`,
+            tone: 'delta',
+          },
+          {
+            label: 'Solicitudes',
+            value: pendingRequestsTotal,
+            hint: pendingRequestsTotal > 0 ? 'Por aprobar' : 'Al día',
+            tone: pendingRequestsTotal > 0 ? 'accent' : 'neutral',
+            onClick: matchWithPendingRequest ? () => openMatchDetail(matchWithPendingRequest) : undefined,
+          },
+        ]}
+      />
 
       {/* 3. Filtros Horizontales Modernos */}
       <section className="space-y-3.5" data-purpose="filtering-section">
@@ -1781,9 +1735,10 @@ export const AdminMatches: React.FC = () => {
           <button
             type="button"
             onClick={() => {
+              saveScrollSnapshot('origin:matches');
               setAdminTab('new_match');
               if (typeof window !== 'undefined') {
-                window.history.pushState({}, '', '/gestion/partidas/nueva');
+                window.history.pushState({}, '', buildClubAdminPath('/gestion/partidas/nueva', currentTenant.slug));
               }
             }}
             className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db22] text-white dark:text-[#0B1A2D] font-extrabold text-sm transition cursor-pointer active:scale-95 shadow-md"

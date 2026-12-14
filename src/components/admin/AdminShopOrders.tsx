@@ -29,8 +29,15 @@ import {
   Share2,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminCollapsibleTitle, AdminFormFooter, AdminTaskSheet } from './AdminUI';
+import {
+  AdminFormFooter,
+  AdminFormHeader,
+  AdminKPIStrip,
+  AdminTaskSheet,
+  useScrollResetOnOpen,
+} from './AdminUI';
 import { formatEuro } from '../../lib/format';
+import { buildClubAdminPath } from '../../lib/bookingStatus';
 
 export interface ShopOrder {
   id: string;
@@ -199,8 +206,269 @@ const ProductThumb: React.FC<ProductThumbProps> = ({ src, alt, className = 'w-11
   );
 };
 
+export const NewShopProductPage: React.FC = () => {
+  const {
+    products,
+    addProduct,
+    updateProduct,
+    editingShopProductId,
+    setEditingShopProductId,
+    setAdminTab,
+    triggerDemoToast,
+    currentTenant,
+    getAccessibleVenues,
+    isMultiVenue,
+    selectedVenueId,
+  } = useApp();
+
+  useScrollResetOnOpen(true);
+
+  const realVenues = useMemo(
+    () => getAccessibleVenues().filter((v) => v.id !== 'all'),
+    [getAccessibleVenues]
+  );
+  const defaultVenueId =
+    selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
+      : realVenues[0]?.id || 'venue-san-mateo';
+
+  const editingProduct = useMemo(
+    () => (editingShopProductId ? products.find((p) => p.id === editingShopProductId) || null : null),
+    [editingShopProductId, products]
+  );
+
+  const [form, setForm] = useState({
+    name: editingProduct?.name || '',
+    brand: editingProduct?.brand || 'Bullpadel',
+    category: (editingProduct?.category || 'palas') as Product['category'],
+    price: editingProduct?.price ?? 180,
+    costPrice: editingProduct ? Math.round(editingProduct.price * 0.58) : 110,
+    stock: editingProduct?.stock ?? 8,
+    targetVenue: editingProduct?.venueId || defaultVenueId,
+    imageUrl: editingProduct?.imageUrl || padelRacketVertexImg,
+    description:
+      editingProduct?.description ||
+      'Pala oficial de competición con fibra de carbono 12K y tubular 100% de grafeno.',
+  });
+
+  useEffect(() => {
+    if (editingProduct) {
+      setForm({
+        name: editingProduct.name,
+        brand: editingProduct.brand,
+        category: editingProduct.category,
+        price: editingProduct.price,
+        costPrice: Math.round(editingProduct.price * 0.58),
+        stock: editingProduct.stock,
+        targetVenue: editingProduct.venueId || defaultVenueId,
+        imageUrl: editingProduct.imageUrl || getFallbackProductImage(editingProduct.category),
+        description: editingProduct.description || '',
+      });
+    }
+  }, [editingProduct, defaultVenueId]);
+
+  const handleBack = () => {
+    setEditingShopProductId(null);
+    setAdminTab('shop');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', buildClubAdminPath('/gestion/tienda', currentTenant.slug));
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim()) {
+      triggerDemoToast('Nombre requerido', 'Indica el nombre del producto.', 'warning');
+      return;
+    }
+
+    const resolvedImg = form.imageUrl.trim() || getFallbackProductImage(form.category);
+
+    if (editingProduct) {
+      updateProduct(editingProduct.id, {
+        name: form.name.trim(),
+        brand: form.brand.trim() || 'Setmio',
+        category: form.category,
+        price: Number(form.price) || 0,
+        stock: Math.max(0, Number(form.stock) || 0),
+        imageUrl: resolvedImg,
+        description: form.description.trim(),
+        venueId: form.targetVenue,
+      });
+      triggerDemoToast('Producto actualizado', `"${form.name.trim()}" guardado en catálogo.`, 'success');
+    } else {
+      addProduct({
+        name: form.name.trim(),
+        brand: form.brand.trim() || 'Setmio',
+        category: form.category,
+        price: Number(form.price) || 0,
+        stock: Math.max(0, Number(form.stock) || 0),
+        imageUrl: resolvedImg,
+        description: form.description.trim(),
+        isFeatured: true,
+        venueId: form.targetVenue,
+        specs: {
+          Forma: 'Lágrima',
+          Balance: 'Medio',
+          Peso: '365 gr',
+          Núcleo: 'Goma EVA Pro',
+          Marco: 'Carbono 100%',
+          Nivel: 'Competición',
+        },
+      });
+      triggerDemoToast(
+        'Producto creado',
+        `"${form.name.trim()}" añadido al catálogo con ${Math.max(0, Number(form.stock) || 0)} unidades.`,
+        'success'
+      );
+    }
+
+    handleBack();
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto pb-28 sm:pb-24 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
+      <AdminFormHeader
+        title={editingProduct ? 'Editar producto' : 'Nuevo producto'}
+        eyebrow="Tienda"
+        onBack={handleBack}
+      />
+
+      <form
+        id="new-shop-product-form"
+        onSubmit={handleSubmit}
+        className="p-5 sm:p-6 rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4 text-xs"
+      >
+        <div>
+          <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+            Nombre del Producto *
+          </label>
+          <input
+            type="text"
+            required
+            placeholder="Ej: Siux Diablo Revolution 3 Pro"
+            value={form.name}
+            onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+            className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Marca</label>
+            <input
+              type="text"
+              required
+              value={form.brand}
+              onChange={(e) => setForm((prev) => ({ ...prev, brand: e.target.value }))}
+              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Categoría</label>
+            <select
+              value={form.category}
+              onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value as Product['category'] }))}
+              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            >
+              <option value="palas">Palas</option>
+              <option value="zapatillas">Calzado</option>
+              <option value="ropa">Textil</option>
+              <option value="accesorios">Pelotas & Accesorios</option>
+              <option value="paleteros">Paleteros</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">PVP (€)</label>
+            <input
+              type="number"
+              step="0.5"
+              min="0"
+              value={form.price}
+              onChange={(e) => setForm((prev) => ({ ...prev, price: Number(e.target.value) }))}
+              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-sm font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Coste (€)</label>
+            <input
+              type="number"
+              step="0.5"
+              min="0"
+              value={form.costPrice}
+              onChange={(e) => setForm((prev) => ({ ...prev, costPrice: Number(e.target.value) }))}
+              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-sm font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Stock</label>
+            <input
+              type="number"
+              min="0"
+              value={form.stock}
+              onChange={(e) => setForm((prev) => ({ ...prev, stock: Number(e.target.value) }))}
+              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-sm font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            />
+          </div>
+        </div>
+
+        {isMultiVenue && realVenues.length > 0 && (
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Sede Inicial</label>
+            <select
+              value={form.targetVenue}
+              onChange={(e) => setForm((prev) => ({ ...prev, targetVenue: e.target.value }))}
+              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-medium text-[#0B1A2D] dark:text-white"
+            >
+              {realVenues.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.shortName || v.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div>
+          <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Descripción</label>
+          <textarea
+            rows={3}
+            value={form.description}
+            onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+            className="w-full px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+          />
+        </div>
+      </form>
+
+      <AdminFormFooter
+        summaryLeft={`${form.brand || 'Producto'} · ${Number(form.stock) || 0} uds`}
+        summaryRight={formatEuro(Number(form.price) || 0)}
+        onCancel={handleBack}
+        submitLabel={editingProduct ? 'Guardar cambios' : 'Guardar Producto'}
+        formId="new-shop-product-form"
+      />
+    </div>
+  );
+};
+
 export const AdminShopOrders: React.FC = () => {
-  const { products, customers, triggerDemoToast, currentTenant, isMultiVenue, venues, selectedVenueId, navigateToPlayerProfile, addToCart } = useApp();
+  const {
+    products,
+    triggerDemoToast,
+    currentTenant,
+    isMultiVenue,
+    venues,
+    selectedVenueId,
+    navigateToPlayerProfile,
+    addToCart,
+    customers,
+    setAdminTab,
+    setEditingShopProductId,
+    saveScrollSnapshot,
+  } = useApp();
   const realVenues = useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
   const effectiveVenueId =
@@ -244,17 +512,23 @@ export const AdminShopOrders: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Lista de productos con imágenes locales fiables y desglose multi-sede
-  const [productList, setProductList] = useState<(Product & { venueStock?: Record<string, number> })[]>(() => {
+  const [venueStockMap, setVenueStockMap] = useState<Record<string, Record<string, number>>>({});
+
+  const productList = useMemo<(Product & { venueStock?: Record<string, number> })[]>(() => {
     return products.map((p, idx) => {
-      const total = p.stock || 8;
+      const total = p.stock ?? 8;
       const sanMateo = Math.ceil(total * 0.6);
       const coruna = Math.floor(total * 0.25);
       const santiago = Math.max(0, total - sanMateo - coruna);
-      const localImg = LOCAL_PRODUCT_IMAGE_MAP[p.id] || getFallbackProductImage(p.category);
+      const localImg = LOCAL_PRODUCT_IMAGE_MAP[p.id] || p.imageUrl || getFallbackProductImage(p.category);
+      const overriddenVenueStock = venueStockMap[p.id];
+      const computedStock = overriddenVenueStock
+        ? Object.values(overriddenVenueStock).reduce((a, b) => a + b, 0)
+        : total;
 
       return {
         ...p,
+        stock: computedStock,
         imageUrl: localImg,
         specs: p.specs || {
           Forma: idx % 2 === 0 ? 'Diamante' : 'Lágrima',
@@ -264,14 +538,14 @@ export const AdminShopOrders: React.FC = () => {
           Marco: '100% CarbonTube',
           Nivel: 'Avanzado / Profesional',
         },
-        venueStock: {
-          'venue-san-mateo': sanMateo,
-          'venue-coruna': coruna,
-          'venue-santiago': santiago,
+        venueStock: overriddenVenueStock || {
+          'venue-san-mateo': p.venueId ? (p.venueId === 'venue-san-mateo' ? total : 0) : sanMateo,
+          'venue-coruna': p.venueId ? (p.venueId === 'venue-coruna' ? total : 0) : coruna,
+          'venue-santiago': p.venueId ? (p.venueId === 'venue-santiago' ? total : 0) : santiago,
         },
       };
     });
-  });
+  }, [products, venueStockMap]);
 
   // Pedidos
   const [orders, setOrders] = useState<ShopOrder[]>(() => {
@@ -302,7 +576,6 @@ export const AdminShopOrders: React.FC = () => {
   const [selectedBarIndex, setSelectedBarIndex] = useState<number>(11);
 
   // Modales
-  const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
   const [selectedProductDetail, setSelectedProductDetail] = useState<(Product & { venueStock?: Record<string, number> }) | null>(null);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<ShopOrder | null>(null);
   const [stockModalProduct, setStockModalProduct] = useState<(Product & { venueStock?: Record<string, number> }) | null>(null);
@@ -324,25 +597,12 @@ export const AdminShopOrders: React.FC = () => {
     setStockAdjustmentVenue(effectiveVenueId);
   }, [effectiveVenueId]);
 
-  // Formulario Nuevo Producto
-  const [newProductForm, setNewProductForm] = useState({
-    name: '',
-    brand: 'Bullpadel',
-    category: 'palas' as Product['category'],
-    price: 180,
-    costPrice: 110,
-    stock: 8,
-    targetVenue: effectiveVenueId,
-    imageUrl: padelRacketVertexImg,
-    description: 'Pala oficial de competición con fibra de carbono 12K y tubular 100% de grafeno.',
-  });
-
-  const navigateTo = (view: 'tienda' | 'pedidos' | 'new_order', url: string) => {
+  const navigateTo = (view: 'tienda' | 'pedidos' | 'new_order', subRoute: string) => {
     setActiveView(view);
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', url);
+      window.history.pushState({}, '', buildClubAdminPath(subRoute, currentTenant.slug));
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   };
 
   // Datos de gráfico
@@ -449,9 +709,16 @@ export const AdminShopOrders: React.FC = () => {
     });
   }, [productList, search, selectedCategory]);
 
-  // Filtrado de pedidos (sede operativa única + filtros locales de estado y fecha)
+  // Filtrado de pedidos (respeta "Todas las sedes" o la sede seleccionada + filtros locales de estado y fecha)
+  const venueScopedOrders = useMemo(() => {
+    if (!isMultiVenueActive || !selectedVenueId || selectedVenueId === 'all') {
+      return orders;
+    }
+    return orders.filter((o) => !o.venueId || o.venueId === selectedVenueId);
+  }, [orders, isMultiVenueActive, selectedVenueId]);
+
   const filteredOrders = useMemo(() => {
-    return orders.filter((o) => {
+    return venueScopedOrders.filter((o) => {
       const q = search.trim().toLowerCase();
       const matchSearch =
         !q ||
@@ -460,7 +727,6 @@ export const AdminShopOrders: React.FC = () => {
         o.items.some((i) => i.productName.toLowerCase().includes(q));
 
       const matchStatus = orderStatusFilter === 'all' || o.status === orderStatusFilter;
-      const matchVenue = !isMultiVenueActive || !o.venueId || o.venueId === effectiveVenueId;
       let matchDate = true;
       if (orderDateFilter !== 'all') {
         const createdLower = (o.createdAt || '').toLowerCase();
@@ -472,58 +738,9 @@ export const AdminShopOrders: React.FC = () => {
           matchDate = !createdLower.includes('hoy') && !createdLower.includes('ahora') && !createdLower.includes('ayer');
         }
       }
-      return matchSearch && matchStatus && matchVenue && matchDate;
+      return matchSearch && matchStatus && matchDate;
     });
-  }, [orders, search, orderStatusFilter, orderDateFilter, isMultiVenueActive, effectiveVenueId]);
-
-  const handleCreateProduct = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newProductForm.name.trim()) return;
-
-    const initialStock = Number(newProductForm.stock);
-    const created: Product & { venueStock?: Record<string, number> } = {
-      id: `prod-${Date.now()}`,
-      tenantId: currentTenant.id,
-      name: newProductForm.name.trim(),
-      brand: newProductForm.brand.trim(),
-      category: newProductForm.category,
-      price: Number(newProductForm.price),
-      stock: initialStock,
-      imageUrl: newProductForm.imageUrl.trim() || getFallbackProductImage(newProductForm.category),
-      description: newProductForm.description,
-      isFeatured: true,
-      specs: {
-        Forma: 'Lágrima',
-        Balance: 'Medio',
-        Peso: '365 gr',
-        Núcleo: 'Goma EVA Pro',
-        Marco: 'Carbono 100%',
-        Nivel: 'Competición',
-      },
-      venueStock: {
-        [newProductForm.targetVenue]: initialStock,
-      },
-    };
-
-    setProductList((prev) => [created, ...prev]);
-    setIsNewProductModalOpen(false);
-    setNewProductForm({
-      name: '',
-      brand: 'Bullpadel',
-      category: 'palas',
-      price: 180,
-      costPrice: 110,
-      stock: 8,
-      targetVenue: 'venue-san-mateo',
-      imageUrl: padelRacketVertexImg,
-      description: 'Pala oficial de competición con fibra de carbono 12K y tubular 100% de grafeno.',
-    });
-    triggerDemoToast(
-      'Producto Creado',
-      `"${created.name}" añadido al catálogo con ${created.stock} unidades.`,
-      'success'
-    );
-  };
+  }, [venueScopedOrders, search, orderStatusFilter, orderDateFilter]);
 
   const handleSaveStock = () => {
     if (!stockModalProduct) return;
@@ -538,13 +755,10 @@ export const AdminShopOrders: React.FC = () => {
 
     const newTotalStock = Object.values(updatedVenueStock).reduce((a, b) => a + b, 0);
 
-    setProductList((prev) =>
-      prev.map((p) =>
-        p.id === stockModalProduct.id
-          ? { ...p, stock: newTotalStock, venueStock: updatedVenueStock }
-          : p
-      )
-    );
+    setVenueStockMap((prev) => ({
+      ...prev,
+      [stockModalProduct.id]: updatedVenueStock,
+    }));
 
     const venueObj = venues?.find((v) => v.id === stockAdjustmentVenue);
     triggerDemoToast(
@@ -571,7 +785,7 @@ export const AdminShopOrders: React.FC = () => {
     setOrderCart([{ product, quantity: 1 }]);
     setLastCreatedOrderId(null);
     setOrderDiscount(0);
-    navigateTo('new_order', '/admin/tienda/pedidos/nuevo');
+    navigateTo('new_order', '/gestion/tienda/pedidos/nuevo');
   };
 
   const handleCompleteOrder = () => {
@@ -606,19 +820,21 @@ export const AdminShopOrders: React.FC = () => {
       venueName: venueObj?.name || 'Sede Central Narón',
     };
 
-    setProductList((prev) =>
-      prev.map((p) => {
-        const cartItem = orderCart.find((ci) => ci.product.id === p.id);
-        if (cartItem) {
-          const newTotal = Math.max(0, p.stock - cartItem.quantity);
-          const currentVs = p.venueStock || {};
-          const currentInVenue = currentVs[orderVenue] ?? newTotal;
-          const updatedVs = { ...currentVs, [orderVenue]: Math.max(0, currentInVenue - cartItem.quantity) };
-          return { ...p, stock: newTotal, venueStock: updatedVs };
+    setVenueStockMap((prev) => {
+      const next = { ...prev };
+      orderCart.forEach((cartItem) => {
+        const prod = productList.find((p) => p.id === cartItem.product.id);
+        if (prod) {
+          const currentVs = next[prod.id] || prod.venueStock || {};
+          const currentInVenue = currentVs[orderVenue] ?? prod.stock;
+          next[prod.id] = {
+            ...currentVs,
+            [orderVenue]: Math.max(0, currentInVenue - cartItem.quantity),
+          };
         }
-        return p;
-      })
-    );
+      });
+      return next;
+    });
 
     setOrders((prev) => [newOrder, ...prev]);
     setLastCreatedOrderId(orderId);
@@ -644,7 +860,8 @@ export const AdminShopOrders: React.FC = () => {
 
   const totalCatalogUnits = productList.reduce((acc, p) => acc + p.stock, 0);
   const totalCatalogValue = productList.reduce((acc, p) => acc + p.price * p.stock, 0);
-  const pendingOrdersCount = orders.filter((o) => o.status === 'pendiente' || o.status === 'preparado').length;
+  const pendingOrdersCount = venueScopedOrders.filter((o) => o.status === 'pendiente' || o.status === 'preparado').length;
+  const venueOrdersRevenue = venueScopedOrders.reduce((acc, o) => acc + o.totalAmount, 0);
 
   return (
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
@@ -652,23 +869,23 @@ export const AdminShopOrders: React.FC = () => {
           1. CABECERA LIMPIA + MENÚ DESPLEGABLE "+" + SELECTOR DE SEDE UNIFICADO
           ====================================================================== */}
       {activeView === 'new_order' ? (
-        <AdminCollapsibleTitle
-          variant="detalle"
-          eyebrow="Tienda"
+        <AdminFormHeader
           title="Nuevo pedido"
-          onBack={() => navigateTo('tienda', '/admin/tienda')}
+          eyebrow="Tienda"
+          onBack={() => navigateTo('tienda', '/gestion/tienda')}
         />
       ) : (
         <>
           <AdminSectionHeader
             title="Tienda"
-            allowAllVenues={false}
+            showVenueChip={activeView === 'pedidos'}
+            allowAllVenues={activeView === 'pedidos'}
             rightSlot={
               <div className="relative shrink-0" ref={actionMenuRef}>
                 <button
                   type="button"
                   onClick={() => setIsActionMenuOpen((prev) => !prev)}
-                  className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                   title="Nuevo Producto o Nuevo Pedido"
                   aria-label="Nuevo Producto o Nuevo Pedido"
                   aria-expanded={isActionMenuOpen}
@@ -682,9 +899,18 @@ export const AdminShopOrders: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setIsActionMenuOpen(false);
-                        setIsNewProductModalOpen(true);
+                        saveScrollSnapshot('origin:shop');
+                        setEditingShopProductId(null);
+                        setAdminTab('new_product');
+                        if (typeof window !== 'undefined') {
+                          window.history.pushState(
+                            {},
+                            '',
+                            buildClubAdminPath('/gestion/tienda/productos/nuevo', currentTenant.slug)
+                          );
+                        }
                       }}
-                      className="w-full min-h-[40px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                     >
                       <Package className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                       <span>Nuevo Producto</span>
@@ -694,9 +920,9 @@ export const AdminShopOrders: React.FC = () => {
                       onClick={() => {
                         setIsActionMenuOpen(false);
                         resetNewOrder();
-                        navigateTo('new_order', '/admin/tienda/pedidos/nuevo');
+                        navigateTo('new_order', '/gestion/tienda/pedidos/nuevo');
                       }}
-                      className="w-full min-h-[40px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                     >
                       <ShoppingBag className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                       <span>Nuevo Pedido</span>
@@ -710,7 +936,7 @@ export const AdminShopOrders: React.FC = () => {
           <div className="p-1 bg-[#E5E7EB]/60 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full grid grid-cols-2 gap-1 w-full text-xs sm:text-sm select-none shadow-2xs">
             <button
               type="button"
-              onClick={() => navigateTo('tienda', '/admin/tienda')}
+              onClick={() => navigateTo('tienda', '/gestion/tienda')}
               className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
                 activeView === 'tienda'
                   ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
@@ -723,7 +949,7 @@ export const AdminShopOrders: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => navigateTo('pedidos', '/admin/tienda/pedidos')}
+              onClick={() => navigateTo('pedidos', '/gestion/tienda/pedidos')}
               className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
                 activeView === 'pedidos'
                   ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
@@ -732,7 +958,7 @@ export const AdminShopOrders: React.FC = () => {
             >
               <Receipt className="w-4 h-4 shrink-0" />
               <span>Pedidos</span>
-              <span className="tabular-nums text-[11px] opacity-75">({orders.length})</span>
+              <span className="tabular-nums text-[11px] opacity-75">({venueScopedOrders.length})</span>
             </button>
           </div>
         </>
@@ -743,69 +969,32 @@ export const AdminShopOrders: React.FC = () => {
           ====================================================================== */}
       {activeView === 'tienda' && (
         <div className="space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
-          {/* KPIs Financieros Compactos (Paleta Setmio) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
-                  Facturación Mes
-                </span>
-                <TrendingUp className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-              </div>
-              <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums tracking-tight truncate">
-                {formatEuro(12450)}
-              </div>
-              <div className="text-[11px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1 truncate">
-                <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
-                <span>+18,4% vs mes anterior</span>
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
-                  Ventas Hoy
-                </span>
-                <DollarSign className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-              </div>
-              <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight truncate">
-                {formatEuro(680)}
-              </div>
-              <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium truncate">
-                8 pedidos completados
-              </span>
-            </div>
-
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
-                  Ticket Medio
-                </span>
-                <Percent className="w-4 h-4 text-slate-400 shrink-0" />
-              </div>
-              <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight truncate">
-                {formatEuro(87.6)}
-              </div>
-              <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium truncate">
-                Margen medio 42%
-              </span>
-            </div>
-
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col justify-between gap-1.5 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400 truncate">
-                  Valor del Stock
-                </span>
-                <Boxes className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-              </div>
-              <div className="text-xl sm:text-2xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums tracking-tight truncate">
-                {formatEuro(totalCatalogValue)}
-              </div>
-              <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium truncate">
-                {totalCatalogUnits} uds en almacén
-              </span>
-            </div>
-          </div>
+          <AdminKPIStrip
+            items={[
+              {
+                label: 'Facturación mes',
+                value: formatEuro(12450),
+                hint: '+18,4% vs anterior',
+                tone: 'delta',
+              },
+              {
+                label: 'Ventas hoy',
+                value: formatEuro(680),
+                hint: '8 pedidos',
+                tone: 'accent',
+              },
+              {
+                label: 'Ticket medio',
+                value: formatEuro(87.6),
+                hint: 'Margen 42%',
+              },
+              {
+                label: 'Valor del stock',
+                value: formatEuro(totalCatalogValue),
+                hint: `${totalCatalogUnits} uds`,
+              },
+            ]}
+          />
 
           {/* Gráfico Interactivo + Top Ventas del Mes */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
@@ -1130,40 +1319,32 @@ export const AdminShopOrders: React.FC = () => {
           ====================================================================== */}
       {activeView === 'pedidos' && (
         <div className="space-y-6 animate-in fade-in duration-150 mb-8">
-          {/* Métricas de Pedidos */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-1">
-              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Total Pedidos</span>
-              <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                {orders.length}
-              </div>
-              <div className="text-[11px] text-[#64748B] dark:text-slate-400">Tickets emitidos</div>
-            </div>
-
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-1">
-              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Pendientes / Prep.</span>
-              <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#8B5CF6]">
-                {pendingOrdersCount}
-              </div>
-              <div className="text-[11px] text-[#64748B] dark:text-slate-400">Por entregar en mano</div>
-            </div>
-
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-1">
-              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Facturación Pedidos</span>
-              <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                {formatEuro(orders.reduce((acc, o) => acc + o.totalAmount, 0))}
-              </div>
-              <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-semibold">100% cobrado</div>
-            </div>
-
-            <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-1">
-              <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Ticket Medio</span>
-              <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                {formatEuro(orders.reduce((acc, o) => acc + o.totalAmount, 0) / (orders.length || 1))}
-              </div>
-              <div className="text-[11px] text-[#64748B] dark:text-slate-400">Promedio por compra</div>
-            </div>
-          </div>
+          <AdminKPIStrip
+            items={[
+              {
+                label: 'Total pedidos',
+                value: String(venueScopedOrders.length),
+                hint: 'Tickets emitidos',
+              },
+              {
+                label: 'Pendientes / prep.',
+                value: String(pendingOrdersCount),
+                hint: 'Por entregar',
+                tone: pendingOrdersCount > 0 ? 'accent' : 'neutral',
+              },
+              {
+                label: 'Facturación',
+                value: formatEuro(venueOrdersRevenue),
+                hint: '100% cobrado',
+                tone: 'delta',
+              },
+              {
+                label: 'Ticket medio',
+                value: formatEuro(venueOrdersRevenue / (venueScopedOrders.length || 1)),
+                hint: 'Promedio compra',
+              },
+            ]}
+          />
 
           {/* Buscador y Filtros de Pedidos (Sin contenedor envolvente pesado) */}
           <div className="space-y-2.5">
@@ -1362,7 +1543,7 @@ export const AdminShopOrders: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => navigateTo('pedidos', '/admin/tienda/pedidos')}
+                  onClick={() => navigateTo('pedidos', '/gestion/tienda/pedidos')}
                   className="min-h-[48px] px-6 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
                 >
                   Ver Pedidos
@@ -1643,32 +1824,28 @@ export const AdminShopOrders: React.FC = () => {
                         </span>
                       </div>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={handleCompleteOrder}
-                      className="w-full min-h-[48px] py-3 px-5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-sm transition shadow-2xs active:scale-95 cursor-pointer flex items-center justify-center gap-2"
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>Cobrar y Emitir Ticket</span>
-                    </button>
                   </div>
                 )}
               </div>
             </div>
           )}
-          {!lastCreatedOrderId && orderCart.length > 0 && (
+          {!lastCreatedOrderId && (
             <AdminFormFooter
-              summaryLeft={`${orderCart.reduce((a, b) => a + b.quantity, 0)} uds · ${orderCustomerType === 'member' && selectedCustomer ? selectedCustomer.name : 'Cliente Mostrador'}`}
+              summaryLeft={
+                orderCart.length > 0
+                  ? `${orderCart.reduce((a, b) => a + b.quantity, 0)} uds · ${orderCustomerType === 'member' && selectedCustomer ? selectedCustomer.name : 'Cliente Mostrador'}`
+                  : 'Añade artículos al pedido'
+              }
               summaryRight={formatEuro(
                 Math.max(
                   0,
                   orderCart.reduce((a, b) => a + b.product.price * b.quantity, 0) - orderDiscount
                 )
               )}
-              onCancel={() => navigateTo('tienda', '/admin/tienda')}
+              onCancel={() => navigateTo('tienda', '/gestion/tienda')}
               submitLabel="Cobrar y Emitir Ticket"
               onSubmitClick={handleCompleteOrder}
+              disabled={orderCart.length === 0}
             />
           )}
         </div>
@@ -1686,17 +1863,38 @@ export const AdminShopOrders: React.FC = () => {
         footer={
           selectedProductDetail ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setStockModalProduct(selectedProductDetail);
-                  setStockAdjustment(10);
-                }}
-                className="min-h-[44px] py-2 px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
-              >
-                <Boxes className="w-4 h-4 text-[#8B5CF6]" />
-                <span>Ajustar Stock</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveScrollSnapshot('origin:shop');
+                    setEditingShopProductId(selectedProductDetail.id);
+                    setSelectedProductDetail(null);
+                    setAdminTab('new_product');
+                    if (typeof window !== 'undefined') {
+                      window.history.pushState(
+                        {},
+                        '',
+                        buildClubAdminPath('/gestion/tienda/productos/nuevo', currentTenant.slug)
+                      );
+                    }
+                  }}
+                  className="min-h-[44px] py-2 px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition cursor-pointer"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStockModalProduct(selectedProductDetail);
+                    setStockAdjustment(10);
+                  }}
+                  className="min-h-[44px] py-2 px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+                >
+                  <Boxes className="w-4 h-4 text-[#8B5CF6]" />
+                  <span>Ajustar Stock</span>
+                </button>
+              </div>
 
               <div className="flex items-center gap-2">
                 <button
@@ -1890,126 +2088,7 @@ export const AdminShopOrders: React.FC = () => {
         )}
       </AdminTaskSheet>
 
-      {/* =====================================================================
-          SHEET: NUEVO PRODUCTO
-          ===================================================================== */}
-      <AdminTaskSheet
-        isOpen={isNewProductModalOpen}
-        onClose={() => setIsNewProductModalOpen(false)}
-        title="Nuevo producto"
-        maxWidthClass="sm:max-w-lg"
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setIsNewProductModalOpen(false)}
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold text-xs transition cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="shop-new-product-form"
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
-            >
-              Guardar Producto
-            </button>
-          </div>
-        }
-      >
-        <form id="shop-new-product-form" onSubmit={handleCreateProduct} className="space-y-3.5 text-xs">
-          <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-              Nombre del Producto *
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="Ej: Siux Diablo Revolution 3 Pro"
-              value={newProductForm.name}
-              onChange={(e) => setNewProductForm({ ...newProductForm, name: e.target.value })}
-              className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-            />
-          </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Marca</label>
-              <input
-                type="text"
-                required
-                value={newProductForm.brand}
-                onChange={(e) => setNewProductForm({ ...newProductForm, brand: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-              />
-            </div>
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Categoría</label>
-              <select
-                value={newProductForm.category}
-                onChange={(e) => setNewProductForm({ ...newProductForm, category: e.target.value as Product['category'] })}
-                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-              >
-                <option value="palas">Palas</option>
-                <option value="zapatillas">Calzado</option>
-                <option value="ropa">Textil</option>
-                <option value="accesorios">Pelotas & Accesorios</option>
-                <option value="paleteros">Paleteros</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">PVP (€)</label>
-              <input
-                type="number"
-                step="0.5"
-                value={newProductForm.price}
-                onChange={(e) => setNewProductForm({ ...newProductForm, price: Number(e.target.value) })}
-                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-              />
-            </div>
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Coste (€)</label>
-              <input
-                type="number"
-                step="0.5"
-                value={newProductForm.costPrice}
-                onChange={(e) => setNewProductForm({ ...newProductForm, costPrice: Number(e.target.value) })}
-                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-              />
-            </div>
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Stock</label>
-              <input
-                type="number"
-                min="0"
-                value={newProductForm.stock}
-                onChange={(e) => setNewProductForm({ ...newProductForm, stock: Number(e.target.value) })}
-                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-              />
-            </div>
-          </div>
-
-          {isMultiVenue && (
-            <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Sede Inicial</label>
-              <select
-                value={newProductForm.targetVenue}
-                onChange={(e) => setNewProductForm({ ...newProductForm, targetVenue: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white"
-              >
-                {realVenues.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.shortName || v.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </form>
-      </AdminTaskSheet>
 
       {/* =====================================================================
           SHEET: AJUSTE DE STOCK MULTI-SEDE

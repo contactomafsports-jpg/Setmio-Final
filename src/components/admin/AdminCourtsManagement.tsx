@@ -33,6 +33,7 @@ import {
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
   AdminConfirmModal,
+  AdminKPIStrip,
   AdminTaskSheet,
 } from './AdminUI';
 import { formatEuro } from '../../lib/format';
@@ -537,7 +538,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             <button
               type="button"
               onClick={() => setIsActionMenuOpen((prev) => !prev)}
-              className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
               title="Añadir Pista o Adaptador IoT"
               aria-label="Añadir Pista o Adaptador IoT"
               aria-expanded={isActionMenuOpen}
@@ -574,59 +575,33 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
         }
       />
 
-      {/* 2. DASHBOARD DE MÉTRICAS (KPI Cards con espaciado generoso) */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-purpose="kpi-metrics">
-        <div className={`${ADMIN_CARD_CLASS} p-5 flex flex-col justify-between gap-2 min-w-0`}>
-          <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
-            Pistas activas
-          </span>
-          <div className="text-2xl sm:text-3xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white tracking-tight">
-            {venueCourts.length}
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5 truncate whitespace-nowrap">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-            <span>100% operativas</span>
-          </span>
-        </div>
-
-        <div className={`${ADMIN_CARD_CLASS} p-5 flex flex-col justify-between gap-2 min-w-0`}>
-          <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
-            Tarifa media
-          </span>
-          <div className="text-2xl sm:text-3xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white tracking-tight">
-            {formatEuro(avgRate)}/h
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate whitespace-nowrap">
-            Por sesión de juego
-          </span>
-        </div>
-
-        <div className={`${ADMIN_CARD_CLASS} p-5 flex flex-col justify-between gap-2 min-w-0`}>
-          <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
-            Iluminación IoT
-          </span>
-          <div className="text-2xl sm:text-3xl font-extrabold tabular-nums text-[#8B5CF6] flex items-center gap-2 tracking-tight">
-            <span>{activeLightsCount} / {venueCourts.length}</span>
-            <Zap className="w-5 h-5 text-[#8B5CF6] shrink-0" />
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate whitespace-nowrap">
-            Focos Shelly Cloud
-          </span>
-        </div>
-
-        <div className={`${ADMIN_CARD_CLASS} p-5 flex flex-col justify-between gap-2 min-w-0`}>
-          <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap">
-            Cerraduras y tornos
-          </span>
-          <div className="text-base sm:text-xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5 min-w-0 tracking-tight leading-tight">
-            <span className="whitespace-nowrap">Salto KS Online</span>
-            <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate whitespace-nowrap">
-            PIN dinámico automático
-          </span>
-        </div>
-      </section>
+      <AdminKPIStrip
+        items={[
+          {
+            label: 'Pistas activas',
+            value: venueCourts.length,
+            hint: '100% operativas',
+            tone: 'delta',
+          },
+          {
+            label: 'Tarifa media',
+            value: `${formatEuro(avgRate)}/h`,
+            hint: 'Por sesión',
+          },
+          {
+            label: 'Iluminación IoT',
+            value: `${activeLightsCount}/${venueCourts.length}`,
+            hint: 'Focos Shelly',
+            tone: activeLightsCount > 0 ? 'accent' : 'neutral',
+          },
+          {
+            label: 'Accesos',
+            value: 'Salto KS',
+            hint: 'PIN dinámico',
+            tone: 'delta',
+          },
+        ]}
+      />
 
       {/* 3. CONTROL DE SEGMENTOS ("PISTAS" Y "REGISTROS") CON BOTÓN DE FILTRO INTEGRADO EN LA MISMA FRANJA */}
       <div className="flex items-center gap-2.5 w-full">

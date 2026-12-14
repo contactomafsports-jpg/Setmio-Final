@@ -41,7 +41,7 @@ import {
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
-import { AdminCollapsibleTitle, AdminConfirmModal } from './AdminUI';
+import { AdminCollapsibleTitle, AdminConfirmModal, useScrollResetOnOpen } from './AdminUI';
 
 export interface ReservationDrawerParticipant {
   name: string;
@@ -1681,6 +1681,8 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
   const targetId = bookingId || selectedBookingId;
   const booking = bookings.find((b) => b.id === targetId) || null;
 
+  useScrollResetOnOpen(Boolean(targetId));
+
   const handleBack = () => {
     setSelectedBookingId(null);
     setShouldRestoreAgendaScroll(true);
@@ -1698,7 +1700,7 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
     if (typeof window !== 'undefined') {
       const subPath =
         returnTab === 'all_bookings'
-          ? '/gestion/todas-las-reservas'
+          ? '/gestion/reservas/todas'
           : returnTab === 'dashboard'
           ? '/gestion'
           : '/gestion/reservas';

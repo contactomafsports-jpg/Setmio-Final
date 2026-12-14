@@ -13,6 +13,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { AdminDashboardKPI } from './AdminUI';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
 import {
@@ -226,7 +227,7 @@ export const ClubDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('settings', '/gestion/ajustes')}
-            className="w-11 h-11 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
             title="Ajustes del club"
             aria-label="Ajustes del club"
           >
@@ -407,61 +408,43 @@ export const ClubDashboard: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5">
-          <button
-            type="button"
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <AdminDashboardKPI
+            variant="progreso"
+            label="Ocupación actual"
+            value={`${occupancyPercentage}%`}
+            badgeText={`${occupiedCourtsCount}/${totalCourtsCount} pistas`}
+            progressPercent={occupancyPercentage}
+            subtitle="Pistas activas en tiempo real"
             onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-            className="min-h-[82px] bg-white dark:bg-[#0E2239] rounded-[20px] p-3 border border-slate-200/80 dark:border-[#1A314D] text-left flex flex-col justify-between transition hover:border-[#0B1A2D]/30 dark:hover:border-white/25 cursor-pointer"
-          >
-            <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
-              Ocupación
-            </span>
-            <div>
-              <div className="text-[19px] sm:text-[21px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                {occupancyPercentage}%
-              </div>
-              <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums truncate mt-0.5">
-                {occupiedCourtsCount}/{totalCourtsCount} pistas
-              </div>
-            </div>
-          </button>
+          />
 
-          <button
-            type="button"
+          <AdminDashboardKPI
+            variant="delta"
+            label="Facturación hoy"
+            value={formatEuro(totalTodayBookingsAmount)}
+            badgeText={`${todayActiveBookings.length} ${todayActiveBookings.length === 1 ? 'reserva' : 'reservas'}`}
+            subtitle={`Cobrado ${formatEuro(paidTodaySum)}`}
             onClick={() => navigateAdmin('all_bookings', '/gestion/reservas/todas')}
-            className="min-h-[82px] bg-white dark:bg-[#0E2239] rounded-[20px] p-3 border border-slate-200/80 dark:border-[#1A314D] text-left flex flex-col justify-between transition hover:border-[#0B1A2D]/30 dark:hover:border-white/25 cursor-pointer"
-          >
-            <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
-              Hoy
-            </span>
-            <div>
-              <div className="text-[19px] sm:text-[21px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tabular-nums truncate">
-                {formatEuro(totalTodayBookingsAmount)}
-              </div>
-              <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums truncate mt-0.5">
-                {todayActiveBookings.length}{' '}
-                {todayActiveBookings.length === 1 ? 'reserva' : 'reservas'}
-              </div>
-            </div>
-          </button>
+          />
 
-          <button
-            type="button"
+          <AdminDashboardKPI
+            variant="alerta"
+            label="Pendiente de cobro"
+            value={formatEuro(pendingTodaySum)}
+            badgeText={
+              pendingTodayCount > 0
+                ? `${pendingTodayCount} ${pendingTodayCount === 1 ? 'cobro' : 'cobros'}`
+                : 'Al día'
+            }
+            isAlertActive={pendingTodaySum > 0}
+            subtitle={
+              pendingTodaySum > 0
+                ? 'Requiere liquidación en TPV o enlace'
+                : 'Sin cobros pendientes hoy'
+            }
             onClick={() => navigateAdmin('all_bookings', '/gestion/reservas/todas')}
-            className="min-h-[82px] bg-white dark:bg-[#0E2239] rounded-[20px] p-3 border border-slate-200/80 dark:border-[#1A314D] text-left flex flex-col justify-between transition hover:border-[#8B5CF6]/45 cursor-pointer"
-          >
-            <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
-              Pendiente
-            </span>
-            <div>
-              <div className="text-[19px] sm:text-[21px] leading-tight font-extrabold text-[#8B5CF6] tabular-nums truncate">
-                {formatEuro(pendingTodaySum)}
-              </div>
-              <div className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums truncate mt-0.5">
-                {pendingTodayCount} {pendingTodayCount === 1 ? 'cobro' : 'cobros'}
-              </div>
-            </div>
-          </button>
+          />
         </div>
       </section>
 

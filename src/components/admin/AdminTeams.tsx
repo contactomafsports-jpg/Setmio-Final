@@ -33,7 +33,9 @@ import {
   ADMIN_INPUT_CLASS,
   ADMIN_SEARCH_INPUT_CLASS,
   AdminCollapsibleTitle,
+  AdminKPIStrip,
   AdminTaskSheet,
+  useScrollResetOnOpen,
 } from './AdminUI';
 
 const TeamBannerImage: React.FC<{
@@ -165,8 +167,8 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
     category: '1ª Categoría FGP',
     gender: 'masculino',
     ageGroup: 'absoluto',
-    venueId: 'venue-1',
-    venueName: 'Sede Central Narón',
+    venueId: 'venue-san-mateo',
+    venueName: 'Sede Central · San Mateo',
     photoUrl: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
     captainName: 'Carlos Méndez',
     coachName: 'Mateo Varela',
@@ -307,8 +309,8 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
     category: '2ª División FGP',
     gender: 'femenino',
     ageGroup: 'absoluto',
-    venueId: 'venue-1',
-    venueName: 'Sede Central Narón',
+    venueId: 'venue-san-mateo',
+    venueName: 'Sede Central · San Mateo',
     photoUrl: 'https://images.unsplash.com/photo-1599586120429-48281b6f0ece?auto=format&fit=crop&w=800&q=80',
     captainName: 'Ana Belén Vázquez',
     coachName: 'Laura Senra',
@@ -387,8 +389,8 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
     category: 'Liga Veteranos +40',
     gender: 'masculino',
     ageGroup: 'veteranos',
-    venueId: 'venue-2',
-    venueName: 'Sede Puerto Dársena',
+    venueId: 'venue-coruna',
+    venueName: 'Sede A Coruña · Matogrande',
     photoUrl: 'https://images.unsplash.com/photo-1526676037777-05a232554f77?auto=format&fit=crop&w=800&q=80',
     captainName: 'Marcos Blanco',
     coachName: 'Mateo Varela',
@@ -430,18 +432,28 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
 ];
 
 export const AdminTeams: React.FC = () => {
-  const { triggerDemoToast, navigateToPlayerProfile, venues, isMultiVenue, selectedVenueId, courts } = useApp();
+  const {
+    triggerDemoToast,
+    navigateToPlayerProfile,
+    venues,
+    isMultiVenue,
+    selectedVenueId,
+    courts,
+    saveScrollSnapshot,
+    consumeScrollSnapshot,
+  } = useApp();
 
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const isAllVenues = !isMultiVenueActive || !selectedVenueId || selectedVenueId === 'all';
   const effectiveVenueId =
     selectedVenueId && selectedVenueId !== 'all'
       ? selectedVenueId
-      : realVenues[0]?.id || 'venue-1';
+      : realVenues[0]?.id || 'venue-san-mateo';
 
   const [teams, setTeams] = useState<ClubTeamFull[]>(() => {
     try {
-      const saved = localStorage.getItem('setmio_demo_teams_v3');
+      const saved = localStorage.getItem('setmio_demo_teams_v4');
       return saved ? JSON.parse(saved) : INITIAL_TEAMS;
     } catch {
       return INITIAL_TEAMS;
@@ -449,6 +461,7 @@ export const AdminTeams: React.FC = () => {
   });
 
   const [selectedTeam, setSelectedTeam] = useState<ClubTeamFull | null>(null);
+  useScrollResetOnOpen(Boolean(selectedTeam));
   const [activeTeamTab, setActiveTeamTab] = useState<'players' | 'standings' | 'matches' | 'callouts' | 'trainings' | 'coaching'>('players');
   const [search, setSearch] = useState('');
   const [filterGender, setFilterGender] = useState<'all' | 'masculino' | 'femenino' | 'mixto'>('all');
@@ -520,7 +533,7 @@ export const AdminTeams: React.FC = () => {
   // Sync to local storage
   useEffect(() => {
     try {
-      localStorage.setItem('setmio_demo_teams_v3', JSON.stringify(teams));
+      localStorage.setItem('setmio_demo_teams_v4', JSON.stringify(teams));
     } catch {
       // Ignore local storage error
     }
@@ -802,8 +815,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 ⚠️ *Por favor, confirmad asistencia antes del jueves a las 20:00h en la app del club.*`;
   };
 
-  // Filtered Teams (strict single operational venue)
-  const filteredTeams = teams.filter((t) => {
+  // Filtered Teams (venue-scoped with Todas support)
+  const venueScopedTeams = teams.filter((t) => isAllVenues || !t.venueId || t.venueId === selectedVenueId);
+
+  const filteredTeams = venueScopedTeams.filter((t) => {
     const matchSearch =
       t.name.toLowerCase().includes(search.toLowerCase()) ||
       t.category.toLowerCase().includes(search.toLowerCase()) ||
@@ -812,11 +827,26 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
     const matchGender = filterGender === 'all' || t.gender === filterGender;
     const matchAge = filterAge === 'all' || t.ageGroup === filterAge;
-    const matchVenue =
-      !isMultiVenueActive || !t.venueId || t.venueId === effectiveVenueId || (effectiveVenueId === realVenues[0]?.id && t.venueId === 'venue-1');
 
-    return matchSearch && matchGender && matchAge && matchVenue;
+    return matchSearch && matchGender && matchAge;
   });
+
+  const totalVenuePlayers = venueScopedTeams.reduce((sum, t) => sum + t.players.length, 0);
+  const upcomingCalloutsCount = venueScopedTeams.reduce(
+    (sum, t) => sum + t.callouts.filter((c) => c.status === 'upcoming').length,
+    0
+  );
+
+  const openTeamDetail = (team: ClubTeamFull) => {
+    saveScrollSnapshot('origin:teams_detail');
+    setSelectedTeam(team);
+    setActiveTeamTab('players');
+  };
+
+  const closeTeamDetail = () => {
+    setSelectedTeam(null);
+    requestAnimationFrame(() => consumeScrollSnapshot('origin:teams_detail'));
+  };
 
   const activeFiltersCount =
     (filterGender !== 'all' ? 1 : 0) +
@@ -837,10 +867,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           variant="detalle"
           eyebrow="Equipos"
           title={selectedTeam.name}
-          onBack={() => {
-            setSelectedTeam(null);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onBack={closeTeamDetail}
           badge={
             <span className="px-2.5 py-1 rounded-full bg-[#B7F229]/20 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase border border-[#B7F229]/40">
               Equipo Oficial FGP
@@ -905,40 +932,40 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               )}
             </div>
 
-            {/* Quick Metrics Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-3 shrink-0">
-              <div className="p-3.5 rounded-[20px] bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
-                <div className="text-[10px] text-slate-400 uppercase font-bold">Plantilla</div>
-                <div className="text-2xl font-extrabold tabular-nums text-[#B7F229] mt-0.5">
+            {/* Quick Metrics Bar (containerless inline strip) */}
+            <div className="border-t border-white/15 pt-4 lg:border-t-0 lg:pt-0 lg:border-l lg:pl-6 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-x-5 gap-y-3 shrink-0">
+              <div>
+                <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Plantilla</div>
+                <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#B7F229] mt-0.5">
                   {totalPlayers}
                 </div>
-                <div className="text-[10px] text-slate-400">fichas activas</div>
+                <div className="text-[11px] text-slate-400">fichas activas</div>
               </div>
 
-              <div className="p-3.5 rounded-[20px] bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
-                <div className="text-[10px] text-slate-400 uppercase font-bold">Puesto Liga</div>
-                <div className="text-2xl font-extrabold tabular-nums text-[#C4B5FD] mt-0.5">
+              <div>
+                <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Puesto Liga</div>
+                <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#C4B5FD] mt-0.5">
                   #{currentPos}
                 </div>
-                <div className="text-[10px] text-slate-400 tabular-nums">{currentPoints} pts clasif.</div>
+                <div className="text-[11px] text-slate-400 tabular-nums">{currentPoints} pts clasif.</div>
               </div>
 
-              <div className="p-3.5 rounded-[20px] bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
-                <div className="text-[10px] text-slate-400 uppercase font-bold">Convocados</div>
-                <div className="text-2xl font-extrabold tabular-nums text-white mt-0.5">
+              <div>
+                <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Convocados</div>
+                <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-white mt-0.5">
                   {upcomingCallout
                     ? upcomingCallout.attendance.filter((a) => a.status === 'confirmed').length
                     : 0}
                 </div>
-                <div className="text-[10px] text-slate-400">para próx. partido</div>
+                <div className="text-[11px] text-slate-400">para próx. partido</div>
               </div>
 
-              <div className="p-3.5 rounded-[20px] bg-[#071220]/70 border border-[#1A314D] backdrop-blur-xs text-center">
-                <div className="text-[10px] text-slate-400 uppercase font-bold">Entrenamientos</div>
-                <div className="text-2xl font-extrabold tabular-nums text-[#8B5CF6] mt-0.5">
+              <div>
+                <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Entrenos</div>
+                <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#8B5CF6] mt-0.5">
                   {selectedTeam.trainings.length}
                 </div>
-                <div className="text-[10px] text-slate-400">turnos/semana</div>
+                <div className="text-[11px] text-slate-400">turnos/semana</div>
               </div>
             </div>
           </div>
@@ -2114,13 +2141,13 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
       {/* 1. Cabecera Limpia con Título "Equipos" + Menú Desplegable "+" + Selector de Sede Unificado */}
       <AdminSectionHeader
         title="Equipos"
-        allowAllVenues={false}
+        allowAllVenues={true}
         rightSlot={
           <div className="relative shrink-0" ref={actionMenuRef}>
             <button
               type="button"
               onClick={() => setIsActionMenuOpen((prev) => !prev)}
-              className="w-11 h-11 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
               title="Añadir Equipo"
               aria-label="Añadir Equipo"
               aria-expanded={isActionMenuOpen}
@@ -2146,6 +2173,28 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             )}
           </div>
         }
+      />
+
+      <AdminKPIStrip
+        items={[
+          {
+            label: 'Equipos',
+            value: venueScopedTeams.length,
+            hint: isAllVenues ? 'Todas las sedes' : 'Sede actual',
+          },
+          {
+            label: 'Jugadores',
+            value: totalVenuePlayers,
+            hint: 'Fichas federadas',
+            tone: 'delta',
+          },
+          {
+            label: 'Convocatorias',
+            value: upcomingCalloutsCount,
+            hint: 'Próximos encuentros',
+            tone: upcomingCalloutsCount > 0 ? 'accent' : 'neutral',
+          },
+        ]}
       />
 
       {/* 2. Barra de Búsqueda + Filtro Flotando Directamente en Una Única Línea */}
@@ -2330,11 +2379,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D]">
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedTeam(team);
-                      setActiveTeamTab('players');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
+                    onClick={() => openTeamDetail(team)}
                     className={`${ADMIN_BTN_PRIMARY} w-full text-xs`}
                   >
                     <span>Ver equipo</span>

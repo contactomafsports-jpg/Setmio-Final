@@ -1,19 +1,24 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, X } from 'lucide-react';
 import type { AdminTab } from '../../context/AppContext';
 
 export type AdminPageArchetype = 'principal' | 'secundaria' | 'detalle' | 'formulario';
 
 export function getAdminPageArchetype(
   adminTab: AdminTab,
-  hasEmbeddedDetail = false
+  hasEmbeddedDetail = false,
+  override?: AdminPageArchetype | null
 ): AdminPageArchetype {
+  if (override) return override;
   if (
     adminTab === 'new_booking' ||
     adminTab === 'edit_booking' ||
     adminTab === 'new_match' ||
-    adminTab === 'new_staff'
+    adminTab === 'new_staff' ||
+    adminTab === 'new_customer' ||
+    adminTab === 'new_product' ||
+    adminTab === 'new_cafe_product'
   ) {
     return 'formulario';
   }
@@ -24,6 +29,17 @@ export function getAdminPageArchetype(
     return 'principal';
   }
   return 'secundaria';
+}
+
+/**
+ * Resets window scroll cleanly to top (instant) whenever an embedded detail or full-screen subview opens.
+ */
+export function useScrollResetOnOpen(isOpen: boolean) {
+  useEffect(() => {
+    if (isOpen && typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }, [isOpen]);
 }
 
 /* ============================================================================
@@ -77,6 +93,7 @@ interface AdminShellState {
   stickyTitle: string;
   isTitleCollapsed: boolean;
   pageArchetype: AdminPageArchetype;
+  pageArchetypeOverride: AdminPageArchetype | null;
   hasEmbeddedDetail: boolean;
   backAction: (() => void) | null;
 }
@@ -90,6 +107,7 @@ const DEFAULT_SHELL_STATE: AdminShellState = {
   stickyTitle: '',
   isTitleCollapsed: false,
   pageArchetype: 'principal',
+  pageArchetypeOverride: null,
   hasEmbeddedDetail: false,
   backAction: null,
 };
@@ -106,7 +124,7 @@ export const AdminShellProvider: React.FC<{
 }> = ({ adminTab, children }) => {
   const [state, setState] = useState<AdminShellState>(() => ({
     ...DEFAULT_SHELL_STATE,
-    pageArchetype: getAdminPageArchetype(adminTab, false),
+    pageArchetype: getAdminPageArchetype(adminTab, false, null),
   }));
 
   useEffect(() => {
@@ -115,15 +133,20 @@ export const AdminShellProvider: React.FC<{
       stickyTitle: '',
       isTitleCollapsed: false,
       hasEmbeddedDetail: false,
+      pageArchetypeOverride: null,
       backAction: null,
-      pageArchetype: getAdminPageArchetype(adminTab, false),
+      pageArchetype: getAdminPageArchetype(adminTab, false, null),
     }));
   }, [adminTab]);
 
   const setHeaderSync = (patch: Partial<AdminShellState>) => {
     setState((prev) => {
       const next: AdminShellState = { ...prev, ...patch };
-      next.pageArchetype = getAdminPageArchetype(adminTab, next.hasEmbeddedDetail);
+      next.pageArchetype = getAdminPageArchetype(
+        adminTab,
+        next.hasEmbeddedDetail,
+        next.pageArchetypeOverride
+      );
       return next;
     });
   };
@@ -134,7 +157,7 @@ export const AdminShellProvider: React.FC<{
       return {
         ...prev,
         hasEmbeddedDetail: active,
-        pageArchetype: getAdminPageArchetype(adminTab, active),
+        pageArchetype: getAdminPageArchetype(adminTab, active, prev.pageArchetypeOverride),
       };
     });
   };
@@ -233,7 +256,7 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
           </span>
         )}
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <h1 className="text-[26px] sm:text-[28px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white break-words">
+          <h1 className="text-[24px] sm:text-[28px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white break-words">
             {title}
           </h1>
           {badge && <div className="shrink-0">{badge}</div>}
@@ -241,6 +264,281 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
       </div>
       {rightSlot && <div className="shrink-0 flex items-center gap-2">{rightSlot}</div>}
     </div>
+  );
+};
+
+/* ============================================================================
+   ARCHETYPE 4 HEADER: FORMULARIO LARGO (AdminFormHeader)
+   ============================================================================ */
+
+export interface AdminFormHeaderProps {
+  title: string;
+  compactTitle?: string;
+  eyebrow?: string;
+  onBack: () => void;
+  rightSlot?: React.ReactNode;
+  className?: string;
+}
+
+export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
+  title,
+  compactTitle,
+  eyebrow,
+  onBack,
+  rightSlot,
+  className = '',
+}) => {
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+  const { setHeaderSync } = useAdminShell();
+
+  useEffect(() => {
+    setHeaderSync({
+      stickyTitle: compactTitle || title,
+      backAction: () => onBackRef.current(),
+      pageArchetypeOverride: 'formulario',
+    });
+    return () => {
+      setHeaderSync({
+        stickyTitle: '',
+        isTitleCollapsed: false,
+        backAction: null,
+        pageArchetypeOverride: null,
+      });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, compactTitle]);
+
+  return (
+    <div className={`space-y-2.5 ${className}`}>
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="min-h-[44px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-xs font-bold inline-flex items-center gap-2 transition active:scale-95 cursor-pointer"
+          aria-label="Volver"
+        >
+          <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
+          <span>Volver</span>
+        </button>
+        {rightSlot && <div className="shrink-0 flex items-center gap-2">{rightSlot}</div>}
+      </div>
+
+      <div className="min-w-0 space-y-1">
+        {eyebrow && (
+          <span className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 block">
+            {eyebrow}
+          </span>
+        )}
+        <h1 className="text-[24px] sm:text-[28px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white break-words">
+          {title}
+        </h1>
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================================
+   UNIFIED KPI SYSTEM (Strip sin contenedor + Tarjeta única dashboard)
+   Official 6-color semantic: neutral (#0B1A2D/white), delta/progress (#B7F229),
+   accent (#8B5CF6), alert (rose-600).
+   ============================================================================ */
+
+export type AdminKPITone = 'neutral' | 'delta' | 'accent' | 'alert';
+
+export interface AdminKPIStripItem {
+  id?: string;
+  label: string;
+  value: string | number;
+  hint?: string;
+  tone?: AdminKPITone;
+  progressPercent?: number;
+  onClick?: () => void;
+}
+
+export const AdminKPIStrip: React.FC<{
+  items: AdminKPIStripItem[];
+  className?: string;
+}> = ({ items, className = '' }) => {
+  if (!items || items.length === 0) return null;
+  const colClass =
+    items.length === 2
+      ? 'grid-cols-2'
+      : items.length === 3
+        ? 'grid-cols-2 sm:grid-cols-3'
+        : 'grid-cols-2 lg:grid-cols-4';
+
+  return (
+    <div
+      className={`grid ${colClass} gap-x-4 gap-y-3 py-3 border-y border-[#E5E7EB] dark:border-[#1A314D] ${className}`}
+      data-purpose="kpi-strip"
+    >
+      {items.map((item, idx) => {
+        const tone = item.tone || 'neutral';
+        const valueColorClass =
+          tone === 'alert'
+            ? 'text-rose-600 dark:text-rose-400'
+            : tone === 'accent'
+              ? 'text-[#8B5CF6] dark:text-[#C4B5FD]'
+              : 'text-[#0B1A2D] dark:text-white';
+
+        const content = (
+          <div className="min-w-0 space-y-1 text-left">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-tight">
+              {item.label}
+            </div>
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <span
+                className={`text-[20px] sm:text-[22px] leading-tight font-extrabold tabular-nums ${valueColorClass}`}
+              >
+                {item.value}
+              </span>
+              {tone === 'delta' && item.hint && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#B7F229]/30 text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229] text-[10.5px] font-bold tabular-nums">
+                  {item.hint}
+                </span>
+              )}
+            </div>
+            {tone !== 'delta' && item.hint && (
+              <div
+                className={`text-[11.5px] font-semibold leading-snug ${
+                  tone === 'alert'
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-[#64748B] dark:text-slate-400'
+                }`}
+              >
+                {item.hint}
+              </div>
+            )}
+            {typeof item.progressPercent === 'number' && (
+              <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] overflow-hidden mt-1">
+                <div
+                  className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
+                  style={{ width: `${Math.max(0, Math.min(100, item.progressPercent))}%` }}
+                />
+              </div>
+            )}
+          </div>
+        );
+
+        const dividerClasses =
+          idx > 0 ? 'sm:pl-4 sm:border-l sm:border-[#E5E7EB] sm:dark:border-[#1A314D]' : '';
+
+        if (item.onClick) {
+          return (
+            <button
+              key={item.id || item.label}
+              type="button"
+              onClick={item.onClick}
+              className={`min-w-0 cursor-pointer hover:opacity-80 transition text-left ${dividerClasses}`}
+            >
+              {content}
+            </button>
+          );
+        }
+
+        return (
+          <div key={item.id || item.label} className={`min-w-0 ${dividerClasses}`}>
+            {content}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+export interface AdminDashboardKPIProps {
+  variant: 'progreso' | 'delta' | 'alerta';
+  label: string;
+  value: string | number;
+  subtitle?: string;
+  badgeText?: string;
+  progressPercent?: number;
+  isAlertActive?: boolean;
+  onClick?: () => void;
+  actionLabel?: string;
+}
+
+export const AdminDashboardKPI: React.FC<AdminDashboardKPIProps> = ({
+  variant,
+  label,
+  value,
+  subtitle,
+  badgeText,
+  progressPercent,
+  isAlertActive = false,
+  onClick,
+  actionLabel,
+}) => {
+  const showAlertAccent = variant === 'alerta' && isAlertActive;
+  const Wrapper: React.ElementType = onClick ? 'button' : 'div';
+
+  return (
+    <Wrapper
+      {...(onClick ? { type: 'button', onClick } : {})}
+      className={`w-full text-left bg-white dark:bg-[#0E2239] border rounded-[20px] p-4 sm:p-5 flex flex-col justify-between gap-3 transition ${
+        showAlertAccent
+          ? 'border-rose-500/45 dark:border-rose-500/40'
+          : 'border-[#E5E7EB] dark:border-[#1A314D]'
+      } ${
+        onClick
+          ? 'hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/45 cursor-pointer active:scale-[0.99]'
+          : ''
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2 min-w-0">
+        <span className="text-[12px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-snug">
+          {label}
+        </span>
+        {badgeText && (
+          <span
+            className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+              showAlertAccent
+                ? 'bg-rose-600 text-white'
+                : variant === 'alerta'
+                  ? 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300'
+                  : 'bg-[#B7F229] text-[#0B1A2D]'
+            }`}
+          >
+            {badgeText}
+          </span>
+        )}
+      </div>
+
+      <div className="space-y-1.5 min-w-0">
+        <div
+          className={`text-[28px] sm:text-[32px] leading-none font-extrabold tabular-nums ${
+            showAlertAccent
+              ? 'text-rose-600 dark:text-rose-400'
+              : 'text-[#0B1A2D] dark:text-white'
+          }`}
+        >
+          {value}
+        </div>
+        {subtitle && (
+          <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 leading-snug">
+            {subtitle}
+          </p>
+        )}
+      </div>
+
+      {variant === 'progreso' && typeof progressPercent === 'number' && (
+        <div className="space-y-1">
+          <div className="h-2 w-full rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
+              style={{ width: `${Math.max(0, Math.min(100, progressPercent))}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {actionLabel && (
+        <div className="text-[12px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+          {actionLabel}
+        </div>
+      )}
+    </Wrapper>
   );
 };
 

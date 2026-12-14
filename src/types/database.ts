@@ -195,6 +195,18 @@ export interface Tenant {
   sponsors?: SponsorItem[];
 }
 
+export interface VenueSettingsOverride {
+  inheritClubSettings: boolean;
+  bookingAdvanceDays?: number;
+  cancellationWindowHours?: number;
+  splitPaymentAllowed?: boolean;
+  playerMatchCreationAllowed?: boolean;
+  globalPaymentOption?: 'both' | 'online_only' | 'counter_only';
+  openingHours?: { days: string; hours: string }[];
+  contactPhone?: string;
+  contactEmail?: string;
+}
+
 export interface Club {
   id: string;
   slug: string;
@@ -363,6 +375,8 @@ export interface OpenMatch {
 export interface Coach {
   id: string;
   tenantId: string;
+  venueId?: string;
+  venueName?: string;
   name: string;
   roleTitle: string;
   bio: string;
@@ -375,6 +389,8 @@ export interface Coach {
 export interface AcademyGroup {
   id: string;
   tenantId: string;
+  venueId?: string;
+  venueName?: string;
   coachId: string;
   coachName: string;
   name: string;
@@ -474,6 +490,8 @@ export interface TournamentBracketMatch {
 export interface Tournament {
   id: string;
   tenantId: string;
+  venueId?: string;
+  venueName?: string;
   title: string;
   slug: string;
   dates: string;
@@ -515,6 +533,8 @@ export interface ClubTeamPlayer {
 export interface ClubTeam {
   id: string;
   tenantId?: string;
+  venueId?: string;
+  venueName?: string;
   name: string;
   category: string; // e.g. '1ª Categoría Gallega', 'Veteranos +40'
   gender: 'masculino' | 'femenino' | 'mixto' | 'menores';
@@ -537,6 +557,7 @@ export interface ClubTeam {
 export interface Product {
   id: string;
   tenantId: string;
+  venueId?: string;
   category: 'palas' | 'zapatillas' | 'paleteros' | 'ropa' | 'accesorios';
   name: string;
   brand: string;
@@ -721,6 +742,8 @@ export interface InvoiceItem {
 export interface Invoice {
   id: string;
   tenantId: string;
+  venueId?: string;
+  venueName?: string;
   number: string; // e.g. "FAC-2026-0842"
   series: string; // e.g. "2026", "REC-2026"
   issueDate: string; // YYYY-MM-DD

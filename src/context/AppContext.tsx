@@ -25,6 +25,7 @@ import {
   PlatformSaaSInvoice,
   VerifactuStatus,
   CustomerItem,
+  VenueSettingsOverride,
 } from '../types/database';
 import {
   INITIAL_TENANT,
@@ -66,6 +67,8 @@ export interface ClubVenue {
   shortName: string;
   city: string;
   address: string;
+  phone?: string;
+  email?: string;
   courtsCount: number;
   indoorCourts: number;
   outdoorCourts: number;
@@ -73,6 +76,8 @@ export interface ClubVenue {
   revenueToday: number;
   revenueMonth: number;
   isMain?: boolean;
+  archived?: boolean;
+  settingsOverride?: VenueSettingsOverride;
 }
 
 export const INITIAL_VENUES: ClubVenue[] = [
@@ -277,14 +282,17 @@ const routeForAdminTab: Record<AdminTab, string> = {
   all_bookings: '/gestion/reservas/todas',
   bookings: '/gestion/reservas/todas',
   matches: '/gestion/partidas',
-  customers: '/gestion/socios',
+  customers: '/gestion/clientes',
+  new_customer: '/gestion/clientes/nuevo',
   teams: '/gestion/equipos',
   academy: '/gestion/escuela',
   staff: '/gestion/personal',
   tournaments: '/gestion/torneos',
   shop: '/gestion/tienda',
+  new_product: '/gestion/tienda/productos/nuevo',
   smart_courts: '/gestion/pistas-inteligentes',
   pos_cafe: '/gestion/tpv',
+  new_cafe_product: '/gestion/tpv/productos/nuevo',
   web_editor: '/gestion/editor-web',
   domains: '/gestion/dominios',
   subscription: '/gestion/suscripcion',
@@ -565,6 +573,36 @@ const readRoute = () => {
         isCorporate: false,
       };
     }
+    if (remainingPath === '/gestion/clientes/nuevo' || remainingPath === '/gestion/socios/nuevo') {
+      return {
+        view: 'admin' as MainView,
+        page: 'home' as PublicPage,
+        admin: 'new_customer' as AdminTab,
+        player: 'dashboard' as PlayerTab,
+        clubSlug: activeClubSlug,
+        isCorporate: false,
+      };
+    }
+    if (remainingPath === '/gestion/tienda/productos/nuevo') {
+      return {
+        view: 'admin' as MainView,
+        page: 'home' as PublicPage,
+        admin: 'new_product' as AdminTab,
+        player: 'dashboard' as PlayerTab,
+        clubSlug: activeClubSlug,
+        isCorporate: false,
+      };
+    }
+    if (remainingPath === '/gestion/tpv/productos/nuevo') {
+      return {
+        view: 'admin' as MainView,
+        page: 'home' as PublicPage,
+        admin: 'new_cafe_product' as AdminTab,
+        player: 'dashboard' as PlayerTab,
+        clubSlug: activeClubSlug,
+        isCorporate: false,
+      };
+    }
     const editBookingMatch = remainingPath.match(/^\/gestion\/reservas\/([^/]+)\/editar$/);
     if (editBookingMatch && !['nueva', 'todas', 'detalle', 'editar'].includes(editBookingMatch[1])) {
       return {
@@ -591,9 +629,12 @@ const readRoute = () => {
     }
     const sortedRoutes = Object.entries(routeForAdminTab).sort(([, a], [, b]) => b.length - a.length);
     let admin = (sortedRoutes.find(([, route]) => remainingPath === route || remainingPath.startsWith(`${route}/`))?.[0] || 'dashboard') as AdminTab;
+    if (remainingPath === '/gestion/socios' || remainingPath.startsWith('/gestion/socios/')) {
+      admin = 'customers';
+    }
     if (
       remainingPath === '/gestion/tpv' ||
-      remainingPath.startsWith('/gestion/tpv') ||
+      (remainingPath.startsWith('/gestion/tpv') && remainingPath !== '/gestion/tpv/productos/nuevo') ||
       remainingPath === '/gestion/pos' ||
       remainingPath.startsWith('/gestion/pos') ||
       remainingPath === '/gestion/caja'
@@ -631,14 +672,20 @@ const readRoute = () => {
       admin = 'teams';
     } else if (remainingPath === '/admin/torneos' || remainingPath.startsWith('/admin/torneos/')) {
       admin = 'tournaments';
+    } else if (remainingPath === '/admin/clientes/nuevo' || remainingPath === '/admin/socios/nuevo') {
+      admin = 'new_customer';
     } else if (remainingPath === '/admin/clientes' || remainingPath.startsWith('/admin/clientes/') || remainingPath === '/admin/socios' || remainingPath.startsWith('/admin/socios/')) {
       admin = 'customers';
     } else if (remainingPath === '/admin/partidas/nueva' || remainingPath === '/gestion/partidas/nueva' || remainingPath === '/gestion/nueva-partida') {
       admin = 'new_match';
     } else if (remainingPath === '/admin/partidas' || remainingPath.startsWith('/admin/partidas/')) {
       admin = 'matches';
+    } else if (remainingPath === '/admin/tienda/productos/nuevo') {
+      admin = 'new_product';
     } else if (remainingPath === '/admin/tienda' || remainingPath.startsWith('/admin/tienda/')) {
       admin = 'shop';
+    } else if (remainingPath === '/admin/tpv/productos/nuevo') {
+      admin = 'new_cafe_product';
     } else if (remainingPath === '/admin/tpv' || remainingPath.startsWith('/admin/tpv/')) {
       admin = 'pos_cafe';
     } else if (remainingPath === '/admin/ajustes' || remainingPath.startsWith('/admin/ajustes/')) {
@@ -755,13 +802,16 @@ export type AdminTab =
   | 'bookings'
   | 'matches'
   | 'customers'
+  | 'new_customer'
   | 'teams'
   | 'academy'
   | 'staff'
   | 'tournaments'
   | 'shop'
+  | 'new_product'
   | 'smart_courts'
   | 'pos_cafe'
+  | 'new_cafe_product'
   | 'invoicing'
   | 'web_editor'
   | 'domains'
@@ -803,6 +853,7 @@ export interface UserSession {
   role: UserRole;
   avatarUrl: string;
   playLevel: number;
+  assignedVenueIds?: string[]; // ['all'] or specific venue IDs
 }
 
 export interface PosPendingCharge {
@@ -893,6 +944,26 @@ interface AppContextType {
   toggleMultiVenueMode: () => void;
   setIsMultiVenueMode: (isMulti: boolean) => void;
   venues: ClubVenue[];
+  allVenues: ClubVenue[];
+  addVenue: (venue: Omit<ClubVenue, 'id' | 'occupiedCourtsNow' | 'revenueToday' | 'revenueMonth'>) => ClubVenue;
+  updateVenue: (venueId: string, updates: Partial<ClubVenue>) => void;
+  archiveVenue: (venueId: string) => void;
+  restoreVenue: (venueId: string) => void;
+  updateVenueSettingsOverride: (venueId: string, override: VenueSettingsOverride) => void;
+  resetVenueSettingsOverride: (venueId: string) => void;
+  getEffectiveVenueSettings: (venueId?: string) => {
+    isInherited: boolean;
+    bookingAdvanceDays: number;
+    cancellationWindowHours: number;
+    splitPaymentAllowed: boolean;
+    playerMatchCreationAllowed: boolean;
+    globalPaymentOption: 'both' | 'online_only' | 'counter_only';
+    openingHours: { days: string; hours: string }[];
+    contactPhone: string;
+    contactEmail: string;
+  };
+  getAccessibleVenues: () => ClubVenue[];
+  setUserAssignedVenues: (venueIds: string[]) => void;
   selectedVenueId: string;
   selectedVenue: ClubVenue;
   setSelectedVenueId: (venueId: string) => void;
@@ -907,7 +978,7 @@ interface AppContextType {
   switchUserRole: (role: UserRole) => void;
   logoutOrExitDemo: () => void;
   isSuperadmin: boolean;
-  can: (action: PermissionAction) => PermissionCheckResult;
+  can: (action: PermissionAction, targetVenueId?: string) => PermissionCheckResult;
 
   // Domain Business Data
   isClubOpen: boolean;
@@ -970,6 +1041,13 @@ interface AppContextType {
   sendGroupConvocatoria: (convocatoria: Omit<PlayerGroupConvocatoria, 'id' | 'tenantId' | 'sentAt'>) => void;
 
   products: Product[];
+  addProduct: (product: Omit<Product, 'id' | 'tenantId'>) => Product;
+  updateProduct: (productId: string, updates: Partial<Product>) => void;
+  deleteProduct: (productId: string) => void;
+  editingShopProductId: string | null;
+  setEditingShopProductId: (id: string | null) => void;
+  editingCafeProductId: string | null;
+  setEditingCafeProductId: (id: string | null) => void;
   cart: CartItem[];
   addToCart: (product: Product, qty?: number) => void;
   removeFromCart: (productId: string) => void;
@@ -1015,6 +1093,10 @@ interface AppContextType {
   playerOriginTab: AdminTab | null;
   setPlayerOriginTab: (tab: AdminTab | null) => void;
   navigateToPlayerProfile: (playerNameOrId: string, originTab?: AdminTab) => void;
+
+  // Origin Scroll Snapshot helpers for detail/sub-form back navigation
+  saveScrollSnapshot: (key: string, scrollY?: number) => void;
+  consumeScrollSnapshot: (key: string) => number | null;
 
   // AI Assistant Chat
   aiMessages: AIMessage[];
@@ -1536,39 +1618,218 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, [isMultiVenue]);
 
-  // Si es Monosede, sólo existe la sede única (Central); si es Multi-Sede, existen todas las sedes
-  const venues = isMultiVenue ? INITIAL_VENUES : [INITIAL_VENUES[1]];
+  const [editingShopProductId, setEditingShopProductId] = useState<string | null>(null);
+  const [editingCafeProductId, setEditingCafeProductId] = useState<string | null>(null);
+
+  const scrollSnapshotsRef = React.useRef<Record<string, number>>({});
+  const saveScrollSnapshot = useCallback((key: string, explicitScrollY?: number) => {
+    if (typeof window === 'undefined') return;
+    scrollSnapshotsRef.current[key] =
+      typeof explicitScrollY === 'number' ? explicitScrollY : window.scrollY;
+  }, []);
+  const consumeScrollSnapshot = useCallback((key: string): number | null => {
+    const val = scrollSnapshotsRef.current[key];
+    if (typeof val !== 'number') return null;
+    delete scrollSnapshotsRef.current[key];
+    return val;
+  }, []);
+
+  // --- SEDES REACTIVAS (CRUD, ARCHIVADO, HERENCIA DE CONFIGURACIÓN) ---
+  const [allVenues, setAllVenues] = useState<ClubVenue[]>(() => {
+    const loaded = readDemoState<ClubVenue[]>('setmio_demo_venues_v2', INITIAL_VENUES);
+    if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_VENUES;
+    const loadedMap = new Map(loaded.map((v) => [v.id, v]));
+    const mergedInitial = INITIAL_VENUES.map((v) => ({
+      ...v,
+      ...(loadedMap.get(v.id) || {}),
+    }));
+    const custom = loaded.filter((v) => !INITIAL_VENUES.some((iv) => iv.id === v.id));
+    return [...mergedInitial, ...custom];
+  });
+  useEffect(() => saveDemoState('setmio_demo_venues_v2', allVenues), [allVenues]);
+
+  const activeAllVenues = React.useMemo(
+    () => allVenues.filter((v) => v.id === 'all' || !v.archived),
+    [allVenues]
+  );
+  const activeConcreteVenues = React.useMemo(
+    () => activeAllVenues.filter((v) => v.id !== 'all'),
+    [activeAllVenues]
+  );
+  const primaryActiveVenue =
+    activeConcreteVenues.find((v) => v.isMain) || activeConcreteVenues[0] || INITIAL_VENUES[1];
+
+  // Si es Monosede, sólo existe la sede única (Central); si es Multi-Sede, existen todas las sedes activas
+  const venues = isMultiVenue
+    ? activeAllVenues
+    : [primaryActiveVenue];
 
   const [selectedVenueId, setSelectedVenueIdState] = useState<string>(() => {
     try {
       const stored = localStorage.getItem('setmio_selected_venue_id');
-      if (stored && INITIAL_VENUES.some((v) => v.id === stored)) {
-        return stored;
-      }
+      if (stored) return stored;
       return 'venue-san-mateo';
     } catch {
       return 'venue-san-mateo';
     }
   });
 
-  const setSelectedVenueId = useCallback((venueId: string) => {
-    const validId = INITIAL_VENUES.some((v) => v.id === venueId) ? venueId : 'venue-san-mateo';
-    setSelectedVenueIdState(validId);
-    try {
-      localStorage.setItem('setmio_selected_venue_id', validId);
-    } catch {
-      // Ignore
-    }
-  }, []);
+  const setSelectedVenueId = useCallback(
+    (venueId: string) => {
+      const validId = activeAllVenues.some((v) => v.id === venueId)
+        ? venueId
+        : primaryActiveVenue.id;
+      setSelectedVenueIdState(validId);
+      try {
+        localStorage.setItem('setmio_selected_venue_id', validId);
+      } catch {
+        // Ignore
+      }
+    },
+    [activeAllVenues, primaryActiveVenue.id]
+  );
 
-  const validSelectedVenueId = INITIAL_VENUES.some((v) => v.id === selectedVenueId)
+  const validSelectedVenueId = activeAllVenues.some((v) => v.id === selectedVenueId)
     ? selectedVenueId
-    : 'venue-san-mateo';
-  const effectiveSelectedVenueId = isMultiVenue ? validSelectedVenueId : INITIAL_VENUES[1].id;
+    : primaryActiveVenue.id;
+  const effectiveSelectedVenueId = isMultiVenue ? validSelectedVenueId : primaryActiveVenue.id;
   const selectedVenue = isMultiVenue
-    ? (INITIAL_VENUES.find((v) => v.id === effectiveSelectedVenueId) || INITIAL_VENUES[1])
-    : INITIAL_VENUES[1];
+    ? activeAllVenues.find((v) => v.id === effectiveSelectedVenueId) || primaryActiveVenue
+    : primaryActiveVenue;
   const isConsolidatedView = isMultiVenue && effectiveSelectedVenueId === 'all';
+
+  const addVenue = useCallback(
+    (venueData: Omit<ClubVenue, 'id' | 'occupiedCourtsNow' | 'revenueToday' | 'revenueMonth'>): ClubVenue => {
+      const created: ClubVenue = {
+        ...venueData,
+        id: `venue-${Date.now().toString(36)}`,
+        occupiedCourtsNow: 0,
+        revenueToday: 0,
+        revenueMonth: 0,
+        archived: false,
+        settingsOverride: venueData.settingsOverride || { inheritClubSettings: true },
+      };
+      setAllVenues((prev) => [...prev, created]);
+      setIsMultiVenueMode(true);
+      triggerDemoToast('Sede creada', `${created.shortName || created.name} añadida al club.`, 'success');
+      return created;
+    },
+    [setIsMultiVenueMode, triggerDemoToast]
+  );
+
+  const updateVenue = useCallback(
+    (venueId: string, updates: Partial<ClubVenue>) => {
+      setAllVenues((prev) =>
+        prev.map((v) => (v.id === venueId ? { ...v, ...updates } : v))
+      );
+      triggerDemoToast('Sede actualizada', 'Los datos de la sede se han guardado.', 'success');
+    },
+    [triggerDemoToast]
+  );
+
+  const archiveVenue = useCallback(
+    (venueId: string) => {
+      if (venueId === 'all') return;
+      const target = allVenues.find((v) => v.id === venueId);
+      if (target?.isMain) {
+        triggerDemoToast('Sede principal protegida', 'No se puede archivar la sede central activa.', 'warning');
+        return;
+      }
+      setAllVenues((prev) =>
+        prev.map((v) => (v.id === venueId ? { ...v, archived: true } : v))
+      );
+      if (selectedVenueId === venueId) {
+        setSelectedVenueId(primaryActiveVenue.id);
+      }
+      triggerDemoToast('Sede archivada', `${target?.shortName || 'Sede'} ocultada de los selectores operativos.`, 'info');
+    },
+    [allVenues, primaryActiveVenue.id, selectedVenueId, setSelectedVenueId, triggerDemoToast]
+  );
+
+  const restoreVenue = useCallback(
+    (venueId: string) => {
+      setAllVenues((prev) =>
+        prev.map((v) => (v.id === venueId ? { ...v, archived: false } : v))
+      );
+      triggerDemoToast('Sede restaurada', 'La sede vuelve a estar operativa en el selector.', 'success');
+    },
+    [triggerDemoToast]
+  );
+
+  const updateVenueSettingsOverride = useCallback(
+    (venueId: string, override: VenueSettingsOverride) => {
+      setAllVenues((prev) =>
+        prev.map((v) => (v.id === venueId ? { ...v, settingsOverride: override } : v))
+      );
+      triggerDemoToast(
+        override.inheritClubSettings ? 'Herencia del club activada' : 'Configuración propia guardada',
+        override.inheritClubSettings
+          ? 'La sede volverá a utilizar los valores globales del club.'
+          : 'Se han aplicado los ajustes personalizados para esta sede.',
+        'success'
+      );
+    },
+    [triggerDemoToast]
+  );
+
+  const resetVenueSettingsOverride = useCallback(
+    (venueId: string) => {
+      setAllVenues((prev) =>
+        prev.map((v) =>
+          v.id === venueId ? { ...v, settingsOverride: { inheritClubSettings: true } } : v
+        )
+      );
+      triggerDemoToast('Herencia restablecida', 'La sede hereda de nuevo la configuración global del club.', 'info');
+    },
+    [triggerDemoToast]
+  );
+
+  const getEffectiveVenueSettings = useCallback(
+    (venueId?: string) => {
+      const clubSettings = currentTenant.settings;
+      const targetVenue = venueId
+        ? allVenues.find((v) => v.id === venueId)
+        : selectedVenue;
+      const override = targetVenue?.settingsOverride;
+      const isInherited = !override || override.inheritClubSettings !== false;
+      return {
+        isInherited,
+        bookingAdvanceDays:
+          !isInherited && typeof override?.bookingAdvanceDays === 'number'
+            ? override.bookingAdvanceDays
+            : clubSettings.bookingAdvanceDays,
+        cancellationWindowHours:
+          !isInherited && typeof override?.cancellationWindowHours === 'number'
+            ? override.cancellationWindowHours
+            : clubSettings.cancellationWindowHours,
+        splitPaymentAllowed:
+          !isInherited && typeof override?.splitPaymentAllowed === 'boolean'
+            ? override.splitPaymentAllowed
+            : clubSettings.splitPaymentAllowed,
+        playerMatchCreationAllowed:
+          !isInherited && typeof override?.playerMatchCreationAllowed === 'boolean'
+            ? override.playerMatchCreationAllowed
+            : clubSettings.playerMatchCreationAllowed,
+        globalPaymentOption:
+          !isInherited && override?.globalPaymentOption
+            ? override.globalPaymentOption
+            : clubSettings.globalPaymentOption || 'both',
+        openingHours:
+          !isInherited && override?.openingHours?.length
+            ? override.openingHours
+            : clubSettings.openingHours,
+        contactPhone:
+          !isInherited && override?.contactPhone
+            ? override.contactPhone
+            : targetVenue?.phone || currentTenant.contactPhone,
+        contactEmail:
+          !isInherited && override?.contactEmail
+            ? override.contactEmail
+            : targetVenue?.email || currentTenant.contactEmail,
+      };
+    },
+    [allVenues, currentTenant.contactEmail, currentTenant.contactPhone, currentTenant.settings, selectedVenue]
+  );
 
   // --- AISLAMIENTO DE TEMA SEGÚN ENTORNO ---
   const theme: ThemeMode =
@@ -1790,6 +2051,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const currentPath = window.location.pathname;
     const isPRoute = currentPath.startsWith('/p/');
     const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
+    const preserveAdminSubRoute =
+      currentView === 'admin' &&
+      ((adminTab === 'customers' &&
+        (currentPath.startsWith(`${prefix}/gestion/clientes/`) ||
+          currentPath.startsWith('/gestion/clientes/'))) ||
+        (adminTab === 'settings' &&
+          (currentPath === `${prefix}/gestion/ajustes/sedes` ||
+            currentPath === '/gestion/ajustes/sedes' ||
+            currentPath === `${prefix}/gestion/ajustes/ia`)) ||
+        (adminTab === 'shop' &&
+          (currentPath.startsWith(`${prefix}/gestion/tienda/pedidos`) ||
+            currentPath.startsWith('/gestion/tienda/pedidos'))));
     const bookingRouteOverride =
       currentView === 'admin' && adminTab === 'booking_detail' && selectedBookingId
         ? `${prefix}/gestion/reservas/${selectedBookingId}`
@@ -1802,7 +2075,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               currentPath !== `${prefix}/gestion/reservas/nueva` &&
               !currentPath.endsWith('/editar')
             ? currentPath
-            : null;
+            : preserveAdminSubRoute
+              ? currentPath
+              : null;
     const path = bookingRouteOverride
       ? bookingRouteOverride
       : currentView === 'admin'
@@ -2364,14 +2639,56 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     currentUser.role === 'SUPERADMIN' &&
     authenticatedAdminEmail === 'contactomafsports@gmail.com';
 
-  // Permission check helper
-  const can = (action: PermissionAction): PermissionCheckResult => {
+  const getAccessibleVenues = useCallback((): ClubVenue[] => {
+    const scope = currentUser.assignedVenueIds;
+    if (
+      currentUser.role === 'SUPERADMIN' ||
+      currentUser.role === 'TENANT_OWNER' ||
+      !Array.isArray(scope) ||
+      scope.length === 0 ||
+      scope.includes('all')
+    ) {
+      return venues;
+    }
+    const allowedConcrete = venues.filter((v) => v.id !== 'all' && scope.includes(v.id));
+    if (allowedConcrete.length <= 1) {
+      return allowedConcrete.length > 0 ? allowedConcrete : [primaryActiveVenue];
+    }
+    return [
+      ...(venues.find((v) => v.id === 'all') ? [venues.find((v) => v.id === 'all')!] : []),
+      ...allowedConcrete,
+    ];
+  }, [currentUser.assignedVenueIds, currentUser.role, primaryActiveVenue, venues]);
+
+  const setUserAssignedVenues = useCallback(
+    (venueIds: string[]) => {
+      const normalized = venueIds.length === 0 ? ['all'] : venueIds;
+      setCurrentUser((prev) => ({
+        ...prev,
+        assignedVenueIds: normalized,
+      }));
+      if (
+        !normalized.includes('all') &&
+        selectedVenueId !== 'all' &&
+        !normalized.includes(selectedVenueId) &&
+        normalized[0]
+      ) {
+        setSelectedVenueId(normalized[0]);
+      }
+    },
+    [selectedVenueId, setSelectedVenueId]
+  );
+
+  // Permission check helper (global role + assigned venue scope)
+  const can = (action: PermissionAction, targetVenueId?: string): PermissionCheckResult => {
     return checkPermission(
       currentUser.role,
       action,
       currentTenant.type,
       currentTenant.planId,
-      currentTenant.demo_locked || false
+      currentTenant.demo_locked || false,
+      currentUser.assignedVenueIds,
+      targetVenueId
     );
   };
 
@@ -2410,7 +2727,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [rankings, setRankings] = useState<ClubRanking[]>(() => readDemoState('setmio_demo_rankings_v1', INITIAL_RANKINGS));
   const [playerGroups, setPlayerGroups] = useState<PlayerGroup[]>(() => readDemoState('setmio_demo_player_groups_v2', INITIAL_PLAYER_GROUPS));
   const [groupConvocatorias, setGroupConvocatorias] = useState<PlayerGroupConvocatoria[]>(() => readDemoState('setmio_demo_group_convocatorias_v2', INITIAL_GROUP_CONVOCATORIAS));
-  const [products] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>(() => readDemoState('setmio_demo_shop_products_v2', INITIAL_PRODUCTS));
+  useEffect(() => saveDemoState('setmio_demo_shop_products_v2', products), [products]);
+
+  const addProduct = useCallback(
+    (productData: Omit<Product, 'id' | 'tenantId'>): Product => {
+      const created: Product = {
+        ...productData,
+        id: `prod-${Date.now()}`,
+        tenantId: currentTenant.id,
+      };
+      setProducts((prev) => [created, ...prev]);
+      triggerDemoToast('Producto añadido', `"${created.name}" añadido al catálogo de tienda.`, 'success');
+      return created;
+    },
+    [currentTenant.id, triggerDemoToast]
+  );
+
+  const updateProduct = useCallback(
+    (productId: string, updates: Partial<Product>) => {
+      setProducts((prev) => prev.map((p) => (p.id === productId ? { ...p, ...updates } : p)));
+      triggerDemoToast('Producto actualizado', 'Cambios guardados en el catálogo.', 'success');
+    },
+    [triggerDemoToast]
+  );
+
+  const deleteProduct = useCallback(
+    (productId: string) => {
+      setProducts((prev) => prev.filter((p) => p.id !== productId));
+      triggerDemoToast('Producto eliminado', 'Artículo retirado del catálogo.', 'info');
+    },
+    [triggerDemoToast]
+  );
+
   const [blogPosts] = useState<BlogPost[]>(INITIAL_BLOG_POSTS);
   const [pageBlocks, setPageBlocks] = useState<PageBlock[]>(() => readDemoState('setmio_demo_page_blocks_v2', INITIAL_PAGE_BLOCKS));
   const [smartDevices, setSmartDevices] = useState<SmartCourtDevice[]>(INITIAL_SMART_DEVICES);
@@ -3484,34 +3833,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-');
+    const resolvedOrigin = originTab || adminTab;
+    saveScrollSnapshot(`origin:${resolvedOrigin}`);
     if (originTab) {
       setPlayerOriginTab(originTab);
+    } else if (adminTab !== 'customers') {
+      setPlayerOriginTab(adminTab);
     }
     setSelectedCustomerId(playerNameOrId);
     setCurrentViewState('admin');
     setAdminTabState('customers');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', `/admin/socios/${slug}`);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const isPRoute = window.location.pathname.startsWith('/p/');
+      const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
+      window.history.pushState({}, '', `${prefix}/gestion/clientes/${slug}`);
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
-    triggerDemoToast(
-      'Ficha de Jugador',
-      `Abriendo ficha técnica y perfil CRM de ${playerNameOrId}.`,
-      'info'
-    );
   };
 
   const openBookingDetail = useCallback(
     (bookingId: string, returnTab?: AdminTab) => {
-      if (returnTab) {
-        setBookingReturnTab(returnTab);
-      } else if (
-        adminTab !== 'booking_detail' &&
-        adminTab !== 'edit_booking' &&
-        adminTab !== 'new_booking'
-      ) {
-        setBookingReturnTab(adminTab);
+      const resolvedReturn =
+        returnTab ||
+        (adminTab !== 'booking_detail' && adminTab !== 'edit_booking' && adminTab !== 'new_booking'
+          ? adminTab
+          : bookingReturnTab);
+      saveScrollSnapshot(`origin:${resolvedReturn}`);
+      if (resolvedReturn === 'agenda') {
+        setAgendaScrollY(typeof window !== 'undefined' ? window.scrollY : 0);
       }
+      setBookingReturnTab(resolvedReturn);
       setSelectedBookingId(bookingId);
       setIsAdminPanelOpen(false);
       setCurrentViewState('admin');
@@ -3520,17 +3871,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const isPRoute = window.location.pathname.startsWith('/p/');
         const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
         window.history.pushState({}, '', `${prefix}/gestion/reservas/${bookingId}`);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       }
     },
-    [adminTab, currentTenant.slug]
+    [adminTab, bookingReturnTab, currentTenant.slug, saveScrollSnapshot]
   );
 
   const openEditBooking = useCallback(
     (bookingId: string, returnTab?: AdminTab) => {
-      if (returnTab) {
-        setBookingReturnTab(returnTab);
-      }
+      const resolvedReturn = returnTab || bookingReturnTab;
+      saveScrollSnapshot(`origin:${resolvedReturn}`);
+      setBookingReturnTab(resolvedReturn);
       setSelectedBookingId(bookingId);
       setIsAdminPanelOpen(false);
       setCurrentViewState('admin');
@@ -3539,10 +3890,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const isPRoute = window.location.pathname.startsWith('/p/');
         const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
         window.history.pushState({}, '', `${prefix}/gestion/reservas/${bookingId}/editar`);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       }
     },
-    [currentTenant.slug]
+    [bookingReturnTab, currentTenant.slug, saveScrollSnapshot]
   );
 
   // Floating AI Chat
@@ -3883,6 +4234,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleMultiVenueMode,
         setIsMultiVenueMode,
         venues,
+        allVenues,
+        addVenue,
+        updateVenue,
+        archiveVenue,
+        restoreVenue,
+        updateVenueSettingsOverride,
+        resetVenueSettingsOverride,
+        getEffectiveVenueSettings,
+        getAccessibleVenues,
+        setUserAssignedVenues,
         selectedVenueId: effectiveSelectedVenueId,
         selectedVenue,
         setSelectedVenueId,
@@ -3954,6 +4315,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         sendGroupConvocatoria,
 
         products,
+        addProduct,
+        updateProduct,
+        deleteProduct,
+        editingShopProductId,
+        setEditingShopProductId,
+        editingCafeProductId,
+        setEditingCafeProductId,
         cart,
         addToCart,
         removeFromCart,
@@ -3999,6 +4367,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         playerOriginTab,
         setPlayerOriginTab,
         navigateToPlayerProfile,
+        saveScrollSnapshot,
+        consumeScrollSnapshot,
 
         aiMessages,
         sendAIMessage,

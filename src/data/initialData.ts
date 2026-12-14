@@ -1681,6 +1681,8 @@ export const INITIAL_COACHES: Coach[] = [
   {
     id: 'coach-1',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-san-mateo',
+    venueName: 'Sede Narón (Central)',
     name: 'Mateo Varela',
     roleTitle: 'Director Deportivo & Head Coach',
     bio: 'Entrenador Nacional Nivel 2 FEP. Exjugador circuito profesional y más de 12 años forjando campeones autonómicos en Galicia.',
@@ -1692,6 +1694,8 @@ export const INITIAL_COACHES: Coach[] = [
   {
     id: 'coach-2',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-coruna',
+    venueName: 'Sede A Coruña',
     name: 'Laura Senra',
     roleTitle: 'Entrenadora de Competición & Menores',
     bio: 'Especialista en biomecánica de golpeo y táctica avanzada. Capitana de los equipos federados de Pádel San Mateo.',
@@ -1703,6 +1707,8 @@ export const INITIAL_COACHES: Coach[] = [
   {
     id: 'coach-3',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-vigo',
+    venueName: 'Sede Vigo',
     name: 'David Freire',
     roleTitle: 'Instructor de Iniciación y Adultos',
     bio: 'Dinamizador de clases grupales y clinics express. Metodología divertida y rápida para subir de nivel con solidez.',
@@ -1717,6 +1723,8 @@ export const INITIAL_ACADEMY_GROUPS: AcademyGroup[] = [
   {
     id: 'group-1',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-san-mateo',
+    venueName: 'Sede Narón (Central)',
     coachId: 'coach-1',
     coachName: 'Mateo Varela',
     name: 'Perfeccionamiento Avanzado — Mañanas',
@@ -1729,6 +1737,8 @@ export const INITIAL_ACADEMY_GROUPS: AcademyGroup[] = [
   {
     id: 'group-2',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-coruna',
+    venueName: 'Sede A Coruña',
     coachId: 'coach-2',
     coachName: 'Laura Senra',
     name: 'Escuela Infantil de Competición (8-14 años)',
@@ -1741,6 +1751,8 @@ export const INITIAL_ACADEMY_GROUPS: AcademyGroup[] = [
   {
     id: 'group-3',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-vigo',
+    venueName: 'Sede Vigo',
     coachId: 'coach-3',
     coachName: 'David Freire',
     name: 'Iniciación Adultos — Tardes / Noches',
@@ -1756,6 +1768,8 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
   {
     id: 't-2027-01',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-san-mateo',
+    venueName: 'Sede Narón (Central)',
     title: 'I Open Invierno Pádel San Mateo',
     slug: 'open-invierno-sanmateo',
     dates: `${IN_TWENTY_ONE_DAYS_ISO.split('-').reverse().slice(0, 2).join('/')} - ${IN_TWENTY_THREE_DAYS_ISO.split('-').reverse().join('/')}`,
@@ -1771,6 +1785,44 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     status: 'registration_open',
     prizes: '1.800 € en premios, palas de gama alta y trofeos oficiales del club.',
     description: 'Cuadros federados y amateurs de fin de semana en Narón con welcome pack técnico para todos los inscritos.',
+  },
+  {
+    id: 't-2027-02',
+    tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-coruna',
+    venueName: 'Sede A Coruña',
+    title: 'Torneo Nocturno Matogrande Express',
+    slug: 'torneo-matogrande-express',
+    dates: `${IN_SEVEN_DAYS_ISO.split('-').reverse().slice(0, 2).join('/')} - ${IN_SEVEN_DAYS_ISO.split('-').reverse().join('/')}`,
+    registrationDeadline: `${IN_SEVEN_DAYS_ISO}T18:00:00`,
+    entryFee: 22.0,
+    bannerUrl: sanmateoTournamentImg,
+    categories: [
+      { name: '2ª Masculina', teamsCount: 10, maxTeams: 12 },
+      { name: 'Mixta Plata', teamsCount: 8, maxTeams: 12 },
+    ],
+    status: 'in_progress',
+    prizes: '600 € en material Pro Shop y bonos de pista.',
+    description: 'Formato pozo y eliminatoria rápida en las 6 pistas cubiertas de A Coruña.',
+  },
+  {
+    id: 't-2027-03',
+    tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-vigo',
+    venueName: 'Sede Vigo',
+    title: 'Copa Rías Baixas Arena',
+    slug: 'copa-rias-baixas-vigo',
+    dates: `${IN_TWENTY_ONE_DAYS_ISO.split('-').reverse().slice(0, 2).join('/')} - ${IN_TWENTY_THREE_DAYS_ISO.split('-').reverse().join('/')}`,
+    registrationDeadline: `${IN_TWENTY_ONE_DAYS_ISO}T23:59:00`,
+    entryFee: 24.0,
+    bannerUrl: sanmateoTournamentImg,
+    categories: [
+      { name: '1ª Masculina', teamsCount: 12, maxTeams: 16 },
+      { name: '1ª Femenina', teamsCount: 8, maxTeams: 12 },
+    ],
+    status: 'upcoming',
+    prizes: '1.200 € en premios y plazas Circuito Gallego.',
+    description: 'Edición oficial en Vigo con pistas exteriores e indoor.',
   },
 ];
 
@@ -2361,6 +2413,8 @@ export const INITIAL_INVOICES: Invoice[] = [
   {
     id: 'inv-001',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-san-mateo',
+    venueName: 'Sede Narón (Central)',
     number: 'FAC-2026-00101',
     series: '2026',
     issueDate: TODAY_ISO,
@@ -2392,6 +2446,8 @@ export const INITIAL_INVOICES: Invoice[] = [
   {
     id: 'inv-002',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-coruna',
+    venueName: 'Sede A Coruña',
     number: 'FAC-2026-00102',
     series: '2026',
     issueDate: YESTERDAY_ISO,
@@ -2423,6 +2479,8 @@ export const INITIAL_INVOICES: Invoice[] = [
   {
     id: 'inv-003',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-san-mateo',
+    venueName: 'Sede Narón (Central)',
     number: 'FAC-2026-00103',
     series: '2026',
     issueDate: YESTERDAY_ISO,
@@ -2451,6 +2509,8 @@ export const INITIAL_INVOICES: Invoice[] = [
   {
     id: 'inv-004',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-vigo',
+    venueName: 'Sede Vigo',
     number: 'FAC-2026-00104',
     series: '2026',
     issueDate: TWO_DAYS_AGO_ISO,
@@ -2480,6 +2540,8 @@ export const INITIAL_INVOICES: Invoice[] = [
   {
     id: 'inv-005',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-santiago',
+    venueName: 'Sede Santiago',
     number: 'FAC-2026-00105',
     series: '2026',
     issueDate: TODAY_ISO,
@@ -2503,6 +2565,8 @@ export const INITIAL_INVOICES: Invoice[] = [
   {
     id: 'inv-006',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-coruna',
+    venueName: 'Sede A Coruña',
     number: 'FAC-2026-00106',
     series: '2026',
     issueDate: TODAY_ISO,
@@ -2528,6 +2592,8 @@ export const INITIAL_INVOICES: Invoice[] = [
   {
     id: 'inv-007',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-san-mateo',
+    venueName: 'Sede Narón (Central)',
     number: 'FAC-2026-00107',
     series: '2026',
     issueDate: TODAY_ISO,
@@ -2554,6 +2620,8 @@ export const INITIAL_INVOICES: Invoice[] = [
   {
     id: 'inv-008',
     tenantId: 'tenant-san-mateo-01',
+    venueId: 'venue-vigo',
+    venueName: 'Sede Vigo',
     number: 'REC-2026-00001',
     series: 'REC-2026',
     issueDate: FOUR_DAYS_AGO_ISO,

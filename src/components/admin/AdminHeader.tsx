@@ -68,6 +68,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   }, [langDropdownOpen]);
 
   const isSubPageMode = pageArchetype === 'detalle' || pageArchetype === 'formulario';
+  const hideOnMobileSecondary = pageArchetype === 'secundaria';
   const showCollapsedTitle =
     (pageArchetype === 'principal' || pageArchetype === 'detalle') &&
     isTitleCollapsed &&
@@ -75,7 +76,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   const showAlwaysFormTitle = pageArchetype === 'formulario' && Boolean(stickyTitle);
 
   return (
-    <header className="sticky top-0 z-40 h-14 w-full px-3.5 sm:px-6 flex items-center justify-between gap-2 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] transition-colors shrink-0">
+    <header
+      className={`${
+        hideOnMobileSecondary ? 'hidden md:flex' : 'flex'
+      } sticky top-0 z-40 h-14 w-full px-3.5 sm:px-6 items-center justify-between gap-2 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] transition-colors shrink-0`}
+    >
       {/* Left: fixed-height slot preventing layout jump when title collapses on scroll */}
       <div className="flex items-center gap-2.5 min-w-0 flex-1 h-10">
         {isSubPageMode ? (

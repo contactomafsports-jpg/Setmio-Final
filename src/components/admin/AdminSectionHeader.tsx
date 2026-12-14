@@ -37,6 +37,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     currentUser,
     isMultiVenue,
     venues,
+    getAccessibleVenues,
     selectedVenueId,
     selectedVenue,
     setSelectedVenueId,
@@ -44,16 +45,23 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     isClubOpen,
     toggleClubOpenState,
     adminTab,
+    setAdminTab,
   } = useApp();
 
   const [isVenueSelectorOpen, setIsVenueSelectorOpen] = useState(false);
   const venueSelectorRef = useRef<HTMLDivElement>(null);
 
-  const concreteVenues = venues.filter((v) => v.id !== 'all');
+  const accessibleVenues = getAccessibleVenues();
+  const concreteVenues = accessibleVenues.filter((v) => v.id !== 'all');
   const activeVenuesCount = concreteVenues.length;
 
-  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues);
-  const { hasMultipleVenues } = navConfig;
+  const navConfig = getAdminNavConfig(currentTenant, currentUser, isMultiVenue, accessibleVenues);
+  const hasMultipleVenues =
+    navConfig.isClub && !navConfig.isReception && isMultiVenue && concreteVenues.length > 1;
+  const canManageVenues =
+    currentUser.role === 'SUPERADMIN' ||
+    currentUser.role === 'TENANT_OWNER' ||
+    currentUser.role === 'TENANT_ADMIN';
 
   const isPrincipal =
     variant === 'principal' || variant === 'greeting' || adminTab === 'dashboard';
@@ -129,12 +137,12 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
           variant="principal"
         />
       ) : (
-        <div className="flex items-center justify-between gap-2.5 sm:gap-3">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
             {effectiveLeftSlot && <div className="shrink-0">{effectiveLeftSlot}</div>}
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 min-w-0">
-                <h1 className="text-[24px] sm:text-[26px] leading-[30px] font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <h1 className="text-[24px] sm:text-[28px] leading-[1.18] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight break-words">
                   {title}
                 </h1>
                 {titleBadge && <div className="shrink-0">{titleBadge}</div>}
@@ -249,6 +257,26 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
                   </button>
                 );
               })}
+
+              {canManageVenues && (
+                <div className="pt-1 mt-1 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsVenueSelectorOpen(false);
+                      setAdminTab('settings');
+                      if (typeof window !== 'undefined') {
+                        const isPRoute = window.location.pathname.startsWith('/p/');
+                        const prefix = isPRoute ? `/p/${currentTenant.slug}` : `/club/${currentTenant.slug}`;
+                        window.history.pushState({}, '', `${prefix}/gestion/ajustes/sedes`);
+                      }
+                    }}
+                    className="w-full px-2.5 py-2 rounded-2xl text-[11.5px] font-bold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition text-left cursor-pointer"
+                  >
+                    Gestionar sedes →
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
