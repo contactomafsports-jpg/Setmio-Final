@@ -36,6 +36,8 @@ import {
   CorporateEyebrow,
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
+import { CorporateBlogCarousel } from './corporate/CorporateBlogCarousel';
+import { CORPORATE_BLOG_POSTS } from '../../data/corporateBlogData';
 import {
   HomeAiChannelItem,
   HomeContent,
@@ -43,7 +45,7 @@ import {
   subscribeHomeContent,
 } from '../../content/home';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
-import { getCorporateCommon, getHomeLocalized } from '../../locales/corporate';
+import { getCorporateCommon, getHomeLocalized, getPagesCopy } from '../../locales/corporate';
 
 function isSafeHeroMediaUrl(raw: string): boolean {
   const trimmed = raw.trim();
@@ -335,6 +337,7 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
   void _onExploreClub;
   const loc = getHomeLocalized(language);
   const common = getCorporateCommon(language);
+  const blogCopy = getPagesCopy(language).blog;
   const ex = loc.extras;
   const useLoc = language !== 'es';
 
@@ -1734,6 +1737,32 @@ export const SetmioCorporateLanding: React.FC<SetmioCorporateLandingProps> = ({
               </div>
             </div>
           </div>
+        </CorporateContainer>
+      </section>
+
+      {/* 6B. BLOG — Artículos reales desplazables en carrusel con peek, snap, contador y botón secundario píldora */}
+      <section
+        id="inicio-blog"
+        className="scroll-mt-24 py-16 sm:py-24 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_3%,#0B1A2D)] border-b border-[#E5E7EB] dark:border-white/[0.12]"
+      >
+        <CorporateContainer>
+          <RevealBlock>
+            <CorporateBlogCarousel
+              articles={CORPORATE_BLOG_POSTS}
+              eyebrow={blogCopy.breadcrumbCurrent}
+              title={blogCopy.listTitle}
+              subtitle={blogCopy.listSubtitle}
+              onSelectArticle={(article) =>
+                navigate(
+                  article.slug ? `/blog/${article.slug}` : `/blog?id=${article.id}`,
+                  'blog'
+                )
+              }
+              onViewAll={() => navigate('/blog', 'blog')}
+              language={language}
+              reducedMotion={reducedMotion}
+            />
+          </RevealBlock>
         </CorporateContainer>
       </section>
 

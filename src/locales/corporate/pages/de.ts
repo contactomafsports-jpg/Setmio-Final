@@ -220,7 +220,7 @@ export const DE_PAGES: PagesCopy = {
     shareCopiedDescTemplate: 'Link zu „{title}“ in die Zwischenablage kopiert.',
     backToList: 'Zurück zu allen Artikeln',
     relatedTitle: 'Ähnliche Artikel',
-    viewAll: 'Alle Artikel ansehen',
+    viewAll: 'Zum gesamten Blog',
     prevArticleAria: 'Vorheriger Artikel',
     nextArticleAria: 'Nächster Artikel',
     carouselAria: 'Karussell ähnlicher Artikel',

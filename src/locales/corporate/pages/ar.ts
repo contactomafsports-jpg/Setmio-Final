@@ -220,7 +220,7 @@ export const AR_PAGES: PagesCopy = {
     shareCopiedDescTemplate: 'تم نسخ رابط "{title}" إلى الحافظة.',
     backToList: 'العودة إلى جميع المقالات',
     relatedTitle: 'مقالات ذات صلة',
-    viewAll: 'عرض جميع المقالات',
+    viewAll: 'عرض المدونة كاملة',
     prevArticleAria: 'المقال السابق',
     nextArticleAria: 'المقال التالي',
     carouselAria: 'شريط المقالات ذات الصلة',

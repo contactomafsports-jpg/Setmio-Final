@@ -220,7 +220,7 @@ export const GL_PAGES: PagesCopy = {
     shareCopiedDescTemplate: 'Ligazón de "{title}" copiada ao portapapeis.',
     backToList: 'Volver a todas as publicacións',
     relatedTitle: 'Artigos relacionados',
-    viewAll: 'Ver todos os artigos',
+    viewAll: 'Ver todo o blog',
     prevArticleAria: 'Artigo anterior',
     nextArticleAria: 'Seguinte artigo',
     carouselAria: 'Carrusel de artigos relacionados',

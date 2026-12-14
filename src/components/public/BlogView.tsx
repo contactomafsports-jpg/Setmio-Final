@@ -7,7 +7,6 @@ import { formatDateDdMmYyyy } from '../../lib/format';
 import {
   ArrowLeft,
   ArrowRight,
-  ChevronLeft,
   ChevronRight,
   Clock,
   Search,
@@ -23,6 +22,12 @@ import {
   CorporateSecondaryButton,
   navigateCorporateRoute,
 } from './corporate/CorporatePrimitives';
+import {
+  BlogCoverImage,
+  CorporateBlogCarousel,
+  formatCorporateBlogDate,
+  getCorporateBlogPostCopy,
+} from './corporate/CorporateBlogCarousel';
 import {
   FeaturesCtaBanner,
   FeaturesRevealBlock,
@@ -49,276 +54,6 @@ interface BlogViewProps {
   onOpenRegister?: () => void;
 }
 
-const BlogCoverImage: React.FC<{
-  src: string;
-  alt: string;
-  aspectClass?: string;
-  imgClassName?: string;
-  fallbackLabel?: string;
-}> = ({
-  src,
-  alt,
-  aspectClass = 'aspect-[16/10]',
-  imgClassName = '',
-  fallbackLabel = 'Publicaciones Setmio',
-}) => {
-  const [hasError, setHasError] = useState(false);
-
-  return (
-    <div className={`relative ${aspectClass} overflow-hidden bg-[#0B1A2D]`}>
-      {hasError ? (
-        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#0B1A2D] via-[#0B1A2D] to-[#0B1A2D] p-6 text-center">
-          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-300">
-            {fallbackLabel}
-          </span>
-        </div>
-      ) : (
-        <>
-          <img
-            src={src}
-            alt={alt}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={() => setHasError(true)}
-            className={`w-full h-full object-cover object-center ${imgClassName}`}
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 pointer-events-none bg-[linear-gradient(180deg,rgba(11,26,45,0.16)_0%,rgba(11,26,45,0.08)_50%,rgba(11,26,45,0.34)_100%)]"
-          />
-        </>
-      )}
-    </div>
-  );
-};
-
-const RelatedBlogCarousel: React.FC<{
-  articles: typeof CORPORATE_BLOG_POSTS;
-  onSelectArticle: (id: string) => void;
-  onViewAll: () => void;
-  getTitle: (article: (typeof CORPORATE_BLOG_POSTS)[number]) => string;
-  getAuthor: (article: (typeof CORPORATE_BLOG_POSTS)[number]) => string;
-  getCategory: (article: (typeof CORPORATE_BLOG_POSTS)[number]) => string;
-  fallbackLabel: string;
-  relatedTitle: string;
-  viewAllLabel: string;
-  prevAria: string;
-  nextAria: string;
-  carouselAria: string;
-  carouselDotAriaTemplate: string;
-  readingTimeShort: string;
-  readMoreLabel: string;
-  reducedMotion: boolean;
-}> = ({
-  articles,
-  onSelectArticle,
-  onViewAll,
-  getTitle,
-  getAuthor,
-  getCategory,
-  fallbackLabel,
-  relatedTitle,
-  viewAllLabel,
-  prevAria,
-  nextAria,
-  carouselAria,
-  carouselDotAriaTemplate,
-  readingTimeShort,
-  readMoreLabel,
-  reducedMotion,
-}) => {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [totalStops, setTotalStops] = useState(1);
-  const [isScrollable, setIsScrollable] = useState(false);
-  const [canPrev, setCanPrev] = useState(false);
-  const [canNext, setCanNext] = useState(false);
-
-  const syncScrollState = () => {
-    const el = trackRef.current;
-    if (!el) return;
-    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-    const left = el.scrollLeft;
-    const scrollable = maxScroll > 8 && articles.length > 1;
-    setIsScrollable(scrollable);
-    setCanPrev(scrollable && left > 6);
-    setCanNext(scrollable && maxScroll - left > 6);
-
-    if (!scrollable) {
-      setTotalStops(1);
-      setActiveIdx(0);
-      return;
-    }
-
-    const firstCard = el.firstElementChild as HTMLElement | null;
-    const cardWidth = firstCard ? firstCard.getBoundingClientRect().width : 300;
-    const gap = 16;
-    const stride = Math.max(1, cardWidth + gap);
-    const stops = Math.max(2, Math.min(articles.length, Math.round(maxScroll / stride) + 1));
-    setTotalStops(stops);
-
-    if (maxScroll - left <= 12) {
-      setActiveIdx(stops - 1);
-      return;
-    }
-    const step = maxScroll / Math.max(1, stops - 1);
-    const computed = Math.round(left / step);
-    setActiveIdx(Math.min(stops - 1, Math.max(0, computed)));
-  };
-
-  useEffect(() => {
-    setActiveIdx(0);
-    if (trackRef.current) {
-      trackRef.current.scrollTo({ left: 0, behavior: 'auto' });
-    }
-    syncScrollState();
-    window.addEventListener('resize', syncScrollState);
-    return () => window.removeEventListener('resize', syncScrollState);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [articles.map((a) => a.id).join(',')]);
-
-  const scrollToIndex = (targetIdx: number) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const clamped = Math.min(totalStops - 1, Math.max(0, targetIdx));
-    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-    const targetLeft =
-      clamped === totalStops - 1
-        ? maxScroll
-        : (maxScroll * clamped) / Math.max(1, totalStops - 1);
-    el.scrollTo({
-      left: targetLeft,
-      behavior: reducedMotion ? 'auto' : 'smooth',
-    });
-    setActiveIdx(clamped);
-  };
-
-  return (
-      <div className="pt-4 border-t border-slate-200/80 dark:border-white/[0.12] space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white font-display">
-          {relatedTitle}
-        </h2>
-        <button
-          type="button"
-          onClick={onViewAll}
-          className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer shrink-0"
-        >
-          {viewAllLabel}
-        </button>
-      </div>
-
-      <div className="flex items-center gap-3 md:gap-4">
-        {isScrollable && (
-          <button
-            type="button"
-            onClick={() => scrollToIndex(activeIdx - 1)}
-            disabled={!canPrev}
-            aria-label={prevAria}
-            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] dark:shadow-[0_6px_16px_rgba(3,9,20,0.34)] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
-          </button>
-        )}
-
-        <div
-          ref={trackRef}
-          onScroll={syncScrollState}
-          role="region"
-          aria-label={carouselAria}
-          className="flex-1 min-w-0 flex items-stretch gap-4 overflow-x-auto snap-x snap-mandatory hide-scrollbar py-1"
-        >
-          {articles.map((article) => {
-            const title = getTitle(article);
-            const author = getAuthor(article);
-            const category = getCategory(article);
-            const href = article.slug ? `/blog/${article.slug}` : `/blog?id=${article.id}`;
-            return (
-              <a
-                key={article.id}
-                href={href}
-                onClick={(e) => {
-                  e.preventDefault();
-                  onSelectArticle(article.id);
-                }}
-                className="w-[272px] sm:w-[310px] lg:w-[calc((100%-2rem)/2.65)] shrink-0 snap-start rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] overflow-hidden md:hover:border-[#0B1A2D]/40 dark:md:hover:border-[#B7F229]/50 transition-[transform,border-color,box-shadow] duration-200 ease-out md:hover:-translate-y-0.5 md:hover:shadow-md md:hover:shadow-[#0B1A2D]/5 dark:md:hover:shadow-[0_16px_38px_rgba(3,9,20,0.52)] motion-reduce:transform-none motion-reduce:transition-none flex flex-col justify-between group cursor-pointer min-w-0 focus-visible:outline-3 focus-visible:outline-[#B7F229] focus-visible:outline-offset-2"
-              >
-                <div className="w-full">
-                  <BlogCoverImage
-                    src={article.coverImage}
-                    alt={title}
-                    fallbackLabel={fallbackLabel}
-                    imgClassName="group-hover:scale-[1.02] transition-transform duration-300 motion-reduce:transform-none motion-reduce:transition-none"
-                  />
-                  <div className="p-5 space-y-2">
-                    <div className="flex items-center gap-2 text-[11px] text-[#64748B] dark:text-slate-300">
-                      <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                        {category}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{article.readingTime} {readingTimeShort}</span>
-                    </div>
-                    <h3 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white leading-snug font-display group-hover:underline decoration-[#0B1A2D]/40 dark:decoration-[#B7F229]/60 underline-offset-4">
-                      {title}
-                    </h3>
-                  </div>
-                </div>
-                <div className="w-full px-5 py-3.5 border-t border-slate-100 dark:border-white/[0.12] flex items-center justify-between text-xs gap-2">
-                  <span className="text-slate-500 dark:text-slate-300 truncate">{author}</span>
-                  <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1 shrink-0">
-                    <span>{readMoreLabel}</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 md:group-hover:translate-x-[3px] motion-reduce:transform-none rtl:rotate-180" />
-                  </span>
-                </div>
-              </a>
-            );
-          })}
-        </div>
-
-        {isScrollable && (
-          <button
-            type="button"
-            onClick={() => scrollToIndex(activeIdx + 1)}
-            disabled={!canNext}
-            aria-label={nextAria}
-            className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-300 dark:border-white/[0.18] bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] dark:shadow-[0_6px_16px_rgba(3,9,20,0.34)] text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] dark:hover:border-[#B7F229] disabled:opacity-35 disabled:cursor-not-allowed transition-colors duration-200 motion-reduce:transition-none shrink-0 cursor-pointer"
-          >
-            <ChevronRight className="w-4 h-4 rtl:rotate-180" />
-          </button>
-        )}
-      </div>
-
-      {isScrollable && totalStops > 1 && (
-        <div className="flex items-center justify-center gap-3 pt-1">
-          <div className="flex items-center gap-1.5">
-            {Array.from({ length: totalStops }).map((_, idx) => {
-              const active = idx === activeIdx;
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => scrollToIndex(idx)}
-                  aria-label={carouselDotAriaTemplate
-                    .replace('{idx}', String(idx + 1))
-                    .replace('{total}', String(totalStops))}
-                  aria-current={active ? 'true' : undefined}
-                  className={`h-2 rounded-full transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
-                    active
-                      ? 'w-6 bg-[#0B1A2D] dark:bg-[#B7F229]'
-                      : 'w-2 bg-slate-300 dark:bg-white/[0.24] hover:bg-slate-400 dark:hover:bg-white/[0.42]'
-                  }`}
-                />
-              );
-            })}
-          </div>
-          <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500 dark:text-slate-300">
-            {activeIdx + 1} / {totalStops}
-          </span>
-        </div>
-      )}
-    </div>
-  );
-};
 
 export const BlogView: React.FC<BlogViewProps> = ({
   onBack,
@@ -341,17 +76,6 @@ export const BlogView: React.FC<BlogViewProps> = ({
   const common = getCorporateCommon(language);
   const blogCopy = getPagesCopy(language).blog;
 
-  const formatCorporateBlogDate = (isoDate: string) => {
-    const parsed = new Date(isoDate);
-    if (Number.isNaN(parsed.getTime())) return formatDateDdMmYyyy(isoDate);
-    const intlLocale = language === 'va' ? 'ca' : language;
-    return new Intl.DateTimeFormat(intlLocale, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    }).format(parsed);
-  };
-
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [localDemoModalOpen, setLocalDemoModalOpen] = useState(false);
@@ -362,22 +86,15 @@ export const BlogView: React.FC<BlogViewProps> = ({
   const activeBlogPosts = isCorporateLanding ? CORPORATE_BLOG_POSTS : blogPosts;
 
   const getCorporatePostCopy = (post: (typeof activeBlogPosts)[number]) => {
-    const corpEntry =
-      isCorporateLanding && post.id in blogCopy.posts
-        ? blogCopy.posts[post.id as keyof typeof blogCopy.posts]
-        : null;
+    if (isCorporateLanding) {
+      return getCorporateBlogPostCopy(post, language);
+    }
     return {
-      category: corpEntry?.category ?? post.category,
-      title:
-        corpEntry?.title ??
-        t((post as { titleKey?: string }).titleKey || `blog.posts.${post.id}.title`, post.title),
-      summary:
-        corpEntry?.summary ??
-        t((post as { summaryKey?: string }).summaryKey || `blog.posts.${post.id}.summary`, post.summary),
-      author:
-        corpEntry?.author ??
-        t((post as { authorKey?: string }).authorKey || `blog.posts.${post.id}.author`, post.author),
-      content: corpEntry?.content ?? post.content,
+      category: post.category,
+      title: t((post as { titleKey?: string }).titleKey || `blog.posts.${post.id}.title`, post.title),
+      summary: t((post as { summaryKey?: string }).summaryKey || `blog.posts.${post.id}.summary`, post.summary),
+      author: t((post as { authorKey?: string }).authorKey || `blog.posts.${post.id}.author`, post.author),
+      content: post.content,
     };
   };
 
@@ -1133,9 +850,11 @@ export const BlogView: React.FC<BlogViewProps> = ({
                   {selectedArticleCopy.category}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>{formatCorporateBlogDate(selectedArticle.publishedAt)}</span>
+                <span className="tabular-nums">
+                  {formatCorporateBlogDate(selectedArticle.publishedAt, language)}
+                </span>
                 <span aria-hidden="true">·</span>
-                <span>
+                <span className="tabular-nums">
                   {selectedArticle.readingTime} {blogCopy.readingTimeFull}
                 </span>
               </div>
@@ -1184,46 +903,20 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     {renderMarkdownContent(selectedArticleCopy.content)}
                   </div>
                 </article>
-
-                <div className="rounded-2xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.15] dark:shadow-[0_12px_30px_rgba(3,9,20,0.42)] px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-                  <button
-                    type="button"
-                    onClick={handleBackToList}
-                    className="inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
-                  >
-                    <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
-                    <span>{blogCopy.backToList}</span>
-                  </button>
-
-                  <CorporatePrimaryButton
-                    onClick={handleRegisterCta}
-                    className="rounded-full text-xs px-5 py-2.5 min-h-[40px]"
-                  >
-                    {common.nav.register}
-                  </CorporatePrimaryButton>
-                </div>
               </div>
             </FeaturesRevealBlock>
 
             {relatedArticles.length > 0 && (
               <FeaturesRevealBlock delayMs={60} reducedMotion={reducedMotion}>
-                <RelatedBlogCarousel
+                <CorporateBlogCarousel
                   articles={relatedArticles}
-                  onSelectArticle={handleSelectArticle}
+                  onSelectArticle={(article) => handleSelectArticle(article.id)}
                   onViewAll={handleBackToList}
-                  getTitle={(article) => getCorporatePostCopy(article).title}
-                  getAuthor={(article) => getCorporatePostCopy(article).author}
-                  getCategory={(article) => getCorporatePostCopy(article).category}
-                  fallbackLabel={blogCopy.listEyebrow}
-                  relatedTitle={blogCopy.relatedTitle}
-                  viewAllLabel={blogCopy.viewAll}
-                  prevAria={blogCopy.prevArticleAria}
-                  nextAria={blogCopy.nextArticleAria}
-                  carouselAria={blogCopy.carouselAria}
-                  carouselDotAriaTemplate={blogCopy.carouselDotAriaTemplate}
-                  readingTimeShort={blogCopy.readingTimeShort}
-                  readMoreLabel={blogCopy.readMore}
+                  language={language}
                   reducedMotion={reducedMotion}
+                  title={blogCopy.relatedTitle}
+                  withTopDivider={true}
+                  viewAllHref="/blog"
                 />
               </FeaturesRevealBlock>
             )}
@@ -1426,9 +1119,11 @@ export const BlogView: React.FC<BlogViewProps> = ({
                                 {postCopy.category}
                               </span>
                               <span aria-hidden="true">·</span>
-                              <span>{formatCorporateBlogDate(post.publishedAt)}</span>
+                              <span className="tabular-nums">
+                                {formatCorporateBlogDate(post.publishedAt, language)}
+                              </span>
                               <span aria-hidden="true">·</span>
-                              <span>
+                              <span className="tabular-nums">
                                 {post.readingTime} {blogCopy.readingTimeShort}
                               </span>
                             </div>

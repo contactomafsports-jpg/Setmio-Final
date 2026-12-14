@@ -220,7 +220,7 @@ export const IT_PAGES: PagesCopy = {
     shareCopiedDescTemplate: 'Link di "{title}" copiato negli appunti.',
     backToList: 'Torna a tutte le pubblicazioni',
     relatedTitle: 'Articoli correlati',
-    viewAll: 'Vedi tutti gli articoli',
+    viewAll: 'Vedi tutto il blog',
     prevArticleAria: 'Articolo precedente',
     nextArticleAria: 'Articolo successivo',
     carouselAria: 'Carosello articoli correlati',

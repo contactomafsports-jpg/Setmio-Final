@@ -220,7 +220,7 @@ export const PT_PAGES: PagesCopy = {
     shareCopiedDescTemplate: 'Ligação de "{title}" copiada para a área de transferência.',
     backToList: 'Voltar a todas as publicações',
     relatedTitle: 'Artigos relacionados',
-    viewAll: 'Ver todos os artigos',
+    viewAll: 'Ver todo o blog',
     prevArticleAria: 'Artigo anterior',
     nextArticleAria: 'Artigo seguinte',
     carouselAria: 'Carrossel de artigos relacionados',

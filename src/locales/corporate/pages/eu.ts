@@ -220,7 +220,7 @@ export const EU_PAGES: PagesCopy = {
     shareCopiedDescTemplate: '"{title}" artikuluaren esteka arbelean kopiatu da.',
     backToList: 'Itzuli argitalpen guztietara',
     relatedTitle: 'Erlazionatutako artikuluak',
-    viewAll: 'Ikusi artikulu guztiak',
+    viewAll: 'Ikusi blog osoa',
     prevArticleAria: 'Aurreko artikulua',
     nextArticleAria: 'Hurrengo artikulua',
     carouselAria: 'Erlazionatutako artikuluen karrusela',

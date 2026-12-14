@@ -220,7 +220,7 @@ export const VA_PAGES: PagesCopy = {
     shareCopiedDescTemplate: 'Enllaç de "{title}" copiat al porta-retalls.',
     backToList: 'Tornar a totes les publicacions',
     relatedTitle: 'Articles relacionats',
-    viewAll: 'Vore tots els articles',
+    viewAll: 'Vore tot el blog',
     prevArticleAria: 'Article anterior',
     nextArticleAria: 'Següent article',
     carouselAria: 'Carrusel d’articles relacionats',

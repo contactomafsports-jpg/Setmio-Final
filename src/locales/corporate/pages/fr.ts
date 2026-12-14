@@ -220,7 +220,7 @@ export const FR_PAGES: PagesCopy = {
     shareCopiedDescTemplate: 'Lien de « {title} » copié dans le presse-papiers.',
     backToList: 'Retour aux publications',
     relatedTitle: 'Articles associés',
-    viewAll: 'Voir tous les articles',
+    viewAll: 'Voir tout le blog',
     prevArticleAria: 'Article précédent',
     nextArticleAria: 'Article suivant',
     carouselAria: 'Carrousel d’articles associés',
