@@ -327,6 +327,7 @@ export const AdminStaff: React.FC<{
     currentUser,
     venues,
     selectedVenueId,
+    isConsolidatedView,
     isMultiVenue,
     getAccessibleVenues,
     setUserAssignedVenues,
@@ -430,11 +431,34 @@ export const AdminStaff: React.FC<{
 
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
-  const isAllVenuesSelected = !isMultiVenueActive || !selectedVenueId || selectedVenueId === 'all';
+  const isAllVenuesSelected =
+    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
   const effectiveVenueId =
     selectedVenueId && selectedVenueId !== 'all'
       ? selectedVenueId
       : realVenues[0]?.id || 'venue-san-mateo';
+
+  const getAuditVenueLabel = (log: { venueId?: string; actor?: string; target?: string; details?: string }) => {
+    if (log.venueId) {
+      const mv = realVenues.find((v) => v.id === log.venueId);
+      return mv ? cleanVenueShortName(mv.shortName || mv.name, mv.id) : cleanVenueShortName(undefined, log.venueId);
+    }
+    const text = `${log.target || ''} ${log.details || ''}`.toLowerCase();
+    const matchedVenue = realVenues.find((v) => {
+      const s = cleanVenueShortName(v.shortName || v.name, v.id).toLowerCase();
+      return s && text.includes(s);
+    });
+    if (matchedVenue) {
+      return cleanVenueShortName(matchedVenue.shortName || matchedVenue.name, matchedVenue.id);
+    }
+    const actorStaff = staffList.find((st) => st.name.toLowerCase() === (log.actor || '').toLowerCase());
+    if (actorStaff) {
+      if (actorStaff.venueId === 'all' || actorStaff.venueIds?.includes('all')) return 'Todas las sedes';
+      const mv = realVenues.find((v) => v.id === actorStaff.venueId);
+      if (mv) return cleanVenueShortName(mv.shortName || mv.name, mv.id);
+    }
+    return '';
+  };
 
   // Modal Nuevo / Editar Turno
   const [isShiftModalOpen, setIsShiftModalOpen] = useState(false);
@@ -503,9 +527,24 @@ export const AdminStaff: React.FC<{
     });
   }, [shifts, isAllVenuesSelected, selectedVenueId, selectedCoachForCalendar]);
 
-  // Filtrado de Logs de Auditoría
-  const filteredAuditLogs = useMemo(() => {
+  // Filtrado de Logs de Auditoría sincronizado con sede activa
+  const venueScopedAuditLogs = useMemo(() => {
+    if (isAllVenuesSelected) return auditLogs;
+    const activeVenue = realVenues.find((v) => v.id === selectedVenueId);
+    const activeShort = cleanVenueShortName(activeVenue?.shortName || activeVenue?.name, selectedVenueId).toLowerCase();
     return auditLogs.filter((log) => {
+      const lVenueId = (log as { venueId?: string }).venueId;
+      if (lVenueId) return lVenueId === selectedVenueId;
+      const text = `${log.target || ''} ${log.details || ''}`.toLowerCase();
+      if (activeShort && text.includes(activeShort)) return true;
+      const actorStaff = staffList.find((st) => st.name.toLowerCase() === (log.actor || '').toLowerCase());
+      if (actorStaff) return staffMatchesActiveVenue(actorStaff);
+      return true;
+    });
+  }, [auditLogs, isAllVenuesSelected, realVenues, selectedVenueId, staffList]);
+
+  const filteredAuditLogs = useMemo(() => {
+    return venueScopedAuditLogs.filter((log) => {
       const term = auditSearchQuery.toLowerCase().trim();
       const matchesSearch =
         !term ||
@@ -519,7 +558,7 @@ export const AdminStaff: React.FC<{
         log.action.toLowerCase().includes(auditActionFilter.toLowerCase());
       return matchesSearch && matchesActor && matchesAction;
     });
-  }, [auditLogs, auditSearchQuery, auditActorFilter, auditActionFilter]);
+  }, [venueScopedAuditLogs, auditSearchQuery, auditActorFilter, auditActionFilter]);
 
   // KPIs sincronizados con sede activa
   const venueScopedStaff = useMemo(
@@ -529,7 +568,7 @@ export const AdminStaff: React.FC<{
   const activeStaffCount = venueScopedStaff.filter((s) => s.status === 'active').length;
   const coachesCount = venueScopedStaff.filter((s) => s.role === 'COACH' || s.role === ('HEAD_COACH' as any)).length;
   const todayShiftsCount = filteredShifts.filter((s) => s.date === TODAY_SHIFT_ISO).length;
-  const totalAuditActionsCount = auditLogs.length;
+  const totalAuditActionsCount = venueScopedAuditLogs.length;
 
   const accessibleRealVenues = getAccessibleVenues().filter((v) => v.id !== 'all');
   const activeVenuePermissionTarget = isAllVenuesSelected ? undefined : selectedVenueId;
@@ -1710,12 +1749,23 @@ export const AdminStaff: React.FC<{
                       >
                         {staff.roleTitle}
                       </p>
-                      <div
-                        className="text-[11px] text-slate-400 dark:text-slate-500 line-clamp-2 break-words mt-0.5"
-                        title={staff.venueName}
-                      >
-                        {staff.venueName}
-                      </div>
+                      {isMultiVenueActive && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                          <span
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap max-w-full"
+                            title={staff.venueName}
+                          >
+                            <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                            <span className="truncate">
+                              {staff.venueId === 'all' || staff.venueIds?.includes('all')
+                                ? 'Todas las sedes'
+                                : (staff.venueIds && staff.venueIds.length > 1
+                                    ? staff.venueIds.map((id) => cleanVenueShortName(undefined, id)).join(' · ')
+                                    : cleanVenueShortName(staff.venueName, staff.venueId))}
+                            </span>
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1795,8 +1845,14 @@ export const AdminStaff: React.FC<{
                         <div className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug break-words">
                           {shift.staffName}
                         </div>
-                        <div className="text-[11px] text-[#64748B] dark:text-slate-400">
-                          {shift.roleTitle} · {shift.venueName}
+                        <div className="text-[11px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span>{shift.roleTitle}</span>
+                          {isMultiVenueActive && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                              <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                              <span>{cleanVenueShortName(shift.venueName, shift.venueId)}</span>
+                            </span>
+                          )}
                         </div>
                       </div>
                       <span
@@ -1888,8 +1944,11 @@ export const AdminStaff: React.FC<{
                         <td className="py-3.5 px-4 tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                           {shift.startTime} - {shift.endTime}
                         </td>
-                        <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                          {shift.venueName}
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                            <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                            <span>{cleanVenueShortName(shift.venueName, shift.venueId)}</span>
+                          </span>
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 text-[10px] font-bold">
@@ -2011,7 +2070,9 @@ export const AdminStaff: React.FC<{
                   No hay registros de auditoría que coincidan con los filtros aplicados.
                 </div>
               ) : (
-                filteredAuditLogs.map((log) => (
+                filteredAuditLogs.map((log) => {
+                  const logVenueLabel = getAuditVenueLabel(log as { venueId?: string; actor?: string; target?: string; details?: string });
+                  return (
                   <div key={log.id} className="p-4 space-y-2 text-xs">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -2022,9 +2083,17 @@ export const AdminStaff: React.FC<{
                           {log.target}
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 text-[10px] font-bold shrink-0">
-                        {getRoleLabelEs(log.role)}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                        {isMultiVenueActive && isAllVenuesSelected && logVenueLabel && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                            <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                            <span>{logVenueLabel}</span>
+                          </span>
+                        )}
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 text-[10px] font-bold shrink-0">
+                          {getRoleLabelEs(log.role)}
+                        </span>
+                      </div>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed break-words">
                       {log.details}
@@ -2034,7 +2103,8 @@ export const AdminStaff: React.FC<{
                       <span>{log.timestamp}</span>
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
 
@@ -2058,7 +2128,9 @@ export const AdminStaff: React.FC<{
                       </td>
                     </tr>
                   ) : (
-                    filteredAuditLogs.map((log) => (
+                    filteredAuditLogs.map((log) => {
+                      const logVenueLabel = getAuditVenueLabel(log as { venueId?: string; actor?: string; target?: string; details?: string });
+                      return (
                       <tr
                         key={log.id}
                         className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition"
@@ -2078,13 +2150,22 @@ export const AdminStaff: React.FC<{
                           {log.action}
                         </td>
                         <td className="py-3.5 px-4 font-bold text-slate-800 dark:text-slate-200">
-                          {log.target}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span>{log.target}</span>
+                            {isMultiVenueActive && isAllVenuesSelected && logVenueLabel && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                                <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                                <span>{logVenueLabel}</span>
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 text-[11px]">
                           {log.details}
                         </td>
                       </tr>
-                    ))
+                      );
+                    })
                   )}
                 </tbody>
               </table>

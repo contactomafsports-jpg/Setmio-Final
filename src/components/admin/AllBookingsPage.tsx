@@ -622,6 +622,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                       variant="detailed"
                       showDate={false}
                       showVenue={true}
+                      showVenueBadge={isConsolidatedView || selectedVenueId === 'all'}
                       onClick={() => openBookingDetail(b.id, 'all_bookings')}
                     />
                   ))}

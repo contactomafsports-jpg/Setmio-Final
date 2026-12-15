@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { cleanVenueShortName } from '../../lib/bookingStatus';
 import {
   Zap,
   Lock,
@@ -10,6 +11,7 @@ import {
   Clock,
   Eye,
   EyeOff,
+  Building2,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -34,7 +36,8 @@ export const AdminSmartCourts: React.FC = () => {
     triggerDemoToast,
     isMultiVenue,
     venues,
-    operationalVenueId,
+    selectedVenueId,
+    isConsolidatedView,
   } = useApp();
 
   const [filterType, setFilterType] = useState<'all' | 'light_relay' | 'pin_pad_lock'>('all');
@@ -49,18 +52,29 @@ export const AdminSmartCourts: React.FC = () => {
 
   const realVenues = useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const isAllVenuesSelected =
+    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
   const effectiveVenueId =
-    operationalVenueId && operationalVenueId !== 'all'
-      ? operationalVenueId
+    selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
       : realVenues[0]?.id || 'venue-san-mateo';
+
+  const getVenueLabelForCourt = (courtId?: string, explicitVenueId?: string, explicitVenueName?: string) => {
+    const court = courtId ? courts.find((c) => c.id === courtId) : undefined;
+    const vId = explicitVenueId || court?.venueId;
+    const matchedVenue = vId ? realVenues.find((v) => v.id === vId) : undefined;
+    const rawName = explicitVenueName || matchedVenue?.shortName || matchedVenue?.name || court?.venueName;
+    if (!vId && !rawName) return '';
+    return cleanVenueShortName(rawName, vId);
+  };
 
   const venueCourts = useMemo(
     () =>
       courts.filter((c) => {
-        if (!isMultiVenueActive) return true;
+        if (isAllVenuesSelected) return true;
         return c.venueId ? c.venueId === effectiveVenueId : effectiveVenueId === realVenues[0]?.id;
       }),
-    [courts, effectiveVenueId, isMultiVenueActive, realVenues]
+    [courts, effectiveVenueId, isAllVenuesSelected, realVenues]
   );
 
   // New adapter form
@@ -69,9 +83,10 @@ export const AdminSmartCourts: React.FC = () => {
   const [newCourtId, setNewCourtId] = useState(venueCourts[0]?.id || courts[0]?.id || 'court-1');
 
   const venueDevices = useMemo(() => {
+    if (isAllVenuesSelected) return smartDevices;
     const venueCourtIds = new Set(venueCourts.map((c) => c.id));
-    return smartDevices.filter((d) => !isMultiVenueActive || venueCourtIds.has(d.courtId));
-  }, [isMultiVenueActive, smartDevices, venueCourts]);
+    return smartDevices.filter((d) => venueCourtIds.has(d.courtId));
+  }, [isAllVenuesSelected, smartDevices, venueCourts]);
 
   const filteredDevices = venueDevices.filter((d) => {
     if (filterType === 'light_relay') return d.deviceType === 'light_relay';
@@ -99,7 +114,7 @@ export const AdminSmartCourts: React.FC = () => {
     <div className="space-y-5 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-24 sm:pb-16">
       <AdminSectionHeader
         title="Domótica IoT"
-        allowAllVenues={false}
+        allowAllVenues={true}
         rightSlot={
           <button
             type="button"
@@ -121,7 +136,7 @@ export const AdminSmartCourts: React.FC = () => {
           {
             label: 'Dispositivos',
             value: venueDevices.length,
-            hint: `${venueCourts.length} pistas`,
+            hint: isAllVenuesSelected ? `${venueCourts.length} pistas · Todas las sedes` : `${venueCourts.length} pistas`,
           },
           {
             label: 'Luces activas',
@@ -194,9 +209,17 @@ export const AdminSmartCourts: React.FC = () => {
               className={`${ADMIN_CARD_CLASS} p-4 flex flex-col justify-between space-y-4`}
             >
               <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-extrabold text-[#0B1A2D] dark:text-white">{dev.courtName}</span>
-                  <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/40">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                    <span className="font-extrabold text-[#0B1A2D] dark:text-white truncate">{dev.courtName}</span>
+                    {isMultiVenueActive && isAllVenuesSelected && getVenueLabelForCourt(dev.courtId) && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                        <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                        <span>{getVenueLabelForCourt(dev.courtId)}</span>
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/40 shrink-0">
                     {dev.status === 'connected_demo' ? 'Conectado Demo' : 'Online'}
                   </span>
                 </div>
@@ -290,20 +313,53 @@ export const AdminSmartCourts: React.FC = () => {
 
         <div className="divide-y divide-slate-100 dark:divide-[#1A314D] text-xs">
           {auditLogs
-            .filter((l) => l.action.includes('Luces') || l.action.includes('PIN') || l.action.includes('Automatización'))
+            .filter((l) => {
+              const isIoT = l.action.includes('Luces') || l.action.includes('PIN') || l.action.includes('Automatización');
+              if (!isIoT) return false;
+              if (isAllVenuesSelected) return true;
+              const activeVenue = realVenues.find((v) => v.id === effectiveVenueId);
+              const activeShort = cleanVenueShortName(activeVenue?.shortName || activeVenue?.name, effectiveVenueId).toLowerCase();
+              const logText = `${l.target || ''} ${l.details || ''}`.toLowerCase();
+              const logVenueId = (l as { venueId?: string }).venueId;
+              if (logVenueId) return logVenueId === effectiveVenueId;
+              if (activeShort && logText.includes(activeShort)) return true;
+              return venueCourts.some((c) => logText.includes(c.name.toLowerCase()));
+            })
             .slice(0, 4)
-            .map((log) => (
-              <div
-                key={log.id}
-                className="py-3 flex items-center justify-between gap-3 text-[11px]"
-              >
-                <div className="min-w-0">
-                  <span className="font-bold text-[#0B1A2D] dark:text-white">{log.action}: </span>
-                  <span className="text-slate-600 dark:text-slate-300">{log.details}</span>
+            .map((log) => {
+              const logText = `${log.target || ''} ${log.details || ''}`.toLowerCase();
+              const matchedCourt = courts.find((c) => logText.includes(c.name.toLowerCase()));
+              const matchedVenue = realVenues.find((v) => {
+                const short = cleanVenueShortName(v.shortName || v.name, v.id).toLowerCase();
+                return short && logText.includes(short);
+              });
+              const logVenueLabel = getVenueLabelForCourt(
+                matchedCourt?.id,
+                (log as { venueId?: string }).venueId || matchedVenue?.id,
+                matchedVenue?.shortName || matchedVenue?.name
+              );
+
+              return (
+                <div
+                  key={log.id}
+                  className="py-3 flex items-center justify-between gap-3 text-[11px]"
+                >
+                  <div className="min-w-0 flex flex-wrap items-center gap-1.5">
+                    {isMultiVenueActive && isAllVenuesSelected && logVenueLabel && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                        <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                        <span>{logVenueLabel}</span>
+                      </span>
+                    )}
+                    <span className="min-w-0">
+                      <span className="font-bold text-[#0B1A2D] dark:text-white">{log.action}: </span>
+                      <span className="text-slate-600 dark:text-slate-300">{log.details}</span>
+                    </span>
+                  </div>
+                  <div className="text-slate-500 dark:text-slate-400 tabular-nums shrink-0">{log.timestamp}</div>
                 </div>
-                <div className="text-slate-500 dark:text-slate-400 tabular-nums shrink-0">{log.timestamp}</div>
-              </div>
-            ))}
+              );
+            })}
         </div>
       </div>
 
@@ -366,9 +422,14 @@ export const AdminSmartCourts: React.FC = () => {
               onChange={(e) => setNewCourtId(e.target.value)}
               className={ADMIN_INPUT_CLASS}
             >
-              {venueCourts.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
+              {venueCourts.map((c) => {
+                const vLabel = getVenueLabelForCourt(c.id);
+                return (
+                  <option key={c.id} value={c.id}>
+                    {c.name}{isMultiVenueActive && vLabel ? ` — ${vLabel}` : ''}
+                  </option>
+                );
+              })}
             </select>
           </div>
         </form>

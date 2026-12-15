@@ -32,8 +32,9 @@ import {
   Megaphone,
   Lock,
   Crown,
+  Building2,
 } from 'lucide-react';
-import { buildClubAdminPath } from '../../lib/bookingStatus';
+import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import { AdminMemberProfile } from './AdminMemberProfile';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -523,7 +524,9 @@ export const AdminCustomers: React.FC<{
     groupConvocatorias,
     sendGroupConvocatoria,
     isMultiVenue,
+    venues,
     selectedVenueId,
+    isConsolidatedView,
     saveScrollSnapshot,
     consumeScrollSnapshot,
   } = useApp();
@@ -754,13 +757,39 @@ export const AdminCustomers: React.FC<{
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
   };
-  // Venue-filtered customers & handlers
+  const realVenues = React.useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
+  const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const isAllVenues =
+    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
+
+  const getVenueLabelById = (venueId?: string) => {
+    const vId = venueId || realVenues[0]?.id;
+    const matched = realVenues.find((v) => v.id === vId);
+    return cleanVenueShortName(matched?.shortName || matched?.name, vId);
+  };
+
+  // Venue-filtered customers & groups
   const venueScopedCustomers = React.useMemo(() => {
-    if (!isMultiVenue || !selectedVenueId || selectedVenueId === 'all') {
+    if (isAllVenues) {
       return customerList;
     }
     return customerList.filter((c) => !c.venueId || c.venueId === selectedVenueId);
-  }, [customerList, isMultiVenue, selectedVenueId]);
+  }, [customerList, isAllVenues, selectedVenueId]);
+
+  const venueScopedGroups = React.useMemo(() => {
+    if (isAllVenues) return playerGroups;
+    const activeVenue = realVenues.find((v) => v.id === selectedVenueId);
+    const activeShort = cleanVenueShortName(activeVenue?.shortName || activeVenue?.name, selectedVenueId).toLowerCase();
+    return playerGroups.filter((g) => {
+      const gVenueId = (g as { venueId?: string }).venueId;
+      if (gVenueId) return gVenueId === selectedVenueId;
+      if (g.category === 'venue') {
+        const text = `${g.name} ${g.description}`.toLowerCase();
+        return text.includes(activeShort);
+      }
+      return true;
+    });
+  }, [isAllVenues, playerGroups, realVenues, selectedVenueId]);
 
   // Handlers de Edición y Eliminación de Miembros / Clientes
   const handleOpenEditCustomer = (cust: CustomerItem) => {
@@ -1067,7 +1096,7 @@ export const AdminCustomers: React.FC<{
     }
   };
 
-  const filteredGroups = playerGroups.filter((g) => {
+  const filteredGroups = venueScopedGroups.filter((g) => {
     const matchesSearch =
       g.name.toLowerCase().includes(groupSearch.toLowerCase()) ||
       g.description.toLowerCase().includes(groupSearch.toLowerCase());
@@ -1133,7 +1162,7 @@ export const AdminCustomers: React.FC<{
           <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
             {crmSubTab === 'members'
               ? `${venueScopedCustomers.length} clientes`
-              : `${playerGroups.length} grupos`}
+              : `${venueScopedGroups.length} grupos`}
           </span>
         }
         rightSlot={
@@ -1214,7 +1243,7 @@ export const AdminCustomers: React.FC<{
           }`}
         >
           <MessageCircle className="w-4 h-4 shrink-0" />
-          <span>Grupos ({playerGroups.length})</span>
+          <span>Grupos ({venueScopedGroups.length})</span>
         </button>
       </div>
 
@@ -1368,6 +1397,12 @@ export const AdminCustomers: React.FC<{
                         ) : (
                           <span>No socio</span>
                         )}
+                        {isMultiVenueActive && isAllVenues && getVenueLabelById(customer.venueId) && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                            <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                            <span>{getVenueLabelById(customer.venueId)}</span>
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1466,14 +1501,14 @@ export const AdminCustomers: React.FC<{
                   {
                     id: 'groups-count',
                     label: 'Grupos / Listas',
-                    value: playerGroups.length,
+                    value: venueScopedGroups.length,
                     tone: 'delta',
                     hint: 'Activos',
                   },
                   {
                     id: 'groups-members',
                     label: 'Socios clasificados',
-                    value: playerGroups.reduce((acc, g) => acc + g.memberCount, 0),
+                    value: venueScopedGroups.reduce((acc, g) => acc + g.memberCount, 0),
                     tone: 'neutral',
                   },
                   {
@@ -1508,7 +1543,7 @@ export const AdminCustomers: React.FC<{
 
                   <AdminHorizontalScroll fadeSurface="page" activeKey={groupCategoryFilter} trackClassName="flex items-center gap-2">
                     {[
-                      { id: 'all', label: `Todos (${playerGroups.length})` },
+                      { id: 'all', label: `Todos (${venueScopedGroups.length})` },
                       { id: 'level', label: 'Nivel ELO' },
                       { id: 'academy', label: 'Escuela' },
                       { id: 'venue', label: 'Sede' },
@@ -1556,33 +1591,54 @@ export const AdminCustomers: React.FC<{
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                   {filteredGroups.map((group) => {
+                    const gVenueId = (group as { venueId?: string }).venueId;
+                    const matchedGroupVenue = gVenueId
+                      ? realVenues.find((v) => v.id === gVenueId)
+                      : realVenues.find((v) => {
+                          const s = cleanVenueShortName(v.shortName || v.name, v.id).toLowerCase();
+                          return `${group.name} ${group.description}`.toLowerCase().includes(s);
+                        });
+                    const groupVenueLabel = matchedGroupVenue
+                      ? cleanVenueShortName(matchedGroupVenue.shortName || matchedGroupVenue.name, matchedGroupVenue.id)
+                      : group.category === 'venue'
+                        ? getVenueLabelById(gVenueId)
+                        : '';
+
                     return (
                       <div
                         key={group.id}
                         className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs hover:shadow-md transition-all flex flex-col justify-between space-y-5 group"
                       >
                         <div className="space-y-4">
-                          {/* Encabezado: Categoría y Sustituto WhatsApp */}
-                          <div className="flex items-start justify-between gap-2">
-                            <span
-                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
-                                group.category === 'level'
-                                  ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/45'
+                          {/* Encabezado: Categoría, Sede y Sustituto WhatsApp */}
+                          <div className="flex items-start justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span
+                                className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+                                  group.category === 'level'
+                                    ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/45'
+                                    : group.category === 'academy'
+                                    ? 'bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-[#C4B5FD] border border-[#8B5CF6]/30'
+                                    : group.category === 'venue'
+                                    ? 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D]'
+                                    : 'bg-[#0B1A2D]/10 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D]'
+                                }`}
+                              >
+                                {group.category === 'level'
+                                  ? 'Nivel ELO'
                                   : group.category === 'academy'
-                                  ? 'bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-[#C4B5FD] border border-[#8B5CF6]/30'
+                                  ? 'Escuela Tardes'
                                   : group.category === 'venue'
-                                  ? 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D]'
-                                  : 'bg-[#0B1A2D]/10 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D]'
-                              }`}
-                            >
-                              {group.category === 'level'
-                                ? 'Nivel ELO'
-                                : group.category === 'academy'
-                                ? 'Escuela Tardes'
-                                : group.category === 'venue'
-                                ? 'Sede Narón'
-                                : 'Competición'}
-                            </span>
+                                  ? (groupVenueLabel ? `Sede ${groupVenueLabel}` : 'Sede')
+                                  : 'Competición'}
+                              </span>
+                              {isMultiVenueActive && isAllVenues && groupVenueLabel && group.category !== 'venue' && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                                  <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                                  <span>{groupVenueLabel}</span>
+                                </span>
+                              )}
+                            </div>
 
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]">
                               <MessageCircle className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />

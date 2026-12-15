@@ -21,7 +21,9 @@ import {
   Crown,
   Lock,
   X,
+  Building2,
 } from 'lucide-react';
+import { cleanVenueShortName } from '../../lib/bookingStatus';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   ADMIN_BTN_PRIMARY,
@@ -440,6 +442,7 @@ export const AdminTeams: React.FC = () => {
     venues,
     isMultiVenue,
     selectedVenueId,
+    isConsolidatedView,
     courts,
     saveScrollSnapshot,
     consumeScrollSnapshot,
@@ -447,7 +450,8 @@ export const AdminTeams: React.FC = () => {
 
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
-  const isAllVenues = !isMultiVenueActive || !selectedVenueId || selectedVenueId === 'all';
+  const isAllVenues =
+    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
   const effectiveVenueId =
     selectedVenueId && selectedVenueId !== 'all'
       ? selectedVenueId
@@ -2323,10 +2327,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   </span>
                 </div>
 
-                {team.venueName && (
-                  <div className="absolute bottom-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#071220]/90 backdrop-blur-xs text-white text-[10px] font-bold border border-white/15 shadow-sm">
-                    <MapPin className="w-3 h-3 text-[#B7F229] shrink-0" />
-                    <span className="truncate max-w-[200px]">{team.venueName}</span>
+                {(isMultiVenueActive || team.venueName) && (
+                  <div className="absolute bottom-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/95 dark:bg-[#071220]/95 border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-100 text-[10.5px] font-bold shadow-sm">
+                    <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                    <span className="truncate max-w-[200px]">
+                      {cleanVenueShortName(team.venueName, team.venueId)}
+                    </span>
                   </div>
                 )}
               </div>

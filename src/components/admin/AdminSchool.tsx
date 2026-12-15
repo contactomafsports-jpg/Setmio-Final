@@ -33,7 +33,9 @@ import {
   EyeOff,
   FileText,
   History,
+  Building2,
 } from 'lucide-react';
+import { cleanVenueShortName } from '../../lib/bookingStatus';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   ADMIN_BTN_PRIMARY,
@@ -565,14 +567,28 @@ export const AdminSchool: React.FC = () => {
     venues,
     isMultiVenue,
     selectedVenueId,
+    isConsolidatedView,
     saveScrollSnapshot,
     consumeScrollSnapshot,
     t,
   } = useApp();
 
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
-  const isAllVenues = !isMultiVenue || !selectedVenueId || selectedVenueId === 'all';
+  const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const isAllVenues =
+    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
   const effectiveVenueId = isAllVenues ? 'all' : selectedVenueId;
+
+  const getVenueLabelByCourtName = (courtName?: string) => {
+    if (!courtName && realVenues[0]) {
+      return cleanVenueShortName(realVenues[0].shortName || realVenues[0].name, realVenues[0].id);
+    }
+    const matchedCourt = courts.find((c) => c.name === courtName);
+    const vId = matchedCourt?.venueId || realVenues[0]?.id;
+    const matchedVenue = realVenues.find((v) => v.id === vId);
+    return cleanVenueShortName(matchedVenue?.shortName || matchedVenue?.name || matchedCourt?.venueName, vId);
+  };
+
   const venueCourts = React.useMemo(() => {
     if (isAllVenues) return courts;
     const scoped = courts.filter((c) => !c.venueId || c.venueId === effectiveVenueId);
@@ -3074,6 +3090,12 @@ export const AdminSchool: React.FC = () => {
                             </span>
                             <span aria-hidden="true">·</span>
                             <span className="truncate">{group.levelCategory}</span>
+                            {isMultiVenueActive && isAllVenues && getVenueLabelByCourtName(group.courtName) && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                                <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                                <span>{getVenueLabelByCourtName(group.courtName)}</span>
+                              </span>
+                            )}
                           </div>
                           <h2
                             onClick={() => openGroupDetail(group)}
@@ -3329,9 +3351,19 @@ export const AdminSchool: React.FC = () => {
                           )}
                         </div>
 
-                        <div className="text-[11px] text-[#64748B] dark:text-slate-400">
+                        <div className="text-[11px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{st.groupName}</span>
-                          <span> · {st.type === 'regular' ? 'Curso Regular' : 'Clase Suelta'}</span>
+                          <span>· {st.type === 'regular' ? 'Curso Regular' : 'Clase Suelta'}</span>
+                          {isMultiVenueActive && isAllVenues && (() => {
+                            const matchedGroup = groups.find((g) => g.name.toLowerCase() === st.groupName.toLowerCase() || g.students.includes(st.name));
+                            const vLabel = getVenueLabelByCourtName(matchedGroup?.courtName);
+                            return vLabel ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                                <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                                <span>{vLabel}</span>
+                              </span>
+                            ) : null;
+                          })()}
                         </div>
 
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
@@ -3441,8 +3473,18 @@ export const AdminSchool: React.FC = () => {
                             </td>
                             <td className="py-3 px-4">
                               <div className="text-[#0B1A2D] dark:text-white font-medium">{st.groupName}</div>
-                              <div className="text-[10px] text-[#64748B] dark:text-slate-400">
-                                {st.type === 'regular' ? 'Curso Regular' : 'Clase Suelta'}
+                              <div className="text-[10px] text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <span>{st.type === 'regular' ? 'Curso Regular' : 'Clase Suelta'}</span>
+                                {isMultiVenueActive && isAllVenues && (() => {
+                                  const matchedGroup = groups.find((g) => g.name.toLowerCase() === st.groupName.toLowerCase() || g.students.includes(st.name));
+                                  const vLabel = getVenueLabelByCourtName(matchedGroup?.courtName);
+                                  return vLabel ? (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                                      <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                                      <span>{vLabel}</span>
+                                    </span>
+                                  ) : null;
+                                })()}
                               </div>
                             </td>
                             <td className="py-3 px-4">
@@ -3581,10 +3623,20 @@ export const AdminSchool: React.FC = () => {
                             <p className="text-xs text-[#8B5CF6] dark:text-[#B7F229] font-semibold truncate">
                               {coach.roleTitle}
                             </p>
-                            <div className="flex items-center gap-1 text-[11px] text-[#64748B] dark:text-slate-400 font-semibold mt-0.5 tabular-nums">
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#64748B] dark:text-slate-400 font-semibold mt-0.5 tabular-nums">
                               <Star className="w-3 h-3 fill-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229]" />
                               <span className="text-[#0B1A2D] dark:text-white">{coach.rating}</span>
                               <span>({coach.reviewsCount})</span>
+                              {isMultiVenueActive && isAllVenues && (() => {
+                                const matchedGroup = venueScopedGroups.find((g) => g.coachName === coach.name);
+                                const vLabel = getVenueLabelByCourtName(matchedGroup?.courtName);
+                                return vLabel ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                                    <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                                    <span>{vLabel}</span>
+                                  </span>
+                                ) : null;
+                              })()}
                             </div>
                           </div>
                         </div>

@@ -33,7 +33,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   onVenueSelect,
   onBack,
   variant,
-  allowAllVenues = false,
+  allowAllVenues = true,
   showVenueChip = true,
   wrapActionsBelowOnMobile = false,
 }) => {
@@ -338,6 +338,8 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     if (typeof ResizeObserver !== 'undefined') {
       resizeObs = new ResizeObserver(computeExactGap);
       resizeObs.observe(section);
+      const titleRow = section.firstElementChild;
+      if (titleRow) resizeObs.observe(titleRow);
       const h1El = section.querySelector('h1');
       if (h1El) resizeObs.observe(h1El);
     }
@@ -347,7 +349,20 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
       resizeObs?.disconnect();
       window.removeEventListener('resize', computeExactGap);
     };
-  }, [isDashboard, hasSelectorRow, isPrincipal, title, eyebrow, Boolean(rightSlot), Boolean(titleBadge), wrapActionsBelowOnMobile]);
+  }, [
+    isDashboard,
+    hasSelectorRow,
+    isPrincipal,
+    title,
+    compactTitle,
+    eyebrow,
+    Boolean(rightSlot),
+    Boolean(titleBadge),
+    wrapActionsBelowOnMobile,
+    effectiveConsolidated,
+    showVenueChip,
+    hasMultipleVenues,
+  ]);
 
   const selectorRowMarginClass = isDashboard
     ? 'mt-2.5'

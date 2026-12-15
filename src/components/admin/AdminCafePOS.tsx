@@ -112,9 +112,10 @@ export const formatVenueDisplayName = (name?: string, venueId?: string): string 
 export interface NewCafeProductSheetProps {
   isOpen: boolean;
   onClose: () => void;
+  localVenueId?: string;
 }
 
-export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen, onClose }) => {
+export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen, onClose, localVenueId }) => {
   const {
     currentTenant,
     cafeProducts,
@@ -124,7 +125,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
     setEditingCafeProductId,
     triggerDemoToast,
     getAccessibleVenues,
-    operationalVenueId,
+    selectedVenueId,
   } = useApp();
 
   const concreteVenues = useMemo(
@@ -132,8 +133,10 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
     [getAccessibleVenues]
   );
   const defaultVenueId =
-    operationalVenueId && operationalVenueId !== 'all'
-      ? operationalVenueId
+    localVenueId && localVenueId !== 'all'
+      ? localVenueId
+      : selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
       : concreteVenues[0]?.id || 'venue-san-mateo';
 
   const editingProduct = useMemo(
@@ -483,8 +486,8 @@ export const AdminCafePOS: React.FC<{
     isMultiVenue,
     venues,
     selectedVenue,
-    operationalVenueId,
-    setOperationalVenueId,
+    selectedVenueId,
+    isConsolidatedView,
     isClubOpen,
     toggleClubOpenState,
     currentUser,
@@ -552,19 +555,39 @@ export const AdminCafePOS: React.FC<{
     () => (venues || []).filter((v) => v.id !== 'all'),
     [venues]
   );
-  const effectivePosVenueId = useMemo(() => {
-    if (operationalVenueId && operationalVenueId !== 'all') return operationalVenueId;
-    return concreteVenues[0]?.id || 'venue-san-mateo';
-  }, [operationalVenueId, concreteVenues]);
-  const effectivePosVenue = useMemo(
-    () => concreteVenues.find((v) => v.id === effectivePosVenueId) || selectedVenue,
-    [concreteVenues, effectivePosVenueId, selectedVenue]
-  );
   const hasMultipleVenues = Boolean(isMultiVenue) && concreteVenues.length > 1;
-  const posVenueFilter = effectivePosVenueId;
-  const setPosVenueFilter = (nextId: string) => {
-    setOperationalVenueId(nextId === 'all' ? effectivePosVenueId : nextId);
-  };
+  const isAllPosVenues =
+    hasMultipleVenues && (isConsolidatedView || selectedVenueId === 'all');
+  const consultationVenueId = isAllPosVenues
+    ? 'all'
+    : selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
+      : concreteVenues[0]?.id || 'venue-san-mateo';
+
+  // Sede local independiente para cobrar tickets y dar de alta/gestionar stock sin cambiar la sede global
+  const [localPosVenueId, setLocalPosVenueId] = useState<string>(() =>
+    selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
+      : concreteVenues[0]?.id || 'venue-san-mateo'
+  );
+
+  useEffect(() => {
+    if (selectedVenueId && selectedVenueId !== 'all') {
+      setLocalPosVenueId(selectedVenueId);
+    }
+  }, [selectedVenueId]);
+
+  const resolvedLocalPosVenueId = useMemo(() => {
+    if (concreteVenues.some((v) => v.id === localPosVenueId)) return localPosVenueId;
+    return concreteVenues[0]?.id || 'venue-san-mateo';
+  }, [concreteVenues, localPosVenueId]);
+
+  const localPosVenue = useMemo(
+    () => concreteVenues.find((v) => v.id === resolvedLocalPosVenueId) || concreteVenues[0] || selectedVenue,
+    [concreteVenues, resolvedLocalPosVenueId, selectedVenue]
+  );
+
+  const posVenueFilter = consultationVenueId;
 
   // Navegación Nivel 2: Gestión Integral de Catálogo e Inventario
   const [isCatalogManagementOpen, setIsCatalogManagementOpen] = useState<boolean>(() => {
@@ -578,11 +601,7 @@ export const AdminCafePOS: React.FC<{
   });
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogCategoryFilter, setCatalogCategoryFilter] = useState('all');
-  const [catalogVenueFilter, setCatalogVenueFilter] = useState(effectivePosVenueId);
-
-  useEffect(() => {
-    setCatalogVenueFilter(effectivePosVenueId);
-  }, [effectivePosVenueId]);
+  const catalogVenueFilter = consultationVenueId;
 
   // Modal Nivel 3: Pagos Consolidados (Historial Global de Todos los Turnos y Recepcionistas)
   const [transactionsModalOpen, setTransactionsModalOpen] = useState(false);
@@ -920,10 +939,11 @@ export const AdminCafePOS: React.FC<{
     },
   ]);
 
-  // Transacciones dinámicas filtradas en tiempo real según la sede operativa única
+  // Transacciones dinámicas filtradas en tiempo real según la consulta (Todas las sedes o sede concreta)
   const activeShiftTransactions = useMemo(() => {
-    return posTransactions.filter((tx) => !tx.venueId || tx.venueId === effectivePosVenueId);
-  }, [posTransactions, effectivePosVenueId]);
+    if (isAllPosVenues) return posTransactions;
+    return posTransactions.filter((tx) => !tx.venueId || tx.venueId === consultationVenueId);
+  }, [posTransactions, isAllPosVenues, consultationVenueId]);
 
   const activeShiftSalesTotal = useMemo(() => {
     const todayTxs = activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date);
@@ -941,7 +961,7 @@ export const AdminCafePOS: React.FC<{
 
   useEffect(() => {
     setSessionSalesTotalOverride(null);
-  }, [effectivePosVenueId]);
+  }, [consultationVenueId]);
 
   // Modal: Asignar Reserva / Pago de Jugador
   const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -952,15 +972,15 @@ export const AdminCafePOS: React.FC<{
   const [walletAmount, setWalletAmount] = useState<number>(20);
   const [customWalletInput, setCustomWalletInput] = useState<string>('');
 
-  // Modal: Arqueo / Cierre de Caja (siempre sede única)
+  // Modal: Arqueo / Cierre de Caja (siempre sede local sin cambiar selector global)
   const [arqueoModalOpen, setArqueoModalOpen] = useState(false);
   const [isQuickActionSheetOpen, setIsQuickActionSheetOpen] = useState(false);
-  const [arqueoVenueFilter, setArqueoVenueFilter] = useState<string>(effectivePosVenueId);
+  const [arqueoVenueFilter, setArqueoVenueFilter] = useState<string>(resolvedLocalPosVenueId);
   const [isArqueoVenueSelectorOpen, setIsArqueoVenueSelectorOpen] = useState(false);
 
   useEffect(() => {
-    setArqueoVenueFilter(effectivePosVenueId);
-  }, [effectivePosVenueId]);
+    setArqueoVenueFilter(resolvedLocalPosVenueId);
+  }, [resolvedLocalPosVenueId]);
 
   const arqueoTransactions = useMemo(() => {
     return posTransactions.filter((tx) => {
@@ -971,11 +991,11 @@ export const AdminCafePOS: React.FC<{
   }, [posTransactions, arqueoVenueFilter]);
 
   const arqueoSalesTotal = useMemo(() => {
-    if (sessionSalesTotalOverride === 0 && arqueoVenueFilter === effectivePosVenueId) {
+    if (sessionSalesTotalOverride === 0 && arqueoVenueFilter === resolvedLocalPosVenueId) {
       return 0;
     }
     return arqueoTransactions.reduce((acc, t) => acc + t.amount, 0);
-  }, [arqueoTransactions, sessionSalesTotalOverride, arqueoVenueFilter, effectivePosVenueId]);
+  }, [arqueoTransactions, sessionSalesTotalOverride, arqueoVenueFilter, resolvedLocalPosVenueId]);
 
   const arqueoCardTotal = useMemo(() => {
     return arqueoTransactions
@@ -1177,6 +1197,8 @@ export const AdminCafePOS: React.FC<{
       active: true,
       imageUrl: catProductForm.imageUrl || getSetmioProductPlaceholder(catName),
       tenantId: currentTenant.id,
+      venueId: resolvedLocalPosVenueId,
+      venueName: formatVenueDisplayName(localPosVenue?.shortName || localPosVenue?.name, resolvedLocalPosVenueId),
     });
 
     triggerDemoToast('Producto Añadido', `"${catProductForm.name}" incorporado a la categoría ${catName}.`, 'success');
@@ -1186,7 +1208,7 @@ export const AdminCafePOS: React.FC<{
 
   const filteredProducts = cafeProducts.filter((p) => {
     const matchCategory = activeCategory === 'all' || p.category === activeCategory;
-    const matchVenue = !p.venueId || p.venueId === effectivePosVenueId;
+    const matchVenue = isAllPosVenues || !p.venueId || p.venueId === consultationVenueId;
     return matchCategory && matchVenue;
   });
 
@@ -1225,8 +1247,11 @@ export const AdminCafePOS: React.FC<{
       }
     });
 
-    const chosenVenueId = effectivePosVenueId;
-    const chosenVenueName = formatVenueDisplayName(effectivePosVenue?.name, chosenVenueId);
+    const chosenVenueId = resolvedLocalPosVenueId;
+    const chosenVenueName = formatVenueDisplayName(
+      localPosVenue?.shortName || localPosVenue?.name,
+      chosenVenueId
+    );
 
     const methodLabel = availablePaymentMethods.find((m) => m.id === paymentMethod)?.label || 'TPV';
 
@@ -1260,7 +1285,7 @@ export const AdminCafePOS: React.FC<{
 
     triggerDemoToast(
       'Venta Cobrada en TPV',
-      `Ticket #${newTx.id} emitido por ${formatEuro(cartTotal)} pagado con ${methodLabel}.`,
+      `Ticket #${newTx.id} emitido en ${chosenVenueName} por ${formatEuro(cartTotal)} (${methodLabel}).`,
       'success'
     );
     setPosCart([]);
@@ -1421,11 +1446,11 @@ export const AdminCafePOS: React.FC<{
       venueName: venueLabel,
       paymentMethodLabel: 'Resumen consolidado TPV',
       items: [
-        { id: 'arq-card', description: 'Ventas Datáfono / Tarjeta', quantity: 1, unitPrice: Number((sessionSalesTotal * 0.58).toFixed(2)), total: Number((sessionSalesTotal * 0.58).toFixed(2)) },
-        { id: 'arq-cash', description: 'Ventas Efectivo en caja', quantity: 1, unitPrice: Number((sessionSalesTotal * 0.28).toFixed(2)), total: Number((sessionSalesTotal * 0.28).toFixed(2)) },
-        { id: 'arq-wallet', description: 'Cobros Saldo Monedero Socio', quantity: 1, unitPrice: Number((sessionSalesTotal * 0.14).toFixed(2)), total: Number((sessionSalesTotal * 0.14).toFixed(2)) },
+        { id: 'arq-card', description: 'Ventas Datáfono / Tarjeta', quantity: 1, unitPrice: Number(arqueoCardTotal.toFixed(2)), total: Number(arqueoCardTotal.toFixed(2)) },
+        { id: 'arq-cash', description: 'Ventas Efectivo en caja', quantity: 1, unitPrice: Number(arqueoCashTotal.toFixed(2)), total: Number(arqueoCashTotal.toFixed(2)) },
+        { id: 'arq-wallet', description: 'Cobros Saldo Monedero Socio', quantity: 1, unitPrice: Number(arqueoWalletTotal.toFixed(2)), total: Number(arqueoWalletTotal.toFixed(2)) },
       ],
-      total: sessionSalesTotal,
+      total: arqueoSalesTotal,
       notes: `Responsable de caja: ${currentUser?.name || 'Recepción Mostrador'}`,
       shareRecipientHint: currentTenant.contactEmail || currentTenant.name,
     });
@@ -1437,10 +1462,10 @@ export const AdminCafePOS: React.FC<{
       'data:text/csv;charset=utf-8,' +
       [
         ['Concepto', 'Metodo', 'Importe EUR'].join(','),
-        ['Ventas Tarjeta / TPV', 'Datáfono', (sessionSalesTotal * 0.58).toFixed(2)],
-        ['Ventas Efectivo', 'Caja Mostrador', (sessionSalesTotal * 0.28).toFixed(2)],
-        ['Cobros Saldo Socio', 'Monedero Club', (sessionSalesTotal * 0.14).toFixed(2)],
-        ['TOTAL TURNO', 'Consolidado', sessionSalesTotal.toFixed(2)],
+        ['Ventas Tarjeta / TPV', 'Datáfono', arqueoCardTotal.toFixed(2)],
+        ['Ventas Efectivo', 'Caja Mostrador', arqueoCashTotal.toFixed(2)],
+        ['Cobros Saldo Socio', 'Monedero Club', arqueoWalletTotal.toFixed(2)],
+        ['TOTAL TURNO', 'Consolidado', arqueoSalesTotal.toFixed(2)],
       ].join('\n');
 
     const encodedUri = encodeURI(csvContent);
@@ -1604,8 +1629,7 @@ export const AdminCafePOS: React.FC<{
         <div className="space-y-5">
           <AdminSectionHeader
             title="TPV"
-            allowAllVenues={false}
-            onVenueSelect={(venueId) => setPosVenueFilter(venueId)}
+            allowAllVenues={true}
             rightDatum={
               <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                 {formatEuro(sessionSalesTotal)} · {activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length} tickets
@@ -1629,7 +1653,9 @@ export const AdminCafePOS: React.FC<{
               {
                 label: 'Total turno',
                 value: formatEuro(sessionSalesTotal),
-                hint: formatVenueDisplayName(effectivePosVenue?.shortName || effectivePosVenue?.name, effectivePosVenueId),
+                hint: isAllPosVenues
+                  ? 'Todas las sedes'
+                  : formatVenueDisplayName(selectedVenue?.shortName || selectedVenue?.name, consultationVenueId),
                 tone: 'delta',
               },
               {
@@ -1728,12 +1754,8 @@ export const AdminCafePOS: React.FC<{
             <AdminSectionHeader
               variant="secondary"
               title="Productos"
-              allowAllVenues={false}
+              allowAllVenues={true}
               showVenueChip={true}
-              onVenueSelect={(venueId) => {
-                setPosVenueFilter(venueId);
-                setCatalogVenueFilter(venueId);
-              }}
               onBack={closeCatalogView}
               rightDatum={
                 <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
@@ -1757,33 +1779,33 @@ export const AdminCafePOS: React.FC<{
               items={[
                 {
                   label: 'Total artículos',
-                  value: String(cafeProducts.length),
-                  hint: 'En catálogo',
+                  value: String(filteredCatalogProducts.length),
+                  hint: isAllPosVenues ? 'Todas las sedes' : 'En sede',
                 },
                 {
                   label: 'Destacados TPV',
-                  value: String(cafeProducts.filter((p) => p.isFeatured !== false).length),
+                  value: String(filteredCatalogProducts.filter((p) => p.isFeatured !== false).length),
                   hint: 'En mostrador',
                   tone: 'accent',
                 },
                 {
                   label: 'Existencias',
-                  value: `${cafeProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} uds`,
-                  hint: 'Stock total',
+                  value: `${filteredCatalogProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} uds`,
+                  hint: 'Stock consultado',
                 },
                 {
                   label: 'Valor inventario',
-                  value: formatEuro(cafeProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0)),
+                  value: formatEuro(filteredCatalogProducts.reduce((sum, p) => sum + p.price * (p.stock || 0), 0)),
                   hint: 'PVP acumulado',
                   tone: 'delta',
                 },
               ]}
             />
 
-            {/* Filtros Limpios de Catálogo: Búsqueda y Categoría (sede única en cabecera secundaria) */}
+            {/* Filtros Limpios de Catálogo + Sede local de alta/stock (no cambia sede global) */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
               {/* Buscador */}
-              <div className="sm:col-span-8 relative">
+              <div className={`${hasMultipleVenues ? 'sm:col-span-5' : 'sm:col-span-8'} relative`}>
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -1795,7 +1817,7 @@ export const AdminCafePOS: React.FC<{
               </div>
 
               {/* Filtro por Categoría */}
-              <div className="sm:col-span-4">
+              <div className={`${hasMultipleVenues ? 'sm:col-span-3' : 'sm:col-span-4'}`}>
                 <select
                   value={catalogCategoryFilter}
                   onChange={(e) => setCatalogCategoryFilter(e.target.value)}
@@ -1809,6 +1831,23 @@ export const AdminCafePOS: React.FC<{
                   ))}
                 </select>
               </div>
+
+              {hasMultipleVenues && (
+                <div className="sm:col-span-4">
+                  <select
+                    value={resolvedLocalPosVenueId}
+                    onChange={(e) => setLocalPosVenueId(e.target.value)}
+                    aria-label="Sede local para alta y stock"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#8B5CF6]"
+                  >
+                    {concreteVenues.map((v) => (
+                      <option key={`stock-local-${v.id}`} value={v.id}>
+                        Stock local: {formatVenueDisplayName(v.shortName || v.name, v.id)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             {/* Listado de Artículos con Diseño Minimalista */}
@@ -1821,12 +1860,10 @@ export const AdminCafePOS: React.FC<{
               ) : (
                 filteredCatalogProducts.map((prod) => {
                   const isFeatured = prod.isFeatured !== false;
-                  const itemVenueName =
-                    prod.venueName ||
-                    venues.find((v) => v.id === prod.venueId)?.name ||
-                    selectedVenue?.shortName ||
-                    selectedVenue?.name ||
-                    'Sede Narón';
+                  const itemVenueName = formatVenueDisplayName(
+                    prod.venueName || venues.find((v) => v.id === prod.venueId)?.shortName || venues.find((v) => v.id === prod.venueId)?.name,
+                    prod.venueId
+                  );
 
                   return (
                     <div
@@ -1858,8 +1895,8 @@ export const AdminCafePOS: React.FC<{
                             <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-[10px] uppercase shrink-0">
                               {prod.category}
                             </span>
-                            <span className="px-2 py-0.5 rounded-md bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-slate-500 dark:text-slate-400 font-medium text-[10px] inline-flex items-center gap-1 shrink-0">
-                              <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
+                            <span className="px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[10.5px] inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                              <Building2 className="w-3 h-3 text-[#64748B] dark:text-slate-400 shrink-0" />
                               <span>{itemVenueName}</span>
                             </span>
                           </div>
@@ -2055,13 +2092,26 @@ export const AdminCafePOS: React.FC<{
                   </span>
                 </div>
 
-                {/* 2. Información Inferior: Título completo sin truncar y Precio/Botón */}
+                {/* 2. Información Inferior: Título completo sin truncar, etiqueta sede si consolidado y Precio/Botón */}
                 <div className="flex flex-col flex-1 justify-between pt-2.5 sm:pt-3 space-y-2 min-w-0">
-                  <div
-                    className="font-bold text-[13px] sm:text-sm text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition break-words leading-snug"
-                    title={prod.name}
-                  >
-                    {prod.name}
+                  <div className="space-y-1 min-w-0">
+                    {isAllPosVenues && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold whitespace-nowrap max-w-full">
+                        <Building2 className="w-2.5 h-2.5 text-[#64748B] dark:text-slate-400 shrink-0" />
+                        <span className="truncate">
+                          {formatVenueDisplayName(
+                            prod.venueName || venues.find((v) => v.id === prod.venueId)?.shortName,
+                            prod.venueId
+                          )}
+                        </span>
+                      </span>
+                    )}
+                    <div
+                      className="font-bold text-[13px] sm:text-sm text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition break-words leading-snug"
+                      title={prod.name}
+                    >
+                      {prod.name}
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] gap-2">
@@ -2106,6 +2156,37 @@ export const AdminCafePOS: React.FC<{
                 </button>
               )}
             </div>
+
+            {hasMultipleVenues && (
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs">
+                <div className="min-w-0">
+                  <label
+                    htmlFor="pos-local-venue-select"
+                    className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5"
+                  >
+                    <Building2 className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                    <span className="truncate">Sede cobro y stock</span>
+                  </label>
+                  {isAllPosVenues && (
+                    <span className="text-[10.5px] text-[#64748B] dark:text-slate-400 block truncate">
+                      No cambia la vista global
+                    </span>
+                  )}
+                </div>
+                <select
+                  id="pos-local-venue-select"
+                  value={resolvedLocalPosVenueId}
+                  onChange={(e) => setLocalPosVenueId(e.target.value)}
+                  className="min-h-[38px] max-w-[175px] px-3 py-1.5 rounded-[12px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] cursor-pointer"
+                >
+                  {concreteVenues.map((v) => (
+                    <option key={`ticket-local-${v.id}`} value={v.id}>
+                      {formatVenueDisplayName(v.shortName || v.name, v.id)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* Cart items list (sin doble scroll en móvil) */}
             <div className="space-y-3 lg:max-h-72 lg:overflow-y-auto lg:pr-1">
@@ -2271,8 +2352,8 @@ export const AdminCafePOS: React.FC<{
                           <span>{tx.cashierName || 'Recepción Mostrador'}</span>
                         </span>
                         <span className="shrink-0">·</span>
-                        <span className="text-slate-500 dark:text-slate-400 font-medium inline-flex items-center gap-1">
-                          <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap">
+                          <Building2 className="w-3 h-3 text-[#64748B] dark:text-slate-400 shrink-0" />
                           <span>{formatVenueDisplayName(tx.venueName, tx.venueId)}</span>
                         </span>
                       </div>
@@ -2342,7 +2423,7 @@ export const AdminCafePOS: React.FC<{
       )}
 
       {/* ======================================================================
-          NIVEL 2: PÁGINA DE DETALLE - PAGOS (SEDE ÚNICA OPERATIVA)
+          NIVEL 2: PÁGINA DE DETALLE - PAGOS
           (Integrado en el shell de detalle con Volver en cabecera fija y título colapsable)
           ====================================================================== */}
       {!liveProductDetail && transactionsModalOpen && (
@@ -2351,9 +2432,8 @@ export const AdminCafePOS: React.FC<{
             <AdminSectionHeader
               variant="secondary"
               title="Pagos"
-              allowAllVenues={false}
+              allowAllVenues={true}
               showVenueChip={true}
-              onVenueSelect={(venueId) => setPosVenueFilter(venueId)}
               onBack={closeTransactionsView}
               rightDatum={
                 <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
@@ -2507,14 +2587,11 @@ export const AdminCafePOS: React.FC<{
                           <User className="w-3 h-3 text-slate-400 shrink-0" />
                           <span>{tx.cashierName || 'Recepción'}</span>
                         </span>
-                        {tx.venueName && (
-                          <>
-                            <span>·</span>
-                            <span className="text-slate-400 text-[10px] inline-flex items-center gap-1">
-                              <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
-                              <span>{formatVenueDisplayName(tx.venueName, tx.venueId)}</span>
-                            </span>
-                          </>
+                        {(tx.venueName || tx.venueId) && (
+                          <span className="px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap">
+                            <Building2 className="w-3 h-3 text-[#64748B] dark:text-slate-400 shrink-0" />
+                            <span>{formatVenueDisplayName(tx.venueName, tx.venueId)}</span>
+                          </span>
                         )}
                       </div>
                     </div>
@@ -3067,8 +3144,8 @@ export const AdminCafePOS: React.FC<{
             liveProductDetail.venueName ||
             venues.find((v) => v.id === liveProductDetail.venueId)?.shortName ||
             venues.find((v) => v.id === liveProductDetail.venueId)?.name ||
-            effectivePosVenue?.shortName ||
-            effectivePosVenue?.name ||
+            localPosVenue?.shortName ||
+            localPosVenue?.name ||
             'Sede Narón';
 
           return (
@@ -3339,16 +3416,28 @@ export const AdminCafePOS: React.FC<{
                 ) : (
                   filteredBookings.map((b) => {
                     const startH = b.startTime.split('T')[1]?.slice(0, 5) || '';
+                    const bookingVenueLabel = formatVenueDisplayName(
+                      b.venueShortName || b.venueName,
+                      b.venueId
+                    );
                     return (
                       <div
                         key={b.id}
                         className="p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <span className="font-bold text-[#0B1A2D] dark:text-white text-xs">
-                              {b.courtName} ({startH})
-                            </span>
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-bold text-[#0B1A2D] dark:text-white text-xs">
+                                {b.courtName} ({startH})
+                              </span>
+                              {isAllPosVenues && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold whitespace-nowrap">
+                                  <Building2 className="w-2.5 h-2.5 text-[#64748B] dark:text-slate-400 shrink-0" />
+                                  <span>{bookingVenueLabel}</span>
+                                </span>
+                              )}
+                            </div>
                             <div className="text-[11px] text-slate-500">Titular: {b.creatorName}</div>
                           </div>
 
@@ -3809,20 +3898,20 @@ export const AdminCafePOS: React.FC<{
           <div style={{ fontSize: '11px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', margin: '3px 0' }}>
               <span>Ventas Datáfono:</span>
-              <span>{formatEuro(sessionSalesTotal * 0.58)}</span>
+              <span>{formatEuro(arqueoCardTotal)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', margin: '3px 0' }}>
               <span>Ventas Efectivo:</span>
-              <span>{formatEuro(sessionSalesTotal * 0.28)}</span>
+              <span>{formatEuro(arqueoCashTotal)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', margin: '3px 0' }}>
               <span>Cobros Monedero Club:</span>
-              <span>{formatEuro(sessionSalesTotal * 0.14)}</span>
+              <span>{formatEuro(arqueoWalletTotal)}</span>
             </div>
             <hr style={{ borderTop: '1px dashed #000', margin: '6px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '13px', margin: '5px 0' }}>
               <span>TOTAL TURNO:</span>
-              <span>{formatEuro(sessionSalesTotal)}</span>
+              <span>{formatEuro(arqueoSalesTotal)}</span>
             </div>
             <hr style={{ borderTop: '1px dashed #000', margin: '6px 0' }} />
           </div>
@@ -3932,6 +4021,7 @@ export const AdminCafePOS: React.FC<{
       <NewCafeProductSheet
         isOpen={isProductSheetOpen}
         onClose={handleCloseProductSheet}
+        localVenueId={resolvedLocalPosVenueId}
       />
     </div>
   );

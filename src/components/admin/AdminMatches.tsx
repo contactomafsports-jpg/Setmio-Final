@@ -39,7 +39,7 @@ import {
   useScrollResetOnOpen,
 } from './AdminUI';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h, getTodayIso } from '../../lib/format';
-import { buildClubAdminPath } from '../../lib/bookingStatus';
+import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import {
   PlayerAvatar,
   WhatsAppMark,
@@ -74,6 +74,7 @@ export const AdminMatches: React.FC = () => {
     isMultiVenue,
     venues,
     selectedVenueId,
+    isConsolidatedView,
     triggerDemoToast,
     navigateToPlayerProfile,
     playerGroups,
@@ -96,7 +97,10 @@ export const AdminMatches: React.FC = () => {
     currentTenant.domains?.[0]?.hostname ||
     `${currentTenant.slug || 'club'}.es`;
 
-  const isAllVenues = !isMultiVenue || !selectedVenueId || selectedVenueId === 'all';
+  const realVenues = (venues || []).filter((v) => v.id !== 'all');
+  const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const isAllVenues =
+    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
   const concreteVenueId = !isAllVenues ? selectedVenueId : 'all';
 
   // Filters State (Sede única + filtros locales de fecha y estado)
@@ -1881,12 +1885,21 @@ export const AdminMatches: React.FC = () => {
                     >
                       {organizerDisplay}
                     </p>
-                    {isMultiVenue && (m.venueShortName || m.venueName) && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0B1A2D]/5 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[11px] border border-[#E5E7EB] dark:border-[#B7F229]/30 shrink-0 whitespace-nowrap">
-                        <Building2 className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                        <span>{m.venueShortName || m.venueName}</span>
-                      </span>
-                    )}
+                    {isMultiVenueActive && (() => {
+                      const matchedCourt = courts.find((c) => c.id === m.courtId || c.name === m.courtName);
+                      const vId = (m as { venueId?: string }).venueId || matchedCourt?.venueId;
+                      const matchedVenue = vId ? realVenues.find((v) => v.id === vId) : undefined;
+                      const vLabel = cleanVenueShortName(
+                        m.venueShortName || m.venueName || matchedVenue?.shortName || matchedVenue?.name,
+                        vId
+                      );
+                      return vLabel ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                          <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                          <span>{vLabel}</span>
+                        </span>
+                      ) : null;
+                    })()}
                   </div>
                 </div>
 

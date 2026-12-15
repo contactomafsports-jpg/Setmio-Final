@@ -89,7 +89,9 @@ export const AdminAgenda: React.FC = () => {
     customers,
     currentUser,
     venues,
-    operationalVenueId,
+    isMultiVenue,
+    selectedVenueId,
+    isConsolidatedView,
     currentView,
     adminTab,
     setAdminTab,
@@ -151,7 +153,7 @@ export const AdminAgenda: React.FC = () => {
     setIsGridTransitioning(true);
     const id = window.setTimeout(() => setIsGridTransitioning(false), 120);
     return () => window.clearTimeout(id);
-  }, [currentDate, operationalVenueId]);
+  }, [currentDate, selectedVenueId]);
 
   useEffect(() => {
     if (!selectedCourtInfo) return;
@@ -180,7 +182,7 @@ export const AdminAgenda: React.FC = () => {
       cancelAnimationFrame(rafId);
       window.clearTimeout(timerId);
     };
-  }, [isViewingToday, adminTab, operationalVenueId]);
+  }, [isViewingToday, adminTab, selectedVenueId]);
 
   const stepDate = (days: number) => {
     const parts = currentDate.split('-').map(Number);
@@ -232,18 +234,31 @@ export const AdminAgenda: React.FC = () => {
     [availableVenues]
   );
 
+  const showAllAgendaVenues =
+    Boolean(isMultiVenue) &&
+    concreteVenues.length > 1 &&
+    (isConsolidatedView || selectedVenueId === 'all');
+
   const effectiveAgendaVenueId = useMemo(() => {
-    if (operationalVenueId && operationalVenueId !== 'all') return operationalVenueId;
+    if (selectedVenueId && selectedVenueId !== 'all') return selectedVenueId;
     return concreteVenues[0]?.id || 'venue-san-mateo';
-  }, [operationalVenueId, concreteVenues]);
+  }, [selectedVenueId, concreteVenues]);
 
   const displayedCourts = useMemo(() => {
-    const ordered = [...courts].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-    if (concreteVenues.length <= 1) return ordered;
+    const venueOrderMap = new Map(concreteVenues.map((v, idx) => [v.id, idx]));
+    const ordered = [...courts].sort((a, b) => {
+      if (showAllAgendaVenues) {
+        const va = venueOrderMap.get(a.venueId || 'venue-san-mateo') ?? 99;
+        const vb = venueOrderMap.get(b.venueId || 'venue-san-mateo') ?? 99;
+        if (va !== vb) return va - vb;
+      }
+      return (a.displayOrder || 0) - (b.displayOrder || 0);
+    });
+    if (concreteVenues.length <= 1 || showAllAgendaVenues) return ordered;
     return ordered.filter(
       (c) => c.venueId === effectiveAgendaVenueId || (!c.venueId && effectiveAgendaVenueId === 'venue-san-mateo')
     );
-  }, [courts, concreteVenues.length, effectiveAgendaVenueId]);
+  }, [courts, concreteVenues, showAllAgendaVenues, effectiveAgendaVenueId]);
 
   const dayBookings = useMemo(() => {
     return bookings
@@ -251,7 +266,7 @@ export const AdminAgenda: React.FC = () => {
         if (b.status === 'canceled') return false;
         const bDate = b.startTime.includes('T') ? b.startTime.split('T')[0] : b.startTime.slice(0, 10);
         if (bDate !== currentDate) return false;
-        if (concreteVenues.length > 1) {
+        if (concreteVenues.length > 1 && !showAllAgendaVenues) {
           const court = courts.find((c) => c.id === b.courtId);
           const venue = b.venueId || court?.venueId || 'venue-san-mateo';
           if (venue !== effectiveAgendaVenueId) return false;
@@ -259,7 +274,7 @@ export const AdminAgenda: React.FC = () => {
         return true;
       })
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-  }, [bookings, currentDate, concreteVenues.length, effectiveAgendaVenueId, courts]);
+  }, [bookings, currentDate, concreteVenues.length, showAllAgendaVenues, effectiveAgendaVenueId, courts]);
 
   const bookingsByCourt = useMemo(() => {
     const map = new Map<string, Booking[]>();
@@ -434,7 +449,7 @@ export const AdminAgenda: React.FC = () => {
       {/* 1. CABECERA ESTÁNDAR (28px) + BOTÓN PRIMARIO + (48px) */}
       <AdminSectionHeader
         title={t('agenda.title', 'Reservas')}
-        allowAllVenues={false}
+        allowAllVenues={true}
         rightDatum={
           <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
             {dayBookings.length} res. · {displayedCourts.length} pistas
@@ -562,7 +577,17 @@ export const AdminAgenda: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-1 text-[11px] font-medium text-[#64748B] dark:text-slate-400 min-w-0 w-full">
                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${venueInfo.dot}`} />
-                        <span className="truncate">{surfaceShort}</span>
+                        {showAllAgendaVenues ? (
+                          <>
+                            <span className="truncate font-bold text-[#0B1A2D] dark:text-slate-200">
+                              {venueInfo.name}
+                            </span>
+                            <span className="text-slate-300 dark:text-slate-600 shrink-0">·</span>
+                            <span className="truncate">{surfaceShort}</span>
+                          </>
+                        ) : (
+                          <span className="truncate">{surfaceShort}</span>
+                        )}
                       </div>
                     </button>
                   );
@@ -872,6 +897,8 @@ export const AdminAgenda: React.FC = () => {
                 key={b.id}
                 booking={convertBookingToDrawer(b)}
                 variant="compact"
+                showVenue={showAllAgendaVenues}
+                showVenueBadge={showAllAgendaVenues}
                 onClick={() => handleOpenBooking(b)}
               />
             ))}

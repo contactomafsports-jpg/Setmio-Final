@@ -9,6 +9,7 @@ import {
 import {
   ArrowRight,
   Award,
+  Building2,
   Calendar,
   Check,
   CheckCircle2,
@@ -68,7 +69,7 @@ import {
 } from './AdminUI';
 import { AdminDocumentPayload, AdminDocumentViewer } from './AdminDocumentViewer';
 import { formatEuro, formatIntegerEs, getRelativeIsoDate } from '../../lib/format';
-import { buildClubAdminPath } from '../../lib/bookingStatus';
+import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import sanmateoTournamentImg from '../../assets/images/sanmateo_advantage_tournament_1796951140225.jpg';
 
 type DetailTabId = 'resumen' | 'inscripciones' | 'cuadros' | 'partidos' | 'bases' | 'ajustes';
@@ -488,6 +489,7 @@ export const AdminTournaments: React.FC = () => {
     venues,
     isMultiVenue,
     selectedVenueId,
+    isConsolidatedView,
     currentTenant,
     saveScrollSnapshot,
     consumeScrollSnapshot,
@@ -496,7 +498,8 @@ export const AdminTournaments: React.FC = () => {
 
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
-  const isAllVenues = !isMultiVenueActive || !selectedVenueId || selectedVenueId === 'all';
+  const isAllVenues =
+    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
   const effectiveVenueId = isAllVenues ? 'all' : selectedVenueId;
 
   const venueCourts = courts.filter(
@@ -1716,7 +1719,19 @@ export const AdminTournaments: React.FC = () => {
                         <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-5">
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
-                              <span>{tournament.venueName || currentTenant.name}</span>
+                              {isMultiVenueActive ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                                  <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                                  <span>
+                                    {cleanVenueShortName(
+                                      tournament.venueName,
+                                      (tournament as { venueId?: string }).venueId
+                                    )}
+                                  </span>
+                                </span>
+                              ) : (
+                                <span>{tournament.venueName || currentTenant.name}</span>
+                              )}
                               <span>{tournament.categories.length} categorías</span>
                             </div>
                             <h2

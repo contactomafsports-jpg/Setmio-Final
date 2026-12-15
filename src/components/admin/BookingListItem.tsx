@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Calendar, Check } from 'lucide-react';
+import { Building2, Clock, Calendar, Check } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Booking } from '../../types/database';
 import { formatDateDdMmYyyy, formatEuro } from '../../lib/format';
@@ -56,6 +56,7 @@ interface BookingListItemProps {
   variant?: 'compact' | 'detailed';
   showDate?: boolean;
   showVenue?: boolean;
+  showVenueBadge?: boolean;
 }
 
 export const BookingListItem: React.FC<BookingListItemProps> = ({
@@ -66,6 +67,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
   variant = 'compact',
   showDate = false,
   showVenue = false,
+  showVenueBadge = false,
 }) => {
   const { currentUser, currentView, isConsolidatedView } = useApp();
 
@@ -175,7 +177,8 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
       : 'Pádel Abierto');
 
   const displayVenue = isConsolidatedView || showVenue;
-  const sublineLocation = displayVenue ? `${courtLabel} · ${venueLabel}` : courtLabel;
+  const showExplicitVenuePill = Boolean(showVenueBadge && displayVenue);
+  const sublineLocation = displayVenue && !showExplicitVenuePill ? `${courtLabel} · ${venueLabel}` : courtLabel;
 
   const showOperationalStatusBadge =
     bookingStatus.code === 'in_progress' ||
@@ -215,6 +218,13 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
               <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#64748B] dark:text-slate-300 shrink-0 whitespace-nowrap tabular-nums">
                 <Calendar className="w-3 h-3 shrink-0" />
                 <span>{formatDateDdMmYyyy(dateIso)}</span>
+              </span>
+            )}
+
+            {showExplicitVenuePill && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                <Building2 className="w-3 h-3 text-[#64748B] dark:text-slate-400 shrink-0" />
+                <span>{venueLabel}</span>
               </span>
             )}
           </div>

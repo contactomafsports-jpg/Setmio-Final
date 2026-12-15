@@ -44,7 +44,7 @@ import {
   useAdminShell,
 } from './AdminUI';
 import { formatEuro } from '../../lib/format';
-import { buildClubAdminPath } from '../../lib/bookingStatus';
+import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 export interface ShopOrder {
@@ -696,6 +696,7 @@ export const AdminShopOrders: React.FC<{
     isMultiVenue,
     venues,
     selectedVenueId,
+    isConsolidatedView,
     navigateToPlayerProfile,
     addToCart,
     customers,
@@ -719,6 +720,8 @@ export const AdminShopOrders: React.FC<{
   }, []);
   const realVenues = useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const isAllVenues =
+    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
   const effectiveVenueId =
     selectedVenueId && selectedVenueId !== 'all'
       ? selectedVenueId
@@ -1205,8 +1208,31 @@ export const AdminShopOrders: React.FC<{
     return Math.round(((price - cost) / price) * 100);
   };
 
-  const totalCatalogUnits = productList.reduce((acc, p) => acc + p.stock, 0);
-  const totalCatalogValue = productList.reduce((acc, p) => acc + p.price * p.stock, 0);
+  const getVenueStockForProduct = (p: Product & { venueStock?: Record<string, number> }) => {
+    if (isAllVenues || !isMultiVenueActive) return p.stock;
+    if (p.venueStock && typeof p.venueStock[effectiveVenueId] === 'number') {
+      return p.venueStock[effectiveVenueId];
+    }
+    return p.stock;
+  };
+
+  const getProductVenueLabel = (p: Product & { venueStock?: Record<string, number> }) => {
+    if (p.venueId) {
+      const matched = realVenues.find((v) => v.id === p.venueId);
+      return cleanVenueShortName(matched?.shortName || matched?.name, p.venueId);
+    }
+    const stockedVenues = realVenues.filter((v) => (p.venueStock?.[v.id] ?? 0) > 0);
+    if (stockedVenues.length === 1) {
+      return cleanVenueShortName(stockedVenues[0].shortName || stockedVenues[0].name, stockedVenues[0].id);
+    }
+    if (stockedVenues.length > 1) {
+      return `${stockedVenues.length} sedes`;
+    }
+    return cleanVenueShortName(realVenues[0]?.shortName || realVenues[0]?.name, realVenues[0]?.id);
+  };
+
+  const totalCatalogUnits = productList.reduce((acc, p) => acc + getVenueStockForProduct(p), 0);
+  const totalCatalogValue = productList.reduce((acc, p) => acc + p.price * getVenueStockForProduct(p), 0);
   const pendingOrdersCount = venueScopedOrders.filter((o) => o.status === 'pendiente' || o.status === 'preparado').length;
   const venueOrdersRevenue = venueScopedOrders.reduce((acc, o) => acc + o.totalAmount, 0);
 
@@ -1494,14 +1520,18 @@ export const AdminShopOrders: React.FC<{
           ====================================================================== */}
       <AdminSectionHeader
         title="Tienda y pedidos"
-        showVenueChip={activeView === 'pedidos'}
-        allowAllVenues={activeView === 'pedidos'}
+        showVenueChip={true}
+        allowAllVenues={true}
         rightDatum={
           activeView === 'pedidos' ? (
             <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
               {venueScopedOrders.length} pedidos
             </span>
-          ) : undefined
+          ) : (
+            <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+              {totalCatalogUnits} uds stock
+            </span>
+          )
         }
         rightSlot={
           <div className="relative shrink-0" ref={actionMenuRef}>
@@ -1762,7 +1792,7 @@ export const AdminShopOrders: React.FC<{
                             {item.name}
                           </div>
                           <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums truncate">
-                            {item.unitsSold} uds · Stock: {item.stock}
+                            {item.unitsSold} uds · Stock: {matchedProduct ? getVenueStockForProduct(matchedProduct) : item.stock}
                           </div>
                         </div>
                       </div>
@@ -1836,8 +1866,10 @@ export const AdminShopOrders: React.FC<{
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
                 {filteredProducts.map((p) => {
-                  const isLowStock = p.stock > 0 && p.stock <= 4;
-                  const isOut = p.stock === 0;
+                  const displayStock = getVenueStockForProduct(p);
+                  const isLowStock = displayStock > 0 && displayStock <= 4;
+                  const isOut = displayStock === 0;
+                  const venueLabel = getProductVenueLabel(p);
 
                   return (
                     <div
@@ -1884,21 +1916,29 @@ export const AdminShopOrders: React.FC<{
                       </div>
 
                       <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] space-y-3">
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center justify-between gap-2 text-xs">
                           <span className="tabular-nums font-extrabold text-base text-[#0B1A2D] dark:text-[#B7F229]">
                             {formatEuro(p.price)}
                           </span>
-                          <span
-                            className={`tabular-nums font-bold ${
-                              isOut
-                                ? 'text-rose-600 dark:text-rose-400'
-                                : isLowStock
-                                ? 'text-[#6D28D9] dark:text-[#C4B5FD]'
-                                : 'text-[#64748B] dark:text-slate-400'
-                            }`}
-                          >
-                            {p.stock} uds
-                          </span>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            {isMultiVenueActive && isAllVenues && venueLabel && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                                <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                                <span>{venueLabel}</span>
+                              </span>
+                            )}
+                            <span
+                              className={`tabular-nums font-bold whitespace-nowrap ${
+                                isOut
+                                  ? 'text-rose-600 dark:text-rose-400'
+                                  : isLowStock
+                                  ? 'text-[#6D28D9] dark:text-[#C4B5FD]'
+                                  : 'text-[#64748B] dark:text-slate-400'
+                              }`}
+                            >
+                              {displayStock} uds
+                            </span>
+                          </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">
@@ -2096,9 +2136,14 @@ export const AdminShopOrders: React.FC<{
                             <span className="tabular-nums font-bold shrink-0">{formatEuro(it.subtotal)}</span>
                           </div>
                         ))}
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-                          {o.venueName || 'Sede Narón'}
-                        </div>
+                        {isMultiVenueActive && (
+                          <div className="pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                              <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                              <span>{cleanVenueShortName(o.venueName, o.venueId)}</span>
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex items-center justify-between gap-2">
@@ -2189,8 +2234,11 @@ export const AdminShopOrders: React.FC<{
                             ))}
                           </div>
                         </td>
-                        <td className="py-3.5 px-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
-                          {o.venueName || 'Sede Narón'}
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                            <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                            <span>{cleanVenueShortName(o.venueName, o.venueId)}</span>
+                          </span>
                         </td>
                         <td className="py-3.5 px-3 text-right tabular-nums font-extrabold text-[#0B1A2D] dark:text-white whitespace-nowrap">
                           {formatEuro(o.totalAmount)}
@@ -2432,16 +2480,23 @@ export const AdminShopOrders: React.FC<{
               })}
             </div>
 
-            {isMultiVenue && (
-              <select
-                value={orderVenue}
-                onChange={(e) => setOrderVenue(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white"
-              >
-                <option value="venue-san-mateo">Sede Narón</option>
-                <option value="venue-coruna">Sede A Coruña</option>
-                <option value="venue-santiago">Sede Santiago</option>
-              </select>
+            {isMultiVenueActive && realVenues.length > 0 && (
+              <div>
+                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                  Sede de cobro y stock
+                </label>
+                <select
+                  value={orderVenue}
+                  onChange={(e) => setOrderVenue(e.target.value)}
+                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white"
+                >
+                  {realVenues.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {cleanVenueShortName(v.shortName || v.name, v.id)}
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
           </div>
 

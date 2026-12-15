@@ -22,7 +22,9 @@ import {
   RefreshCw,
   Globe,
   FileText,
+  Building2,
 } from 'lucide-react';
+import { cleanVenueShortName } from '../../lib/bookingStatus';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { AdminConfirmModal, AdminFormSheet, AdminHorizontalScroll, AdminKPIStrip, AdminTaskSheet } from './AdminUI';
 import { AdminDocumentViewer, AdminDocumentKind, AdminDocumentPayload } from './AdminDocumentViewer';
@@ -46,11 +48,24 @@ export const AdminInvoices: React.FC = () => {
     currentTenant,
     selectedVenue,
     selectedVenueId,
+    isConsolidatedView,
+    venues,
     isMultiVenue,
     triggerDemoToast,
   } = useApp();
 
-  const isAllVenues = !isMultiVenue || !selectedVenueId || selectedVenueId === 'all';
+  const realVenues = useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
+  const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const isAllVenues =
+    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
+
+  const getInvoiceVenueLabel = (inv: Invoice) => {
+    const matched = inv.venueId ? realVenues.find((v) => v.id === inv.venueId) : realVenues[0];
+    return cleanVenueShortName(
+      (inv as { venueName?: string }).venueName || matched?.shortName || matched?.name,
+      inv.venueId || matched?.id
+    );
+  };
 
   // Validación geográfica y fiscal: Veri*factu / AEAT aplica exclusivamente a sedes/clubes en España
   const isSpainClub = useMemo(() => {
@@ -91,6 +106,17 @@ export const AdminInvoices: React.FC = () => {
   const [newPaymentMethod, setNewPaymentMethod] = useState<Invoice['paymentMethod']>('online');
   const [newStatus, setNewStatus] = useState<Invoice['status']>('paid');
   const [newType] = useState<Invoice['type']>('standard');
+  const [newVenueId, setNewVenueId] = useState<string>(
+    selectedVenueId && selectedVenueId !== 'all' ? selectedVenueId : realVenues[0]?.id || 'venue-san-mateo'
+  );
+
+  React.useEffect(() => {
+    if (!isAllVenues && selectedVenueId && selectedVenueId !== 'all') {
+      setNewVenueId(selectedVenueId);
+    } else if (realVenues[0]?.id) {
+      setNewVenueId((prev) => (prev && prev !== 'all' ? prev : realVenues[0].id));
+    }
+  }, [isAllVenues, selectedVenueId, realVenues]);
 
   const todayIso = getTodayIso();
   const sevenDaysAgoIso = getRelativeIsoDate(-7);
@@ -212,7 +238,7 @@ export const AdminInvoices: React.FC = () => {
       total: Number(newAmount),
       paymentMethod: newPaymentMethod,
       status: newStatus,
-      venueId: !isAllVenues ? selectedVenueId : undefined,
+      venueId: isMultiVenueActive ? newVenueId : undefined,
     });
 
     setShowNewInvoiceModal(false);
@@ -685,6 +711,12 @@ export const AdminInvoices: React.FC = () => {
                         <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                           {formatDateDdMmYyyy(inv.issueDate)}
                         </span>
+                        {isMultiVenueActive && isAllVenues && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                            <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                            <span>{getInvoiceVenueLabel(inv)}</span>
+                          </span>
+                        )}
                       </div>
                       <div className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
                         {inv.customerName}
@@ -865,19 +897,27 @@ export const AdminInvoices: React.FC = () => {
                         <div className="line-clamp-2 break-words text-slate-700 dark:text-slate-300" title={inv.concept}>
                           {inv.concept}
                         </div>
-                        <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
-                          {inv.category === 'courts'
-                            ? 'Pistas'
-                            : inv.category === 'academy'
-                            ? 'Escuela'
-                            : inv.category === 'tournaments'
-                            ? 'Torneo'
-                            : inv.category === 'shop'
-                            ? 'Tienda'
-                            : inv.category === 'pos'
-                            ? 'Cafetería'
-                            : 'General'}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+                            {inv.category === 'courts'
+                              ? 'Pistas'
+                              : inv.category === 'academy'
+                              ? 'Escuela'
+                              : inv.category === 'tournaments'
+                              ? 'Torneo'
+                              : inv.category === 'shop'
+                              ? 'Tienda'
+                              : inv.category === 'pos'
+                              ? 'Cafetería'
+                              : 'General'}
+                          </span>
+                          {isMultiVenueActive && isAllVenues && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                              <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                              <span>{getInvoiceVenueLabel(inv)}</span>
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Canal de Cobro */}
@@ -1308,6 +1348,25 @@ export const AdminInvoices: React.FC = () => {
               </select>
             </div>
           </div>
+
+          {isMultiVenueActive && realVenues.length > 0 && (
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Sede de emisión
+              </label>
+              <select
+                value={newVenueId}
+                onChange={(e) => setNewVenueId(e.target.value)}
+                className="w-full min-h-[44px] p-2.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              >
+                {realVenues.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {cleanVenueShortName(v.shortName || v.name, v.id)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {isSpainClub && (
             <div className="p-3 rounded-[16px] bg-[#B7F229]/15 dark:bg-[#B7F229]/10 border border-[#B7F229]/45 text-[11px] text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">

@@ -39,6 +39,7 @@ import {
   AdminTaskSheet,
 } from './AdminUI';
 import { formatEuro } from '../../lib/format';
+import { cleanVenueShortName } from '../../lib/bookingStatus';
 import { getSetmioCourtPlaceholder } from './SetmioMediaSlot';
 
 interface AdminCourtsManagementProps {
@@ -60,7 +61,8 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     triggerDemoToast,
     isMultiVenue,
     venues,
-    operationalVenueId,
+    selectedVenueId,
+    isConsolidatedView,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'courts' | 'logs'>(
@@ -92,14 +94,23 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     };
   }, [isActionMenuOpen]);
 
-  // Single operational venue scoping
+  // Persistent venue scoping with Todas las sedes support
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
+  const isAllVenuesSelected =
+    !isMultiVenueActive || isConsolidatedView || !selectedVenueId || selectedVenueId === 'all';
   const effectiveVenueId =
-    operationalVenueId && operationalVenueId !== 'all'
-      ? operationalVenueId
+    selectedVenueId && selectedVenueId !== 'all'
+      ? selectedVenueId
       : realVenues[0]?.id || 'venue-san-mateo';
   const activeVenueObj = realVenues.find((v) => v.id === effectiveVenueId) || realVenues[0];
+
+  const getVenueLabel = (venueId?: string, venueName?: string) => {
+    const matched = venueId ? realVenues.find((v) => v.id === venueId) : undefined;
+    const raw = venueName || matched?.shortName || matched?.name;
+    if (!venueId && !raw) return '';
+    return cleanVenueShortName(raw, venueId);
+  };
 
   // Inventory Filters
   const [formatFilter, setFormatFilter] = useState<'all' | 'double' | 'single'>('all');
@@ -119,13 +130,23 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     return () => window.clearTimeout(timer);
   }, [revealedCourtPinId]);
 
-  // Courts segmented strictly by concrete active venue
-  const venueCourts = courts.filter((c) => {
-    if (!isMultiVenueActive) return true;
-    return c.venueId ? c.venueId === effectiveVenueId : effectiveVenueId === realVenues[0]?.id;
-  });
+  // Courts scoped by active venue or all venues
+  const venueOrderMap = new Map(realVenues.map((v, idx) => [v.id, idx] as const));
+  const venueCourts = courts
+    .filter((c) => {
+      if (isAllVenuesSelected) return true;
+      return c.venueId ? c.venueId === effectiveVenueId : effectiveVenueId === realVenues[0]?.id;
+    })
+    .sort((a, b) => {
+      if (isAllVenuesSelected) {
+        const orderA = venueOrderMap.get(a.venueId || '') ?? 99;
+        const orderB = venueOrderMap.get(b.venueId || '') ?? 99;
+        if (orderA !== orderB) return orderA - orderB;
+      }
+      return (a.displayOrder ?? 999) - (b.displayOrder ?? 999);
+    });
 
-  // Form state for Create / Edit Court
+  // Form state for Create / Edit Court (keeps concrete local venueId)
   const [formData, setFormData] = useState({
     name: '',
     venueId: effectiveVenueId,
@@ -308,7 +329,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
   const filteredAuditLogs = auditLogs.filter((log) => {
     const matchesVenue = (() => {
-      if (!isMultiVenueActive) return true;
+      if (isAllVenuesSelected) return true;
       if (log.venueId) return log.venueId === effectiveVenueId;
       const targetLower = (log.target || '').toLowerCase();
       const detailsLower = (log.details || '').toLowerCase();
@@ -339,6 +360,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     const hasShelly = courtDevices.some((d) => d.deviceType === 'light_relay') || court.hasLights;
     const hasSalto = courtDevices.some((d) => d.deviceType === 'pin_pad_lock') || Boolean(court.accessPin);
     const fallbackImg = getSetmioCourtPlaceholder(court.courtType, court.isPanoramic);
+    const courtVenueLabel = getVenueLabel(court.venueId, court.venueName);
 
     return (
       <div
@@ -361,9 +383,10 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
           {/* Badges superiores */}
           <div className="absolute top-3 left-3 right-24 flex flex-wrap gap-1.5">
-            {isMultiVenueActive && (
-              <span className="px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-md text-white text-[10px] font-bold border border-white/10 uppercase shadow-xs">
-                {court.venueName || activeVenueObj?.shortName || 'Sede'}
+            {isMultiVenueActive && courtVenueLabel && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/95 dark:bg-[#071220]/95 text-[#0B1A2D] dark:text-[#B7F229] text-[10px] font-extrabold border border-white/40 dark:border-[#B7F229]/40 shadow-xs">
+                <Building2 className="w-2.5 h-2.5 shrink-0" />
+                <span>{courtVenueLabel}</span>
               </span>
             )}
             <span className="px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-md text-white text-[10px] font-bold border border-white/10 uppercase">
@@ -534,7 +557,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       {/* 1. CABECERA LIMPIA Y SIMÉTRICA CON MENÚ RÁPIDO "+" Y SELECTOR DE SEDE UNIFICADO */}
       <AdminSectionHeader
         title="Pistas y domótica"
-        allowAllVenues={false}
+        allowAllVenues={true}
         rightSlot={
           <div className="relative shrink-0" ref={actionMenuRef}>
             <button
@@ -582,7 +605,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           {
             label: 'Pistas activas',
             value: venueCourts.length,
-            hint: '100% operativas',
+            hint: isAllVenuesSelected ? 'Todas las sedes' : activeVenueObj?.shortName || '100% operativas',
             tone: 'delta',
           },
           {
@@ -743,6 +766,8 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               const actionLower = log.action.toLowerCase();
               const isLight = actionLower.includes('ilumin') || actionLower.includes('foco') || actionLower.includes('shelly');
               const isAccess = actionLower.includes('torno') || actionLower.includes('puerta') || actionLower.includes('pin') || actionLower.includes('cerrad');
+              const matchedCourt = courts.find((c) => (log.target || '').toLowerCase().includes(c.name.toLowerCase()));
+              const logVenueLabel = getVenueLabel(log.venueId || matchedCourt?.venueId, log.venueName || matchedCourt?.venueName);
 
               return (
                 <div
@@ -773,6 +798,12 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                         <span className="font-extrabold text-[#0B1A2D] dark:text-white">
                           {log.action}
                         </span>
+                        {isMultiVenueActive && isAllVenuesSelected && logVenueLabel && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
+                            <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
+                            <span>{logVenueLabel}</span>
+                          </span>
+                        )}
                         {log.target && (
                           <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate max-w-[220px]">
                             {log.target}
@@ -1167,7 +1198,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
         }
       >
         <form id="add-court-iot-form" onSubmit={handleAddDeviceSubmit} className="space-y-4 text-xs">
-          {isMultiVenueActive && (
+          {isMultiVenueActive && !isAllVenuesSelected && (
             <div>
               <label className="block text-slate-700 dark:text-slate-300 mb-1.5 font-bold text-xs">
                 Sede asignada
@@ -1213,18 +1244,21 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
           <div>
             <label className="block text-slate-700 dark:text-slate-300 mb-1.5 font-bold text-xs">
-              Pista asignada {isMultiVenueActive ? `(${activeVenueObj?.shortName || 'Sede'}) *` : '*'}
+              Pista asignada {isMultiVenueActive && !isAllVenuesSelected ? `(${activeVenueObj?.shortName || 'Sede'}) *` : '*'}
             </label>
             <select
               value={newCourtId}
               onChange={(e) => setNewCourtId(e.target.value)}
               className={ADMIN_INPUT_CLASS}
             >
-              {venueCourts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} {isMultiVenueActive ? `— ${c.venueName || activeVenueObj?.shortName || ''}` : ''}
-                </option>
-              ))}
+              {venueCourts.map((c) => {
+                const label = getVenueLabel(c.venueId, c.venueName);
+                return (
+                  <option key={c.id} value={c.id}>
+                    {c.name} {isMultiVenueActive && label ? `— ${label}` : ''}
+                  </option>
+                );
+              })}
             </select>
             {venueCourts.length === 0 && (
               <p className="text-[11px] text-[#6D28D9] dark:text-[#C4B5FD] mt-1 font-semibold">
