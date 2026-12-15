@@ -1649,7 +1649,7 @@ export const AdminSchool: React.FC = () => {
                 <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] text-[11px] font-bold">
                   {isSingleClass ? 'Clase suelta' : 'Curso'}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#6D28D9] dark:text-[#C4B5FD] text-[11px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#0B1A2D]/8 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold">
                   {selectedGroupDetail.levelCategory}
                 </span>
               </div>
@@ -1665,7 +1665,7 @@ export const AdminSchool: React.FC = () => {
                   }}
                   className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] transition flex items-center gap-1.5 cursor-pointer"
                 >
-                  <UserMinus className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <UserMinus className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <span className="hidden sm:inline">Notificar Ausencia</span>
                 </button>
 
@@ -1678,7 +1678,7 @@ export const AdminSchool: React.FC = () => {
                   }}
                   className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] transition flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Send className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <Send className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <span className="hidden sm:inline">Aviso Alumnos</span>
                 </button>
 
@@ -1788,7 +1788,7 @@ export const AdminSchool: React.FC = () => {
                   </div>
                   <div>
                     <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Profesor Asignado</div>
-                    <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition flex items-center gap-1">
+                    <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-sky-700 dark:group-hover:text-[#B7F229] transition flex items-center gap-1">
                       <span>{selectedGroupDetail.coachName}</span>
                     </div>
                     <div className="text-[10px] text-[#64748B] dark:text-slate-400">Monitor Titulado FEP</div>
@@ -1798,7 +1798,7 @@ export const AdminSchool: React.FC = () => {
               </div>
 
               <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD] font-bold flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold flex items-center justify-center shrink-0">
                   <Clock className="w-5 h-5" />
                 </div>
                 <div>
@@ -1811,13 +1811,13 @@ export const AdminSchool: React.FC = () => {
               </div>
 
               <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD] font-bold flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#0B1A2D]/8 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold flex items-center justify-center shrink-0">
                   <MapPin className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Pista & Control de Acceso</div>
                   <div className="font-bold text-[#0B1A2D] dark:text-white">{selectedGroupDetail.courtName}</div>
-                  <div className="text-[10px] text-[#8B5CF6] dark:text-[#C4B5FD] flex items-center gap-1.5 font-mono font-bold flex-wrap">
+                  <div className="text-[10px] text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5 font-mono font-bold flex-wrap">
                     <span>PIN: {revealedSchoolPinKey === `group-${selectedGroupDetail.id}` ? '4821#' : '••••'}</span>
                     <button
                       type="button"
@@ -1842,7 +1842,7 @@ export const AdminSchool: React.FC = () => {
                         </>
                       )}
                     </button>
-                    <span className="text-[9px] font-sans bg-[#8B5CF6]/15 px-1.5 rounded-xs">Domótica Activa</span>
+                    <span className="text-[9px] font-sans bg-[#0B1A2D]/10 dark:bg-[#B7F229]/15 px-1.5 rounded-xs">Domótica Activa</span>
                   </div>
                 </div>
               </div>
@@ -1853,7 +1853,7 @@ export const AdminSchool: React.FC = () => {
           <div className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 shadow-xs space-y-4`}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3">
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#8B5CF6]" />
+                <FileText className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <div>
                   <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                     {isSingleClass ? 'Notas técnicas de la clase' : 'Notas grupales del curso'}
@@ -1901,7 +1901,7 @@ export const AdminSchool: React.FC = () => {
                     <p className="text-[#0B1A2D] dark:text-slate-200 leading-relaxed">{gn.text}</p>
                     <div className="flex items-center gap-2 shrink-0 text-[10px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
                       {gn.sessionLabel && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD]">
+                        <span className="px-2 py-0.5 rounded-full bg-[#0B1A2D]/8 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]">
                           {gn.sessionLabel}
                         </span>
                       )}
@@ -2039,7 +2039,7 @@ export const AdminSchool: React.FC = () => {
                     onClick={handleRegenerateSessions}
                     className="min-h-[38px] px-3.5 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
                   >
-                    <RefreshCw className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    <RefreshCw className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                     <span>Regenerar Fechas</span>
                   </button>
 
@@ -2122,7 +2122,7 @@ export const AdminSchool: React.FC = () => {
                               session.status === 'completed'
                                 ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
                                 : session.status === 'in_progress'
-                                ? 'bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]'
+                                ? 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
                                 : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
                             }`}
                           >
@@ -2139,7 +2139,7 @@ export const AdminSchool: React.FC = () => {
                             {session.topic}
                           </div>
                           {session.notes && (
-                            <p className="text-[11px] text-[#8B5CF6] dark:text-[#C4B5FD] break-words">
+                            <p className="text-[11px] text-sky-700 dark:text-sky-300 break-words">
                               Nota: {session.notes}
                             </p>
                           )}
@@ -2156,12 +2156,12 @@ export const AdminSchool: React.FC = () => {
                                 setActiveMainTab('coaches');
                               }
                             }}
-                            className="font-bold text-[#8B5CF6] dark:text-[#C4B5FD] hover:underline cursor-pointer"
+                            className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
                           >
                             {session.coachName}
                           </button>
 
-                          <div className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#8B5CF6] dark:text-[#C4B5FD]">
+                          <div className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#0B1A2D] dark:text-[#B7F229]">
                             <span>PIN: {revealedSchoolPinKey === session.id ? '4821#' : '••••'}</span>
                             <button
                               type="button"
@@ -2180,7 +2180,7 @@ export const AdminSchool: React.FC = () => {
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
                           <div className="text-[11px] font-bold">
                             {hasAbsences ? (
-                              <span className="text-[#8B5CF6] dark:text-[#C4B5FD] tabular-nums">
+                              <span className="text-amber-700 dark:text-amber-300 tabular-nums">
                                 {session.absences?.length} ausencia(s)
                               </span>
                             ) : (
@@ -2258,7 +2258,7 @@ export const AdminSchool: React.FC = () => {
                                       session.status === 'completed'
                                         ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
                                         : session.status === 'in_progress'
-                                        ? 'bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]'
+                                        ? 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
                                         : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
                                     }`}
                                   >
@@ -2279,7 +2279,7 @@ export const AdminSchool: React.FC = () => {
 
                             <td className="py-3 px-4">
                               <div className="font-bold text-[#0B1A2D] dark:text-white">{session.courtName}</div>
-                              <div className="inline-flex items-center gap-1.5 text-[10px] font-mono text-[#8B5CF6] dark:text-[#C4B5FD]">
+                              <div className="inline-flex items-center gap-1.5 text-[10px] font-mono text-[#0B1A2D] dark:text-[#B7F229]">
                                 <span>PIN: {revealedSchoolPinKey === session.id ? '4821#' : '••••'}</span>
                                 <button
                                   type="button"
@@ -2306,7 +2306,7 @@ export const AdminSchool: React.FC = () => {
                                     setActiveMainTab('coaches');
                                   }
                                 }}
-                                className="font-bold text-[#8B5CF6] dark:text-[#C4B5FD] hover:underline cursor-pointer flex items-center gap-1"
+                                className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer flex items-center gap-1"
                               >
                                 <span>{session.coachName}</span>
                               </button>
@@ -2317,7 +2317,7 @@ export const AdminSchool: React.FC = () => {
                                 {session.topic}
                               </div>
                               {session.notes && (
-                                <p className="text-[10px] text-[#8B5CF6] dark:text-[#C4B5FD] mt-0.5 line-clamp-1">
+                                <p className="text-[10px] text-sky-700 dark:text-sky-300 mt-0.5 line-clamp-1">
                                   Nota: {session.notes}
                                 </p>
                               )}
@@ -2326,7 +2326,7 @@ export const AdminSchool: React.FC = () => {
                             <td className="py-3 px-4">
                               {hasAbsences ? (
                                 <div className="space-y-1">
-                                  <div className="flex items-center gap-1 text-[#8B5CF6] dark:text-[#C4B5FD] font-bold text-[11px]">
+                                  <div className="flex items-center gap-1 text-amber-700 dark:text-amber-300 font-bold text-[11px]">
                                     <AlertTriangle className="w-3.5 h-3.5" />
                                     <span className="tabular-nums">{session.absences?.length} ausencia(s) notificada(s)</span>
                                   </div>
@@ -2398,7 +2398,7 @@ export const AdminSchool: React.FC = () => {
             <div className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 shadow-xs space-y-4`}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3">
                 <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#8B5CF6]" />
+                  <Users className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white tabular-nums">
                     Alumnos Matriculados ({selectedGroupDetail.students.length} de {selectedGroupDetail.maxStudents})
                   </h2>
@@ -2410,7 +2410,7 @@ export const AdminSchool: React.FC = () => {
                       setAbsenceStudentName(selectedGroupDetail.students[0] || '');
                       setIsReportAbsenceModalOpen(true);
                     }}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#8B5CF6]/10 hover:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-[#C4B5FD] font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-amber-500/12 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
                   >
                     <UserMinus className="w-3.5 h-3.5" />
                     <span>Registrar Ausencia</span>
@@ -2455,10 +2455,10 @@ export const AdminSchool: React.FC = () => {
                             className="w-9 h-9 rounded-full object-cover ring-2 ring-[#E5E7EB] dark:ring-[#1A314D] shrink-0"
                           />
                           <div>
-                            <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition flex items-center gap-1.5">
+                            <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-sky-700 dark:group-hover:text-[#B7F229] transition flex items-center gap-1.5">
                               <span>{studentName}</span>
                               {individualNotes.length > 0 && (
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD] tabular-nums">
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#0B1A2D]/8 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                                   {individualNotes.length} nota{individualNotes.length > 1 ? 's' : ''}
                                 </span>
                               )}
@@ -2487,7 +2487,7 @@ export const AdminSchool: React.FC = () => {
                             }}
                             className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap"
                           >
-                            <FileText className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                            <FileText className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                             <span>Nota individual</span>
                           </button>
                           <button
@@ -2496,7 +2496,7 @@ export const AdminSchool: React.FC = () => {
                               setAbsenceStudentName(studentName);
                               setIsReportAbsenceModalOpen(true);
                             }}
-                            className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#8B5CF6]/10 hover:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-[#C4B5FD] text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+                            className="min-h-[36px] px-3 py-1.5 rounded-full bg-amber-500/12 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
                           >
                             Avisar Ausencia
                           </button>
@@ -2561,7 +2561,7 @@ export const AdminSchool: React.FC = () => {
 
               {selectedGroupDetail.waitingList.length > 0 && (
                 <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2">
-                  <span className="text-xs font-bold text-[#8B5CF6] dark:text-[#C4B5FD] block tabular-nums">
+                  <span className="text-xs font-bold text-amber-700 dark:text-amber-300 block tabular-nums">
                     {t('school.waitingListCount', 'En Lista de Espera')} ({selectedGroupDetail.waitingList.length})
                   </span>
                   <div className="flex flex-wrap gap-2">
@@ -2580,7 +2580,7 @@ export const AdminSchool: React.FC = () => {
                               'success'
                             )
                           }
-                          className="text-[10px] font-bold uppercase text-[#8B5CF6] dark:text-[#B7F229] hover:underline cursor-pointer"
+                          className="text-[10px] font-bold uppercase text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
                         >
                           Admitir
                         </button>
@@ -2656,7 +2656,7 @@ export const AdminSchool: React.FC = () => {
                 className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
                   selectedCoachDetail.paymentStatus === 'paid'
                     ? 'bg-[#B7F229] text-[#0B1A2D]'
-                    : 'bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]'
+                    : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
                 }`}
               >
                 {selectedCoachDetail.paymentStatus === 'paid' ? 'Honorarios al Día' : 'Pendiente de Liquidar'}
@@ -2682,7 +2682,7 @@ export const AdminSchool: React.FC = () => {
                 className="w-20 h-20 rounded-2xl object-cover ring-2 ring-[#E5E7EB] dark:ring-[#1A314D]"
               />
               <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#8B5CF6] dark:text-[#C4B5FD] bg-[#8B5CF6]/10 px-2.5 py-0.5 rounded-md inline-block">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/25 dark:bg-[#B7F229]/15 px-2.5 py-0.5 rounded-md inline-block">
                   {selectedCoachDetail.roleTitle}
                 </span>
                 <p className="text-xs text-[#64748B] dark:text-slate-400">
@@ -2690,11 +2690,11 @@ export const AdminSchool: React.FC = () => {
                 </p>
                 <div className="flex flex-wrap items-center gap-4 text-xs text-[#64748B] dark:text-slate-400 pt-1">
                   <span className="flex items-center gap-1 tabular-nums">
-                    <Phone className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    <Phone className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                     {selectedCoachDetail.phone}
                   </span>
                   <span className="flex items-center gap-1">
-                    <Mail className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    <Mail className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                     {selectedCoachDetail.email}
                   </span>
                 </div>
@@ -2702,6 +2702,7 @@ export const AdminSchool: React.FC = () => {
             </div>
 
             <AdminKPIStrip
+              density="compact"
               items={[
                 {
                   label: 'Tarifa hora',
@@ -2750,10 +2751,10 @@ export const AdminSchool: React.FC = () => {
                       className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/50 transition cursor-pointer flex items-center justify-between group"
                     >
                       <div className="min-w-0">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#8B5CF6] dark:text-[#B7F229]">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-[#B7F229]">
                           {grp.type === 'single_class' ? 'Clase suelta' : 'Curso'}
                         </div>
-                        <div className="text-xs font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition break-words">
+                        <div className="text-xs font-bold text-[#0B1A2D] dark:text-white group-hover:text-sky-700 dark:group-hover:text-[#B7F229] transition break-words">
                           {grp.name}
                         </div>
                         <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
@@ -2792,7 +2793,7 @@ export const AdminSchool: React.FC = () => {
                         </div>
                         <div className="flex items-center justify-between gap-2 text-[11px]">
                           <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{sess.dayOfWeek}</span>
-                          <span className="text-[#8B5CF6] dark:text-[#C4B5FD] font-bold">{sess.courtName}</span>
+                          <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">{sess.courtName}</span>
                         </div>
                         <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-snug break-words">
                           {sess.topic}
@@ -2823,7 +2824,7 @@ export const AdminSchool: React.FC = () => {
                             <td className="py-2.5 px-3 tabular-nums font-bold text-[#0B1A2D] dark:text-white">{sess.date}</td>
                             <td className="py-2.5 px-3 tabular-nums text-[#64748B] dark:text-slate-300">{sess.time}</td>
                             <td className="py-2.5 px-3 font-bold text-[#0B1A2D] dark:text-white">{sess.dayOfWeek}</td>
-                            <td className="py-2.5 px-3 text-[#8B5CF6] dark:text-[#C4B5FD] font-bold">{sess.courtName}</td>
+                            <td className="py-2.5 px-3 text-[#0B1A2D] dark:text-[#B7F229] font-bold">{sess.courtName}</td>
                             <td className="py-2.5 px-3 text-[#64748B] dark:text-slate-400 max-w-xs line-clamp-2 break-words">{sess.topic}</td>
                             <td className="py-2.5 px-3 text-right">
                               <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]">
@@ -3092,7 +3093,7 @@ export const AdminSchool: React.FC = () => {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#64748B] dark:text-slate-400 flex-wrap">
-                            <span className="text-[#8B5CF6] dark:text-[#B7F229] font-bold">
+                            <span className="text-sky-700 dark:text-[#B7F229] font-bold">
                               {courseTypeLabel}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -3106,7 +3107,7 @@ export const AdminSchool: React.FC = () => {
                           </div>
                           <h2
                             onClick={() => openGroupDetail(group)}
-                            className="text-base sm:text-[17px] font-bold text-[#0B1A2D] dark:text-white leading-snug hover:text-[#8B5CF6] dark:hover:text-[#B7F229] cursor-pointer transition"
+                            className="text-base sm:text-[17px] font-bold text-[#0B1A2D] dark:text-white leading-snug hover:text-sky-700 dark:hover:text-[#B7F229] cursor-pointer transition"
                           >
                             {group.name}
                           </h2>
@@ -3124,7 +3125,7 @@ export const AdminSchool: React.FC = () => {
 
                       <div className="py-3 border-y border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                         <div className="flex items-center gap-2 min-w-0 font-semibold text-[#0B1A2D] dark:text-slate-200">
-                          <GraduationCap className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                          <GraduationCap className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                           <span className="truncate">{group.coachName}</span>
                         </div>
                         <div className="flex items-center gap-2 min-w-0 font-medium text-[#64748B] dark:text-slate-300">
@@ -3175,7 +3176,7 @@ export const AdminSchool: React.FC = () => {
                             className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-semibold text-[11px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                             title="Convocatoria instantánea a grupos de jugadores"
                           >
-                            <Megaphone className="w-3 h-3 text-[#8B5CF6] dark:text-[#B7F229]" />
+                            <Megaphone className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                             <span>Notificar Grupo</span>
                           </button>
                           <button
@@ -3342,7 +3343,7 @@ export const AdminSchool: React.FC = () => {
                               {t('school.studentPaid', 'Al Día')}
                             </span>
                           ) : st.paymentStatus === 'pending' ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD] shrink-0">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 shrink-0">
                               {t('school.studentPending', 'Cuota Pendiente')}
                             </span>
                           ) : (
@@ -3377,7 +3378,7 @@ export const AdminSchool: React.FC = () => {
                               }}
                               className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                             >
-                              <FileText className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                              <FileText className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                               <span>Notas ({st.individualNotes?.length || 0})</span>
                             </button>
                             <button
@@ -3389,7 +3390,7 @@ export const AdminSchool: React.FC = () => {
                                   'info'
                                 )
                               }
-                              className="w-9 h-9 rounded-full inline-flex items-center justify-center text-[#64748B] hover:text-[#8B5CF6] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
+                              className="w-9 h-9 rounded-full inline-flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
                               title="Contactar"
                             >
                               <MessageCircle className="w-4 h-4" />
@@ -3460,7 +3461,7 @@ export const AdminSchool: React.FC = () => {
                                   className="w-9 h-9 rounded-full object-cover ring-2 ring-[#E5E7EB] dark:ring-[#1A314D] shrink-0"
                                 />
                                 <div>
-                                  <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition">
+                                  <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-sky-700 dark:group-hover:text-[#B7F229] transition">
                                     {st.name}
                                   </div>
                                   <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">{st.phone}</div>
@@ -3468,7 +3469,7 @@ export const AdminSchool: React.FC = () => {
                               </button>
                             </td>
                             <td className="py-3 px-4">
-                              <span className="tabular-nums font-bold text-[#8B5CF6] dark:text-[#C4B5FD]">
+                              <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                                 {st.level}
                               </span>
                             </td>
@@ -3494,7 +3495,7 @@ export const AdminSchool: React.FC = () => {
                                   {t('school.studentPaid', 'Al Día')}
                                 </span>
                               ) : st.paymentStatus === 'pending' ? (
-                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]">
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300">
                                   {t('school.studentPending', 'Cuota Pendiente')}
                                 </span>
                               ) : (
@@ -3517,7 +3518,7 @@ export const AdminSchool: React.FC = () => {
                                   className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap"
                                   title="Ver y añadir notas individuales"
                                 >
-                                  <FileText className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                                  <FileText className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                                   <span>Notas ({st.individualNotes?.length || 0})</span>
                                 </button>
                                 <button
@@ -3538,7 +3539,7 @@ export const AdminSchool: React.FC = () => {
                                       'info'
                                     )
                                   }
-                                  className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#8B5CF6] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
+                                  className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
                                   title="Contactar"
                                 >
                                   <MessageCircle className="w-4 h-4" />
@@ -3627,7 +3628,7 @@ export const AdminSchool: React.FC = () => {
                           />
                           <div className="min-w-0">
                             <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug break-words">{coach.name}</h3>
-                            <p className="text-xs text-[#8B5CF6] dark:text-[#B7F229] font-semibold truncate">
+                            <p className="text-xs text-sky-700 dark:text-[#B7F229] font-semibold truncate">
                               {coach.roleTitle}
                             </p>
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#64748B] dark:text-slate-400 font-semibold mt-0.5 tabular-nums">
@@ -3717,10 +3718,10 @@ export const AdminSchool: React.FC = () => {
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
-                                <GraduationCap className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                                <GraduationCap className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                                 <span>{sess.coachName}</span>
                               </div>
-                              <div className="font-bold text-[#8B5CF6] dark:text-[#C4B5FD] mt-0.5 break-words">
+                              <div className="font-bold text-sky-700 dark:text-sky-300 mt-0.5 break-words">
                                 {sess.groupName}
                               </div>
                             </div>
@@ -3776,14 +3777,14 @@ export const AdminSchool: React.FC = () => {
                           .map((sess, idx) => (
                             <tr key={idx} className="hover:bg-[#F5F7F8] dark:hover:bg-white/[0.03] transition">
                               <td className="py-3 px-4 font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                                <GraduationCap className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                                <GraduationCap className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                                 <span>{sess.coachName}</span>
                               </td>
                               <td className="py-3 px-4">
                                 <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">{sess.date}</div>
                                 <div className="text-[11px] tabular-nums text-[#64748B] dark:text-slate-400">{sess.time}</div>
                               </td>
-                              <td className="py-3 px-4 font-bold text-[#8B5CF6] dark:text-[#C4B5FD]">
+                              <td className="py-3 px-4 font-bold text-sky-700 dark:text-sky-300">
                                 {sess.groupName}
                               </td>
                               <td className="py-3 px-4">{sess.courtName}</td>
@@ -4182,7 +4183,7 @@ export const AdminSchool: React.FC = () => {
                 onClick={() => setInviteChannel('push')}
                 className={`min-h-[42px] py-2 px-2 rounded-[16px] text-[12px] font-bold border transition text-center cursor-pointer ${
                   inviteChannel === 'push'
-                    ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
+                    ? 'bg-sky-600 text-white border-sky-600'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                 }`}
               >
@@ -4262,7 +4263,7 @@ export const AdminSchool: React.FC = () => {
             <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[13px] space-y-2">
               <div className="flex items-center justify-between gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <span className="flex items-center gap-1.5 min-w-0 truncate">
-                  <Clock className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                  <Clock className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span className="truncate">{notifyGroupSchoolItem.name} · {notifyGroupSchoolItem.schedule}</span>
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] tabular-nums shrink-0">
@@ -4811,7 +4812,7 @@ export const AdminSchool: React.FC = () => {
                 onClick={() => setClubNoticeChannel('push')}
                 className={`min-h-[42px] py-2 px-2 rounded-[16px] text-[11px] font-bold border transition text-center cursor-pointer ${
                   clubNoticeChannel === 'push'
-                    ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
+                    ? 'bg-sky-600 text-white border-sky-600'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                 }`}
               >
@@ -5099,7 +5100,7 @@ export const AdminSchool: React.FC = () => {
                                 ? opt.id === 'present'
                                   ? 'bg-[#B7F229] text-[#0B1A2D]'
                                   : opt.id === 'excused'
-                                  ? 'bg-[#8B5CF6] text-white'
+                                  ? 'bg-sky-600 text-white'
                                   : 'bg-rose-600 text-white'
                                 : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                             }`}

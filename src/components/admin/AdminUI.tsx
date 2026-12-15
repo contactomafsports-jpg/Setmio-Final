@@ -722,18 +722,19 @@ export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
 };
 
 /* ============================================================================
-   UNIFIED KPI SYSTEM (Strip sin contenedor + Tarjeta única dashboard)
-   Official 6-color semantic: neutral (#0B1A2D/white), delta/progress (#B7F229),
-   accent (#8B5CF6), alert (rose-600).
+   UNIFIED KPI SYSTEM (Tarjetas coherentes con Inicio · Superficie/Borde/Radio/Proporción)
+   Official Setmio semantic: neutral (#0B1A2D/white), delta/progress (#B7F229),
+   accent/highlight (#0B1A2D / #B7F229), alert (rose-600).
    ============================================================================ */
 
-export type AdminKPITone = 'neutral' | 'delta' | 'accent' | 'alert';
+export type AdminKPITone = 'neutral' | 'delta' | 'accent' | 'highlight' | 'alert';
 
 export interface AdminKPIStripItem {
   id?: string;
   label: string;
   value: string | number;
   hint?: string;
+  badge?: string;
   tone?: AdminKPITone;
   progressPercent?: number;
   onClick?: () => void;
@@ -741,71 +742,132 @@ export interface AdminKPIStripItem {
 
 export const AdminKPIStrip: React.FC<{
   items: AdminKPIStripItem[];
+  density?: 'default' | 'compact';
   className?: string;
-}> = ({ items, className = '' }) => {
+}> = ({ items, density = 'default', className = '' }) => {
   if (!items || items.length === 0) return null;
+
+  const isCompact = density === 'compact';
+  const count = items.length;
   const colClass =
-    items.length === 2
-      ? 'grid-cols-2'
-      : items.length === 3
-        ? 'grid-cols-2 sm:grid-cols-3'
-        : 'grid-cols-2 lg:grid-cols-4';
+    count === 1
+      ? 'grid-cols-1'
+      : count === 2
+        ? 'grid-cols-2'
+        : count === 3
+          ? 'grid-cols-2 sm:grid-cols-3'
+          : count === 4
+            ? 'grid-cols-2 lg:grid-cols-4'
+            : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5';
+
+  const gapClass = isCompact ? 'gap-2.5 sm:gap-3' : 'gap-3 sm:gap-3.5';
 
   return (
-    <div
-      className={`grid ${colClass} gap-x-5 gap-y-4 py-4 sm:py-5 border-y border-[#E5E7EB] dark:border-[#1A314D] ${className}`}
-      data-purpose="kpi-strip"
-    >
+    <div className={`grid ${colClass} ${gapClass} ${className}`} data-purpose="kpi-strip">
       {items.map((item, idx) => {
         const tone = item.tone || 'neutral';
-        const valueColorClass =
-          tone === 'alert'
-            ? 'text-rose-600 dark:text-rose-400'
-            : tone === 'accent'
-              ? 'text-[#8B5CF6] dark:text-[#C4B5FD]'
-              : 'text-[#0B1A2D] dark:text-white';
+        const isAlert = tone === 'alert';
+        const isDelta = tone === 'delta';
+        const isAccent = tone === 'accent' || tone === 'highlight';
 
-        const content = (
-          <div className="min-w-0 space-y-1.5 text-left">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-tight">
-              {item.label}
-            </div>
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <span
-                className={`text-[21px] sm:text-[23px] leading-tight font-extrabold tabular-nums ${valueColorClass}`}
-              >
-                {item.value}
+        // Evitar fila huérfana 2+1 en móvil cuando hay 3 o 5 KPIs: el primero lidera a ancho completo
+        const spanClass =
+          (count === 3 || count === 5) && idx === 0 ? 'col-span-2 sm:col-span-1' : 'col-span-1';
+
+        const valueColorClass = isAlert
+          ? 'text-rose-600 dark:text-rose-400'
+          : isAccent
+            ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+            : 'text-[#0B1A2D] dark:text-white';
+
+        const cardShellClass = [
+          'w-full h-full min-w-0 text-left flex flex-col justify-between transition',
+          isCompact
+            ? 'rounded-[18px] p-3 sm:p-3.5 min-h-[82px] gap-2'
+            : 'rounded-[20px] p-3.5 sm:p-4 min-h-[98px] sm:min-h-[106px] gap-2.5',
+          'bg-white dark:bg-[#0E2239] border shadow-2xs',
+          isAlert
+            ? 'border-rose-300 dark:border-rose-500/45'
+            : 'border-[#E5E7EB] dark:border-[#1A314D]',
+          item.onClick
+            ? isAlert
+              ? 'cursor-pointer hover:border-rose-400 active:scale-[0.99]'
+              : 'cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] active:scale-[0.99]'
+            : '',
+          spanClass,
+        ]
+          .filter(Boolean)
+          .join(' ');
+
+        const badgeText = item.badge;
+
+        const inner = (
+          <>
+            <div className="flex items-start justify-between gap-2 min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 leading-snug break-words">
+                {item.label}
               </span>
-              {tone === 'delta' && item.hint && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#B7F229]/30 text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229] text-[10.5px] font-bold tabular-nums">
-                  {item.hint}
+              {badgeText ? (
+                <span
+                  className={`shrink-0 px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums whitespace-nowrap ${
+                    isAlert
+                      ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
+                      : isDelta || isAccent
+                        ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300'
+                  }`}
+                >
+                  {badgeText}
                 </span>
+              ) : isAccent ? (
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-full bg-[#B7F229] ring-2 ring-[#B7F229]/30 shrink-0 mt-1"
+                />
+              ) : null}
+            </div>
+
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span
+                  className={`${
+                    isCompact
+                      ? 'text-[18px] sm:text-[20px]'
+                      : 'text-[20px] sm:text-[23px]'
+                  } leading-tight font-extrabold tabular-nums ${valueColorClass}`}
+                >
+                  {item.value}
+                </span>
+                {isDelta && item.hint && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[10.5px] font-bold tabular-nums leading-tight">
+                    {item.hint}
+                  </span>
+                )}
+              </div>
+
+              {!isDelta && item.hint && (
+                <p
+                  className={`text-[12px] font-medium leading-snug break-words ${
+                    isAlert
+                      ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                      : 'text-[#64748B] dark:text-slate-400'
+                  }`}
+                >
+                  {item.hint}
+                </p>
+              )}
+
+              {typeof item.progressPercent === 'number' && (
+                <div className="h-1.5 w-full rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB]/80 dark:border-[#1A314D] overflow-hidden pt-0">
+                  <div
+                    className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
+                    style={{ width: `${Math.max(0, Math.min(100, item.progressPercent))}%` }}
+                  />
+                </div>
               )}
             </div>
-            {tone !== 'delta' && item.hint && (
-              <div
-                className={`text-[12px] font-semibold leading-snug ${
-                  tone === 'alert'
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : 'text-[#64748B] dark:text-slate-400'
-                }`}
-              >
-                {item.hint}
-              </div>
-            )}
-            {typeof item.progressPercent === 'number' && (
-              <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] overflow-hidden mt-1.5">
-                <div
-                  className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
-                  style={{ width: `${Math.max(0, Math.min(100, item.progressPercent))}%` }}
-                />
-              </div>
-            )}
-          </div>
+          </>
         );
-
-        const dividerClasses =
-          idx > 0 ? 'sm:pl-5 sm:border-l sm:border-[#E5E7EB] sm:dark:border-[#1A314D]' : '';
 
         if (item.onClick) {
           return (
@@ -813,16 +875,16 @@ export const AdminKPIStrip: React.FC<{
               key={item.id || item.label}
               type="button"
               onClick={item.onClick}
-              className={`min-w-0 cursor-pointer hover:opacity-80 transition text-left ${dividerClasses}`}
+              className={cardShellClass}
             >
-              {content}
+              {inner}
             </button>
           );
         }
 
         return (
-          <div key={item.id || item.label} className={`min-w-0 ${dividerClasses}`}>
-            {content}
+          <div key={item.id || item.label} className={cardShellClass}>
+            {inner}
           </div>
         );
       })}

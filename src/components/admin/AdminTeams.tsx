@@ -892,7 +892,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </div>
           )}
           <div className="absolute top-0 right-0 w-96 h-96 bg-[#B7F229]/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-[#8B5CF6]/15 rounded-full blur-2xl pointer-events-none" />
+          <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-sky-500/12 rounded-full blur-2xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3 max-w-3xl">
@@ -900,8 +900,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <span className="px-3 py-1 rounded-full bg-white/10 text-slate-200 text-xs font-bold capitalize border border-white/15">
                   {selectedTeam.gender} · {selectedTeam.ageGroup}
                 </span>
-                <span className="px-3 py-1 rounded-full bg-[#8B5CF6]/25 text-[#C4B5FD] text-xs font-bold border border-[#8B5CF6]/40 flex items-center gap-1">
-                  <Crown className="w-3.5 h-3.5 text-[#C4B5FD]" />
+                <span className="px-3 py-1 rounded-full bg-amber-500/20 text-amber-200 text-xs font-bold border border-amber-400/40 flex items-center gap-1">
+                  <Crown className="w-3.5 h-3.5 text-amber-300" />
                   <span>Capitán: {selectedTeam.captainName}</span>
                 </span>
               </div>
@@ -933,7 +933,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               )}
             </div>
 
-            {/* Quick Metrics Bar (containerless inline strip) */}
+            {/* Quick Metrics Bar (hero stats) */}
             <div className="border-t border-white/15 pt-4 lg:border-t-0 lg:pt-0 lg:border-l lg:pl-6 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-x-5 gap-y-3 shrink-0">
               <div>
                 <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Plantilla</div>
@@ -945,7 +945,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
               <div>
                 <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Puesto Liga</div>
-                <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#C4B5FD] mt-0.5">
+                <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-white mt-0.5">
                   #{currentPos}
                 </div>
                 <div className="text-[11px] text-slate-400 tabular-nums">{currentPoints} pts clasif.</div>
@@ -963,7 +963,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
               <div>
                 <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Entrenos</div>
-                <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#8B5CF6] mt-0.5">
+                <div className="text-xl sm:text-2xl font-extrabold tabular-nums text-[#B7F229] mt-0.5">
                   {selectedTeam.trainings.length}
                 </div>
                 <div className="text-[11px] text-slate-400">turnos/semana</div>
@@ -1042,7 +1042,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                     key={p.id}
                     className={`p-4 rounded-[22px] border transition shadow-2xs flex flex-col justify-between group ${
                       isCap
-                        ? 'bg-[#8B5CF6]/8 dark:bg-[#8B5CF6]/12 border-[#8B5CF6]/40'
+                        ? 'bg-amber-500/8 dark:bg-amber-500/12 border-amber-500/40'
                         : 'bg-white dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/40'
                     }`}
                   >
@@ -1066,7 +1066,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             <div className="font-bold text-sm text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
                               <span>{p.name}</span>
                               {isCap && (
-                                <span className="p-0.5 rounded-full bg-[#8B5CF6] text-white" title="Capitán Oficial">
+                                <span className="p-0.5 rounded-full bg-amber-500 text-[#0B1A2D]" title="Capitán Oficial">
                                   <Crown className="w-3.5 h-3.5" />
                                 </span>
                               )}
@@ -1110,7 +1110,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         <button
                           type="button"
                           onClick={() => handleSetCaptain(p)}
-                          className="min-h-[40px] py-2 px-3.5 rounded-full border border-[#8B5CF6]/40 hover:bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1"
+                          className="min-h-[40px] py-2 px-3.5 rounded-full border border-amber-500/45 hover:bg-amber-500/12 text-amber-800 dark:text-amber-300 text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1"
                           title="Nombrar como Capitán del equipo"
                         >
                           <Crown className="w-3.5 h-3.5 shrink-0" />
@@ -1133,7 +1133,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                  <Trophy className="w-5 h-5 text-[#8B5CF6]" />
+                  <Trophy className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <span>Clasificación Oficial — {selectedTeam.category}</span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1276,7 +1276,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                             match.isHome
                               ? 'bg-[#0B1A2D]/10 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                              : 'bg-[#8B5CF6]/15 text-[#6d28d9] dark:text-[#c4b5fd]'
+                              : 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
                           }`}
                         >
                           {match.isHome ? 'Local' : 'Visitante'}
@@ -1289,7 +1289,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             Resultado: {match.result}
                           </span>
                         ) : (
-                          <span className="px-3 py-1 rounded-full bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] font-bold text-xs">
+                          <span className="px-3 py-1 rounded-full bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold text-xs">
                             Programado
                           </span>
                         )}
@@ -1495,7 +1495,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs tabular-nums">
                               {confirmed.length} Confirmados
                             </span>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] font-bold text-xs tabular-nums">
+                            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold text-xs tabular-nums">
                               {doubts.length} Pendientes
                             </span>
                             <span className="px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 font-bold text-xs tabular-nums">
@@ -1521,7 +1521,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                                   isConfirmed
                                     ? 'bg-[#B7F229]/15 dark:bg-[#B7F229]/10 border-[#B7F229]/60 text-[#0B1A2D] dark:text-[#B7F229]'
                                     : isDoubt
-                                    ? 'bg-[#8B5CF6]/10 border-[#8B5CF6]/35 text-[#6D28D9] dark:text-[#C4B5FD]'
+                                    ? 'bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-300'
                                     : 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-200'
                                 }`}
                               >
@@ -1585,7 +1585,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                           tr.positionMode === 'fixed'
-                            ? 'bg-[#8B5CF6]/15 text-[#6d28d9] dark:text-[#c4b5fd] border border-[#8B5CF6]/30'
+                            ? 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/35'
                             : 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 border border-slate-200 dark:border-[#1A314D]'
                         }`}
                       >
@@ -1674,12 +1674,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               {/* Capitán Designado */}
               <div className={`${ADMIN_CARD_CLASS} p-6 space-y-4`}>
                 <div className="flex items-start gap-4">
-                  <div className="w-16 h-16 rounded-2xl bg-[#8B5CF6] text-white font-extrabold text-xl flex items-center justify-center shrink-0">
+                  <div className="w-16 h-16 rounded-2xl bg-amber-500 text-[#0B1A2D] font-extrabold text-xl flex items-center justify-center shrink-0">
                     <Crown className="w-8 h-8" />
                   </div>
 
                   <div className="space-y-1">
-                    <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] font-bold text-[10px] uppercase">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold text-[10px] uppercase">
                       Capitán Oficial
                     </span>
                     <h3 className="text-lg font-extrabold text-[#0B1A2D] dark:text-white">
@@ -2090,7 +2090,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <span
                   className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                     newTrainingForm.positionMode === 'fixed'
-                      ? 'bg-[#8B5CF6]/15 text-[#6d28d9] dark:text-[#c4b5fd]'
+                      ? 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
                       : 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
                   }`}
                 >
@@ -2119,12 +2119,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   onClick={() => setNewTrainingForm({ ...newTrainingForm, positionMode: 'fixed' })}
                   className={`p-3 rounded-[18px] border text-left transition cursor-pointer ${
                     newTrainingForm.positionMode === 'fixed'
-                      ? 'bg-white dark:bg-[#0E2239] border-[#8B5CF6] text-[#0B1A2D] dark:text-white font-bold shadow-2xs'
+                      ? 'bg-white dark:bg-[#0E2239] border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-white font-bold shadow-2xs'
                       : 'bg-slate-100 dark:bg-[#0E2239]/50 border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   <div className={`${ADMIN_FORM_CHOICE_TITLE_CLASS} flex items-center gap-1`}>
-                    <Lock className="w-3 h-3 text-[#8B5CF6]" />
+                    <Lock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                     <span>Posiciones Fijas</span>
                   </div>
                   <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} text-slate-500 dark:text-slate-400 font-normal mt-0.5`}>
@@ -2348,7 +2348,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   <div className="space-y-2 text-xs text-slate-500 dark:text-slate-400 pt-2.5 border-t border-slate-100 dark:border-[#1A314D]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-                        <Crown className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                        <Crown className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                         <span>Capitán</span>
                       </span>
                       <strong className="text-[#0B1A2D] dark:text-slate-100 font-bold truncate">
@@ -2374,7 +2374,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   {team.callouts.length > 0 && (
                     <div className="p-2.5 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 truncate">
-                        <Navigation className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                        <Navigation className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                         <span className="truncate">Próximo encuentro</span>
                       </span>
                       <span className="font-bold text-[#0B1A2D] dark:text-white shrink-0">

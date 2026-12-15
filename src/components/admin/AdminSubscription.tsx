@@ -151,7 +151,7 @@ export const AdminSubscription: React.FC = () => {
                 {currentPlan.name}
               </span>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] dark:text-slate-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] dark:bg-[#B7F229]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229]" />
                 <span>Suscripción activa</span>
               </span>
             </div>
@@ -274,7 +274,7 @@ export const AdminSubscription: React.FC = () => {
                 className={`text-[10px] tabular-nums ${
                   billingCycle === 'yearly'
                     ? 'text-[#B7F229] dark:text-[#0B1A2D]'
-                    : 'text-[#8B5CF6] dark:text-[#B7F229]'
+                    : 'text-[#3F6212] dark:text-[#B7F229]'
                 }`}
               >
                 -15%

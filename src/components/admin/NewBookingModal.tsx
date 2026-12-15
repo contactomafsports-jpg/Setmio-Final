@@ -721,7 +721,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                     className={`min-h-[44px] px-3 rounded-full font-bold text-[13px] transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                       isActive
                         ? opt.id === 'club'
-                          ? 'bg-[#8B5CF6] text-white shadow-xs'
+                          ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] shadow-xs'
                           : 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
                         : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-[#132A45]'
                     }`}
@@ -900,7 +900,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 </div>
               )}
               <p className="text-[12px] text-[#64748B] dark:text-slate-300 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3 rounded-[15px] flex items-center gap-2">
-                <Info className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                <Info className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                 <span>Se registrará a tarifa 0,00 € con control domótico y código de acceso activo.</span>
               </p>
             </div>
@@ -972,8 +972,8 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
               Fecha, horario y pista
             </h2>
-            <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#6D28D9] dark:text-[#C4B5FD] bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 px-2.5 py-0.5 rounded-full tabular-nums">
-              <Clock className="w-3.5 h-3.5 text-[#8B5CF6]" />
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] px-2.5 py-0.5 rounded-full tabular-nums">
+              <Clock className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
               <span>{formTime}–{formatMinsToHm(selectedEndMins)}</span>
             </span>
           </div>
@@ -1068,7 +1068,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 </p>
               )}
               {noSlotsLeftToday && (
-                <p className="text-[12px] font-medium text-[#6D28D9] dark:text-[#C4B5FD] mt-1">
+                <p className="text-[12px] font-medium text-amber-700 dark:text-amber-300 mt-1">
                   No quedan franjas futuras disponibles hoy. Selecciona mañana u otra fecha.
                 </p>
               )}

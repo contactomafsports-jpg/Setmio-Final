@@ -451,7 +451,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             <div className="flex items-center justify-between gap-3 py-1">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-center shrink-0">
-                  <Zap className={`w-4 h-4 ${court.isLightOn ? 'text-[#8B5CF6]' : 'text-slate-400'}`} />
+                  <Zap className={`w-4 h-4 ${court.isLightOn ? 'text-amber-500 dark:text-[#B7F229]' : 'text-slate-400'}`} />
                 </div>
                 <div className="min-w-0">
                   <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white block truncate">
@@ -480,8 +480,8 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             {/* Control Rápido: Acceso / Salto KS */}
             <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-[#1A314D]">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/15 border border-[#8B5CF6]/20 flex items-center justify-center shrink-0">
-                  <KeyRound className="w-4 h-4 text-[#8B5CF6]" />
+                <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center shrink-0">
+                  <KeyRound className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 </div>
                 <div className="min-w-0">
                   <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white block truncate">
@@ -497,7 +497,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                       onClick={() =>
                         setRevealedCourtPinId(revealedCourtPinId === court.id ? null : court.id)
                       }
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8B5CF6] dark:text-[#B7F229] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
                       aria-label={revealedCourtPinId === court.id ? 'Ocultar PIN' : 'Mostrar PIN'}
                     >
                       {revealedCourtPinId === court.id ? (
@@ -787,7 +787,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                         isLight
-                          ? 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD]'
+                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                           : isAccess
                           ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
                           : 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-300'
@@ -1125,7 +1125,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 </div>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center p-5 border border-dashed border-slate-300 dark:border-[#1A314D] hover:border-[#8B5CF6] rounded-[20px] cursor-pointer bg-slate-50 dark:bg-[#071220] transition text-center">
+              <label className="flex flex-col items-center justify-center p-5 border border-dashed border-slate-300 dark:border-[#1A314D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] rounded-[20px] cursor-pointer bg-slate-50 dark:bg-[#071220] transition text-center">
                 <Upload className="w-5 h-5 text-slate-400 mb-1" />
                 <span className="text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                   Seleccionar imagen para la pista
@@ -1270,7 +1270,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               })}
             </select>
             {venueCourts.length === 0 && (
-              <p className={`${ADMIN_FORM_HELPER_CLASS} text-[#6D28D9] dark:text-[#C4B5FD] mt-1 font-semibold`}>
+              <p className={`${ADMIN_FORM_HELPER_CLASS} text-amber-700 dark:text-amber-300 mt-1 font-semibold`}>
                 No hay pistas dadas de alta en esta sede. Da de alta una pista primero.
               </p>
             )}

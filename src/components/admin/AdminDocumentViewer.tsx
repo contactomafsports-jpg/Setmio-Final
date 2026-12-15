@@ -183,7 +183,7 @@ function buildPrintableHtml(doc: AdminDocumentPayload): string {
   <div style="max-width:760px;margin:0 auto;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:18px;padding:28px;">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #E5E7EB;padding-bottom:16px;">
       <div>
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8B5CF6;font-weight:700;">${escapeHtml(kindTitle)}</div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#0B1A2D;font-weight:700;">${escapeHtml(kindTitle)}</div>
         <h1 style="margin:4px 0 0;font-size:22px;">${escapeHtml(doc.title)}</h1>
         <div style="font-size:12px;color:#64748B;margin-top:4px;">Nº ${escapeHtml(doc.number)} · ${escapeHtml(doc.issueDate)}</div>
       </div>
@@ -287,7 +287,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
     documentData.statusTone === 'paid'
       ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50'
       : documentData.statusTone === 'pending'
-      ? 'bg-[#8B5CF6]/15 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/30'
+      ? 'bg-amber-500/12 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30'
       : documentData.statusTone === 'danger'
       ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
       : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]';
@@ -383,11 +383,11 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
         <div className="px-5 py-3.5 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center shrink-0">
-              <KindIcon className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229]" />
+              <KindIcon className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold text-[#8B5CF6] dark:text-[#C4B5FD] uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-[#64748B] dark:text-[#B7F229] uppercase tracking-wider">
                   {KIND_LABELS[documentData.kind]}
                 </span>
                 <span className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-slate-400 truncate">
@@ -441,7 +441,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
 
           {/* Panel inline de canales para compartir con confirmación */}
           {sharePanelOpen && (
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#8B5CF6]/40 shadow-sm space-y-3 text-xs animate-in fade-in duration-150">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#0B1A2D]/25 dark:border-[#B7F229]/40 shadow-sm space-y-3 text-xs animate-in fade-in duration-150">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="font-bold text-[#0B1A2D] dark:text-white">
@@ -482,7 +482,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                   onClick={() => handleShareChannel('copy')}
                   className="min-h-[44px] px-3.5 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
                 >
-                  <Copy className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <Copy className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <span>Copiar resumen</span>
                 </button>
               </div>
@@ -567,7 +567,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                 </div>
                 <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                   <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400 block">Pendiente</span>
-                  <span className="text-base sm:text-lg font-extrabold tabular-nums text-[#8B5CF6] dark:text-[#C4B5FD]">
+                  <span className="text-base sm:text-lg font-extrabold tabular-nums text-amber-700 dark:text-amber-300">
                     {formatEuro(documentData.walletSummary.pendingTotal)}
                   </span>
                 </div>
@@ -588,7 +588,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400">Pareja A</span>
                       {documentData.acta.seed1 && (
-                        <span className="text-[10px] font-bold tabular-nums text-[#8B5CF6] dark:text-[#C4B5FD]">
+                        <span className="text-[10px] font-bold tabular-nums text-[#64748B] dark:text-[#B7F229]">
                           {documentData.acta.seed1}
                         </span>
                       )}
@@ -612,7 +612,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400">Pareja B</span>
                       {documentData.acta.seed2 && (
-                        <span className="text-[10px] font-bold tabular-nums text-[#8B5CF6] dark:text-[#C4B5FD]">
+                        <span className="text-[10px] font-bold tabular-nums text-[#64748B] dark:text-[#B7F229]">
                           {documentData.acta.seed2}
                         </span>
                       )}
@@ -655,28 +655,28 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                   <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                     <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Pista</span>
                     <span className="font-bold inline-flex items-center gap-1 mt-0.5">
-                      <MapPin className="w-3 h-3 text-[#8B5CF6]" />
+                      <MapPin className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                       {documentData.acta.courtName}
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                     <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Horario</span>
                     <span className="font-bold tabular-nums inline-flex items-center gap-1 mt-0.5">
-                      <Clock className="w-3 h-3 text-[#8B5CF6]" />
+                      <Clock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                       {documentData.acta.scheduledTime}
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                     <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Juez Árbitro</span>
                     <span className="font-bold inline-flex items-center gap-1 mt-0.5">
-                      <Shield className="w-3 h-3 text-[#8B5CF6]" />
+                      <Shield className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                       {documentData.acta.referee || 'R. Méndez (N2)'}
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                     <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Pelota Oficial</span>
                     <span className="font-bold inline-flex items-center gap-1 mt-0.5">
-                      <Award className="w-3 h-3 text-[#8B5CF6]" />
+                      <Award className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                       {documentData.acta.officialBall || 'Bullpadel Next Pro'}
                     </span>
                   </div>
@@ -716,7 +716,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                               item.statusTone === 'paid'
                                 ? 'text-[#0B1A2D] dark:text-[#B7F229]'
                                 : item.statusTone === 'pending'
-                                ? 'text-[#8B5CF6] dark:text-[#C4B5FD]'
+                                ? 'text-amber-700 dark:text-amber-300'
                                 : 'text-[#64748B] dark:text-slate-400'
                             }`}
                           >
@@ -768,7 +768,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                     item.statusTone === 'paid'
                                       ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
-                                      : 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD]'
+                                      : 'bg-amber-500/12 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
                                   }`}
                                 >
                                   {item.badge || 'Registrado'}
@@ -887,7 +887,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
             {/* Pie autenticidad interno */}
             <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-[11px] text-[#64748B] dark:text-slate-400">
               <span className="inline-flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <User className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>Visor documental · {currentTenant.name}</span>
               </span>
               <span className="inline-flex items-center gap-1 font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
@@ -907,7 +907,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                 onClick={handleDownloadFromViewer}
                 className="min-h-[44px] px-4 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Download className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229]" />
+                <Download className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>Descargar</span>
               </button>
 
@@ -916,11 +916,11 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                 onClick={() => setSharePanelOpen((prev) => !prev)}
                 className={`min-h-[44px] px-4 py-2 rounded-full font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer border ${
                   sharePanelOpen
-                    ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
+                    ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] border-[#0B1A2D] dark:border-[#B7F229]'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border-[#E5E7EB] dark:border-[#1A314D]'
                 }`}
               >
-                <Share2 className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229]" />
+                <Share2 className="w-4 h-4" />
                 <span>Compartir</span>
               </button>
 

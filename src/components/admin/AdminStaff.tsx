@@ -939,7 +939,7 @@ export const AdminStaff: React.FC<{
                       selectedStaffDetail.status === 'active'
                         ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
                         : selectedStaffDetail.status === 'break'
-                          ? 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] border-[#8B5CF6]/35'
+                          ? 'bg-amber-500/12 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/30'
                           : 'bg-slate-100 dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
                     }`}
                   >
@@ -1041,7 +1041,7 @@ export const AdminStaff: React.FC<{
                             ? st.id === 'active'
                               ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
                               : st.id === 'break'
-                              ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
+                              ? 'bg-amber-600 text-white border-amber-600'
                               : ADMIN_CHIP_ACTIVE
                             : ADMIN_CHIP_INACTIVE
                         }`}
@@ -1137,7 +1137,7 @@ export const AdminStaff: React.FC<{
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                      <Shield className="w-4 h-4 text-[#8B5CF6]" />
+                      <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                       <span>Rol, permisos y visibilidad en la web</span>
                     </h2>
                     <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
@@ -1340,7 +1340,7 @@ export const AdminStaff: React.FC<{
                                   ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                                   : shift.status === 'completed'
                                   ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                                  : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD]'
+                                  : 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
                               }`}
                             >
                               {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
@@ -1412,7 +1412,7 @@ export const AdminStaff: React.FC<{
                                       ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                                       : shift.status === 'completed'
                                       ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                                      : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD]'
+                                      : 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
                                   }`}
                                 >
                                   {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
@@ -1774,7 +1774,7 @@ export const AdminStaff: React.FC<{
                         staff.status === 'active'
                           ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                           : staff.status === 'break'
-                          ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD]'
+                          ? 'bg-amber-500/12 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
                           : 'bg-slate-100 dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
                       }`}
                     >
@@ -1860,7 +1860,7 @@ export const AdminStaff: React.FC<{
                             ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                             : shift.status === 'completed'
                             ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                            : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD]'
+                            : 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
                         }`}
                       >
                         {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
@@ -1961,7 +1961,7 @@ export const AdminStaff: React.FC<{
                                 ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                                 : shift.status === 'completed'
                                 ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                                : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD]'
+                                : 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
                             }`}
                           >
                             {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}

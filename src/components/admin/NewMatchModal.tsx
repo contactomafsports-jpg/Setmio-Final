@@ -289,7 +289,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
         <section className={ADMIN_FORM_SECTION_CLASS}>
           <div className="flex items-center justify-between gap-2">
             <h2 className={`${ADMIN_FORM_SECTION_TITLE_CLASS} flex items-center gap-2`}>
-              <Shield className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+              <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>Organizador</span>
             </h2>
             <label className="flex items-center gap-2 cursor-pointer select-none min-h-[40px]">
@@ -318,7 +318,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
               >
                 <div className="min-w-0">
                   <div className={`flex items-center gap-1.5 ${ADMIN_FORM_CHOICE_TITLE_CLASS}`}>
-                    <Users className={`w-4 h-4 shrink-0 ${adminCreationMode === 'empty' ? 'text-[#B7F229]' : 'text-[#8B5CF6]'}`} />
+                    <Users className={`w-4 h-4 shrink-0 ${adminCreationMode === 'empty' ? 'text-[#B7F229]' : 'text-[#64748B] dark:text-[#B7F229]'}`} />
                     <span>Partida abierta (0/4)</span>
                   </div>
                   <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} mt-0.5 ${adminCreationMode === 'empty' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
@@ -339,7 +339,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
               >
                 <div className="min-w-0">
                   <div className={`flex items-center gap-1.5 ${ADMIN_FORM_CHOICE_TITLE_CLASS}`}>
-                    <UserCheck className={`w-4 h-4 shrink-0 ${adminCreationMode === 'assign_titular' ? 'text-[#B7F229]' : 'text-[#8B5CF6]'}`} />
+                    <UserCheck className={`w-4 h-4 shrink-0 ${adminCreationMode === 'assign_titular' ? 'text-[#B7F229]' : 'text-[#64748B] dark:text-[#B7F229]'}`} />
                     <span>Con titular (1/4)</span>
                   </div>
                   <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} mt-0.5 ${adminCreationMode === 'assign_titular' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
@@ -574,11 +574,11 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                   onClick={() => setVisibility('group')}
                   className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     visibility === 'group'
-                      ? 'bg-[#8B5CF6] text-white shadow-xs'
+                      ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
                       : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
-                  {visibility === 'group' && <Check className="w-3.5 h-3.5 text-white shrink-0" />}
+                  {visibility === 'group' && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
                   <span>Privada / Grupo</span>
                 </button>
               </div>

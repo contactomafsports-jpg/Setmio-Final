@@ -385,7 +385,7 @@ export const AdminInvoices: React.FC = () => {
       {/* Estado y sincronización fiscal Veri*factu / AEAT (solo clubes en España) */}
       {isSpainClub && (
         <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:px-5 sm:py-3.5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:px-5 sm:py-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide bg-[#F0FCCF] text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229] border border-[#B7F229]/50 inline-flex items-center gap-1.5 shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
@@ -438,14 +438,14 @@ export const AdminInvoices: React.FC = () => {
             label: 'Pendiente de Cobro',
             value: formatEuro(totalPending),
             hint: 'Transferencias / mostrador',
-            tone: totalPending > 0 ? 'accent' : 'neutral',
+            tone: totalPending > 0 ? 'alert' : 'neutral',
           },
           isSpainClub
             ? {
                 label: 'Cumplimiento AEAT',
                 value: `${venueScopedInvoices.length - pendingVerifactuCount} / ${venueScopedInvoices.length}`,
                 hint: 'Huella SHA-256',
-                tone: pendingVerifactuCount > 0 ? 'accent' : 'delta',
+                tone: pendingVerifactuCount > 0 ? 'alert' : 'delta',
               }
             : {
                 label: 'Ticket Medio',
@@ -458,7 +458,7 @@ export const AdminInvoices: React.FC = () => {
       {/* ======================================================================
           3. DESGLOSE POR CANAL DE COBRO (COMPACTO Y SIN CAJAS ANIDADAS)
           ====================================================================== */}
-      <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
+      <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#1A314D]">
           <div className="flex items-center gap-2 min-w-0">
             <CreditCard className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
@@ -568,7 +568,7 @@ export const AdminInvoices: React.FC = () => {
             </div>
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
-                className="bg-[#8B5CF6] h-full rounded-full transition-all duration-300"
+                className="bg-sky-600 dark:bg-sky-400 h-full rounded-full transition-all duration-300"
                 style={{ width: `${channelBreakdown.otherPercent}%` }}
               />
             </div>
@@ -709,7 +709,7 @@ export const AdminInvoices: React.FC = () => {
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-extrabold tabular-nums text-[#0B1A2D] dark:text-white inline-flex items-center gap-1">
-                          <Receipt className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                          <Receipt className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                           <span>{inv.number}</span>
                         </span>
                         <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
@@ -746,7 +746,7 @@ export const AdminInvoices: React.FC = () => {
                           </span>
                         )}
                         {isPending && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/12 text-[#6D28D9] dark:bg-[#8B5CF6]/20 dark:text-[#C4B5FD] border border-[#8B5CF6]/25">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/12 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-500/30">
                             <Clock className="w-2.5 h-2.5" />
                             <span>Pendiente</span>
                           </span>
@@ -807,7 +807,7 @@ export const AdminInvoices: React.FC = () => {
                           onClick={() => openInvoiceViewer(inv, 'recibo')}
                           className="min-h-[38px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          <FileText className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                          <FileText className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                           <span>Recibo</span>
                         </button>
                       )}
@@ -970,7 +970,7 @@ export const AdminInvoices: React.FC = () => {
                           </span>
                         )}
                         {isPending && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#8B5CF6]/12 text-[#6D28D9] dark:bg-[#8B5CF6]/20 dark:text-[#C4B5FD] border border-[#8B5CF6]/25">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/12 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-500/30">
                             <Clock className="w-3 h-3" />
                             <span>Pendiente</span>
                           </span>
@@ -1027,7 +1027,7 @@ export const AdminInvoices: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openInvoiceViewer(inv, 'recibo')}
-                              className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-500 hover:text-[#8B5CF6] dark:text-slate-400 dark:hover:text-[#C4B5FD] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                              className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                               title="Ver recibo de cobro"
                               aria-label="Ver recibo de cobro"
                             >
@@ -1109,7 +1109,7 @@ export const AdminInvoices: React.FC = () => {
             <button
               type="button"
               onClick={() => setViewerKind((prev) => (prev === 'factura' ? 'recibo' : 'factura'))}
-              className="min-h-[44px] px-4 py-2 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#6D28D9] dark:text-[#C4B5FD] font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer"
             >
               <FileText className="w-4 h-4" />
               <span>{viewerKind === 'factura' ? 'Ver recibo' : 'Ver factura'}</span>

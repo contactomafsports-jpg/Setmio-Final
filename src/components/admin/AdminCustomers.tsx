@@ -1205,7 +1205,7 @@ export const AdminCustomers: React.FC<{
                   }}
                   className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                 >
-                  <MessageCircle className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                  <MessageCircle className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>Nuevo grupo</span>
                 </button>
               </div>
@@ -1620,7 +1620,7 @@ export const AdminCustomers: React.FC<{
                                   group.category === 'level'
                                     ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/45'
                                     : group.category === 'academy'
-                                    ? 'bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-[#C4B5FD] border border-[#8B5CF6]/30'
+                                    ? 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30'
                                     : group.category === 'venue'
                                     ? 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D]'
                                     : 'bg-[#0B1A2D]/10 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D]'
@@ -1650,7 +1650,7 @@ export const AdminCustomers: React.FC<{
 
                           {/* Nombre y Descripción */}
                           <div>
-                            <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition">
+                            <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition">
                               {group.name}
                             </h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">

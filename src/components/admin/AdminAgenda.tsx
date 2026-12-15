@@ -66,7 +66,7 @@ const getVenueBadgeInfo = (venueId?: string) => {
   if (venueId === 'venue-san-mateo')
     return { name: 'Narón', dot: 'bg-[#B7F229]', accent: 'border-l-[#0B1A2D] dark:border-l-[#B7F229]' };
   if (venueId === 'venue-coruna')
-    return { name: 'A Coruña', dot: 'bg-[#8B5CF6]', accent: 'border-l-[#8B5CF6]' };
+    return { name: 'A Coruña', dot: 'bg-sky-500', accent: 'border-l-sky-500' };
   if (venueId === 'venue-santiago')
     return { name: 'Santiago', dot: 'bg-[#0B1A2D] dark:bg-white', accent: 'border-l-[#0B1A2D] dark:border-l-white' };
   if (venueId === 'venue-vigo')
@@ -482,7 +482,7 @@ export const AdminAgenda: React.FC = () => {
 
         <div className="flex items-center gap-2 min-w-0">
           <div className="relative flex items-center justify-center gap-2 text-[14px] font-bold text-[#0B1A2D] dark:text-white cursor-pointer select-none px-3 py-1.5 rounded-full hover:bg-slate-50 dark:hover:bg-[#132A45]/60">
-            <Calendar className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+            <Calendar className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
             <span className="truncate whitespace-nowrap tabular-nums">{formattedDateLabel}</span>
             <input
               ref={dateInputRef}
@@ -511,7 +511,7 @@ export const AdminAgenda: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollToCurrentTime('smooth')}
-              className="min-h-[36px] px-3 rounded-full text-[12px] font-semibold text-[#8B5CF6] dark:text-[#C4B5FD] hover:bg-[#8B5CF6]/12 inline-flex items-center gap-1 transition cursor-pointer shrink-0"
+              className="min-h-[36px] px-3 rounded-full text-[12px] font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center gap-1 transition cursor-pointer shrink-0"
               title="Ir a la hora actual"
             >
               <Clock className="w-3.5 h-3.5" />
@@ -624,7 +624,7 @@ export const AdminAgenda: React.FC = () => {
                       className="absolute left-0 right-0 z-30 pointer-events-none flex items-center"
                       style={{ top: `${liveLineTop}px` }}
                     >
-                      <span className="ml-auto mr-0.5 px-1 py-0.5 rounded bg-[#8B5CF6] text-white text-[10px] font-bold tabular-nums leading-none">
+                      <span className="ml-auto mr-0.5 px-1 py-0.5 rounded bg-sky-600 text-white text-[10px] font-bold tabular-nums leading-none">
                         {`${String(Math.floor(nowMinutes / 60)).padStart(2, '0')}:${String(nowMinutes % 60).padStart(2, '0')}`}
                       </span>
                     </div>
@@ -709,7 +709,7 @@ export const AdminAgenda: React.FC = () => {
                               style={{ top: `${topPx}px`, height: `${heightPx}px` }}
                               className={`absolute left-1 right-1 z-10 rounded-xl px-2 py-1.5 text-left flex flex-col justify-between border border-l-4 ${
                                 isLive
-                                  ? 'border-[#8B5CF6]/45 border-l-[#8B5CF6] bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20'
+                                  ? 'border-sky-500/45 border-l-sky-500 bg-sky-500/10 dark:bg-sky-500/20'
                                   : `border-slate-200/90 dark:border-[#1A314D] ${venueInfo.accent} ${
                                       isFinished
                                         ? 'bg-slate-50/95 dark:bg-[#09182B]/90 opacity-80'
@@ -731,7 +731,7 @@ export const AdminAgenda: React.FC = () => {
                                     </span>
                                   ) : (
                                     <span
-                                      className="w-4 h-4 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] flex items-center justify-center shrink-0"
+                                      className="w-4 h-4 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0"
                                       title={paymentState.label}
                                     >
                                       <Clock className="w-2.5 h-2.5" />
@@ -757,7 +757,7 @@ export const AdminAgenda: React.FC = () => {
                                 {(isLive || isFinished) && (
                                   <span
                                     className={`text-[10px] font-bold truncate ${
-                                      isLive ? 'text-[#8B5CF6]' : 'text-slate-400'
+                                      isLive ? 'text-sky-700 dark:text-sky-300' : 'text-slate-400'
                                     }`}
                                   >
                                     {bookingState.label}
@@ -772,10 +772,10 @@ export const AdminAgenda: React.FC = () => {
                   );
                 })}
 
-                {/* Línea Violeta de Hora Actual */}
+                {/* Línea Activa de Hora Actual */}
                 {showLiveLine && (
                   <div
-                    className="absolute left-[56px] sm:left-[68px] right-0 z-20 pointer-events-none border-t-2 border-[#8B5CF6]"
+                    className="absolute left-[56px] sm:left-[68px] right-0 z-20 pointer-events-none border-t-2 border-sky-500"
                     style={{ top: `${liveLineTop}px` }}
                   />
                 )}
@@ -793,13 +793,13 @@ export const AdminAgenda: React.FC = () => {
             <span>Pagado</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-4 h-4 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] inline-flex items-center justify-center">
+            <span className="w-4 h-4 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 inline-flex items-center justify-center">
               <Clock className="w-2.5 h-2.5" />
             </span>
             <span>Pendiente</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#8B5CF6]" />
+            <span className="w-2 h-2 rounded-full bg-sky-500" />
             <span>En curso</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -994,7 +994,7 @@ export const AdminAgenda: React.FC = () => {
                   Iluminación
                 </span>
                 <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1 mt-0.5">
-                  <Zap className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                  <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                   <span>{selectedCourtInfo.isLightOn ? 'Activa' : 'Auto'}</span>
                 </span>
               </div>

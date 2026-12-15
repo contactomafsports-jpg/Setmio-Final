@@ -318,14 +318,14 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                         isSidebarCollapsed
                           ? `w-11 h-11 mx-auto flex items-center justify-center rounded-full ${
                               isActive
-                                ? 'bg-[#8B5CF6] text-white shadow-2xs'
+                                ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
                                 : isAi
-                                  ? 'text-[#8B5CF6] bg-[#8B5CF6]/10 hover:bg-[#8B5CF6]/20'
+                                  ? 'text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/25 dark:bg-[#B7F229]/15 hover:bg-[#B7F229]/40'
                                   : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white'
                             }`
                           : `w-full flex items-center justify-between px-3 py-2 rounded-full font-semibold ${
                               isActive
-                                ? 'bg-[#8B5CF6] text-white font-bold shadow-2xs'
+                                ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold shadow-2xs'
                                 : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white'
                             }`
                       }`}
@@ -334,9 +334,9 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                         <Icon
                           className={`w-[18px] h-[18px] shrink-0 ${
                             isActive
-                              ? 'text-white'
+                              ? 'text-[#B7F229] dark:text-[#0B1A2D]'
                               : isAi
-                                ? 'text-[#8B5CF6]'
+                                ? 'text-[#0B1A2D] dark:text-[#B7F229]'
                                 : 'text-[#64748B] dark:text-slate-300'
                           }`}
                           strokeWidth={isActive ? 2.3 : 1.9}
@@ -347,9 +347,9 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                             <Icon
                               className={`w-4 h-4 shrink-0 ${
                                 isActive
-                                  ? 'text-white'
+                                  ? 'text-[#B7F229] dark:text-[#0B1A2D]'
                                   : isAi
-                                    ? 'text-[#8B5CF6]'
+                                    ? 'text-[#0B1A2D] dark:text-[#B7F229]'
                                     : 'text-[#64748B] dark:text-slate-400'
                               }`}
                               strokeWidth={isActive ? 2.3 : 1.8}
@@ -360,8 +360,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                             <span
                               className={`text-[9px] uppercase px-1.5 py-0.5 rounded-full font-bold tabular-nums shrink-0 ${
                                 isActive
-                                  ? 'bg-white/20 text-white'
-                                  : 'bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD]'
+                                  ? 'bg-white/20 text-white dark:bg-[#0B1A2D]/15 dark:text-[#0B1A2D]'
+                                  : 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                               }`}
                             >
                               {tab.badge}
@@ -499,7 +499,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                       isActive
                         ? 'bg-[#B7F229] text-[#0B1A2D]'
                         : isAi
-                          ? 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                          ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                           : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
                     }`}
                   >
@@ -511,7 +511,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                       className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${
                         isActive
                           ? 'bg-white/15 text-white dark:bg-[#B7F229]/20 dark:text-[#B7F229]'
-                          : 'bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD]'
+                          : 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                       }`}
                     >
                       {tab.badge}
@@ -712,8 +712,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                     }}
                     className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
                       activeDemoAccount === 'coach'
-                        ? 'bg-[#8B5CF6] text-white'
-                        : 'bg-[#8B5CF6]/10 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/25'
+                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
                     }`}
                   >
                     Profesor Setmio
@@ -726,8 +726,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                     }}
                     className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
                       activeDemoAccount === 'pro_athlete'
-                        ? 'bg-[#8B5CF6] text-white'
-                        : 'bg-[#8B5CF6]/10 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/25'
+                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
                     }`}
                   >
                     Atleta Pro
@@ -740,8 +740,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                     }}
                     className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
                       activeDemoAccount === 'setmio_player'
-                        ? 'bg-[#8B5CF6] text-white'
-                        : 'bg-[#8B5CF6]/10 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/25'
+                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
                     }`}
                   >
                     Jugador Setmio

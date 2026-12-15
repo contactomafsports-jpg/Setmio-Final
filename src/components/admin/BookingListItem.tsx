@@ -225,8 +225,8 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
         <div className="min-w-0 flex-1 space-y-1.5">
           {/* Línea 1: Hora + duración (tabular sin monospace) + fecha opcional */}
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-[#C4B5FD] text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap tabular-nums">
-              <Clock className="w-3 h-3 text-[#8B5CF6] shrink-0" />
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap tabular-nums">
+              <Clock className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>{`${timeText} · ${durationMins} min`}</span>
             </span>
 
@@ -286,7 +286,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
                 <span
                   className={`inline-flex items-center gap-1 text-[11.5px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap tabular-nums ${paymentStatus.badgeClass}`}
                 >
-                  <Clock className="w-3 h-3 text-[#8B5CF6] shrink-0" />
+                  <Clock className="w-3 h-3 text-amber-600 dark:text-amber-300 shrink-0" />
                   <span>
                     {paymentStatus.pendingAmount > 0
                       ? `Pendiente · ${formatEuro(paymentStatus.pendingAmount)}`
@@ -309,7 +309,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
         <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-[#1A314D] space-y-1.5">
           <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
             <span className="inline-flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+              <Users className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
                 {displayedPlayers.length === 1
                   ? '1 jugador'
@@ -328,7 +328,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    p.paid ? 'bg-[#65A30D] dark:bg-[#B7F229]' : 'bg-[#8B5CF6]'
+                    p.paid ? 'bg-[#65A30D] dark:bg-[#B7F229]' : 'bg-amber-500'
                   }`}
                 />
                 <span className="truncate max-w-[135px]">{p.name}</span>

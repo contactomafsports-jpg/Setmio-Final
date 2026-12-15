@@ -138,7 +138,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
 
   if (!canViewConversations) {
     return (
-      <div className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-8 text-center space-y-3">
+      <div className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-8 text-center space-y-3">
         <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-500 mx-auto flex items-center justify-center">
           <Lock className="w-5 h-5" />
         </div>
@@ -277,7 +277,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
       {newThreadOpen && (
         <form
           onSubmit={handleCreateThreadSubmit}
-          className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
+          className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
         >
           <select
             value={newThreadChannel}
@@ -328,7 +328,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Lista de conversaciones */}
         <div
-          className={`lg:col-span-5 bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden ${
+          className={`lg:col-span-5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden ${
             activeConv ? 'hidden lg:block' : 'block'
           }`}
         >
@@ -336,7 +336,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
             <span className="font-bold text-[#0B1A2D] dark:text-white">
               Bandeja multicanal ({filteredConversations.length})
             </span>
-            <span className="text-[11px] font-semibold text-[#8B5CF6] tabular-nums">
+            <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
               {pendingActions.filter((p) => p.status === 'pendiente').length} por confirmar
             </span>
           </div>
@@ -396,13 +396,13 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
 
         {/* Hilo de conversación y acciones */}
         <div
-          className={`lg:col-span-7 bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden ${
+          className={`lg:col-span-7 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden ${
             activeConv ? 'block' : 'hidden lg:block'
           }`}
         >
           {!activeConv ? (
             <div className="p-10 text-center space-y-2">
-              <Bot className="w-6 h-6 text-[#8B5CF6] mx-auto" />
+              <Bot className="w-6 h-6 text-[#0B1A2D] dark:text-[#B7F229] mx-auto" />
               <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                 Selecciona una conversación
               </p>
@@ -456,7 +456,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                       onClick={() => onReturnToAi(activeConv.id)}
                       className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-50 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
-                      <Bot className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                      <Bot className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                       <span>Devolver a la IA</span>
                     </button>
                   ) : (
@@ -496,7 +496,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                       onClick={() => onViewCustomerProfile(activeConv.cliente!.id!)}
                       className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
-                      <User className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                      <User className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                       <span>Ver ficha del cliente</span>
                     </button>
                   )}
@@ -552,7 +552,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                               : msg.autor_nombre || activeConv.cliente?.nombre || 'Cliente'}
                           </span>
                         ) : isAi ? (
-                          <span className="text-[#8B5CF6] inline-flex items-center gap-1">
+                          <span className="text-sky-600 dark:text-sky-400 inline-flex items-center gap-1">
                             <Bot className="w-3 h-3" />
                             IA del club
                           </span>
@@ -584,7 +584,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
               {/* Acciones propuestas por la IA con confirmación */}
               {activePendingActions.length > 0 && (
                 <div className="px-4 sm:px-5 py-3 bg-[#F5F7F8] dark:bg-[#071220] border-t border-slate-200/80 dark:border-[#1A314D] space-y-2.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#6D28D9] dark:text-[#C4B5FD]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                     Acciones propuestas por la IA (requieren confirmación)
                   </div>
                   {activePendingActions.map((act) => (
@@ -640,7 +640,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                 className="p-3.5 sm:p-4 border-t border-slate-100 dark:border-white/5 space-y-2"
               >
                 {activeConv.ia_pausada ? (
-                  <p className="text-[11px] font-medium text-[#6D28D9] dark:text-[#C4B5FD]">
+                  <p className="text-[11px] font-medium text-[#0B1A2D] dark:text-[#B7F229]">
                     IA detenida en esta conversación: tus mensajes se envían como equipo del club.
                   </p>
                 ) : (

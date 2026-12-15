@@ -60,10 +60,10 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Para revisar */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+      <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-[#8B5CF6]" />
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-300" />
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
                 Para revisar ({pendingItems.length})
@@ -96,7 +96,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
 
                   <div className="flex items-center gap-2">
                     {typeof item.valoracion === 'number' && (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#6D28D9] dark:text-[#C4B5FD] tabular-nums">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                         <Star className="w-3.5 h-3.5" />
                         {item.valoracion}/5
                       </span>
@@ -105,7 +105,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                       className={`text-[11px] font-bold ${
                         isFixed
                           ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-                          : 'text-[#6D28D9] dark:text-[#C4B5FD]'
+                          : 'text-amber-700 dark:text-amber-300'
                       }`}
                     >
                       {isFixed ? 'Corregida y guardada' : 'Pendiente de revisión'}
@@ -217,9 +217,9 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
       </section>
 
       {/* Registro de actividad */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+      <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center gap-2">
-          <History className="w-4 h-4 text-[#8B5CF6]" />
+          <History className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
               Registro de actividad
@@ -242,7 +242,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                 </span>{' '}
                 <span className="text-slate-400">({log.rol})</span>
                 <span className="mx-1.5 text-slate-300">·</span>
-                <span className="font-semibold text-[#8B5CF6]">{log.accion}</span>
+                <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229]">{log.accion}</span>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
                   {log.detalle}
                 </p>
@@ -293,7 +293,7 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
     <div className="space-y-6">
       {/* Reglas de privacidad y permisos */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-2">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-5 border border-[#E5E7EB] dark:border-[#1A314D] space-y-2">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
             <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
@@ -305,9 +305,9 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
           </p>
         </div>
 
-        <div className="bg-white dark:bg-[#0E2239] rounded-[22px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-2">
+        <div className="bg-white dark:bg-[#0E2239] rounded-[20px] p-5 border border-[#E5E7EB] dark:border-[#1A314D] space-y-2">
           <div className="flex items-center gap-2">
-            <Lock className="w-4 h-4 text-[#8B5CF6]" />
+            <Lock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
             <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
               Control de acceso por rol
             </h3>
@@ -319,7 +319,7 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
       </div>
 
       {/* Aviso de privacidad configurable en el primer mensaje */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-[22px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3">
+      <section className="bg-white dark:bg-[#0E2239] rounded-[20px] p-5 border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
@@ -372,7 +372,7 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
       </section>
 
       {/* Borrar o anonimizar conversaciones */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+      <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
@@ -423,7 +423,7 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
                       onClick={() => onAnonymizeConversation(conv.id)}
                       className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] disabled:opacity-40 inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
-                      <UserX className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                      <UserX className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                       <span>{conv.anonimizada ? 'Anonimizada' : 'Anonimizar'}</span>
                     </button>
 

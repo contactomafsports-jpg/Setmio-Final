@@ -29,8 +29,8 @@ export const CHANNEL_META: Record<
     label: 'Instagram',
     shortLabel: 'Instagram',
     icon: Instagram,
-    iconColor: 'text-[#8B5CF6]',
-    barColor: 'bg-[#8B5CF6]',
+    iconColor: 'text-sky-600 dark:text-sky-400',
+    barColor: 'bg-sky-600 dark:bg-sky-400',
   },
   facebook: {
     label: 'Facebook',
@@ -50,8 +50,8 @@ export const CHANNEL_META: Record<
     label: 'Chat del portal del club',
     shortLabel: 'Portal club',
     icon: Sparkles,
-    iconColor: 'text-[#8B5CF6]',
-    barColor: 'bg-[#8B5CF6]',
+    iconColor: 'text-[#3F6212] dark:text-[#B7F229]',
+    barColor: 'bg-[#3F6212] dark:bg-[#B7F229]',
   },
 };
 
@@ -78,14 +78,14 @@ export function getStatusLabel(status: AiConversationStatus): {
     case 'esperando_persona':
       return {
         label: 'Esperando persona',
-        dotClass: 'bg-[#8B5CF6]',
-        textClass: 'text-[#6D28D9] dark:text-[#C4B5FD]',
+        dotClass: 'bg-amber-500',
+        textClass: 'text-amber-700 dark:text-amber-300',
       };
     case 'ia_atendiendo':
       return {
         label: 'IA atendiendo',
-        dotClass: 'bg-[#8B5CF6]',
-        textClass: 'text-[#8B5CF6] dark:text-[#C4B5FD]',
+        dotClass: 'bg-sky-600 dark:bg-sky-400',
+        textClass: 'text-sky-700 dark:text-sky-300',
       };
     case 'resuelta':
       return {

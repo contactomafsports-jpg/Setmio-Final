@@ -481,7 +481,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             label: 'Pendiente',
             value: formatEuro(metrics.pendingSum),
             hint: metrics.pendingCount > 0 ? `${metrics.pendingCount} cobros` : 'Al día',
-            tone: metrics.pendingCount > 0 ? 'accent' : 'neutral',
+            tone: metrics.pendingCount > 0 ? 'alert' : 'neutral',
           },
         ]}
       />
@@ -491,7 +491,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           ====================================================================== */}
       <section
         aria-label="Buscador y filtros rápidos de reservas"
-        className="sticky top-[57px] z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-[22px] border border-slate-200/90 dark:border-[#1A314D] p-3.5 sm:p-4 shadow-sm space-y-3"
+        className="sticky top-[57px] z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] p-3.5 sm:p-4 shadow-sm space-y-3"
       >
         {/* Fila 1: Buscador + Botón Filtros en la misma fila */}
         <div className="flex items-center gap-2">
@@ -584,7 +584,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="font-bold text-[#8B5CF6] hover:underline cursor-pointer"
+                className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
               >
                 Limpiar
               </button>

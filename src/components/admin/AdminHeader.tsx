@@ -187,8 +187,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                   onClick={() => switchDemoAccount('coach')}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
                     activeDemoAccount === 'coach'
-                      ? 'bg-[#8B5CF6] text-white'
-                      : 'text-[#64748B] hover:text-[#8B5CF6] dark:hover:text-[#C4B5FD]'
+                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                      : 'text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
                   Profesor Setmio
@@ -198,8 +198,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                   onClick={() => switchDemoAccount('pro_athlete')}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
                     activeDemoAccount === 'pro_athlete'
-                      ? 'bg-[#8B5CF6] text-white'
-                      : 'text-[#64748B] hover:text-[#8B5CF6] dark:hover:text-[#C4B5FD]'
+                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                      : 'text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
                   Atleta Pro
@@ -230,7 +230,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             className="hidden md:inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-full bg-white hover:bg-[#F5F7F8] dark:bg-[#0E2239] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer"
             title="Ver web pública"
           >
-            <Globe className="w-3.5 h-3.5 text-[#8B5CF6]" />
+            <Globe className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
             <span className="truncate max-w-[120px]">Web pública</span>
             <ExternalLink className="w-3 h-3 text-[#64748B]" />
           </button>
@@ -304,7 +304,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           className={`w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer relative shrink-0 ${
             adminTab === 'ai_agent'
               ? 'bg-[#B7F229] text-[#0B1A2D] shadow-2xs'
-              : 'text-[#8B5CF6] hover:bg-[#8B5CF6]/12'
+              : 'text-[#0B1A2D] dark:text-[#B7F229] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]'
           }`}
           title="Agente IA"
           aria-label="Abrir Agente IA"

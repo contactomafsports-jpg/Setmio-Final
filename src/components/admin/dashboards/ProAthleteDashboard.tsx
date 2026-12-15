@@ -467,7 +467,7 @@ export const ProAthleteDashboard: React.FC = () => {
             <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
               Exhibiciones y clínics
             </h2>
-            <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD] text-[11px] font-extrabold tabular-nums shrink-0">
+            <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-extrabold tabular-nums shrink-0">
               {exhibitionsList.length}
             </span>
           </div>
@@ -566,8 +566,8 @@ export const ProAthleteDashboard: React.FC = () => {
               <div className="flex items-start justify-between gap-3 min-w-0">
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-[#C4B5FD] text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap tabular-nums">
-                      <Calendar className="w-3 h-3 text-[#8B5CF6] shrink-0" />
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap tabular-nums">
+                      <Calendar className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                       <span>{evt.date}</span>
                     </span>
                     <span className="text-[11px] font-bold uppercase text-[#64748B] dark:text-slate-300">

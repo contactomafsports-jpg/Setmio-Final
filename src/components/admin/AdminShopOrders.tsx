@@ -548,7 +548,7 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
         <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <ImageIcon className="w-4 h-4 text-[#8B5CF6]" />
+              <ImageIcon className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
               <div>
                 <span className="font-bold text-[#0B1A2D] dark:text-white block">
                   Galería multimedia ({galleryImages.length})
@@ -559,7 +559,7 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
               </div>
             </div>
             <label className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-[11px] text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
-              <Upload className="w-3.5 h-3.5 text-[#8B5CF6]" />
+              <Upload className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
               <span>Subir foto</span>
               <input
                 type="file"
@@ -628,7 +628,7 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
                       <button
                         type="button"
                         onClick={() => setGalleryCover(idx)}
-                        className="w-7 h-7 rounded-full bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD] flex items-center justify-center cursor-pointer"
+                        className="w-7 h-7 rounded-full bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center cursor-pointer"
                         title="Fijar como portada"
                         aria-label="Fijar como portada"
                       >
@@ -661,9 +661,9 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
                   onClick={() =>
                     setGalleryImages((prev) => (prev.includes(preset.url) ? prev : [...prev, preset.url]))
                   }
-                  className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:border-[#8B5CF6] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Plus className="w-3 h-3 text-[#8B5CF6]" />
+                  <Plus className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <span>{preset.label}</span>
                 </button>
               ))}
@@ -1257,7 +1257,7 @@ export const AdminShopOrders: React.FC<{
           const stockBadgeClass = isOutOfStock
             ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/30'
             : isLowStock
-              ? 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] border-[#8B5CF6]/35'
+              ? 'bg-amber-500/12 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border-amber-500/30'
               : 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55';
           const unitCost = getProductCost(liveProductDetail.price);
           const marginPct = getProductMarginPercent(liveProductDetail.price);
@@ -1434,7 +1434,7 @@ export const AdminShopOrders: React.FC<{
               <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                    <Building2 className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    <Building2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                     <span>Stock por sede</span>
                   </span>
                   <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
@@ -1504,7 +1504,7 @@ export const AdminShopOrders: React.FC<{
                     }}
                     className="min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
                   >
-                    <Boxes className="w-4 h-4 text-[#8B5CF6]" />
+                    <Boxes className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                     <span>Stock</span>
                   </button>
                   <button
@@ -1582,7 +1582,7 @@ export const AdminShopOrders: React.FC<{
                   }}
                   className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                 >
-                  <ShoppingBag className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                  <ShoppingBag className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>Nuevo Pedido</span>
                 </button>
               </div>
@@ -1659,7 +1659,7 @@ export const AdminShopOrders: React.FC<{
           {/* Gráfico Interactivo + Top Ventas del Mes */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
             {/* Evolución de Ingresos (Responsive, Sin Desborde en Móvil) */}
-            <div className="lg:col-span-7 p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4 min-w-0 overflow-hidden">
+            <div className="lg:col-span-7 p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4 min-w-0 overflow-hidden">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
@@ -1750,8 +1750,8 @@ export const AdminShopOrders: React.FC<{
                           style={{ height: `${heightPercent}%` }}
                           className={`w-full rounded-t-lg sm:rounded-t-xl transition-all duration-150 ${
                             isSelected
-                              ? 'bg-[#0B1A2D] dark:bg-[#B7F229] ring-2 ring-[#B7F229]/60 dark:ring-[#8B5CF6]/50'
-                              : 'bg-slate-200/90 dark:bg-[#1A314D] group-hover:bg-[#8B5CF6]/55 dark:group-hover:bg-[#8B5CF6]/65'
+                              ? 'bg-[#0B1A2D] dark:bg-[#B7F229] ring-2 ring-[#B7F229]/60 dark:ring-[#B7F229]/40'
+                              : 'bg-slate-200/90 dark:bg-[#1A314D] group-hover:bg-[#0B1A2D]/40 dark:group-hover:bg-[#B7F229]/50'
                           }`}
                         />
                       </div>
@@ -1772,12 +1772,12 @@ export const AdminShopOrders: React.FC<{
             </div>
 
             {/* Top Ventas del Mes (Sin Cajas Anidadas + Miniaturas Uniformes) */}
-            <div className="lg:col-span-5 p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3 min-w-0">
+            <div className="lg:col-span-5 p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-3 min-w-0">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[#1A314D]">
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white break-words">
                   Top Ventas del Mes
                 </h2>
-                <span className="text-[11px] font-bold text-[#8B5CF6] dark:text-[#B7F229] shrink-0">
+                <span className="text-[11px] font-bold text-[#64748B] dark:text-[#B7F229] shrink-0">
                   Ranking
                 </span>
               </div>
@@ -1905,7 +1905,7 @@ export const AdminShopOrders: React.FC<{
                             {p.brand}
                           </span>
                           {isLowStock && (
-                            <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#8B5CF6] text-white font-bold text-[10px]">
+                            <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-amber-600 text-white font-bold text-[10px]">
                               Stock bajo
                             </span>
                           )}
@@ -1946,7 +1946,7 @@ export const AdminShopOrders: React.FC<{
                                 isOut
                                   ? 'text-rose-600 dark:text-rose-400'
                                   : isLowStock
-                                  ? 'text-[#6D28D9] dark:text-[#C4B5FD]'
+                                  ? 'text-amber-700 dark:text-amber-300'
                                   : 'text-[#64748B] dark:text-slate-400'
                               }`}
                             >
@@ -2121,7 +2121,7 @@ export const AdminShopOrders: React.FC<{
                               <button
                                 type="button"
                                 onClick={() => navigateToPlayerProfile(o.customerName, 'pos_cafe')}
-                                className="text-[11px] text-[#8B5CF6] dark:text-[#B7F229] font-bold hover:underline cursor-pointer shrink-0"
+                                className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-bold hover:underline cursor-pointer shrink-0"
                               >
                                 ({o.memberNum})
                               </button>
@@ -2167,7 +2167,7 @@ export const AdminShopOrders: React.FC<{
                             o.status === 'entregado'
                               ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/50'
                               : o.status === 'preparado'
-                              ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD] border-[#8B5CF6]/30'
+                              ? 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border-sky-500/30'
                               : o.status === 'cancelado'
                               ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60'
                               : 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
@@ -2230,7 +2230,7 @@ export const AdminShopOrders: React.FC<{
                               <button
                                 type="button"
                                 onClick={() => navigateToPlayerProfile(o.customerName, 'pos_cafe')}
-                                className="text-[10px] text-[#8B5CF6] dark:text-[#B7F229] font-bold hover:underline cursor-pointer"
+                                className="text-[10px] text-[#0B1A2D] dark:text-[#B7F229] font-bold hover:underline cursor-pointer"
                                 title="Ver ficha socio"
                               >
                                 ({o.memberNum})
@@ -2270,7 +2270,7 @@ export const AdminShopOrders: React.FC<{
                               o.status === 'entregado'
                                 ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/50'
                                 : o.status === 'preparado'
-                                ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD] border-[#8B5CF6]/30'
+                                ? 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border-sky-500/30'
                                 : o.status === 'cancelado'
                                 ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60'
                                 : 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
@@ -2462,7 +2462,7 @@ export const AdminShopOrders: React.FC<{
 
           <div className={ADMIN_FORM_SECTION_CLASS}>
             <h3 className={`${ADMIN_FORM_SECTION_TITLE_CLASS} flex items-center gap-2`}>
-              <CreditCard className="w-4 h-4 text-[#8B5CF6]" />
+              <CreditCard className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
               <span>3. Método de Cobro</span>
             </h3>
 
@@ -2516,7 +2516,7 @@ export const AdminShopOrders: React.FC<{
           <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-2.5">
               <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                <Receipt className="w-4 h-4 text-[#8B5CF6]" />
+                <Receipt className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>Resumen del Pedido</span>
               </h3>
               <span className="text-xs tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">

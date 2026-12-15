@@ -572,7 +572,7 @@ export const ClubDashboard: React.FC = () => {
               <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words">
                 Partidas
               </h2>
-              <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD] text-[11px] font-extrabold tabular-nums shrink-0">
+              <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-extrabold tabular-nums shrink-0">
                 {incompleteOpenMatches.length}
               </span>
             </div>
@@ -649,7 +649,7 @@ export const ClubDashboard: React.FC = () => {
                       {Array.from({ length: openSlots }).map((_, slotIdx) => (
                         <span
                           key={`${m.id}-free-${slotIdx}`}
-                          className="w-7 h-7 rounded-full border border-dashed border-[#8B5CF6]/70 bg-[#8B5CF6]/8 text-[#8B5CF6] text-[11px] font-semibold flex items-center justify-center"
+                          className="w-7 h-7 rounded-full border border-dashed border-slate-400/70 dark:border-[#B7F229]/50 bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-[#B7F229] text-[11px] font-semibold flex items-center justify-center"
                         >
                           ·
                         </span>

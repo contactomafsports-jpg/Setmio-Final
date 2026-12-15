@@ -615,8 +615,8 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   <span>Pagado</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#8B5CF6]/25 border border-[#8B5CF6]/50 text-white text-[11.5px] font-bold whitespace-nowrap tabular-nums">
-                  <Clock className="w-3 h-3 text-[#C4B5FD] shrink-0" />
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11.5px] font-bold whitespace-nowrap tabular-nums">
+                  <Clock className="w-3 h-3 text-amber-300 shrink-0" />
                   <span>Pendiente · {formatEuro(remainingToCharge)}</span>
                 </span>
               )}
@@ -644,9 +644,9 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
 
       {/* Panel inline de Reasignar pista si se activa desde ··· */}
       {isReassigning && (
-        <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#8B5CF6]/40 p-4 space-y-3">
+        <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#0B1A2D]/25 dark:border-[#B7F229]/40 p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-bold uppercase tracking-wider text-[#8B5CF6]">
+            <span className="text-[12px] font-bold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
               Reasignar pista
             </span>
             <button
@@ -766,7 +766,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   </div>
                   <div
                     className={`inline-flex items-center gap-1 text-[11px] font-bold ${
-                      p.paid ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#8B5CF6]'
+                      p.paid ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-amber-700 dark:text-amber-300'
                     }`}
                   >
                     {p.paid ? (
@@ -802,7 +802,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               {isPaid ? (
                 <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
               ) : (
-                <Clock className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
               )}
               <span>{unifiedPaymentStatus.label}</span>
             </span>
@@ -816,7 +816,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               Cobrado: {formatEuro(unifiedPaymentStatus.paidAmount)}
             </div>
             {unifiedPaymentStatus.pendingAmount > 0 && (
-              <div className="text-[#8B5CF6] font-bold">
+              <div className="text-amber-700 dark:text-amber-300 font-bold">
                 Pendiente: {formatEuro(unifiedPaymentStatus.pendingAmount)}
               </div>
             )}
@@ -827,7 +827,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           <div className="pt-3 space-y-2 border-t border-slate-100 dark:border-[#1A314D]">
             <div className="flex items-center justify-between">
               <span className="text-[11.5px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Trophy className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <Trophy className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>Resultado competitivo (ELO)</span>
               </span>
               {isScoreSaved && (
@@ -890,7 +890,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                     className={`w-3.5 h-3.5 shrink-0 ${
                       reservation.lightsStatus === 'on'
                         ? 'text-[#B7F229] fill-[#B7F229]'
-                        : 'text-[#8B5CF6]'
+                        : 'text-[#64748B] dark:text-slate-300'
                     }`}
                   />
                   {reservation.lightsStatus === 'on' ? 'Luces encendidas' : 'Luces programadas'}
@@ -1221,7 +1221,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   Cancelación gratuita ({hoursUntilMatch.toFixed(1)} h restantes) · Reembolso: {formatEuro(refundAmount)}
                 </div>
               ) : (
-                <div className="font-semibold text-[#8B5CF6] tabular-nums">
+                <div className="font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
                   Fuera de plazo ({cancellationPenaltyPercent}% retención) · Retención {formatEuro(retentionAmount)} · Reembolso {formatEuro(refundAmount)}
                 </div>
               )}
@@ -1454,7 +1454,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                   </div>
                   <div className="text-right">
                     <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Restante</div>
-                    <div className="tabular-nums text-[14px] font-extrabold text-[#8B5CF6]">
+                    <div className="tabular-nums text-[14px] font-extrabold text-amber-700 dark:text-amber-300">
                       {formatEuro(remainingToCharge)}
                     </div>
                   </div>
@@ -1511,7 +1511,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                               className={`text-[11px] font-semibold ${
                                 p.paid
                                   ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-                                  : 'text-[#8B5CF6]'
+                                  : 'text-amber-700 dark:text-amber-300'
                               }`}
                             >
                               {p.paid ? 'Pagado' : 'Pendiente de cobro'}
@@ -1628,7 +1628,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               </span>
               <span className="text-slate-300 dark:text-slate-700">·</span>
               <span className="inline-flex items-center gap-1 tabular-nums">
-                <Clock className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <Clock className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                 {cleanTimeSlot}
               </span>
             </div>

@@ -1113,7 +1113,7 @@ export const AdminMatches: React.FC = () => {
               ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/30'
               : liveDetailMatch.players.length >= 4
                 ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                : 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] border-[#8B5CF6]/35';
+                : 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border-sky-500/35';
           const matchStartHour = extractTimeHmSafe(liveDetailMatch.startTime);
 
           return (
@@ -1209,8 +1209,8 @@ export const AdminMatches: React.FC = () => {
                   <section className="pb-4 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <Clock className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#6D28D9] dark:text-[#C4B5FD] truncate tabular-nums">
+                        <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300 truncate tabular-nums">
                           Solicitudes pendientes ({pendingRequests.length})
                         </span>
                       </div>
@@ -1225,7 +1225,7 @@ export const AdminMatches: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="divide-y divide-[#8B5CF6]/20 rounded-[20px] border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/15 overflow-hidden">
+                    <div className="divide-y divide-amber-500/20 rounded-[20px] border border-amber-500/35 bg-amber-500/8 dark:bg-amber-500/12 overflow-hidden">
                       {pendingRequests.map((req) => (
                         <div
                           key={req.id}
@@ -1626,7 +1626,7 @@ export const AdminMatches: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por pista, jugador, nivel o fecha..."
-              className="w-full h-12 pl-10.5 pr-10 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-sm font-medium text-[#0B1A2D] dark:text-white placeholder-slate-400 shadow-xs focus:outline-none focus:border-[#8B5CF6] transition-colors"
+              className="w-full h-12 pl-10.5 pr-10 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-sm font-medium text-[#0B1A2D] dark:text-white placeholder-slate-400 shadow-xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors"
             />
             {search && (
               <button
@@ -1646,7 +1646,7 @@ export const AdminMatches: React.FC = () => {
             onClick={openFilterModal}
             className={`min-h-[48px] h-12 px-4 sm:px-5 bg-white dark:bg-[#0E2239] border rounded-full shadow-xs active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0 text-sm font-semibold ${
               activeFiltersCount > 0
-                ? 'border-[#8B5CF6] text-[#8B5CF6]'
+                ? 'border-[#0B1A2D] text-[#0B1A2D] dark:border-[#B7F229] dark:text-[#B7F229]'
                 : 'border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-200 hover:text-[#0B1A2D] dark:hover:text-white hover:border-slate-300'
             }`}
             title="Más filtros"
@@ -1655,7 +1655,7 @@ export const AdminMatches: React.FC = () => {
             <Filter className="w-4 h-4" />
             <span className="hidden sm:inline">Filtros</span>
             {activeFiltersCount > 0 && (
-              <span className="w-5 h-5 rounded-full bg-[#8B5CF6] text-white text-xs flex items-center justify-center font-bold">
+              <span className="w-5 h-5 rounded-full bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] text-xs flex items-center justify-center font-bold">
                 {activeFiltersCount}
               </span>
             )}
@@ -1868,7 +1868,7 @@ export const AdminMatches: React.FC = () => {
                       </span>
                     )}
 
-                    <span className="bg-[#8B5CF6]/10 text-[#8B5CF6] dark:text-[#a78bfa] text-[11px] font-semibold px-2 py-0.5 sm:py-1 rounded-md whitespace-nowrap shrink-0">
+                    <span className="bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 text-[11px] font-semibold px-2 py-0.5 sm:py-1 rounded-md whitespace-nowrap shrink-0">
                       {m.gender === 'female' ? 'Femenina' : m.gender === 'mixed' ? 'Mixta' : 'Masculina'}
                     </span>
                   </div>
@@ -1976,7 +1976,7 @@ export const AdminMatches: React.FC = () => {
                             e.stopPropagation();
                             setSelectedMatchForAdd(m);
                           }}
-                          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center text-slate-400 hover:border-[#8B5CF6] hover:text-[#8B5CF6] transition-colors cursor-pointer bg-slate-50/70 dark:bg-slate-800/40 shrink-0"
+                          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center text-slate-400 hover:border-[#0B1A2D] hover:text-[#0B1A2D] dark:hover:border-[#B7F229] dark:hover:text-[#B7F229] transition-colors cursor-pointer bg-slate-50/70 dark:bg-slate-800/40 shrink-0"
                           title="Inscribir jugador en esta plaza"
                           aria-label="Inscribir jugador en esta plaza"
                         >
@@ -1996,7 +1996,7 @@ export const AdminMatches: React.FC = () => {
                   <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400 dark:text-slate-500">
                     <span>D Drive · R Revés · A Ambas</span>
                     {pendingReqsCount > 0 && (
-                      <span className="inline-flex items-center gap-1 font-bold text-[#6D28D9] dark:text-[#C4B5FD] tabular-nums">
+                      <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                         <Clock className="w-3 h-3 shrink-0" />
                         <span>{pendingReqsCount} solicitud{pendingReqsCount > 1 ? 'es' : ''} pendiente{pendingReqsCount > 1 ? 's' : ''}</span>
                       </span>
@@ -2087,7 +2087,7 @@ export const AdminMatches: React.FC = () => {
                 value={tempSearch}
                 onChange={(e) => setTempSearch(e.target.value)}
                 placeholder="Buscar por pista, grupo o jugador..."
-                className="w-full h-11 pl-10 pr-10 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#8B5CF6]"
+                className="w-full h-11 pl-10 pr-10 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
               />
               {tempSearch && (
                 <button
@@ -2284,7 +2284,7 @@ export const AdminMatches: React.FC = () => {
                       const found = registeredClubMembers.find((m) => m.name === e.target.value);
                       if (found) setGuestLevel(found.level);
                     }}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white font-bold focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white font-bold focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   >
                     {registeredClubMembers.map((m) => (
                       <option key={m.name} value={m.name}>
@@ -2306,7 +2306,7 @@ export const AdminMatches: React.FC = () => {
                       value={externalPlayerName}
                       onChange={(e) => setExternalPlayerName(e.target.value)}
                       placeholder="Ej. Lucas Rey"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                       required
                     />
                   </div>
@@ -2349,7 +2349,7 @@ export const AdminMatches: React.FC = () => {
                       value={externalContact}
                       onChange={(e) => setExternalContact(e.target.value)}
                       placeholder={externalChannel === 'whatsapp' ? '+34 600 000 000' : 'jugador@email.com'}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                       required
                     />
                   </div>
@@ -2366,7 +2366,7 @@ export const AdminMatches: React.FC = () => {
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder="Ej. Lucas Rey Domínguez"
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white font-bold focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white font-bold focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     required
                   />
                 </div>
@@ -2384,7 +2384,7 @@ export const AdminMatches: React.FC = () => {
                     max="7.0"
                     value={guestLevel}
                     onChange={(e) => setGuestLevel(parseFloat(e.target.value))}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                     required
                   />
                 </div>
@@ -2395,7 +2395,7 @@ export const AdminMatches: React.FC = () => {
                   <select
                     value={guestPosition}
                     onChange={(e) => setGuestPosition(e.target.value as any)}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   >
                     <option value="both">Indiferente / Ambas</option>
                     <option value="drive">Drive (Derecha)</option>
@@ -2416,7 +2416,7 @@ export const AdminMatches: React.FC = () => {
                     placeholder={`Por defecto (${formatEuro(selectedMatchForAdd.pricePerPlayer)})`}
                     value={customPlayerFee}
                     onChange={(e) => setCustomPlayerFee(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                   <span className="text-xs text-slate-400 font-bold shrink-0">€</span>
                 </div>
@@ -2738,10 +2738,10 @@ export const AdminMatches: React.FC = () => {
             <div className="p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs space-y-2">
               <div className="flex items-center justify-between font-bold text-[#0B1A2D] dark:text-white">
                 <span className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <Clock className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <span>{notifyGroupMatch.courtName} · {notifyGroupMatch.startTime.replace('T', ' ')}</span>
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] font-bold text-[10px] tabular-nums">
+                <span className="px-2 py-0.5 rounded-full bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold text-[10px] tabular-nums">
                   {4 - notifyGroupMatch.players.length} plazas libres
                 </span>
               </div>
@@ -2809,7 +2809,7 @@ export const AdminMatches: React.FC = () => {
                     <select
                       value={selectedGroupIdForNotification}
                       onChange={(e) => setSelectedGroupIdForNotification(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6] font-bold"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-bold"
                     >
                       {playerGroups.map((g) => (
                         <option key={g.id} value={g.id}>
@@ -2826,7 +2826,7 @@ export const AdminMatches: React.FC = () => {
                     <select
                       value={selectedGroupIdForNotification}
                       onChange={(e) => setSelectedGroupIdForNotification(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6] font-bold"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] font-bold"
                     >
                       <option value="team-masc-1">Equipo A Masculino (1ª Categoría Federada · 12 jug.)</option>
                       <option value="team-fem-2">Equipo B Femenino (2ª Categoría Federada · 10 jug.)</option>
@@ -2853,7 +2853,7 @@ export const AdminMatches: React.FC = () => {
                   required
                   value={convocatoriaCustomSubject}
                   onChange={(e) => setConvocatoriaCustomSubject(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 
@@ -2866,7 +2866,7 @@ export const AdminMatches: React.FC = () => {
                   required
                   value={convocatoriaCustomMessage}
                   onChange={(e) => setConvocatoriaCustomMessage(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                 />
               </div>
 

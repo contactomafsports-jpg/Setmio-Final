@@ -349,6 +349,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
 
       {/* Barra resumen unificada */}
       <AdminKPIStrip
+        density="compact"
         items={[
           {
             id: 'bookings-month',
@@ -488,7 +489,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                                 ? 'text-rose-500'
                                 : isPaid
                                 ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-                                : 'text-[#8B5CF6] dark:text-[#C4B5FD]'
+                                : 'text-amber-700 dark:text-amber-300'
                             }`}
                           >
                             {b.status === 'canceled'
@@ -708,7 +709,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   }}
                   className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition hover:opacity-90"
                 >
-                  <FileText className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#8B5CF6]" />
+                  <FileText className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D]" />
                   <span>Ver extracto</span>
                 </button>
               </div>
@@ -743,7 +744,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                             </div>
                             <span
                               className={`text-[11px] font-bold ${
-                                isPaid ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#8B5CF6] dark:text-[#C4B5FD]'
+                                isPaid ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-amber-700 dark:text-amber-300'
                               }`}
                             >
                               {isPaid ? 'Cobrado' : 'Pendiente'}
@@ -791,7 +792,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                             className="min-h-[36px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer hover:border-[#0B1A2D] dark:hover:border-[#B7F229]"
                             title="Abrir recibo en visor"
                           >
-                            <Receipt className="w-3 h-3 text-[#8B5CF6]" />
+                            <Receipt className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                             <span>Recibo</span>
                           </button>
                         </div>

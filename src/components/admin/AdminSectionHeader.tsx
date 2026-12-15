@@ -190,7 +190,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
           <span className="flex items-center gap-2">
             <Layers
               className={`w-3.5 h-3.5 shrink-0 ${
-                effectiveConsolidated ? 'text-[#B7F229] dark:text-[#0B1A2D]' : 'text-[#8B5CF6]'
+                effectiveConsolidated ? 'text-[#B7F229] dark:text-[#0B1A2D]' : 'text-[#0B1A2D] dark:text-[#B7F229]'
               }`}
             />
             <span>Todas las sedes ({activeVenuesCount})</span>
@@ -255,7 +255,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             aria-expanded={isVenueSelectorOpen}
           >
             {effectiveConsolidated ? (
-              <Layers className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+              <Layers className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
             ) : (
               <Building2 className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300 shrink-0" />
             )}

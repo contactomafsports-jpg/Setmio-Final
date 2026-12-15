@@ -140,8 +140,8 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
   return (
     <div className="space-y-6">
       {!canManageSettings && (
-        <div className="bg-white dark:bg-[#0E2239] rounded-[16px] p-4 border border-[#8B5CF6]/40 flex items-center gap-3 text-xs">
-          <Lock className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+        <div className="bg-white dark:bg-[#0E2239] rounded-[16px] p-4 border border-amber-300 dark:border-amber-500/40 flex items-center gap-3 text-xs">
+          <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
           <span className="text-slate-600 dark:text-slate-300">
             Modo solo lectura: necesitas permiso de Propietario o Administrador para modificar canales, reglas o conocimiento del agente.
           </span>
@@ -149,10 +149,10 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
       )}
 
       {/* 1. Motor de IA Propia o Setmio Cloud */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-5 space-y-4">
+      <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Bot className="w-4 h-4 text-[#8B5CF6]" />
+            <Bot className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
                 Motor de IA (Setmio o IA propia)
@@ -303,7 +303,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
       </section>
 
       {/* 2. Canales */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+      <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
@@ -404,7 +404,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
           <div className="p-5 bg-slate-50 dark:bg-[#071220] border-t border-slate-200/80 dark:border-[#1A314D] space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#8B5CF6]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#B7F229]">
                   Pasos de conexión · {guide.proveedor}
                 </span>
                 <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white mt-0.5">
@@ -464,9 +464,9 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Horario y Capacidades */}
         <div className="space-y-4">
-          <section className="bg-white dark:bg-[#0E2239] rounded-[22px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3">
+          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3">
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#8B5CF6]" />
+              <Clock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                 Horario de actuación
               </h2>
@@ -520,9 +520,9 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             </div>
           </section>
 
-          <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/5 flex items-center gap-2">
-              <Bot className="w-4 h-4 text-[#8B5CF6]" />
+              <Bot className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                 Permisos operativos del agente
               </h2>
@@ -604,9 +604,9 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
             </div>
           </section>
 
-          <section className="bg-white dark:bg-[#0E2239] rounded-[22px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3.5 text-xs">
+          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3.5 text-xs">
             <div className="flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-[#8B5CF6]" />
+              <Sliders className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                 Límites de seguridad
               </h2>
@@ -703,9 +703,9 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
 
         {/* Cuándo pasar a una persona + Identidad / Marca blanca */}
         <div className="space-y-4">
-          <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/5 flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-[#8B5CF6]" />
+              <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                 Cuándo pasar a una persona
               </h2>
@@ -783,7 +783,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
           </section>
 
           {/* Identidad, saludo, idioma y marca blanca */}
-          <section className="bg-white dark:bg-[#0E2239] rounded-[22px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3.5">
+          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3.5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                 Identidad y marca blanca
@@ -872,10 +872,10 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
       </div>
 
       {/* 3. Conocimiento editable por el club */}
-      <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
+      <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-[#8B5CF6]" />
+            <BookOpen className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
                 Conocimiento del club
@@ -996,7 +996,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#8B5CF6]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#B7F229]">
                       {catLabel}
                     </span>
                     <span className="text-sm font-bold text-[#0B1A2D] dark:text-white">

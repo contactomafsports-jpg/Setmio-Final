@@ -885,7 +885,7 @@ export const AdminSettings: React.FC = () => {
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             eff.isInherited
                               ? 'bg-slate-100 dark:bg-[#071220] text-[#64748B] dark:text-slate-300'
-                              : 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD]'
+                              : 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                           }`}
                         >
                           {eff.isInherited ? 'Heredado del club' : 'Personalizado en esta sede'}
@@ -1029,7 +1029,7 @@ export const AdminSettings: React.FC = () => {
                   }
                   className={`p-4 rounded-[18px] border text-left transition cursor-pointer ${
                     !venueOverrideDraft.inheritClubSettings
-                      ? 'border-[#8B5CF6] bg-white dark:bg-[#0E2239]'
+                      ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-white dark:bg-[#0E2239]'
                       : 'border-slate-200/80 dark:border-[#1A314D]'
                   }`}
                 >
