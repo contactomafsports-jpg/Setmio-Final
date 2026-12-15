@@ -430,9 +430,15 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   return (
     <div className="space-y-7 sm:space-y-8 text-[#0B1A2D] dark:text-slate-100 max-w-7xl mx-auto pb-12 font-sans antialiased">
       <AdminSectionHeader
+        variant="secondary"
         title="Todas las reservas"
         allowAllVenues={true}
         onBack={handleGoToAgenda}
+        rightDatum={
+          <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+            {filteredBookings.length} {filteredBookings.length === 1 ? 'reserva' : 'reservas'}
+          </span>
+        }
         rightSlot={
           <button
             type="button"
@@ -473,7 +479,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           ====================================================================== */}
       <section
         aria-label="Buscador y filtros rápidos de reservas"
-        className="sticky top-2 z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-[22px] border border-slate-200/90 dark:border-[#1A314D] p-3.5 sm:p-4 shadow-sm space-y-3"
+        className="sticky top-[62px] z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-[22px] border border-slate-200/90 dark:border-[#1A314D] p-3.5 sm:p-4 shadow-sm space-y-3"
       >
         {/* Fila 1: Buscador + Botón Filtros en la misma fila */}
         <div className="flex items-center gap-2">

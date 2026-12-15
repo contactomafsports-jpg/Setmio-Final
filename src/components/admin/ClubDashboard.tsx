@@ -237,7 +237,7 @@ export const ClubDashboard: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto pb-10 space-y-8 sm:space-y-9 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* ======================================================================
-          1. CABECERA PRINCIPAL: SALUDO + SEDE IZQ + ACCIÓN +48 DERECHA
+          1. CABECERA PRINCIPAL: SALUDO + SEDE IZQ + CONFIGURACIÓN DERECHA
           ====================================================================== */}
       <AdminSectionHeader
         title={`Hola, ${firstName}`}
@@ -245,6 +245,17 @@ export const ClubDashboard: React.FC = () => {
         eyebrow={currentTenant?.name}
         variant="principal"
         allowAllVenues={true}
+        rightSlot={
+          <button
+            type="button"
+            onClick={() => navigateAdmin('settings', '/gestion/ajustes')}
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
+            title="Configuración"
+            aria-label="Configuración"
+          >
+            <Settings className="w-5 h-5" />
+          </button>
+        }
       />
 
       {/* ======================================================================

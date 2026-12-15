@@ -119,6 +119,8 @@ export const AdminSettings: React.FC = () => {
   >(resolveSectionFromPath);
 
   const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const tabsScrollRef = useRef<HTMLDivElement | null>(null);
+  const hasMountedTabsRef = useRef(false);
 
   // Sync URL subroutes
   useEffect(() => {
@@ -129,13 +131,39 @@ export const AdminSettings: React.FC = () => {
     return () => window.removeEventListener('popstate', handleUrlSettings);
   }, []);
 
-  // Ensure active tab pill is always scrolled into view cleanly on mobile & desktop
+  // Ensure active tab pill is always centered/visible horizontally without vertical page scroll
   useEffect(() => {
-    const el = tabButtonRefs.current[activeSection];
-    if (!el) return;
-    requestAnimationFrame(() => {
-      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    const centerActiveTab = (behavior: ScrollBehavior) => {
+      const container = tabsScrollRef.current;
+      const el = tabButtonRefs.current[activeSection];
+      if (!container || !el) return;
+      const containerWidth = container.clientWidth;
+      const maxScroll = Math.max(0, container.scrollWidth - containerWidth);
+      const targetLeft = Math.min(
+        maxScroll,
+        Math.max(0, el.offsetLeft - (containerWidth - el.offsetWidth) / 2)
+      );
+      container.scrollTo({ left: targetLeft, behavior });
+    };
+
+    const behavior: ScrollBehavior = hasMountedTabsRef.current ? 'smooth' : 'auto';
+    hasMountedTabsRef.current = true;
+
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      centerActiveTab(behavior);
+      raf2 = requestAnimationFrame(() => centerActiveTab(behavior));
     });
+    const timer = window.setTimeout(() => centerActiveTab('auto'), 140);
+    const onResize = () => centerActiveTab('auto');
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', onResize);
+    };
   }, [activeSection]);
 
   // Venues & Inheritance State
@@ -736,6 +764,7 @@ export const AdminSettings: React.FC = () => {
       <AdminHorizontalScroll
         fadeSurface="page"
         bleedOnMobile={true}
+        scrollContainerRef={tabsScrollRef}
         className="border-b border-slate-200/80 dark:border-[#1A314D]"
         trackClassName="flex items-center gap-1.5 sm:gap-2 pb-3 min-w-max"
       >
@@ -759,7 +788,7 @@ export const AdminSettings: React.FC = () => {
                     );
                   }
                 }}
-                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer snap-center ${
+                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   active
                     ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#0E2239]'

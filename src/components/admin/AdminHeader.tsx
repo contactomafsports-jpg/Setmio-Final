@@ -63,9 +63,38 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [langDropdownOpen]);
 
-  // Secundaria: sin cabecera global
+  const showCollapsedTitle = isTitleCollapsed && Boolean(stickyTitle);
+
+  // Secundaria: barra fija con volver + título + dato relevante derecha SOLO cuando el título sale de pantalla
   if (pageArchetype === 'secundaria') {
-    return null;
+    if (!showCollapsedTitle) {
+      return null;
+    }
+    const secondaryBack =
+      backAction || (() => (onSelectTab ? onSelectTab('dashboard') : setAdminTab('dashboard')));
+
+    return (
+      <header className="fixed top-0 left-0 right-0 md:left-64 z-40 h-14 px-3.5 sm:px-6 flex items-center justify-between gap-2.5 bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] shadow-2xs animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={secondaryBack}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
+            title="Volver"
+            aria-label="Volver"
+          >
+            <ArrowLeft className="w-4.5 h-4.5 stroke-[2.2]" />
+          </button>
+          <span className="text-[15px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+            {stickyTitle}
+          </span>
+        </div>
+
+        {statusBadge && (
+          <div className="flex items-center gap-2 shrink-0">{statusBadge}</div>
+        )}
+      </header>
+    );
   }
 
   const isSubPageMode = pageArchetype === 'detalle' || pageArchetype === 'formulario';
@@ -73,7 +102,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     pageArchetype === 'detalle'
       ? backAction || (() => (onSelectTab ? onSelectTab('dashboard') : setAdminTab('dashboard')))
       : null;
-  const showCollapsedTitle = isTitleCollapsed && Boolean(stickyTitle);
 
   return (
     <header className="flex sticky top-0 z-40 min-h-14 py-1.5 w-full px-3.5 sm:px-6 items-center justify-between gap-2.5 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] transition-colors shrink-0">
@@ -125,18 +153,23 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
             </button>
 
-            {/* Compact collapsed title synced on scroll without height jump or truncation */}
+            {/* Isotipo + nombre de sección al hacer scroll en vistas principales */}
             {pageArchetype === 'principal' && (
-              <span
-                className={`text-[15px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight break-words transition-all duration-200 motion-reduce:transition-none ${
+              <div
+                className={`inline-flex items-center gap-2 min-w-0 max-w-full transition-all duration-200 motion-reduce:transition-none ${
                   showCollapsedTitle
                     ? 'opacity-100 translate-y-0'
                     : 'opacity-0 translate-y-1 pointer-events-none absolute left-0'
                 }`}
                 aria-hidden={!showCollapsedTitle}
               >
-                {stickyTitle || 'Inicio'}
-              </span>
+                <span className="text-[#0B1A2D] dark:text-white inline-flex items-center shrink-0">
+                  <SetmioLogo variant="symbol" size="xs" theme="auto" />
+                </span>
+                <span className="text-[15px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+                  {stickyTitle || 'Inicio'}
+                </span>
+              </div>
             )}
 
             {/* Demo role quick switcher (Desktop xl+ only, clean pill group without club name clutter) */}

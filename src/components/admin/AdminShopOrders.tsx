@@ -27,6 +27,7 @@ import {
   Building2,
   Eye,
   Share2,
+  Edit3,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -606,6 +607,36 @@ export const AdminShopOrders: React.FC = () => {
     setStockAdjustmentVenue(effectiveVenueId);
   }, [effectiveVenueId]);
 
+  const liveProductDetail = useMemo(
+    () =>
+      selectedProductDetail
+        ? productList.find((p) => p.id === selectedProductDetail.id) || selectedProductDetail
+        : null,
+    [productList, selectedProductDetail]
+  );
+
+  const openProductDetail = (product: Product & { venueStock?: Record<string, number> }) => {
+    saveScrollSnapshot('origin:shop_product');
+    setSelectedProductDetail(product);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  };
+
+  const closeProductDetail = () => {
+    setSelectedProductDetail(null);
+    const saved = consumeScrollSnapshot('origin:shop_product');
+    if (saved !== null) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+        });
+      });
+    } else if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  };
+
   const navigateTo = (view: 'tienda' | 'pedidos' | 'new_order', subRoute: string) => {
     if (view === 'new_order' && activeView !== 'new_order') {
       orderOriginViewRef.current = activeView === 'pedidos' ? 'pedidos' : 'tienda';
@@ -897,6 +928,237 @@ export const AdminShopOrders: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
+      {liveProductDetail ? (
+        (() => {
+          const isOutOfStock = liveProductDetail.stock === 0;
+          const isLowStock = liveProductDetail.stock > 0 && liveProductDetail.stock <= 4;
+          const stockStatusLabel = isOutOfStock ? 'Agotado' : isLowStock ? 'Stock bajo' : 'En stock';
+          const stockBadgeClass = isOutOfStock
+            ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/30'
+            : isLowStock
+              ? 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] border-[#8B5CF6]/35'
+              : 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55';
+          const unitCost = getProductCost(liveProductDetail.price);
+          const marginPct = getProductMarginPercent(liveProductDetail.price);
+          const venueStockRows = (realVenues.length > 0
+            ? realVenues
+            : [
+                { id: 'venue-san-mateo', shortName: 'Sede Narón', name: 'Sede Narón' },
+                { id: 'venue-coruna', shortName: 'Sede A Coruña', name: 'Sede A Coruña' },
+                { id: 'venue-santiago', shortName: 'Sede Santiago', name: 'Sede Santiago' },
+              ]
+          ).map((v, idx) => {
+            const fallbackVal =
+              idx === 0
+                ? Math.ceil(liveProductDetail.stock * 0.6)
+                : idx === 1
+                  ? Math.floor(liveProductDetail.stock * 0.25)
+                  : Math.max(
+                      0,
+                      liveProductDetail.stock -
+                        Math.ceil(liveProductDetail.stock * 0.6) -
+                        Math.floor(liveProductDetail.stock * 0.25)
+                    );
+            return {
+              id: v.id,
+              name: v.shortName || v.name,
+              units: liveProductDetail.venueStock?.[v.id] ?? fallbackVal,
+            };
+          });
+
+          return (
+            <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 pb-28 sm:pb-24 space-y-4">
+              <AdminSectionHeader
+                variant="secondary"
+                eyebrow={`${liveProductDetail.brand} · Tienda Pro`}
+                title={liveProductDetail.name}
+                compactTitle={liveProductDetail.name}
+                showVenueChip={false}
+                onBack={closeProductDetail}
+                titleBadge={
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-bold shrink-0 ${stockBadgeClass}`}
+                  >
+                    {stockStatusLabel}
+                  </span>
+                }
+                rightDatum={
+                  <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                    {formatEuro(liveProductDetail.price)} · {liveProductDetail.stock} uds
+                  </span>
+                }
+              />
+
+              {/* Tarjeta resumen principal (homogénea con Detalle de reserva / partida) */}
+              <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 text-white shadow-[0_12px_30px_rgba(11,26,45,0.18)]">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                    <ProductThumb
+                      src={liveProductDetail.imageUrl}
+                      alt={liveProductDetail.name}
+                      category={liveProductDetail.category}
+                      className="w-20 h-20 rounded-2xl shrink-0 border border-white/10"
+                    />
+                    <div className="min-w-0 space-y-1.5">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#B7F229]">
+                        <Tag className="w-3.5 h-3.5 shrink-0" />
+                        <span>{liveProductDetail.category}</span>
+                      </span>
+                      <p className="text-[12.5px] text-slate-300 leading-relaxed line-clamp-3">
+                        {liveProductDetail.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <div className="text-[26px] leading-tight font-extrabold tabular-nums text-white">
+                      {formatEuro(liveProductDetail.price)}
+                    </div>
+                    <div className="text-[11.5px] font-medium tabular-nums text-slate-300 mt-0.5">
+                      {liveProductDetail.stock} uds en stock
+                    </div>
+                    <div className="mt-2">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold tabular-nums whitespace-nowrap">
+                        Margen ~{marginPct}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Rentabilidad */}
+              <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Rentabilidad e inventario
+                </span>
+                <div className="grid grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">PVP c/IVA</span>
+                    <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 block">
+                      {formatEuro(liveProductDetail.price)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">Coste est.</span>
+                    <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5 block">
+                      {formatEuro(unitCost, 0)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">Valor stock</span>
+                    <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5 block">
+                      {formatEuro(liveProductDetail.price * liveProductDetail.stock, 0)}
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              {/* Stock por sede */}
+              <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    <span>Stock por sede</span>
+                  </span>
+                  <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
+                    Total {liveProductDetail.stock} uds
+                  </span>
+                </div>
+                <div className="divide-y divide-slate-100 dark:divide-[#1A314D] text-xs">
+                  {venueStockRows.map((v) => (
+                    <div key={v.id} className="py-2.5 flex items-center justify-between gap-3">
+                      <span className="font-medium text-[#64748B] dark:text-slate-300 truncate">{v.name}</span>
+                      <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white shrink-0">
+                        {v.units} uds
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Ficha técnica */}
+              {liveProductDetail.specs && Object.keys(liveProductDetail.specs).length > 0 && (
+                <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                    Especificaciones técnicas
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 text-xs">
+                    {Object.entries(liveProductDetail.specs).map(([k, val]) => (
+                      <div key={k} className="min-w-0">
+                        <span className="text-[10.5px] font-bold uppercase text-[#64748B] block truncate">{k}</span>
+                        <span className="font-bold text-[#0B1A2D] dark:text-slate-200 mt-0.5 block truncate">
+                          {val}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Barra inferior fija de acciones */}
+              <footer className="fixed bottom-0 left-0 right-0 md:left-64 z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)]">
+                <div className="max-w-3xl mx-auto flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isOutOfStock}
+                    onClick={() => {
+                      const prod = liveProductDetail;
+                      setSelectedProductDetail(null);
+                      handleStartSaleWithProduct(prod);
+                    }}
+                    className={`flex-1 min-h-[48px] px-4 rounded-full font-extrabold text-sm transition flex items-center justify-center gap-2 ${
+                      isOutOfStock
+                        ? 'bg-slate-200 dark:bg-[#0E2239] text-slate-400 cursor-not-allowed'
+                        : 'bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] cursor-pointer'
+                    }`}
+                  >
+                    <ShoppingBag className="w-4 h-4 shrink-0" />
+                    <span>Vender</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStockModalProduct(liveProductDetail);
+                      setStockAdjustment(10);
+                    }}
+                    className="min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                  >
+                    <Boxes className="w-4 h-4 text-[#8B5CF6]" />
+                    <span>Stock</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveScrollSnapshot('origin:shop');
+                      if (typeof window !== 'undefined') {
+                        window.sessionStorage.setItem(
+                          'setmio_shop_return_subview',
+                          activeView === 'pedidos' ? 'pedidos' : 'tienda'
+                        );
+                      }
+                      setEditingShopProductId(liveProductDetail.id);
+                      setSelectedProductDetail(null);
+                      setAdminTab('new_product');
+                      if (typeof window !== 'undefined') {
+                        window.history.pushState(
+                          {},
+                          '',
+                          buildClubAdminPath('/gestion/tienda/productos/nuevo', currentTenant.slug)
+                        );
+                      }
+                    }}
+                    className="min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                  >
+                    <Edit3 className="w-4 h-4 text-slate-500" />
+                    <span>Editar</span>
+                  </button>
+                </div>
+              </footer>
+            </div>
+          );
+        })()
+      ) : (
+        <>
       {/* ======================================================================
           1. CABECERA LIMPIA + MENÚ DESPLEGABLE "+" + SELECTOR DE SEDE UNIFICADO
           ====================================================================== */}
@@ -1164,7 +1426,7 @@ export const AdminShopOrders: React.FC = () => {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => matchedProduct && setSelectedProductDetail(matchedProduct)}
+                      onClick={() => matchedProduct && openProductDetail(matchedProduct)}
                       className="w-full py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3 text-left text-xs hover:bg-slate-50/70 dark:hover:bg-white/[0.02] rounded-xl px-1.5 -mx-1.5 transition cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -1264,7 +1526,7 @@ export const AdminShopOrders: React.FC = () => {
                     >
                       <div className="space-y-3">
                         <div
-                          onClick={() => setSelectedProductDetail(p)}
+                          onClick={() => openProductDetail(p)}
                           className="relative cursor-pointer"
                         >
                           <ProductThumb
@@ -1290,7 +1552,7 @@ export const AdminShopOrders: React.FC = () => {
 
                         <div>
                           <h3
-                            onClick={() => setSelectedProductDetail(p)}
+                            onClick={() => openProductDetail(p)}
                             className="font-bold text-sm text-[#0B1A2D] dark:text-white line-clamp-1 cursor-pointer hover:underline"
                           >
                             {p.name}
@@ -1322,7 +1584,7 @@ export const AdminShopOrders: React.FC = () => {
                         <div className="grid grid-cols-2 gap-2">
                           <button
                             type="button"
-                            onClick={() => setSelectedProductDetail(p)}
+                            onClick={() => openProductDetail(p)}
                             className="w-full min-h-[40px] py-2 px-3 rounded-full bg-slate-100 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -1996,163 +2258,8 @@ export const AdminShopOrders: React.FC = () => {
         </div>
       )}
 
-      {/* =====================================================================
-          SHEET: FICHA DE PRODUCTO
-          ===================================================================== */}
-      <AdminTaskSheet
-        isOpen={Boolean(selectedProductDetail)}
-        onClose={() => setSelectedProductDetail(null)}
-        title={selectedProductDetail?.name || 'Ficha del producto'}
-        subtitle={selectedProductDetail ? `${selectedProductDetail.brand} · ${formatEuro(selectedProductDetail.price)}` : undefined}
-        maxWidthClass="sm:max-w-2xl"
-        footer={
-          selectedProductDetail ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    saveScrollSnapshot('origin:shop');
-                    if (typeof window !== 'undefined') {
-                      window.sessionStorage.setItem('setmio_shop_return_subview', activeView === 'pedidos' ? 'pedidos' : 'tienda');
-                    }
-                    setEditingShopProductId(selectedProductDetail.id);
-                    setSelectedProductDetail(null);
-                    setAdminTab('new_product');
-                    if (typeof window !== 'undefined') {
-                      window.history.pushState(
-                        {},
-                        '',
-                        buildClubAdminPath('/gestion/tienda/productos/nuevo', currentTenant.slug)
-                      );
-                    }
-                  }}
-                  className="min-h-[44px] py-2 px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition cursor-pointer"
-                >
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStockModalProduct(selectedProductDetail);
-                    setStockAdjustment(10);
-                  }}
-                  className="min-h-[44px] py-2 px-4 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
-                >
-                  <Boxes className="w-4 h-4 text-[#8B5CF6]" />
-                  <span>Ajustar Stock</span>
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedProductDetail(null)}
-                  className="min-h-[44px] py-2 px-4 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold text-xs transition cursor-pointer"
-                >
-                  Cerrar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const p = selectedProductDetail;
-                    setSelectedProductDetail(null);
-                    handleStartSaleWithProduct(p);
-                  }}
-                  className="min-h-[44px] py-2 px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-2"
-                >
-                  <ShoppingBag className="w-4 h-4" />
-                  <span>Vender</span>
-                </button>
-              </div>
-            </div>
-          ) : undefined
-        }
-      >
-        {selectedProductDetail && (
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-5">
-            <div className="sm:col-span-5 space-y-3">
-              <div className="relative">
-                <ProductThumb
-                  src={selectedProductDetail.imageUrl}
-                  alt={selectedProductDetail.name}
-                  category={selectedProductDetail.category}
-                  className="w-full h-52 rounded-2xl"
-                />
-                <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-[#0B1A2D]/85 text-white font-bold text-[10px] uppercase">
-                  {selectedProductDetail.brand}
-                </span>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs space-y-1">
-                <div className="flex items-center justify-between text-[#64748B] text-[11px] font-semibold">
-                  <span>Rentabilidad</span>
-                  <span className="text-[#0B1A2D] dark:text-[#B7F229]">Margen Bruto</span>
-                </div>
-                <div className="flex items-center justify-between tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white">
-                  <span>Coste: {formatEuro(getProductCost(selectedProductDetail.price), 0)}</span>
-                  <span className="text-[#0B1A2D] dark:text-[#B7F229]">
-                    ~{getProductMarginPercent(selectedProductDetail.price)}%
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="sm:col-span-7 space-y-4">
-              <p className="text-xs text-[#64748B] dark:text-slate-400">
-                {selectedProductDetail.description}
-              </p>
-
-              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                <div>
-                  <span className="text-[11px] text-[#64748B] font-semibold block">PVP con IVA</span>
-                  <span className="text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                    {formatEuro(selectedProductDetail.price)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-[#64748B] font-semibold block">Stock Total</span>
-                  <span className="text-2xl font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
-                    {selectedProductDetail.stock} uds
-                  </span>
-                </div>
-              </div>
-
-              <div className="space-y-2 text-xs">
-                <div className="flex items-center gap-1.5 font-bold text-[#0B1A2D] dark:text-white">
-                  <Building2 className="w-4 h-4 text-[#8B5CF6]" />
-                  <span>Stock por Sede</span>
-                </div>
-                <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] rounded-xl border border-[#E5E7EB] dark:border-[#1A314D] px-3">
-                  {[
-                    { id: 'venue-san-mateo', name: 'Sede Narón', defaultVal: Math.ceil(selectedProductDetail.stock * 0.6) },
-                    { id: 'venue-coruna', name: 'Sede A Coruña', defaultVal: Math.floor(selectedProductDetail.stock * 0.25) },
-                    { id: 'venue-santiago', name: 'Sede Santiago', defaultVal: Math.max(0, selectedProductDetail.stock - Math.ceil(selectedProductDetail.stock * 0.6) - Math.floor(selectedProductDetail.stock * 0.25)) },
-                  ].map((v) => (
-                    <div key={v.id} className="py-2 flex items-center justify-between">
-                      <span className="text-[#64748B] dark:text-slate-300 font-medium">{v.name}</span>
-                      <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                        {selectedProductDetail.venueStock?.[v.id] ?? v.defaultVal} uds
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {selectedProductDetail.specs && (
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  {Object.entries(selectedProductDetail.specs).map(([k, val]) => (
-                    <div key={k} className="p-2.5 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
-                      <span className="text-[10px] text-[#64748B] block">{k}</span>
-                      <span className="font-bold text-[#0B1A2D] dark:text-slate-200">{val}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </AdminTaskSheet>
+        </>
+      )}
 
       {/* =====================================================================
           VISOR INTERNO: TICKET DETALLADO DE PEDIDO

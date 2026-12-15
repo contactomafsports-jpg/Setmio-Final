@@ -12,6 +12,7 @@ export interface AdminSectionHeaderProps {
   titleBadge?: React.ReactNode;
   leftSlot?: React.ReactNode;
   rightSlot?: React.ReactNode;
+  rightDatum?: React.ReactNode;
   onVenueSelect?: (venueId: string) => void;
   onBack?: () => void;
   variant?: 'principal' | 'primary' | 'secondary' | 'greeting';
@@ -28,6 +29,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   titleBadge,
   leftSlot,
   rightSlot,
+  rightDatum,
   onVenueSelect,
   onBack,
   variant,
@@ -39,7 +41,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     currentTenant,
     currentUser,
     isMultiVenue,
-    venues,
+    courts,
     getAccessibleVenues,
     selectedVenueId,
     selectedVenue,
@@ -53,6 +55,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
   const [isVenueSelectorOpen, setIsVenueSelectorOpen] = useState(false);
   const venueSelectorRef = useRef<HTMLDivElement>(null);
+  const secondarySentinelRef = useRef<HTMLDivElement>(null);
 
   const accessibleVenues = getAccessibleVenues();
   const concreteVenues = accessibleVenues.filter((v) => v.id !== 'all');
@@ -72,15 +75,59 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     variant === 'greeting' ||
     (variant !== 'secondary' && pageArchetype === 'principal');
 
-  // Sincroniza subvistas secundarias embebidas (p.ej. TPV Pagos / Productos) con la carcasa única
+  const defaultSecondaryBack = () => {
+    setAdminTab('dashboard');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', buildClubAdminPath('/gestion', currentTenant.slug));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const resolvedBack = onBack || (!isPrincipal ? defaultSecondaryBack : undefined);
+  const resolvedBackRef = useRef(resolvedBack);
+  resolvedBackRef.current = resolvedBack;
+
+  // Sincroniza vistas secundarias (Todas, TPV Pagos/Productos, Detalle producto tienda) con cabecera fija al salir el título
   useEffect(() => {
-    if (variant !== 'secondary') return;
-    setHeaderSync({ pageArchetypeOverride: 'secundaria' });
+    if (isPrincipal) return;
+    setHeaderSync({
+      pageArchetypeOverride: variant === 'secondary' ? 'secundaria' : null,
+      stickyTitle: compactTitle || title,
+      backAction: resolvedBackRef.current ? () => resolvedBackRef.current?.() : null,
+      statusBadge: rightDatum ?? null,
+    });
     return () => {
-      setHeaderSync({ pageArchetypeOverride: null });
+      setHeaderSync({
+        pageArchetypeOverride: null,
+        stickyTitle: '',
+        isTitleCollapsed: false,
+        backAction: null,
+        statusBadge: null,
+      });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant]);
+  }, [isPrincipal, variant, title, compactTitle, rightDatum]);
+
+  useEffect(() => {
+    if (isPrincipal) return;
+    const el = secondarySentinelRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setHeaderSync({
+          isTitleCollapsed: !entry.isIntersecting && entry.boundingClientRect.top < 16,
+        });
+      },
+      {
+        root: null,
+        rootMargin: '-12px 0px 0px 0px',
+        threshold: 0,
+      }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPrincipal]);
 
   // Enforce single operational venue whenever 'Todas' is not allowed (e.g. TPV, Agenda, Partidas, etc.)
   useEffect(() => {
@@ -120,16 +167,6 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     setIsVenueSelectorOpen(false);
   };
 
-  const defaultSecondaryBack = () => {
-    setAdminTab('dashboard');
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', buildClubAdminPath('/gestion', currentTenant.slug));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const resolvedBack = onBack || (!isPrincipal ? defaultSecondaryBack : undefined);
-
   const effectiveLeftSlot =
     leftSlot ||
     (resolvedBack ? (
@@ -149,6 +186,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
       ? concreteVenues[0] || selectedVenue
       : selectedVenue;
   const effectiveConsolidated = allowAllVenues && isConsolidatedView;
+  const isDashboard = isPrincipal && adminTab === 'dashboard';
 
   const venueDropdownNode = isVenueSelectorOpen && hasMultipleVenues && (
     <div className="absolute top-full left-0 mt-1.5 w-72 sm:w-80 z-50 p-1.5 bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150 motion-reduce:animate-none">
@@ -224,12 +262,12 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
   const venueButtonNode =
     showVenueChip && (hasMultipleVenues || !effectiveConsolidated) ? (
-      <div className="relative inline-flex items-center gap-1.5 shrink-0" ref={venueSelectorRef}>
+      <div className="relative inline-flex items-center gap-1.5 min-w-0" ref={venueSelectorRef}>
         {hasMultipleVenues ? (
           <button
             type="button"
             onClick={() => setIsVenueSelectorOpen((prev) => !prev)}
-            className="min-h-[38px] px-3 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-[#0B1A2D] dark:text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer select-none tabular-nums"
+            className="min-h-[38px] px-3 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-[#0B1A2D] dark:text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer select-none tabular-nums max-w-full"
             title="Cambiar sede operativa"
             aria-expanded={isVenueSelectorOpen}
           >
@@ -258,27 +296,36 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
           </span>
         )}
 
-        {isPrincipal && adminTab === 'dashboard' && !effectiveConsolidated && (
-          <button
-            type="button"
-            onClick={toggleClubOpenState}
-            className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full border transition cursor-pointer shrink-0 select-none whitespace-nowrap tabular-nums text-xs font-bold ${
-              isClubOpen
-                ? 'bg-[#B7F229]/22 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
-                : 'bg-rose-600/12 border-rose-500/35 text-rose-700 dark:text-rose-300'
-            }`}
-            title="Conmutar estado de apertura de la sede"
-          >
-            <span>{isClubOpen ? 'Abierto · 23:30' : 'Cerrado'}</span>
-          </button>
-        )}
-
         {venueDropdownNode}
       </div>
     ) : null;
 
+  const dashboardContextNode = isDashboard ? (
+    !effectiveConsolidated ? (
+      <button
+        type="button"
+        onClick={toggleClubOpenState}
+        className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full border transition cursor-pointer shrink-0 select-none whitespace-nowrap tabular-nums text-xs font-bold ${
+          isClubOpen
+            ? 'bg-[#B7F229]/22 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
+            : 'bg-rose-600/12 border-rose-500/35 text-rose-700 dark:text-rose-300'
+        }`}
+        title="Conmutar estado de apertura de la sede"
+      >
+        <span>{isClubOpen ? 'Abierto · 23:30' : 'Cerrado'}</span>
+      </button>
+    ) : (
+      <span className="text-xs font-bold tabular-nums text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0">
+        {activeVenuesCount} sedes · {courts.length} pistas
+      </span>
+    )
+  ) : null;
+
   return (
-    <section className="space-y-3" data-purpose="header-section">
+    <section
+      className={isDashboard ? 'space-y-4 pt-0.5' : 'space-y-3'}
+      data-purpose="header-section"
+    >
       {isPrincipal ? (
         <>
           <AdminCollapsibleTitle
@@ -300,15 +347,16 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
           {rightSlot && wrapActionsBelowOnMobile && (
             <div className="flex sm:hidden items-center gap-2 flex-wrap">{rightSlot}</div>
           )}
-          {venueButtonNode && (
-            <div className="flex items-center gap-2 flex-wrap min-w-0">
-              {venueButtonNode}
+          {(venueButtonNode || dashboardContextNode) && (
+            <div className="flex items-center justify-between gap-2.5 min-w-0 pt-0.5">
+              <div className="min-w-0">{venueButtonNode}</div>
+              {dashboardContextNode}
             </div>
           )}
         </>
       ) : (
         <>
-          <div className="flex items-start justify-between gap-3 min-w-0">
+          <div ref={secondarySentinelRef} className="flex items-start justify-between gap-3 min-w-0">
             <div className="flex items-start gap-3 min-w-0 flex-1">
               {effectiveLeftSlot && <div className="shrink-0 pt-0.5">{effectiveLeftSlot}</div>}
               <div className="min-w-0 flex-1 space-y-1">

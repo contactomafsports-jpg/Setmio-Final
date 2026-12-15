@@ -43,7 +43,6 @@ import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
-  AdminCollapsibleTitle,
   AdminConfirmModal,
   AdminFormFooter,
   AdminFormHeader,
@@ -1675,6 +1674,11 @@ export const AdminCafePOS: React.FC = () => {
                 setCatalogVenueFilter(venueId);
               }}
               onBack={closeCatalogView}
+              rightDatum={
+                <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                  {filteredCatalogProducts.length} prod.
+                </span>
+              }
               rightSlot={
                 <button
                   type="button"
@@ -2285,6 +2289,11 @@ export const AdminCafePOS: React.FC = () => {
               showVenueChip={true}
               onVenueSelect={(venueId) => setPosVenueFilter(venueId)}
               onBack={closeTransactionsView}
+              rightDatum={
+                <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                  {formatEuro(filteredGlobalPayments.reduce((acc, t) => acc + t.amount, 0))}
+                </span>
+              }
               rightSlot={
                 <button
                   type="button"

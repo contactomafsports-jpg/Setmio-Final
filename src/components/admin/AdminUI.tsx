@@ -300,13 +300,44 @@ export const AdminHorizontalScroll: React.FC<{
   trackClassName?: string;
   fadeSurface?: 'page' | 'card' | 'deep';
   bleedOnMobile?: boolean;
+  scrollContainerRef?: React.RefObject<HTMLDivElement | null>;
 }> = ({
   children,
   className = '',
   trackClassName = 'flex items-center gap-2',
   fadeSurface = 'page',
   bleedOnMobile = false,
+  scrollContainerRef,
 }) => {
+  const internalRef = useRef<HTMLDivElement>(null);
+  const containerRef = scrollContainerRef || internalRef;
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateScrollState = () => {
+      const remaining = el.scrollWidth - el.clientWidth - el.scrollLeft;
+      setCanScrollRight(remaining > 6);
+    };
+
+    updateScrollState();
+    el.addEventListener('scroll', updateScrollState, { passive: true });
+    let resizeObs: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObs = new ResizeObserver(updateScrollState);
+      resizeObs.observe(el);
+    }
+    window.addEventListener('resize', updateScrollState);
+
+    return () => {
+      el.removeEventListener('scroll', updateScrollState);
+      resizeObs?.disconnect();
+      window.removeEventListener('resize', updateScrollState);
+    };
+  }, [containerRef]);
+
   const fadeGradient =
     fadeSurface === 'card'
       ? 'from-white via-white/85 to-transparent dark:from-[#0E2239] dark:via-[#0E2239]/85 dark:to-transparent'
@@ -317,15 +348,18 @@ export const AdminHorizontalScroll: React.FC<{
   return (
     <div className={`relative min-w-0 ${bleedOnMobile ? '-mx-4 sm:mx-0' : ''} ${className}`}>
       <div
+        ref={containerRef}
         className={`overflow-x-auto hide-scrollbar scroll-smooth snap-x touch-pan-x ${
-          bleedOnMobile ? 'px-4 sm:px-0 pr-12 sm:pr-10' : 'pr-10 sm:pr-8'
+          bleedOnMobile ? 'px-4 sm:px-0 pr-10 sm:pr-8' : 'pr-8 sm:pr-6'
         } ${trackClassName}`}
       >
         {children}
       </div>
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-12 bg-gradient-to-l ${fadeGradient}`}
+        className={`pointer-events-none absolute inset-y-0 right-0 w-9 sm:w-11 bg-gradient-to-l ${fadeGradient} transition-opacity duration-150 ${
+          canScrollRight ? 'opacity-100' : 'opacity-0'
+        }`}
       />
     </div>
   );
