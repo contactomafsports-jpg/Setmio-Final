@@ -96,7 +96,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           >
             <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
           </button>
-          <span className="text-[15px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+          <span className="text-[14px] sm:text-[15px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight break-words line-clamp-1">
             {stickyTitle}
           </span>
         </div>
@@ -174,7 +174,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 }`}
                 aria-hidden={!showCollapsedTitle}
               >
-                <span className="text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+                <span className="text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap">
                   {stickyTitle || 'Inicio'}
                 </span>
               </div>
@@ -229,7 +229,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                       : 'text-[#64748B] hover:text-[#8B5CF6] dark:hover:text-[#C4B5FD]'
                   }`}
                 >
-                  Setmio Coach
+                  Profesor Setmio
                 </button>
                 <button
                   type="button"
@@ -240,7 +240,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                       : 'text-[#64748B] hover:text-[#8B5CF6] dark:hover:text-[#C4B5FD]'
                   }`}
                 >
-                  Setmio Pro
+                  Atleta Pro
                 </button>
               </div>
             )}

@@ -3242,13 +3242,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         target: targetCourt?.name || courtId,
         venueId: targetCourt?.venueId,
         venueName: targetVenue?.shortName || targetVenue?.name,
-        details: `Apertura de acceso remoto ejecutada con PIN ${pin}. Puerta desbloqueada por sensor.`,
+        details: 'Apertura de acceso remoto ejecutada con PIN temporal (oculto por seguridad). Puerta desbloqueada por sensor.',
       },
       ...prev,
     ]);
     triggerDemoToast(
       t('iot.door_unlocked', 'Acceso Desbloqueado'),
-      `${targetCourt?.name || 'Pista'}: Torno y puerta de acceso abiertos. PIN temporal: ${pin}`,
+      `${targetCourt?.name || 'Pista'}: Torno y puerta de acceso desbloqueados con PIN temporal.`,
       'success'
     );
     setTimeout(() => {

@@ -314,9 +314,11 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
   const contextRightNode = dashboardContextNode || rightDatum;
 
+  const compactHeaderGap = !eyebrow && !titleBadge && Boolean(rightSlot);
+
   return (
     <section
-      className={isDashboard ? 'space-y-2.5 pt-0.5' : 'space-y-2.5'}
+      className={isDashboard ? 'pt-0.5' : undefined}
       data-purpose="header-section"
     >
       {isPrincipal ? (
@@ -337,24 +339,31 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             }
             variant="principal"
           />
-          {rightSlot && wrapActionsBelowOnMobile && (
-            <div className="flex sm:hidden items-center gap-2 flex-wrap">{rightSlot}</div>
-          )}
           {(venueButtonNode || contextRightNode) && (
-            <div className="flex items-center justify-between gap-2.5 min-w-0">
+            <div
+              className={`flex items-center justify-between gap-2.5 min-w-0 ${
+                compactHeaderGap ? 'mt-[1px] sm:mt-0.5' : 'mt-2.5'
+              }`}
+            >
               <div className="min-w-0">{venueButtonNode}</div>
               {contextRightNode && <div className="shrink-0">{contextRightNode}</div>}
             </div>
           )}
+          {rightSlot && wrapActionsBelowOnMobile && (
+            <div className="flex sm:hidden items-center gap-2 flex-wrap mt-2.5">{rightSlot}</div>
+          )}
         </>
       ) : (
         <>
-          <div ref={secondarySentinelRef} className="flex items-start justify-between gap-3 min-w-0">
-            <div className="flex items-start gap-3 min-w-0 flex-1">
-              {effectiveLeftSlot && <div className="shrink-0 pt-0.5">{effectiveLeftSlot}</div>}
-              <div className="min-w-0 flex-1 space-y-1">
+          <div
+            ref={secondarySentinelRef}
+            className={`flex ${compactHeaderGap ? 'items-center' : 'items-start'} justify-between gap-3 min-w-0`}
+          >
+            <div className={`flex ${compactHeaderGap ? 'items-center' : 'items-start'} gap-3 min-w-0 flex-1`}>
+              {effectiveLeftSlot && <div className="shrink-0">{effectiveLeftSlot}</div>}
+              <div className="min-w-0 flex-1 space-y-1.5">
                 {eyebrow && (
-                  <span className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
+                  <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
                     {eyebrow}
                   </span>
                 )}
@@ -377,15 +386,19 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             )}
           </div>
 
-          {rightSlot && wrapActionsBelowOnMobile && (
-            <div className="flex sm:hidden items-center gap-2 flex-wrap">{rightSlot}</div>
-          )}
-
           {(venueButtonNode || rightDatum) && (
-            <div className="flex items-center justify-between gap-2.5 min-w-0">
+            <div
+              className={`flex items-center justify-between gap-2.5 min-w-0 ${
+                compactHeaderGap ? 'mt-[1px] sm:mt-0.5' : 'mt-2.5'
+              }`}
+            >
               <div className="min-w-0">{venueButtonNode}</div>
               {rightDatum && <div className="shrink-0">{rightDatum}</div>}
             </div>
+          )}
+
+          {rightSlot && wrapActionsBelowOnMobile && (
+            <div className="flex sm:hidden items-center gap-2 flex-wrap mt-2.5">{rightSlot}</div>
           )}
         </>
       )}

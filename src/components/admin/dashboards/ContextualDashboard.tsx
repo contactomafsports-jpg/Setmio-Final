@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp, type AdminTab } from '../../../context/AppContext';
 import { AdminDashboard as ClubDashboard } from '../AdminDashboard';
 import { ProAthleteDashboard } from './ProAthleteDashboard';
+import { NewShopProductSheet } from '../AdminShopOrders';
 import { buildClubAdminPath } from '../../../lib/bookingStatus';
 import { formatEuro } from '../../../lib/format';
 import { AdminSectionHeader } from '../AdminSectionHeader';
@@ -9,6 +10,8 @@ import {
   ADMIN_BTN_ICON,
   ADMIN_CARD_CLASS,
   ADMIN_DIVIDER_LIST_CLASS,
+  ADMIN_INPUT_CLASS,
+  AdminFormSheet,
 } from '../AdminUI';
 import {
   Trophy,
@@ -26,6 +29,46 @@ import {
 
 export const ContextualDashboard: React.FC = () => {
   const { currentTenant, currentUser, setAdminTab, triggerDemoToast } = useApp();
+
+  const [isCoachClassSheetOpen, setIsCoachClassSheetOpen] = useState(false);
+  const [coachPrivateClasses, setCoachPrivateClasses] = useState([
+    {
+      id: 'cpc-1',
+      student: 'Carlos Méndez',
+      type: 'Individual 1 vs 1',
+      time: 'Hoy · 17:00 - 18:00',
+      fee: 38.0,
+      status: 'Cobrado',
+      topic: 'Transición defensa-ataque y bandeja cruzada con efecto lateral.',
+    },
+    {
+      id: 'cpc-2',
+      student: 'Brais Quintana & Marcos Seijo',
+      type: 'Pareja Competición',
+      time: 'Hoy · 18:30 - 19:30',
+      fee: 48.0,
+      status: 'Cobrado',
+      topic: 'Compenetración en la red y cobertura del centro en juego rápido.',
+    },
+    {
+      id: 'cpc-3',
+      student: 'Lucía Casal',
+      type: 'Individual 1 vs 1',
+      time: 'Mañana · 11:00 - 12:00',
+      fee: 38.0,
+      status: 'Pendiente',
+      topic: 'Corrección de empuñadura continental y volea profunda.',
+    },
+  ]);
+  const [newCoachClassForm, setNewCoachClassForm] = useState({
+    student: '',
+    type: 'Individual 1 vs 1',
+    time: 'Mañana · 18:00 - 19:00',
+    fee: 40,
+    status: 'Pendiente',
+    topic: 'Trabajo técnico de bandeja, volea y transiciones a red.',
+  });
+  const [isStoreProductSheetOpen, setIsStoreProductSheetOpen] = useState(false);
 
   // 1. PADEL_CLUB: Benchmark club dashboard
   if (currentTenant.type === 'PADEL_CLUB') {
@@ -70,35 +113,37 @@ export const ContextualDashboard: React.FC = () => {
 
     const capacityPct = Math.min(100, Math.round((coachStats.weeklyLessons / 26) * 100));
 
-    const coachPrivateClasses = [
-      {
-        id: 'cpc-1',
-        student: 'Carlos Méndez',
+    const handleCreateCoachClass = (e: React.FormEvent) => {
+      e.preventDefault();
+      const studentName = newCoachClassForm.student.trim();
+      if (!studentName) return;
+      setCoachPrivateClasses((prev) => [
+        {
+          id: `cpc-${Date.now()}`,
+          student: studentName,
+          type: newCoachClassForm.type,
+          time: newCoachClassForm.time.trim() || 'Próxima sesión',
+          fee: Number(newCoachClassForm.fee) || 40,
+          status: newCoachClassForm.status,
+          topic: newCoachClassForm.topic.trim() || 'Sesión técnica personalizada.',
+        },
+        ...prev,
+      ]);
+      setIsCoachClassSheetOpen(false);
+      setNewCoachClassForm({
+        student: '',
         type: 'Individual 1 vs 1',
-        time: 'Hoy · 17:00 - 18:00',
-        fee: 38.0,
-        status: 'Cobrado',
-        topic: 'Transición defensa-ataque y bandeja cruzada con efecto lateral.',
-      },
-      {
-        id: 'cpc-2',
-        student: 'Brais Quintana & Marcos Seijo',
-        type: 'Pareja Competición',
-        time: 'Hoy · 18:30 - 19:30',
-        fee: 48.0,
-        status: 'Cobrado',
-        topic: 'Compenetración en la red y cobertura del centro en juego rápido.',
-      },
-      {
-        id: 'cpc-3',
-        student: 'Lucía Casal',
-        type: 'Individual 1 vs 1',
-        time: 'Mañana · 11:00 - 12:00',
-        fee: 38.0,
+        time: 'Mañana · 18:00 - 19:00',
+        fee: coachStats.hourlyRate || 40,
         status: 'Pendiente',
-        topic: 'Corrección de empuñadura continental y volea profunda.',
-      },
-    ];
+        topic: 'Trabajo técnico de bandeja, volea y transiciones a red.',
+      });
+      triggerDemoToast(
+        'Clase particular añadida',
+        `Sesión con ${studentName} programada en tu agenda.`,
+        'success'
+      );
+    };
 
     const coachDirectReceipts = [
       { id: 'rec-1', concept: 'Bono 4 Clases Individuales · Carlos Méndez', amount: 140.0, date: '02/12/2026', method: 'Transferencia Directa' },
@@ -128,13 +173,7 @@ export const ContextualDashboard: React.FC = () => {
           <div className="grid grid-cols-2 gap-3.5">
             <button
               type="button"
-              onClick={() =>
-                triggerDemoToast(
-                  'Nueva Clase Particular',
-                  'Horario reservado para clase particular en agenda.',
-                  'success'
-                )
-              }
+              onClick={() => setIsCoachClassSheetOpen(true)}
               className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#a3dd1c] transition cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-2 shrink-0" />
@@ -233,7 +272,7 @@ export const ContextualDashboard: React.FC = () => {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Valoración media
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] text-[10.5px] font-bold tabular-nums shrink-0">
+                <span className="px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold tabular-nums shrink-0">
                   48 res.
                 </span>
               </div>
@@ -290,7 +329,7 @@ export const ContextualDashboard: React.FC = () => {
                     className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                       cls.status === 'Cobrado'
                         ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
-                        : 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                        : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
                     }`}
                   >
                     {cls.status}
@@ -335,6 +374,103 @@ export const ContextualDashboard: React.FC = () => {
             ))}
           </div>
         </section>
+
+        <AdminFormSheet
+          isOpen={isCoachClassSheetOpen}
+          onClose={() => setIsCoachClassSheetOpen(false)}
+          title="Añadir clase particular"
+          eyebrow="Agenda del profesor"
+          formId="coach-new-class-form"
+          summaryLeft={newCoachClassForm.student.trim() || 'Nueva clase particular'}
+          summaryRight={formatEuro(Number(newCoachClassForm.fee) || 0)}
+          submitLabel="Guardar clase"
+          maxWidthClass="sm:max-w-lg"
+        >
+          <form id="coach-new-class-form" onSubmit={handleCreateCoachClass} className="space-y-4 text-xs">
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                Alumno o pareja *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Ej. Lucía Casal"
+                value={newCoachClassForm.student}
+                onChange={(e) => setNewCoachClassForm((prev) => ({ ...prev, student: e.target.value }))}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                  Modalidad
+                </label>
+                <select
+                  value={newCoachClassForm.type}
+                  onChange={(e) => setNewCoachClassForm((prev) => ({ ...prev, type: e.target.value }))}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="Individual 1 vs 1">Individual 1 vs 1</option>
+                  <option value="Pareja Competición">Pareja Competición</option>
+                  <option value="Grupo Reducido">Grupo Reducido</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                  Fecha y franja
+                </label>
+                <input
+                  type="text"
+                  value={newCoachClassForm.time}
+                  onChange={(e) => setNewCoachClassForm((prev) => ({ ...prev, time: e.target.value }))}
+                  className={ADMIN_INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                  Tarifa (€)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  step="1"
+                  value={newCoachClassForm.fee}
+                  onChange={(e) => setNewCoachClassForm((prev) => ({ ...prev, fee: Number(e.target.value) || 0 }))}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                  Estado de cobro
+                </label>
+                <select
+                  value={newCoachClassForm.status}
+                  onChange={(e) => setNewCoachClassForm((prev) => ({ ...prev, status: e.target.value }))}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="Pendiente">Pendiente</option>
+                  <option value="Cobrado">Cobrado</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                Objetivo técnico de la sesión
+              </label>
+              <textarea
+                rows={3}
+                value={newCoachClassForm.topic}
+                onChange={(e) => setNewCoachClassForm((prev) => ({ ...prev, topic: e.target.value }))}
+                className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
+              />
+            </div>
+          </form>
+        </AdminFormSheet>
       </div>
     );
   }
@@ -418,7 +554,7 @@ export const ContextualDashboard: React.FC = () => {
           <div className="grid grid-cols-2 gap-3.5">
             <button
               type="button"
-              onClick={() => navigateAdmin('new_product', '/gestion/tienda/nuevo-producto')}
+              onClick={() => setIsStoreProductSheetOpen(true)}
               className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#a3dd1c] transition cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-2 shrink-0" />
@@ -495,7 +631,7 @@ export const ContextualDashboard: React.FC = () => {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Pendientes envío
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] text-[10.5px] font-bold shrink-0">
+                <span className="px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold shrink-0">
                   Hoy
                 </span>
               </div>
@@ -584,7 +720,7 @@ export const ContextualDashboard: React.FC = () => {
                       order.status === 'Enviado'
                         ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
                         : order.status === 'Pendiente envío'
-                          ? 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                          ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
                           : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                     }`}
                   >
@@ -652,6 +788,11 @@ export const ContextualDashboard: React.FC = () => {
             ))}
           </div>
         </section>
+
+        <NewShopProductSheet
+          isOpen={isStoreProductSheetOpen}
+          onClose={() => setIsStoreProductSheetOpen(false)}
+        />
       </div>
     );
   }
@@ -797,7 +938,7 @@ export const ContextualDashboard: React.FC = () => {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Sedes activas
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] text-[10.5px] font-bold shrink-0">
+                <span className="px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold shrink-0">
                   Oficial
                 </span>
               </div>
@@ -882,7 +1023,7 @@ export const ContextualDashboard: React.FC = () => {
                     className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                       ev.status === 'En juego' || ev.status === 'Cuadro completo'
                         ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
-                        : 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
                     }`}
                   >
                     {ev.status}

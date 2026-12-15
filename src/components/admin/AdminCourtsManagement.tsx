@@ -33,6 +33,7 @@ import {
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
   AdminConfirmModal,
+  AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
@@ -937,29 +938,16 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       {/* ======================================================================
           SHEET: NUEVA / EDITAR PISTA
           ====================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         title={editingCourt ? `Editar ${editingCourt.name}` : 'Nueva pista'}
+        eyebrow="Pistas y domótica"
+        formId="court-management-form"
+        summaryLeft={formData.name.trim() || 'Nueva pista'}
+        summaryRight={`${formatEuro(formData.hourlyRate)}/h`}
+        submitLabel={editingCourt ? 'Guardar cambios' : 'Crear pista'}
         maxWidthClass="sm:max-w-2xl"
-        footer={
-          <div className="grid grid-cols-2 gap-3 w-full">
-            <button
-              type="button"
-              onClick={() => setIsCreateModalOpen(false)}
-              className={`${ADMIN_BTN_SECONDARY} w-full`}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="court-management-form"
-              className={`${ADMIN_BTN_PRIMARY} w-full`}
-            >
-              {editingCourt ? 'Guardar cambios' : 'Crear pista'}
-            </button>
-          </div>
-        }
       >
         <form id="court-management-form" onSubmit={handleFormSubmit} className="space-y-4 text-xs">
           {isMultiVenueActive && (
@@ -1148,7 +1136,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             </label>
           </div>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* ======================================================================
           SHEET: NUEVO ADAPTADOR IOT

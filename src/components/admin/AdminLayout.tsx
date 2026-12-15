@@ -722,7 +722,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                         : 'bg-[#8B5CF6]/10 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/25'
                     }`}
                   >
-                    Setmio Pro
+                    Atleta Pro
                   </button>
                   <button
                     type="button"

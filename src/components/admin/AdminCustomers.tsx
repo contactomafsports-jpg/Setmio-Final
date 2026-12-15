@@ -44,23 +44,23 @@ import {
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
   AdminConfirmModal,
-  AdminFormFooter,
-  AdminFormHeader,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
-  useScrollResetOnOpen,
 } from './AdminUI';
 
 export type { CustomerItem };
 
-export const NewCustomerPage: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
+export interface NewCustomerSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onClose }) => {
   const {
-    currentTenant,
     customers: customerList,
     addCustomer,
-    setAdminTab,
     isMultiVenue,
     getAccessibleVenues,
     selectedVenueId,
@@ -68,15 +68,13 @@ export const NewCustomerPage: React.FC<{ onBack?: () => void }> = ({ onBack }) =
     t,
   } = useApp();
 
-  useScrollResetOnOpen(true);
-
   const concreteVenues = getAccessibleVenues().filter((v) => v.id !== 'all');
   const defaultVenueId =
     selectedVenueId && selectedVenueId !== 'all'
       ? selectedVenueId
       : concreteVenues[0]?.id || 'venue-san-mateo';
 
-  const [newPlayerForm, setNewPlayerForm] = useState({
+  const makeInitialForm = () => ({
     name: '',
     email: '',
     phone: '',
@@ -96,24 +94,16 @@ export const NewCustomerPage: React.FC<{ onBack?: () => void }> = ({ onBack }) =
     recurringInterval: 'monthly' as 'monthly' | 'quarterly' | 'annual',
   });
 
+  const [newPlayerForm, setNewPlayerForm] = useState(makeInitialForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const handleBack = () => {
-    if (onBack) {
-      onBack();
-      return;
+  useEffect(() => {
+    if (isOpen) {
+      setNewPlayerForm(makeInitialForm());
+      setErrors({});
     }
-    const returnSub =
-      typeof window !== 'undefined' ? window.sessionStorage.getItem('setmio_customers_return_subview') : null;
-    setAdminTab('customers');
-    if (typeof window !== 'undefined') {
-      window.history.pushState(
-        {},
-        '',
-        buildClubAdminPath(returnSub === 'groups' ? '/gestion/clientes/grupos' : '/gestion/clientes', currentTenant.slug)
-      );
-    }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, defaultVenueId]);
 
   const validateNewPlayer = () => {
     const errs: Record<string, string> = {};
@@ -187,22 +177,29 @@ export const NewCustomerPage: React.FC<{ onBack?: () => void }> = ({ onBack }) =
       'success'
     );
 
-    handleBack();
+    onClose();
   };
 
   return (
-    <div className="max-w-3xl mx-auto w-full space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
-      <AdminFormHeader
-        title="Nuevo cliente"
-        eyebrow="Clientes y grupos"
-        onBack={handleBack}
-      />
-
+    <AdminFormSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Nuevo cliente"
+      eyebrow="Clientes y grupos"
+      summaryLeft={newPlayerForm.isMember ? `Socio ${newPlayerForm.memberNum}` : 'Cliente esporádico'}
+      summaryRight={
+        newPlayerForm.isMember && !newPlayerForm.isZeroFee
+          ? formatEuro(newPlayerForm.feeAmount)
+          : '0,00 €'
+      }
+      submitLabel="Crear ficha de cliente"
+      formId="new-customer-sheet-form"
+    >
       <form
-        id="new-customer-form"
+        id="new-customer-sheet-form"
         noValidate
         onSubmit={handleCreatePlayer}
-        className="space-y-5 pb-40 sm:pb-36"
+        className="space-y-4 text-[#0B1A2D] dark:text-slate-100 antialiased"
       >
         <section className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
           <h2 className="text-[18px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
@@ -496,23 +493,18 @@ export const NewCustomerPage: React.FC<{ onBack?: () => void }> = ({ onBack }) =
           )}
         </section>
       </form>
-
-      <AdminFormFooter
-        summaryLeft={newPlayerForm.isMember ? `Socio ${newPlayerForm.memberNum}` : 'Cliente esporádico'}
-        summaryRight={
-          newPlayerForm.isMember && !newPlayerForm.isZeroFee
-            ? formatEuro(newPlayerForm.feeAmount)
-            : '0,00 €'
-        }
-        onCancel={handleBack}
-        submitLabel="Crear ficha de cliente"
-        formId="new-customer-form"
-      />
-    </div>
+    </AdminFormSheet>
   );
 };
 
-export const AdminCustomers: React.FC = () => {
+export const NewCustomerPage: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
+  return <AdminCustomers defaultOpenNewCustomer={true} onNewCustomerBack={onBack} />;
+};
+
+export const AdminCustomers: React.FC<{
+  defaultOpenNewCustomer?: boolean;
+  onNewCustomerBack?: () => void;
+}> = ({ defaultOpenNewCustomer = false, onNewCustomerBack }) => {
   const {
     currentTenant,
     triggerDemoToast,
@@ -572,7 +564,14 @@ export const AdminCustomers: React.FC = () => {
     return 'members';
   });
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
+  const [isNewCustomerSheetOpen, setIsNewCustomerSheetOpen] = useState<boolean>(defaultOpenNewCustomer);
   const actionMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (defaultOpenNewCustomer) {
+      setIsNewCustomerSheetOpen(true);
+    }
+  }, [defaultOpenNewCustomer]);
 
   useEffect(() => {
     const savedY = consumeScrollSnapshot('origin:customers');
@@ -1157,20 +1156,7 @@ export const AdminCustomers: React.FC = () => {
                   onClick={() => {
                     setIsActionMenuOpen(false);
                     saveScrollSnapshot('origin:customers');
-                    if (typeof window !== 'undefined') {
-                      window.sessionStorage.setItem(
-                        'setmio_customers_return_subview',
-                        crmSubTab === 'groups' ? 'groups' : 'members'
-                      );
-                    }
-                    setAdminTab('new_customer');
-                    if (typeof window !== 'undefined') {
-                      window.history.pushState(
-                        {},
-                        '',
-                        buildClubAdminPath('/gestion/clientes/nuevo', currentTenant.slug)
-                      );
-                    }
+                    setIsNewCustomerSheetOpen(true);
                   }}
                   className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                 >
@@ -2596,6 +2582,29 @@ export const AdminCustomers: React.FC = () => {
         description="Esta acción eliminará el grupo de convocatoria y su lista de distribución. Los socios no serán eliminados de la base de datos."
         confirmLabel="Sí, eliminar grupo"
         tone="danger"
+      />
+
+      <NewCustomerSheet
+        isOpen={isNewCustomerSheetOpen}
+        onClose={() => {
+          setIsNewCustomerSheetOpen(false);
+          if (onNewCustomerBack) {
+            onNewCustomerBack();
+            return;
+          }
+          if (typeof window !== 'undefined' && window.location.pathname.endsWith('/clientes/nuevo')) {
+            setAdminTab('customers');
+            window.history.replaceState(
+              {},
+              '',
+              buildClubAdminPath(
+                crmSubTab === 'groups' ? '/gestion/clientes/grupos' : '/gestion/clientes',
+                currentTenant.slug
+              )
+            );
+          }
+          restoreCustomersOriginScroll();
+        }}
       />
     </div>
   );

@@ -428,7 +428,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const handleCopyPin = () => {
     navigator.clipboard.writeText(pinCode.replace('#', ''));
     setCopiedPin(true);
-    triggerDemoToast('PIN Copiado', `Código ${pinCode} copiado al portapapeles.`, 'info');
+    triggerDemoToast('PIN Copiado', 'Código de acceso copiado al portapapeles.', 'info');
     setTimeout(() => setCopiedPin(false), 2000);
   };
 
@@ -740,7 +740,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 key={idx}
                 type="button"
                 onClick={() => handlePlayerClick(p.name)}
-                className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer rounded-lg px-1 -mx-1"
+                className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer rounded-xl px-2"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <PlayerAvatar

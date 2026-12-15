@@ -44,8 +44,7 @@ import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
   AdminConfirmModal,
-  AdminFormFooter,
-  AdminFormHeader,
+  AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
@@ -110,7 +109,12 @@ export const formatVenueDisplayName = (name?: string, venueId?: string): string 
   return clean || 'Narón';
 };
 
-export const NewCafeProductPage: React.FC = () => {
+export interface NewCafeProductSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen, onClose }) => {
   const {
     currentTenant,
     cafeProducts,
@@ -118,13 +122,10 @@ export const NewCafeProductPage: React.FC = () => {
     updateCafeProduct,
     editingCafeProductId,
     setEditingCafeProductId,
-    setAdminTab,
     triggerDemoToast,
     getAccessibleVenues,
     operationalVenueId,
   } = useApp();
-
-  useScrollResetOnOpen(true);
 
   const concreteVenues = useMemo(
     () => getAccessibleVenues().filter((v) => v.id !== 'all'),
@@ -149,16 +150,19 @@ export const NewCafeProductPage: React.FC = () => {
   const [showInlineNewCategory, setShowInlineNewCategory] = useState(false);
   const [inlineCategoryName, setInlineCategoryName] = useState('');
 
-  const [productFormData, setProductFormData] = useState({
-    name: editingProduct?.name || '',
-    category: editingProduct?.category || DEFAULT_CAFE_CATEGORIES[0],
-    price: editingProduct?.price ?? 2.5,
-    stock: editingProduct?.stock ?? 50,
-    imageUrl: editingProduct?.imageUrl || getSetmioProductPlaceholder(DEFAULT_CAFE_CATEGORIES[0]),
-    venueId: editingProduct?.venueId || defaultVenueId,
+  const makeBlankForm = () => ({
+    name: '',
+    category: DEFAULT_CAFE_CATEGORIES[0],
+    price: 2.5,
+    stock: 50,
+    imageUrl: getSetmioProductPlaceholder(DEFAULT_CAFE_CATEGORIES[0]),
+    venueId: defaultVenueId,
   });
 
+  const [productFormData, setProductFormData] = useState(makeBlankForm);
+
   useEffect(() => {
+    if (!isOpen) return;
     if (editingProduct) {
       setProductFormData({
         name: editingProduct.name,
@@ -168,21 +172,17 @@ export const NewCafeProductPage: React.FC = () => {
         imageUrl: editingProduct.imageUrl || getSetmioProductPlaceholder(editingProduct.category),
         venueId: editingProduct.venueId || defaultVenueId,
       });
+    } else {
+      setProductFormData(makeBlankForm());
     }
-  }, [editingProduct, defaultVenueId]);
+    setShowInlineNewCategory(false);
+    setInlineCategoryName('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, editingProduct, defaultVenueId]);
 
-  const handleBack = () => {
+  const handleClose = () => {
     setEditingCafeProductId(null);
-    const returnSub =
-      typeof window !== 'undefined' ? window.sessionStorage.getItem('setmio_pos_return_subview') : null;
-    setAdminTab('pos_cafe');
-    if (typeof window !== 'undefined') {
-      window.history.pushState(
-        {},
-        '',
-        buildClubAdminPath(returnSub === 'catalog' ? '/gestion/tpv/productos' : '/gestion/tpv', currentTenant.slug)
-      );
-    }
+    onClose();
   };
 
   const handleCreateInlineCategory = () => {
@@ -235,19 +235,22 @@ export const NewCafeProductPage: React.FC = () => {
       triggerDemoToast('Producto añadido', `"${productFormData.name.trim()}" disponible en TPV.`, 'success');
     }
 
-    handleBack();
+    handleClose();
   };
 
   return (
-    <div className="max-w-3xl mx-auto pb-28 sm:pb-24 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
-      <AdminFormHeader
-        title={editingProduct ? 'Editar producto TPV' : 'Nuevo producto TPV'}
-        eyebrow="TPV / Caja"
-        onBack={handleBack}
-      />
-
+    <AdminFormSheet
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={editingProduct ? 'Editar producto TPV' : 'Nuevo producto TPV'}
+      eyebrow="TPV / Caja"
+      summaryLeft={`${productFormData.category} · ${Number(productFormData.stock) || 0} uds`}
+      summaryRight={formatEuro(Number(productFormData.price) || 0)}
+      submitLabel={editingProduct ? 'Guardar cambios' : 'Guardar Producto'}
+      formId="new-cafe-product-sheet-form"
+    >
       <form
-        id="new-cafe-product-form"
+        id="new-cafe-product-sheet-form"
         onSubmit={handleSubmit}
         className="p-5 sm:p-6 rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4 sm:space-y-5 text-xs"
       >
@@ -450,19 +453,17 @@ export const NewCafeProductPage: React.FC = () => {
           </div>
         </div>
       </form>
-
-      <AdminFormFooter
-        summaryLeft={`${productFormData.category} · ${Number(productFormData.stock) || 0} uds`}
-        summaryRight={formatEuro(Number(productFormData.price) || 0)}
-        onCancel={handleBack}
-        submitLabel={editingProduct ? 'Guardar cambios' : 'Guardar Producto'}
-        formId="new-cafe-product-form"
-      />
-    </div>
+    </AdminFormSheet>
   );
 };
 
-export const AdminCafePOS: React.FC = () => {
+export const NewCafeProductPage: React.FC = () => {
+  return <AdminCafePOS defaultOpenNewProduct={true} />;
+};
+
+export const AdminCafePOS: React.FC<{
+  defaultOpenNewProduct?: boolean;
+}> = ({ defaultOpenNewProduct = false }) => {
   const {
     currentTenant,
     cafeProducts,
@@ -1452,40 +1453,45 @@ export const AdminCafePOS: React.FC = () => {
     triggerDemoToast('Informe Exportado', 'El desglose de cierre de caja se ha descargado en formato CSV.', 'success');
   };
 
-  // Abrir página completa de creación/edición de producto TPV
+  // Abrir sheet 94% de creación/edición de producto TPV sobre la vista actual
+  const [isProductSheetOpen, setIsProductSheetOpen] = useState<boolean>(defaultOpenNewProduct);
+
+  useEffect(() => {
+    if (defaultOpenNewProduct) {
+      setIsProductSheetOpen(true);
+    }
+  }, [defaultOpenNewProduct]);
+
   const openNewProductModal = () => {
     saveScrollSnapshot('origin:pos_cafe');
-    if (typeof window !== 'undefined') {
-      if (isCatalogManagementOpen) {
-        window.sessionStorage.setItem('setmio_pos_return_subview', 'catalog');
-      } else {
-        window.sessionStorage.removeItem('setmio_pos_return_subview');
-      }
-    }
-    setCatalogModalOpen(false);
-    setSelectedProductDetail(null);
     setEditingCafeProductId(null);
-    setAdminTab('new_cafe_product');
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', buildClubAdminPath('/gestion/tpv/productos/nuevo', currentTenant.slug));
-    }
+    setIsProductSheetOpen(true);
   };
 
   const openEditProductModal = (prod: CafeProduct) => {
     saveScrollSnapshot('origin:pos_cafe');
-    if (typeof window !== 'undefined') {
-      if (isCatalogManagementOpen) {
-        window.sessionStorage.setItem('setmio_pos_return_subview', 'catalog');
-      } else {
-        window.sessionStorage.removeItem('setmio_pos_return_subview');
-      }
-    }
-    setCatalogModalOpen(false);
-    setSelectedProductDetail(null);
     setEditingCafeProductId(prod.id);
-    setAdminTab('new_cafe_product');
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', buildClubAdminPath('/gestion/tpv/productos/nuevo', currentTenant.slug));
+    setIsProductSheetOpen(true);
+  };
+
+  const handleCloseProductSheet = () => {
+    setIsProductSheetOpen(false);
+    setEditingCafeProductId(null);
+    if (typeof window !== 'undefined' && window.location.pathname.includes('/productos/nuevo')) {
+      setAdminTab('pos_cafe');
+      window.history.replaceState(
+        {},
+        '',
+        buildClubAdminPath(isCatalogManagementOpen ? '/gestion/tpv/productos' : '/gestion/tpv', currentTenant.slug)
+      );
+    }
+    const savedY = consumeScrollSnapshot('origin:pos_cafe');
+    if (typeof savedY === 'number' && typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: savedY, left: 0, behavior: 'instant' });
+        });
+      });
     }
   };
 
@@ -3907,6 +3913,11 @@ export const AdminCafePOS: React.FC = () => {
         isOpen={Boolean(posViewerDoc)}
         onClose={() => setPosViewerDoc(null)}
         documentData={posViewerDoc}
+      />
+
+      <NewCafeProductSheet
+        isOpen={isProductSheetOpen}
+        onClose={handleCloseProductSheet}
       />
     </div>
   );

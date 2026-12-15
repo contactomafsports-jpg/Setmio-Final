@@ -365,7 +365,10 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
   }, [setHeaderSync]);
 
   return (
-    <div ref={sentinelRef} className={`flex items-start justify-between gap-3 ${className}`}>
+    <div
+      ref={sentinelRef}
+      className={`flex ${!eyebrow && !badge && rightSlot ? 'items-center' : 'items-start'} justify-between gap-3 ${className}`}
+    >
       <div className="min-w-0 flex-1 space-y-1.5">
         {eyebrow && (
           <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
@@ -447,14 +450,14 @@ export const AdminHorizontalScroll: React.FC<{
       <div
         ref={containerRef}
         className={`overflow-x-auto hide-scrollbar scroll-smooth snap-x touch-pan-x ${
-          bleedOnMobile ? 'pl-4 pr-8 sm:pl-0 sm:pr-6' : 'pr-6'
+          bleedOnMobile ? 'pl-4 pr-12 sm:pl-0 sm:pr-14' : 'pr-12'
         } ${trackClassName}`}
       >
         {children}
       </div>
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 right-0 w-9 sm:w-11 bg-gradient-to-l ${fadeGradient} transition-opacity duration-150 ${
+        className={`pointer-events-none absolute inset-y-0 right-0 w-7 sm:w-9 bg-gradient-to-l ${fadeGradient} transition-opacity duration-150 ${
           canScrollRight ? 'opacity-100' : 'opacity-0'
         }`}
       />

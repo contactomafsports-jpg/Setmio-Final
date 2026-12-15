@@ -317,8 +317,8 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                 { label: 'Recepción', active: activeDemoAccount === 'club' && currentUser.role === 'RECEPTION', onClick: () => switchDemoAccount('club', 'reception') },
                 { label: 'Profesor Club', active: activeDemoAccount === 'club' && currentUser.role === 'COACH', onClick: () => switchDemoAccount('club', 'coach') },
                 { label: 'Jugador Club', active: activeDemoAccount === 'club' && currentUser.role === 'PLAYER', onClick: () => switchDemoAccount('club', 'player') },
-                { label: 'Setmio Coach', active: activeDemoAccount === 'coach', setmio: true, onClick: () => switchDemoAccount('coach') },
-                { label: 'Setmio Pro', active: activeDemoAccount === 'pro_athlete', setmio: true, onClick: () => switchDemoAccount('pro_athlete') },
+                { label: 'Profesor Setmio', active: activeDemoAccount === 'coach', setmio: true, onClick: () => switchDemoAccount('coach') },
+                { label: 'Atleta Pro', active: activeDemoAccount === 'pro_athlete', setmio: true, onClick: () => switchDemoAccount('pro_athlete') },
                 { label: 'Jugador Setmio', active: activeDemoAccount === 'setmio_player', setmio: true, onClick: () => switchDemoAccount('setmio_player') },
               ].map((item) => (
                 <button
@@ -544,8 +544,8 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                       { label: 'Recepción', active: activeDemoAccount === 'club' && currentUser.role === 'RECEPTION', onClick: () => switchDemoAccount('club', 'reception') },
                       { label: 'Profesor Club', active: activeDemoAccount === 'club' && currentUser.role === 'COACH', onClick: () => switchDemoAccount('club', 'coach') },
                       { label: 'Jugador Club', active: activeDemoAccount === 'club' && currentUser.role === 'PLAYER', onClick: () => switchDemoAccount('club', 'player') },
-                      { label: 'Setmio Coach', active: activeDemoAccount === 'coach', setmio: true, onClick: () => switchDemoAccount('coach') },
-                      { label: 'Setmio Pro', active: activeDemoAccount === 'pro_athlete', setmio: true, onClick: () => switchDemoAccount('pro_athlete') },
+                      { label: 'Profesor Setmio', active: activeDemoAccount === 'coach', setmio: true, onClick: () => switchDemoAccount('coach') },
+                      { label: 'Atleta Pro', active: activeDemoAccount === 'pro_athlete', setmio: true, onClick: () => switchDemoAccount('pro_athlete') },
                       { label: 'Jugador Setmio', active: activeDemoAccount === 'setmio_player', setmio: true, onClick: () => switchDemoAccount('setmio_player') },
                     ].map((item) => (
                       <button

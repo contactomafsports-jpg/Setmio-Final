@@ -33,6 +33,7 @@ import {
   ADMIN_INPUT_CLASS,
   ADMIN_SEARCH_INPUT_CLASS,
   AdminCollapsibleTitle,
+  AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
@@ -2461,29 +2462,16 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
       </AdminTaskSheet>
 
       {/* SHEET: NUEVO EQUIPO */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isNewTeamModalOpen}
         onClose={() => setIsNewTeamModalOpen(false)}
         title="Crear nuevo equipo"
+        eyebrow="Equipos"
+        formId="team-new-team-form"
+        summaryLeft={newTeamForm.name.trim() || 'Nuevo equipo'}
+        summaryRight={newTeamForm.category.trim() || newTeamForm.gender}
+        submitLabel="Crear equipo"
         maxWidthClass="sm:max-w-lg"
-        footer={
-          <div className="grid grid-cols-2 gap-3 w-full">
-            <button
-              type="button"
-              onClick={() => setIsNewTeamModalOpen(false)}
-              className={`${ADMIN_BTN_SECONDARY} w-full`}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="team-new-team-form"
-              className={`${ADMIN_BTN_PRIMARY} w-full`}
-            >
-              Crear equipo
-            </button>
-          </div>
-        }
       >
         <form id="team-new-team-form" onSubmit={handleCreateTeam} className="space-y-3.5 text-xs">
           <div>
@@ -2629,7 +2617,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             />
           </div>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
     </div>
   );
 };

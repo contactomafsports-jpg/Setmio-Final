@@ -26,8 +26,7 @@ import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   AdminCollapsibleTitle,
   AdminConfirmModal,
-  AdminFormFooter,
-  AdminFormHeader,
+  AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
@@ -35,6 +34,7 @@ import {
 } from './AdminUI';
 import { formatDateDdMmYyyy, formatEuro, formatQuantity, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
+import { getRoleLabelEs } from '../../lib/adminNavigation';
 
 export interface StaffMember {
   id: string;
@@ -318,7 +318,10 @@ function readStoredStaffList(): StaffMember[] {
   }
 }
 
-export const AdminStaff: React.FC = () => {
+export const AdminStaff: React.FC<{
+  defaultOpenNewStaff?: boolean;
+  onNewStaffBack?: () => void;
+}> = ({ defaultOpenNewStaff = false, onNewStaffBack }) => {
   const {
     currentTenant,
     currentUser,
@@ -400,9 +403,16 @@ export const AdminStaff: React.FC = () => {
     }
   };
 
-  // Menú contextual '+'
+  // Menú contextual '+' y sheet Nuevo empleado
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
+  const [isNewStaffSheetOpen, setIsNewStaffSheetOpen] = useState<boolean>(defaultOpenNewStaff);
   const actionMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (defaultOpenNewStaff) {
+      setIsNewStaffSheetOpen(true);
+    }
+  }, [defaultOpenNewStaff]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -763,7 +773,7 @@ export const AdminStaff: React.FC = () => {
           staffId,
           timestamp: `Hoy · ${nowTime}`,
           action: 'Cambio de rol de sistema',
-          details: `Rol actualizado a ${updates.role} con permisos predeterminados.`,
+          details: `Rol actualizado a ${getRoleLabelEs(updates.role)} con permisos predeterminados.`,
           actor: currentUser?.name || 'Administrador Club',
         },
         ...prev,
@@ -1129,7 +1139,7 @@ export const AdminStaff: React.FC = () => {
                         addAuditLog({
                           action: 'Cambio de Rol',
                           target: selectedStaffDetail.name,
-                          details: `Rol actualizado a ${nextRole}.`,
+                          details: `Rol actualizado a ${getRoleLabelEs(nextRole)}.`,
                         });
                       }}
                       className="w-full min-h-[42px] px-3 rounded-[14px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
@@ -1262,75 +1272,132 @@ export const AdminStaff: React.FC = () => {
                     Este miembro no tiene turnos programados todavía.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="border-b border-slate-200 dark:border-[#1A314D] bg-slate-50/70 dark:bg-[#071220] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                          <th className="py-3.5 px-4">Fecha</th>
-                          <th className="py-3.5 px-4">Horario</th>
-                          <th className="py-3.5 px-4">Sede</th>
-                          <th className="py-3.5 px-4">Función</th>
-                          <th className="py-3.5 px-4">Estado</th>
-                          <th className="py-3.5 px-4 text-right">Acciones</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-[#1A314D]">
-                        {detailShifts.map((shift) => (
-                          <tr key={shift.id} className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition">
-                            <td className="py-3.5 px-4 tabular-nums font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {formatDateDdMmYyyy(shift.date)}
-                            </td>
-                            <td className="py-3.5 px-4 tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                              {shift.startTime} - {shift.endTime}
-                            </td>
-                            <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                              {shift.venueName}
-                            </td>
-                            <td className="py-3.5 px-4 whitespace-nowrap">
-                              <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 text-[10px] font-bold">
-                                {shiftTypeLabels[shift.shiftType]}
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-4 whitespace-nowrap">
-                              <span
-                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide ${
-                                  shift.status === 'active'
-                                    ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                                    : shift.status === 'completed'
-                                    ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                                    : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD]'
-                                }`}
-                              >
-                                {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
-                              </span>
-                            </td>
-                            <td className="py-3 px-4 text-right whitespace-nowrap">
-                              <div className="inline-flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenEditShiftModal(shift)}
-                                  className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
-                                  title="Editar turno"
-                                  aria-label="Editar turno"
-                                >
-                                  <Edit3 className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setShiftToDelete(shift)}
-                                  className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
-                                  title="Eliminar turno"
-                                  aria-label="Eliminar turno"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                  <>
+                    {/* Móvil: Tarjetas de historial de turnos */}
+                    <div className="md:hidden divide-y divide-slate-100 dark:divide-[#1A314D]">
+                      {detailShifts.map((shift) => (
+                        <div key={shift.id} className="p-4 space-y-2.5 text-xs">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-white">
+                                {formatDateDdMmYyyy(shift.date)} · <span className="text-[#0B1A2D] dark:text-[#B7F229]">{shift.startTime} - {shift.endTime}</span>
                               </div>
-                            </td>
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 break-words">
+                                {shift.venueName}
+                              </div>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide shrink-0 ${
+                                shift.status === 'active'
+                                  ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                  : shift.status === 'completed'
+                                  ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
+                                  : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD]'
+                              }`}
+                            >
+                              {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 pt-1">
+                            <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 text-[10px] font-bold">
+                              {shiftTypeLabels[shift.shiftType]}
+                            </span>
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditShiftModal(shift)}
+                                className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                                title="Editar turno"
+                                aria-label="Editar turno"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setShiftToDelete(shift)}
+                                className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                                title="Eliminar turno"
+                                aria-label="Eliminar turno"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Escritorio: Tabla */}
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className="border-b border-slate-200 dark:border-[#1A314D] bg-slate-50/70 dark:bg-[#071220] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <th className="py-3.5 px-4">Fecha</th>
+                            <th className="py-3.5 px-4">Horario</th>
+                            <th className="py-3.5 px-4">Sede</th>
+                            <th className="py-3.5 px-4">Función</th>
+                            <th className="py-3.5 px-4">Estado</th>
+                            <th className="py-3.5 px-4 text-right">Acciones</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+                          {detailShifts.map((shift) => (
+                            <tr key={shift.id} className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition">
+                              <td className="py-3.5 px-4 tabular-nums font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                                {formatDateDdMmYyyy(shift.date)}
+                              </td>
+                              <td className="py-3.5 px-4 tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                                {shift.startTime} - {shift.endTime}
+                              </td>
+                              <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                {shift.venueName}
+                              </td>
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 text-[10px] font-bold">
+                                  {shiftTypeLabels[shift.shiftType]}
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                <span
+                                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide ${
+                                    shift.status === 'active'
+                                      ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                      : shift.status === 'completed'
+                                      ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
+                                      : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD]'
+                                  }`}
+                                >
+                                  {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEditShiftModal(shift)}
+                                    className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+                                    title="Editar turno"
+                                    aria-label="Editar turno"
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setShiftToDelete(shift)}
+                                    className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                                    title="Eliminar turno"
+                                    aria-label="Eliminar turno"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </div>
             </div>
@@ -1373,14 +1440,7 @@ export const AdminStaff: React.FC = () => {
                         onClick={() => {
                           setIsActionMenuOpen(false);
                           saveScrollSnapshot('origin:staff');
-                          setAdminTab('new_staff');
-                          if (typeof window !== 'undefined') {
-                            window.history.pushState(
-                              {},
-                              '',
-                              buildClubAdminPath('/gestion/personal/nuevo', currentTenant.slug)
-                            );
-                          }
+                          setIsNewStaffSheetOpen(true);
                         }}
                         className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                       >
@@ -1442,7 +1502,7 @@ export const AdminStaff: React.FC = () => {
             <div className="py-3 border-b border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
               <div className="min-w-0 space-y-0.5">
                 <div className="font-bold text-[#0B1A2D] dark:text-white flex flex-wrap items-center gap-2">
-                  <span>Alcance de tu sesión ({currentUser.role})</span>
+                  <span>Alcance de tu sesión ({getRoleLabelEs(currentUser.role)})</span>
                   <span className="text-[#64748B] dark:text-slate-400 font-semibold">
                     · {accessibleRealVenues.length} {accessibleRealVenues.length === 1 ? 'sede accesible' : 'sedes accesibles'}
                   </span>
@@ -1706,9 +1766,78 @@ export const AdminStaff: React.FC = () => {
             </div>
           </div>
 
-          {/* Tabla de Turnos Programados con Edición y Eliminación */}
+          {/* Turnos Programados (Tarjetas en móvil, Tabla en escritorio) */}
           <div className="bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl overflow-hidden shadow-2xs mb-8">
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-[#1A314D]">
+              {filteredShifts.length === 0 ? (
+                <div className="p-8 text-center text-slate-400 text-xs">
+                  No hay turnos programados para los filtros seleccionados.
+                </div>
+              ) : (
+                filteredShifts.map((shift) => (
+                  <div key={shift.id} className="p-4 space-y-2.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug break-words">
+                          {shift.staffName}
+                        </div>
+                        <div className="text-[11px] text-[#64748B] dark:text-slate-400">
+                          {shift.roleTitle} · {shift.venueName}
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide shrink-0 ${
+                          shift.status === 'active'
+                            ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                            : shift.status === 'completed'
+                            ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
+                            : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#6D28D9] dark:text-[#C4B5FD]'
+                        }`}
+                      >
+                        {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+                      <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                        {formatDateDdMmYyyy(shift.date)} · {shift.startTime} - {shift.endTime}
+                      </div>
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-300 text-[10px] font-bold">
+                        {shiftTypeLabels[shift.shiftType]}
+                      </span>
+                    </div>
+
+                    {shift.notes && (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed break-words">
+                        {shift.notes}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-end gap-1 pt-2 border-t border-slate-100 dark:border-[#1A314D]">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditShiftModal(shift)}
+                        className="min-h-[36px] px-3 rounded-full inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-[11px] font-bold cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Editar</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShiftToDelete(shift)}
+                        className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                        title="Eliminar turno"
+                        aria-label="Eliminar turno"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-[#1A314D] bg-slate-50/70 dark:bg-[#071220] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -1766,7 +1895,7 @@ export const AdminStaff: React.FC = () => {
                             {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 text-[11px] max-w-[220px] truncate">
+                        <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 text-[11px] max-w-[260px] break-words leading-relaxed">
                           {shift.notes || '—'}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -1860,9 +1989,42 @@ export const AdminStaff: React.FC = () => {
             </div>
           </div>
 
-          {/* Tabla de Logs de Auditoría */}
+          {/* Logs de Auditoría (Tarjetas en móvil, Tabla en escritorio) */}
           <div className="bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-[20px] overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-[#1A314D]">
+              {filteredAuditLogs.length === 0 ? (
+                <div className="p-8 text-center text-slate-400 text-xs">
+                  No hay registros de auditoría que coincidan con los filtros aplicados.
+                </div>
+              ) : (
+                filteredAuditLogs.map((log) => (
+                  <div key={log.id} className="p-4 space-y-2 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-[#0B1A2D] dark:text-[#B7F229] leading-snug">
+                          {log.action}
+                        </div>
+                        <div className="font-semibold text-[#0B1A2D] dark:text-white mt-0.5 break-words">
+                          {log.target}
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 text-[10px] font-bold shrink-0">
+                        {getRoleLabelEs(log.role)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed break-words">
+                      {log.details}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{log.actor}</span>
+                      <span>{log.timestamp}</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-[#1A314D] bg-slate-50/70 dark:bg-[#071220] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -1895,7 +2057,7 @@ export const AdminStaff: React.FC = () => {
                         </td>
                         <td className="py-3.5 px-4">
                           <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 text-[10px] font-bold">
-                            {log.role}
+                            {getRoleLabelEs(log.role)}
                           </span>
                         </td>
                         <td className="py-3.5 px-4 font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
@@ -2338,15 +2500,41 @@ export const AdminStaff: React.FC = () => {
           </div>
         </div>
       </AdminTaskSheet>
+
+      <NewStaffSheet
+        isOpen={isNewStaffSheetOpen}
+        onClose={() => {
+          setIsNewStaffSheetOpen(false);
+          if (onNewStaffBack) {
+            onNewStaffBack();
+            return;
+          }
+          if (typeof window !== 'undefined' && window.location.pathname.endsWith('/personal/nuevo')) {
+            setAdminTab('staff');
+            window.history.replaceState({}, '', buildClubAdminPath('/gestion/personal', currentTenant.slug));
+          }
+          const savedY = consumeScrollSnapshot('origin:staff');
+          if (typeof savedY === 'number' && typeof window !== 'undefined') {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                window.scrollTo({ top: savedY, left: 0, behavior: 'instant' });
+              });
+            });
+          }
+        }}
+        onCreated={(member) => setStaffList((prev) => [member, ...prev])}
+      />
     </div>
   );
 };
 
-export interface NewStaffPageProps {
-  onBack?: () => void;
+export interface NewStaffSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onCreated?: (member: StaffMember) => void;
 }
 
-export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
+export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, onCreated }) => {
   const {
     currentTenant,
     venues,
@@ -2354,7 +2542,6 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
     isMultiVenue,
     addAuditLog,
     triggerDemoToast,
-    setAdminTab,
   } = useApp();
 
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
@@ -2379,16 +2566,22 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
   const [newStaffShowOnWeb, setNewStaffShowOnWeb] = useState(true);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
-  const handleBack = () => {
-    if (onBack) {
-      onBack();
-      return;
+  useEffect(() => {
+    if (isOpen) {
+      setNewStaffName('');
+      setNewStaffEmail('');
+      setNewStaffPhone('+34 600 00 00 00');
+      setNewStaffRole('COACH');
+      setNewStaffRoleTitle('Profesor de Pádel');
+      setNewStaffVenueIds([effectiveVenueId]);
+      setNewStaffHourlyRate('30');
+      setNewStaffContract('indefinido');
+      setNewStaffWeeklyHours('35');
+      setNewStaffPermissions(getDefaultPermissionsForRole('COACH'));
+      setNewStaffShowOnWeb(true);
+      setFormErrors({});
     }
-    setAdminTab('staff');
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', buildClubAdminPath('/gestion/personal', currentTenant.slug));
-    }
-  };
+  }, [isOpen, effectiveVenueId]);
 
   const cleanedVenueIds = newStaffVenueIds.includes('all')
     ? ['all']
@@ -2449,6 +2642,8 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
       // Ignore storage errors
     }
 
+    onCreated?.(newMember);
+
     addAuditLog({
       action: 'Alta de Empleado / Profesor',
       target: newMember.name,
@@ -2461,24 +2656,25 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
       'success'
     );
 
-    handleBack();
+    onClose();
   };
 
-  useScrollResetOnOpen(true);
-
   return (
-    <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 space-y-5">
-      <AdminFormHeader
-        title="Nuevo empleado"
-        eyebrow="Personal"
-        onBack={handleBack}
-      />
-
+    <AdminFormSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Nuevo empleado"
+      eyebrow="Personal"
+      formId="new-staff-sheet-form"
+      summaryLeft={`${newStaffName.trim() || 'Nuevo empleado'} · ${newStaffRoleTitle}${resolvedVenueSummary ? ` · ${resolvedVenueSummary}` : ''}`}
+      summaryRight={`${newStaffWeeklyHours} h/sem`}
+      submitLabel="Confirmar empleado"
+    >
       <form
-        id="new-staff-form"
+        id="new-staff-sheet-form"
         noValidate
         onSubmit={handleSubmit}
-        className="space-y-5 pb-40 sm:pb-36"
+        className="space-y-4 text-[#0B1A2D] dark:text-slate-100"
       >
         {/* 1. Datos personales */}
         <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
@@ -2727,14 +2923,15 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
           </div>
         </section>
       </form>
-
-      <AdminFormFooter
-        formId="new-staff-form"
-        summaryLeft={`${newStaffName.trim() || 'Nuevo empleado'} · ${newStaffRoleTitle}${resolvedVenueSummary ? ` · ${resolvedVenueSummary}` : ''}`}
-        summaryRight={`${newStaffWeeklyHours} h/sem`}
-        onCancel={handleBack}
-        submitLabel="Confirmar empleado"
-      />
-    </div>
+    </AdminFormSheet>
   );
 };
+
+export interface NewStaffPageProps {
+  onBack?: () => void;
+}
+
+export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
+  return <AdminStaff defaultOpenNewStaff={true} onNewStaffBack={onBack} />;
+};
+

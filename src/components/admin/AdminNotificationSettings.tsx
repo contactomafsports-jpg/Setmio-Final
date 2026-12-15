@@ -188,7 +188,7 @@ export const AdminNotificationSettings: React.FC = () => {
   return (
     <div className="space-y-6 text-[#0B1A2D] dark:text-slate-100">
       {/* Cabecera del Módulo */}
-      <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 ${ADMIN_CARD_CLASS} bg-[#0B1A2D] dark:bg-[#0E2239] text-white border-[#1A314D] shadow-xs`}>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-[20px] border bg-[#0B1A2D] dark:bg-[#0E2239] border-[#0B1A2D] dark:border-[#1A314D] text-white shadow-xs">
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#B7F229]/20 text-[#B7F229] text-[10px] font-bold uppercase tracking-wider">
             <Bell className="w-3.5 h-3.5" />
@@ -224,7 +224,7 @@ export const AdminNotificationSettings: React.FC = () => {
           <div className={`p-4 ${ADMIN_CARD_CLASS} shadow-2xs space-y-3`}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-[#8B5CF6]/15 text-[#8B5CF6]">
+                <div className="p-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229]">
                   <Smartphone className="w-4 h-4" />
                 </div>
                 <div>
@@ -394,7 +394,7 @@ export const AdminNotificationSettings: React.FC = () => {
                     </span>
                     <span className="text-[#E5E7EB] dark:text-[#1A314D]">·</span>
                     <div className="flex items-center gap-1.5 font-bold">
-                      {tpl.channels.push && <span className="text-[#8B5CF6]">Push</span>}
+                      {tpl.channels.push && <span className="text-[#0B1A2D] dark:text-slate-200">Push</span>}
                       {tpl.channels.whatsapp && <span className="text-[#0B1A2D] dark:text-[#B7F229]">WhatsApp</span>}
                       {tpl.channels.email && <span className="text-[#64748B] dark:text-slate-300">Email</span>}
                     </div>
@@ -443,7 +443,7 @@ export const AdminNotificationSettings: React.FC = () => {
                 onClick={() => handleToggleChannelInTemplate(activeTemplate.id, 'push')}
                 className={`min-h-[44px] p-2.5 rounded-[16px] border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   activeTemplate.channels.push
-                    ? 'bg-[#8B5CF6] border-[#8B5CF6] text-white'
+                    ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D]'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B]'
                 }`}
               >

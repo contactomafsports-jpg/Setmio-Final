@@ -24,7 +24,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminConfirmModal, AdminHorizontalScroll, AdminKPIStrip, AdminTaskSheet } from './AdminUI';
+import { AdminConfirmModal, AdminFormSheet, AdminHorizontalScroll, AdminKPIStrip, AdminTaskSheet } from './AdminUI';
 import { AdminDocumentViewer, AdminDocumentKind, AdminDocumentPayload } from './AdminDocumentViewer';
 import {
   formatEuro,
@@ -1184,29 +1184,16 @@ export const AdminInvoices: React.FC = () => {
       {/* =========================================================================
           SHEET: EMISIÓN RÁPIDA DE NUEVA FACTURA
           ========================================================================= */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={showNewInvoiceModal}
         onClose={() => setShowNewInvoiceModal(false)}
         title="Emitir nueva factura"
+        eyebrow="Facturación"
+        formId="new-invoice-form"
+        summaryLeft={newConcept.trim() || 'Factura manual'}
+        summaryRight={formatEuro(Number(newAmount) || 0)}
+        submitLabel="Emitir y Registrar Factura"
         maxWidthClass="sm:max-w-xl"
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowNewInvoiceModal(false)}
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 font-bold text-xs cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="new-invoice-form"
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-2xs transition cursor-pointer"
-            >
-              Emitir y Registrar Factura
-            </button>
-          </div>
-        }
       >
         <form id="new-invoice-form" onSubmit={handleCreateInvoiceSubmit} className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1329,7 +1316,7 @@ export const AdminInvoices: React.FC = () => {
             </div>
           )}
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* =========================================================================
           MODAL CRÍTICO DE CONFIRMACIÓN: SINCRONIZACIÓN FISCAL AEAT (VERI*FACTU)

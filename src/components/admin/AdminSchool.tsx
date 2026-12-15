@@ -47,6 +47,7 @@ import {
   ADMIN_TAB_INACTIVE,
   AdminCollapsibleTitle,
   AdminConfirmModal,
+  AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
@@ -931,8 +932,8 @@ export const AdminSchool: React.FC = () => {
       }
 
       triggerDemoToast(
-        t('school.groupUpdated', 'Grupo Actualizado'),
-        `El grupo "${groupFormData.name}" ha sido actualizado con éxito con su calendario de ${totalClassesCount} clases.`,
+        t('school.groupUpdated', 'Curso Actualizado'),
+        `El curso "${groupFormData.name}" ha sido actualizado con éxito con su calendario de ${totalClassesCount} sesiones.`,
         'success'
       );
     } else {
@@ -953,8 +954,8 @@ export const AdminSchool: React.FC = () => {
         type: groupFormData.periodicity,
         durationLabel:
           groupFormData.periodicity === 'course_quarterly'
-            ? `Trimestral (3 meses · ${totalClassesCount} clases)`
-            : `Mensual (1 mes · ${totalClassesCount} clases)`,
+            ? `Trimestral (3 meses · ${totalClassesCount} sesiones)`
+            : `Mensual (1 mes · ${totalClassesCount} sesiones)`,
         levelCategory: groupFormData.levelCategory,
         coachName: groupFormData.coachName,
         schedule: groupFormData.schedule,
@@ -977,8 +978,8 @@ export const AdminSchool: React.FC = () => {
 
       setGroups((prev) => [newGroup, ...prev]);
       triggerDemoToast(
-        t('school.groupCreated', 'Grupo Creado'),
-        `Nuevo grupo "${groupFormData.name}" con ${totalClassesCount} clases programadas.`,
+        t('school.groupCreated', 'Curso Creado'),
+        `Nuevo curso "${groupFormData.name}" con ${totalClassesCount} sesiones programadas.`,
         'success'
       );
     }
@@ -1329,22 +1330,23 @@ export const AdminSchool: React.FC = () => {
 
     setNotifyGroupSchoolItem(null);
     triggerDemoToast(
-      'Convocatoria Enviada a Grupo',
+      'Convocatoria Enviada',
       `Notificación enviada a los ${targetGroup.memberCount} socios de "${targetGroup.name}" vía ${activeChannels.map((c) => c.toUpperCase()).join(' + ') || 'Push'}. ${vacantCount} plaza(s) convocada(s).`,
       'success'
     );
   };
 
-  // Execute Delete Group
+  // Execute Delete Course / Class
   const executeDelete = () => {
     if (!confirmDeleteGroup) return;
+    const isSingle = confirmDeleteGroup.type === 'single_class';
     setGroups((prev) => prev.filter((g) => g.id !== confirmDeleteGroup.id));
     if (selectedGroupDetail?.id === confirmDeleteGroup.id) {
       setSelectedGroupDetail(null);
     }
     triggerDemoToast(
-      t('school.groupDeleted', 'Grupo Eliminado'),
-      `El grupo "${confirmDeleteGroup.name}" ha sido eliminado.`,
+      t('school.groupDeleted', isSingle ? 'Clase Eliminada' : 'Curso Eliminado'),
+      `${isSingle ? 'La clase' : 'El curso'} "${confirmDeleteGroup.name}" ha sido eliminad${isSingle ? 'a' : 'o'}.`,
       'info'
     );
     setConfirmDeleteGroup(null);
@@ -1980,7 +1982,7 @@ export const AdminSchool: React.FC = () => {
                     <span className="font-bold text-[#0B1A2D] dark:text-white block">
                       {isSingleClass
                         ? `Historial de la clase (${completedSessions.length}/${allSessions.length} impartida)`
-                        : `Historial del curso y clases (${completedSessions.length}/${allSessions.length} impartidas)`}
+                        : `Historial del curso y sesiones (${completedSessions.length}/${allSessions.length} impartidas)`}
                     </span>
                     <span className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
                       {selectedGroupDetail.days.join(' y ')} · {inProgressCount} en curso · {upcomingCount} programadas · Asistencia media {avgAttendancePct}%
@@ -2018,7 +2020,7 @@ export const AdminSchool: React.FC = () => {
                     className="min-h-[38px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Añadir Clase Manual</span>
+                    <span>Añadir Sesión Manual</span>
                   </button>
                 </div>
               </div>
@@ -2033,7 +2035,7 @@ export const AdminSchool: React.FC = () => {
                       : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                   }`}
                 >
-                  Todas las clases ({allSessions.length})
+                  Todas las sesiones ({allSessions.length})
                 </button>
                 <button
                   type="button"
@@ -2055,16 +2057,147 @@ export const AdminSchool: React.FC = () => {
                       : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                   }`}
                 >
-                  Próximas clases ({upcomingCount})
+                  Próximas sesiones ({upcomingCount})
                 </button>
               </AdminHorizontalScroll>
 
               <div className={`${ADMIN_CARD_CLASS} overflow-hidden shadow-xs`}>
-                <div className="overflow-x-auto">
+                {/* Móvil: Tarjetas de historial de sesiones */}
+                <div className="md:hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                  {visibleSessions.map((session) => {
+                    const hasAbsences = (session.absences || []).length > 0;
+                    const recordedPresent =
+                      session.attendanceRecords || session.attendedCount !== undefined
+                        ? getBoundedPresent(session)
+                        : undefined;
+                    return (
+                      <div
+                        key={session.id}
+                        className={`p-4 space-y-2.5 text-xs ${
+                          session.status === 'in_progress' ? 'bg-[#B7F229]/10 dark:bg-[#B7F229]/[0.06]' : ''
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-7 h-7 rounded-lg bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] font-bold tabular-nums text-xs flex items-center justify-center shrink-0">
+                              #{session.sessionNumber}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="font-bold text-[#0B1A2D] dark:text-white">
+                                {session.dayOfWeek} · <span className="tabular-nums">{session.date}</span>
+                              </div>
+                              <div className="text-[11px] tabular-nums text-[#64748B] dark:text-slate-400">
+                                {session.time} · {session.courtName}
+                              </div>
+                            </div>
+                          </div>
+                          <span
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase shrink-0 ${
+                              session.status === 'completed'
+                                ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
+                                : session.status === 'in_progress'
+                                ? 'bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]'
+                                : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
+                            }`}
+                          >
+                            {session.status === 'completed'
+                              ? 'Impartida'
+                              : session.status === 'in_progress'
+                              ? 'En Curso Hoy'
+                              : 'Programada'}
+                          </span>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="font-semibold text-[#0B1A2D] dark:text-slate-200 leading-snug break-words">
+                            {session.topic}
+                          </div>
+                          {session.notes && (
+                            <p className="text-[11px] text-[#8B5CF6] dark:text-[#C4B5FD] break-words">
+                              Nota: {session.notes}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const coachFound = coachesList.find((c) => c.name === session.coachName);
+                              if (coachFound) {
+                                setSelectedCoachDetail(coachFound);
+                                setSelectedGroupDetail(null);
+                                setActiveMainTab('coaches');
+                              }
+                            }}
+                            className="font-bold text-[#8B5CF6] dark:text-[#C4B5FD] hover:underline cursor-pointer"
+                          >
+                            {session.coachName}
+                          </button>
+
+                          <div className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#8B5CF6] dark:text-[#C4B5FD]">
+                            <span>PIN: {revealedSchoolPinKey === session.id ? '4821#' : '••••'}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRevealedSchoolPinKey(
+                                  revealedSchoolPinKey === session.id ? null : session.id
+                                )
+                              }
+                              className="font-sans font-semibold underline cursor-pointer"
+                            >
+                              {revealedSchoolPinKey === session.id ? 'Ocultar' : 'Mostrar'}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                          <div className="text-[11px] font-bold">
+                            {hasAbsences ? (
+                              <span className="text-[#8B5CF6] dark:text-[#C4B5FD] tabular-nums">
+                                {session.absences?.length} ausencia(s)
+                              </span>
+                            ) : (
+                              <span className="text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                                {recordedPresent !== undefined
+                                  ? `${recordedPresent}/${selectedGroupDetail.students.length} asistentes`
+                                  : `Pleno (${selectedGroupDetail.students.length})`}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSessionHold(session.id)}
+                              className={`min-h-[34px] px-2.5 py-1 rounded-full text-[10px] font-bold transition cursor-pointer border whitespace-nowrap ${
+                                session.holdClassAnyway
+                                  ? 'bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]'
+                                  : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
+                              }`}
+                            >
+                              {session.holdClassAnyway ? 'Confirmada' : 'Confirmar'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openRollCallModal(session.id)}
+                              className="min-h-[34px] px-3 py-1 rounded-full inline-flex items-center gap-1 bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#B7F229]/25 text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Lista</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Escritorio: Tabla */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs text-[#0B1A2D] dark:text-slate-200">
                     <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[11px] uppercase tracking-wider">
                       <tr>
-                        <th className="py-3 px-4">Clase / Sesión</th>
+                        <th className="py-3 px-4">Sesión</th>
                         <th className="py-3 px-4">Fecha & Horario</th>
                         <th className="py-3 px-4">Pista & Acceso</th>
                         <th className="py-3 px-4">Profesor</th>
@@ -2210,13 +2343,13 @@ export const AdminSchool: React.FC = () => {
                                   }`}
                                   title="Conmutar impartición de clase si faltan alumnos"
                                 >
-                                  {session.holdClassAnyway ? 'Clase Confirmada' : 'Confirmar Clase'}
+                                  {session.holdClassAnyway ? 'Confirmada' : 'Confirmar'}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => openRollCallModal(session.id)}
                                   className="min-h-[36px] px-3 py-1 rounded-full inline-flex items-center justify-center gap-1 shrink-0 bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#B7F229]/25 text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold transition cursor-pointer border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap"
-                                  title="Pasar Lista en esta clase"
+                                  title="Pasar Lista en esta sesión"
                                 >
                                   <Check className="w-3.5 h-3.5" />
                                   <span>Lista</span>
@@ -2576,7 +2709,7 @@ export const AdminSchool: React.FC = () => {
 
             <div className="space-y-3 pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
-                Grupos y Cursos a su Cargo
+                Cursos y Clases a su Cargo
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {groups
@@ -2590,15 +2723,18 @@ export const AdminSchool: React.FC = () => {
                       }}
                       className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/50 transition cursor-pointer flex items-center justify-between group"
                     >
-                      <div>
-                        <div className="text-xs font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition">
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#8B5CF6] dark:text-[#B7F229]">
+                          {grp.type === 'single_class' ? 'Clase suelta' : 'Curso'}
+                        </div>
+                        <div className="text-xs font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition break-words">
                           {grp.name}
                         </div>
                         <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
                           {grp.schedule} · {grp.courtName} · {grp.students.length} alumnos
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                      <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
                     </div>
                   ))}
               </div>
@@ -2607,19 +2743,46 @@ export const AdminSchool: React.FC = () => {
             <div className="space-y-3 pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
-                  Calendario de Clases Programadas
+                  Calendario de Sesiones Programadas
                 </h3>
                 <span className="text-xs text-[#64748B] dark:text-slate-400">Sesiones asignadas en la academia</span>
               </div>
 
               <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden text-xs">
-                <div className="overflow-x-auto">
+                {/* Móvil: Tarjetas de sesiones del profesor */}
+                <div className="md:hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                  {groups
+                    .filter((g) => g.coachName === selectedCoachDetail.name)
+                    .flatMap((g) => (g.sessions || []).slice(0, 5))
+                    .map((sess, sIdx) => (
+                      <div key={sIdx} className="p-3.5 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                            {sess.date} · {sess.time}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] shrink-0">
+                            Confirmada
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{sess.dayOfWeek}</span>
+                          <span className="text-[#8B5CF6] dark:text-[#C4B5FD] font-bold">{sess.courtName}</span>
+                        </div>
+                        <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-snug break-words">
+                          {sess.topic}
+                        </p>
+                      </div>
+                    ))}
+                </div>
+
+                {/* Escritorio: Tabla */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left">
                     <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[10px] uppercase">
                       <tr>
                         <th className="py-2.5 px-3">Fecha</th>
                         <th className="py-2.5 px-3">Horario</th>
-                        <th className="py-2.5 px-3">Grupo</th>
+                        <th className="py-2.5 px-3">Día</th>
                         <th className="py-2.5 px-3">Pista</th>
                         <th className="py-2.5 px-3">Tema Técnico</th>
                         <th className="py-2.5 px-3 text-right">Estado</th>
@@ -2635,7 +2798,7 @@ export const AdminSchool: React.FC = () => {
                             <td className="py-2.5 px-3 tabular-nums text-[#64748B] dark:text-slate-300">{sess.time}</td>
                             <td className="py-2.5 px-3 font-bold text-[#0B1A2D] dark:text-white">{sess.dayOfWeek}</td>
                             <td className="py-2.5 px-3 text-[#8B5CF6] dark:text-[#C4B5FD] font-bold">{sess.courtName}</td>
-                            <td className="py-2.5 px-3 text-[#64748B] dark:text-slate-400 max-w-xs truncate">{sess.topic}</td>
+                            <td className="py-2.5 px-3 text-[#64748B] dark:text-slate-400 max-w-xs line-clamp-2 break-words">{sess.topic}</td>
                             <td className="py-2.5 px-3 text-right">
                               <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]">
                                 Confirmada
@@ -2668,7 +2831,28 @@ export const AdminSchool: React.FC = () => {
               </div>
 
               <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden text-xs">
-                <div className="overflow-x-auto">
+                {/* Móvil: Tarjetas de historial de pagos */}
+                <div className="md:hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                  {(selectedCoachDetail.paymentHistory || []).map((pay) => (
+                    <div key={pay.id} className="p-3.5 space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="font-bold text-[#0B1A2D] dark:text-white leading-snug break-words">
+                          {pay.concept}
+                        </div>
+                        <span className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                          {pay.amount.toFixed(2)} €
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                        <span>{pay.date} · {pay.method}</span>
+                        <span>Ref. {pay.reference}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Escritorio: Tabla */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left">
                     <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[10px] uppercase">
                       <tr>
@@ -2712,15 +2896,15 @@ export const AdminSchool: React.FC = () => {
                   type="button"
                   onClick={() => setIsActionMenuOpen((prev) => !prev)}
                   className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-                  title="Añadir grupo, clase, alumno o profesor"
-                  aria-label="Añadir grupo, clase, alumno o profesor"
+                  title="Añadir curso, clase suelta, alumno o profesor"
+                  aria-label="Añadir curso, clase suelta, alumno o profesor"
                   aria-expanded={isActionMenuOpen}
                 >
                   <Plus className="w-5 h-5 stroke-[2.5]" />
                 </button>
 
                 {isActionMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-40">
+                  <div className="absolute right-0 top-full mt-2 w-52 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-40">
                     <button
                       type="button"
                       onClick={() => {
@@ -2730,7 +2914,7 @@ export const AdminSchool: React.FC = () => {
                       }}
                       className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
-                      <span>Nuevo Grupo</span>
+                      <span>Nuevo Curso</span>
                     </button>
                     <button
                       type="button"
@@ -2740,7 +2924,7 @@ export const AdminSchool: React.FC = () => {
                       }}
                       className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] dark:hover:text-[#B7F229] flex items-center gap-2.5 transition cursor-pointer"
                     >
-                      <span>Nueva Clase</span>
+                      <span>Nueva Clase Suelta</span>
                     </button>
                     <button
                       type="button"
@@ -3027,7 +3211,7 @@ export const AdminSchool: React.FC = () => {
           )}
 
           {/* =====================================================================
-              PESTAÑA: LISTA DE ALUMNOS (FILTRABLE GRUPO VS SUELTOS)
+              PESTAÑA: LISTA DE ALUMNOS (FILTRABLE CURSO VS CLASES SUELTAS)
               ===================================================================== */}
           {activeMainTab === 'students' && (
             <div className="space-y-4 mb-8">
@@ -3052,7 +3236,7 @@ export const AdminSchool: React.FC = () => {
                       : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                   }`}
                 >
-                  {t('school.filterGroupStudents', 'Alumnos en Grupos')}
+                  {t('school.filterGroupStudents', 'Alumnos en Cursos')}
                 </button>
                 <button
                   type="button"
@@ -3068,13 +3252,119 @@ export const AdminSchool: React.FC = () => {
               </AdminHorizontalScroll>
 
               <div className={`${ADMIN_CARD_CLASS} overflow-hidden shadow-xs`}>
-                <div className="overflow-x-auto">
+                {/* Móvil: Tarjetas de alumnos */}
+                <div className="md:hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                  {filteredStudents.map((st, sIdx) => {
+                    const studentCustomer = customers.find(
+                      (c) =>
+                        c.name.toLowerCase() === st.name.toLowerCase() ||
+                        c.email.toLowerCase() === st.email.toLowerCase()
+                    );
+                    const fallbackAvatars = [
+                      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
+                      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
+                      'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80',
+                      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80',
+                      'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=120&q=80',
+                      'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=120&q=80',
+                    ];
+                    const avatarUrl =
+                      st.avatarUrl ||
+                      studentCustomer?.avatarUrl ||
+                      fallbackAvatars[sIdx % fallbackAvatars.length];
+
+                    return (
+                      <div key={st.id} className="p-4 space-y-3 text-xs">
+                        <div className="flex items-start justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => navigateToPlayerProfile(st.name, 'academy')}
+                            className="flex items-center gap-3 text-left min-w-0 cursor-pointer"
+                          >
+                            <img
+                              src={avatarUrl}
+                              alt={st.name}
+                              className="w-9 h-9 rounded-full object-cover ring-2 ring-[#E5E7EB] dark:ring-[#1A314D] shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">
+                                {st.name}
+                              </div>
+                              <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                                Nivel {st.level} · {st.attendancesCount} sesiones
+                              </div>
+                            </div>
+                          </button>
+                          {st.paymentStatus === 'paid' ? (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] shrink-0">
+                              {t('school.studentPaid', 'Al Día')}
+                            </span>
+                          ) : st.paymentStatus === 'pending' ? (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD] shrink-0">
+                              {t('school.studentPending', 'Cuota Pendiente')}
+                            </span>
+                          ) : (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] shrink-0">
+                              {t('school.studentScholarship', 'Becado')}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="text-[11px] text-[#64748B] dark:text-slate-400">
+                          <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{st.groupName}</span>
+                          <span> · {st.type === 'regular' ? 'Curso Regular' : 'Clase Suelta'}</span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveStudentNotesModal(st.name);
+                                setStudentNoteDraft('');
+                              }}
+                              className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <FileText className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                              <span>Notas ({st.individualNotes?.length || 0})</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                triggerDemoToast(
+                                  'Contacto WhatsApp',
+                                  `Enviando mensaje a ${st.name} (${st.phone}).`,
+                                  'info'
+                                )
+                              }
+                              className="w-9 h-9 rounded-full inline-flex items-center justify-center text-[#64748B] hover:text-[#8B5CF6] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
+                              title="Contactar"
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => navigateToPlayerProfile(st.name, 'academy')}
+                            className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>Perfil</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Escritorio: Tabla */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs text-[#0B1A2D] dark:text-slate-200">
                     <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[11px] uppercase tracking-wider">
                       <tr>
                         <th className="py-3 px-4">Alumno</th>
                         <th className="py-3 px-4">Nivel</th>
-                        <th className="py-3 px-4">Modalidad & Grupo</th>
+                        <th className="py-3 px-4">Modalidad & Curso</th>
                         <th className="py-3 px-4">Estado Cuota</th>
                         <th className="py-3 px-4">Asistencias</th>
                         <th className="py-3 px-4 text-right">Acciones</th>
@@ -3133,7 +3423,7 @@ export const AdminSchool: React.FC = () => {
                             <td className="py-3 px-4">
                               <div className="text-[#0B1A2D] dark:text-white font-medium">{st.groupName}</div>
                               <div className="text-[10px] text-[#64748B] dark:text-slate-400">
-                                {st.type === 'regular' ? 'Grupo Regular' : 'Sesión Suelta'}
+                                {st.type === 'regular' ? 'Curso Regular' : 'Clase Suelta'}
                               </div>
                             </td>
                             <td className="py-3 px-4">
@@ -3323,18 +3613,68 @@ export const AdminSchool: React.FC = () => {
                   <div className="p-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                        Agenda de Clases de la Escuela {selectedCoachFilter !== 'all' ? `· ${selectedCoachFilter}` : '· Todos los Profesores'}
+                        Agenda de Sesiones de la Escuela {selectedCoachFilter !== 'all' ? `· ${selectedCoachFilter}` : '· Todos los Profesores'}
                       </h3>
                       <p className="text-xs text-[#64748B] dark:text-slate-400">Sesiones asignadas por profesor y pista</p>
                     </div>
                   </div>
-                  <div className="overflow-x-auto">
+                  {/* Móvil: Tarjetas de agenda por profesor */}
+                  <div className="md:hidden divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+                    {venueScopedGroups
+                      .flatMap((grp) =>
+                        (grp.sessions || []).map((s) => ({
+                          ...s,
+                          groupName: grp.name,
+                          groupItem: grp,
+                        }))
+                      )
+                      .filter((sess) =>
+                        selectedCoachFilter === 'all' ? true : sess.coachName === selectedCoachFilter
+                      )
+                      .slice(0, 15)
+                      .map((sess, idx) => (
+                        <div key={idx} className="p-4 space-y-2 text-xs">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
+                                <GraduationCap className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                                <span>{sess.coachName}</span>
+                              </div>
+                              <div className="font-bold text-[#8B5CF6] dark:text-[#C4B5FD] mt-0.5 break-words">
+                                {sess.groupName}
+                              </div>
+                            </div>
+                            <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white shrink-0">
+                              {sess.date}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                            {sess.time} · {sess.courtName}
+                          </div>
+                          <p className="text-[11px] text-[#64748B] dark:text-slate-300 leading-snug break-words">
+                            {sess.topic}
+                          </p>
+                          <div className="pt-1 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => openGroupDetail(sess.groupItem)}
+                              className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer"
+                            >
+                              {sess.groupItem.type === 'single_class' ? 'Ver Clase' : 'Ver Curso'}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+
+                  {/* Escritorio: Tabla */}
+                  <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-left text-xs text-[#0B1A2D] dark:text-slate-200">
                       <thead className="bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 font-bold border-b border-[#E5E7EB] dark:border-[#1A314D] text-[11px] uppercase tracking-wider">
                         <tr>
                           <th className="py-3 px-4">Profesor</th>
                           <th className="py-3 px-4">Fecha & Hora</th>
-                          <th className="py-3 px-4">Curso / Grupo</th>
+                          <th className="py-3 px-4">Curso / Clase</th>
                           <th className="py-3 px-4">Pista</th>
                           <th className="py-3 px-4">Tema Pedagógico</th>
                           <th className="py-3 px-4 text-right">Acción</th>
@@ -3367,7 +3707,7 @@ export const AdminSchool: React.FC = () => {
                                 {sess.groupName}
                               </td>
                               <td className="py-3 px-4">{sess.courtName}</td>
-                              <td className="py-3 px-4 text-[#64748B] dark:text-slate-400 max-w-xs truncate">{sess.topic}</td>
+                              <td className="py-3 px-4 text-[#64748B] dark:text-slate-400 max-w-xs line-clamp-2 break-words">{sess.topic}</td>
                               <td className="py-3 px-4 text-right">
                                 <button
                                   type="button"
@@ -3376,7 +3716,7 @@ export const AdminSchool: React.FC = () => {
                                   }}
                                   className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold transition cursor-pointer"
                                 >
-                                  Ver Grupo
+                                  {sess.groupItem.type === 'single_class' ? 'Ver Clase' : 'Ver Curso'}
                                 </button>
                               </td>
                             </tr>
@@ -3392,9 +3732,9 @@ export const AdminSchool: React.FC = () => {
       )}
 
       {/* =====================================================================
-          SHEET: NUEVO GRUPO
+          SHEET: NUEVO CURSO
           ===================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isNewGroupModalOpen}
         onClose={() => {
           setIsNewGroupModalOpen(false);
@@ -3402,33 +3742,20 @@ export const AdminSchool: React.FC = () => {
         }}
         title={
           editingGroup
-            ? t('school.modals.editGroupTitle', 'Editar Grupo de Escuela')
-            : t('school.modals.newGroupTitle', 'Crear Nuevo Grupo de Escuela')
+            ? t('school.modals.editGroupTitle', 'Editar Curso de Escuela')
+            : t('school.modals.newGroupTitle', 'Crear Nuevo Curso de Escuela')
         }
-        subtitle="Configuración pedagógica, plazas y tarifas periódicas"
+        eyebrow="Escuela · Cursos"
+        formId="school-group-form"
+        summaryLeft={groupFormData.name.trim() || 'Nuevo curso'}
+        summaryRight={`${formatEuro(groupFormData.memberFee)}/mes · ${groupFormData.maxStudents} plazas`}
+        submitLabel={editingGroup ? 'Guardar Cambios' : 'Crear Curso'}
         maxWidthClass="sm:max-w-xl"
-        footer={
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setIsNewGroupModalOpen(false);
-                setEditingGroup(null);
-              }}
-              className={ADMIN_BTN_SECONDARY}
-            >
-              Cancelar
-            </button>
-            <button type="submit" form="school-group-form" className={ADMIN_BTN_PRIMARY}>
-              {editingGroup ? 'Guardar Cambios' : 'Crear Grupo'}
-            </button>
-          </div>
-        }
       >
         <form id="school-group-form" onSubmit={handleGroupSubmit} className="space-y-4 text-xs">
           <div>
             <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
-              Nombre del Grupo *
+              Nombre del Curso *
             </label>
             <input
               type="text"
@@ -3582,31 +3909,21 @@ export const AdminSchool: React.FC = () => {
             </div>
           </div>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* =====================================================================
           SHEET: NUEVA CLASE SUELTA
           ===================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isNewClassModalOpen}
         onClose={() => setIsNewClassModalOpen(false)}
         title={t('school.modals.newClassTitle', 'Crear Nueva Clase Suelta')}
-        subtitle="Sesión técnica puntual, reserva directa y plazas sueltas"
+        eyebrow="Escuela · Clases sueltas"
+        formId="school-class-form"
+        summaryLeft={classFormData.name.trim() || 'Nueva clase suelta'}
+        summaryRight={`${formatEuro(classFormData.memberFee)} socio`}
+        submitLabel="Publicar Clase Suelta"
         maxWidthClass="sm:max-w-xl"
-        footer={
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setIsNewClassModalOpen(false)}
-              className={ADMIN_BTN_SECONDARY}
-            >
-              Cancelar
-            </button>
-            <button type="submit" form="school-class-form" className={ADMIN_BTN_PRIMARY}>
-              Publicar Clase Suelta
-            </button>
-          </div>
-        }
       >
         <form id="school-class-form" onSubmit={handleClassSubmit} className="space-y-4 text-xs">
           <div>
@@ -3725,7 +4042,7 @@ export const AdminSchool: React.FC = () => {
             </label>
           </div>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* =====================================================================
           SHEET: ENVIAR INVITACIÓN DIRECTA PARA CUBRIR HUECOS
@@ -3991,33 +4308,22 @@ export const AdminSchool: React.FC = () => {
             ? `¿Estás seguro de que deseas eliminar permanentemente el grupo ${confirmDeleteGroup.name}? Esta acción no se puede deshacer.`
             : ''
         }
-        confirmLabel="Sí, Eliminar Grupo"
+        confirmLabel={confirmDeleteGroup?.type === 'single_class' ? 'Sí, Eliminar Clase' : 'Sí, Eliminar Curso'}
       />
 
       {/* =====================================================================
           SHEET: NUEVO ALUMNO / MATRICULACIÓN
           ===================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isNewStudentModalOpen}
         onClose={() => setIsNewStudentModalOpen(false)}
         title="Matricular Nuevo Alumno"
-        subtitle="Inscripción de alumno en grupos regulares o clases sueltas"
+        eyebrow="Escuela · Alumnos"
+        formId="school-student-form"
+        summaryLeft={studentFormData.name.trim() || 'Nuevo alumno'}
+        summaryRight={`Nivel ${studentFormData.level}`}
+        submitLabel="Matricular Alumno"
         maxWidthClass="sm:max-w-lg"
-        footer={
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setIsNewStudentModalOpen(false)}
-              className={ADMIN_BTN_SECONDARY}
-            >
-              Cancelar
-            </button>
-            <button type="submit" form="school-student-form" className={ADMIN_BTN_PRIMARY}>
-              <UserPlus className="w-4 h-4" />
-              <span>Matricular Alumno</span>
-            </button>
-          </div>
-        }
       >
         <form id="school-student-form" onSubmit={handleStudentSubmit} className="space-y-3.5 text-xs">
           <div>
@@ -4093,7 +4399,7 @@ export const AdminSchool: React.FC = () => {
                 }
                 className={ADMIN_INPUT_CLASS}
               >
-                <option value="regular">Grupo Regular (Cuota Mensual / Trimestral)</option>
+                <option value="regular">Curso Regular (Cuota Mensual / Trimestral)</option>
                 <option value="single">Clase Suelta / Sesión Individual</option>
               </select>
             </div>
@@ -4102,7 +4408,7 @@ export const AdminSchool: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
-                Grupo Asignado
+                Curso o Clase Asignada
               </label>
               <select
                 value={studentFormData.groupName}
@@ -4139,32 +4445,21 @@ export const AdminSchool: React.FC = () => {
             </div>
           </div>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* =====================================================================
           SHEET: NUEVO PROFESOR / ENTRENADOR
           ===================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isNewCoachModalOpen}
         onClose={() => setIsNewCoachModalOpen(false)}
         title="Alta de Nuevo Profesor"
-        subtitle="Registrar nuevo monitor o entrenador oficial en la academia"
+        eyebrow="Escuela · Profesores"
+        formId="school-coach-form"
+        summaryLeft={coachFormData.name.trim() || 'Nuevo profesor'}
+        summaryRight={`${formatEuro(coachFormData.hourlyRate)}/h`}
+        submitLabel="Dar de Alta Profesor"
         maxWidthClass="sm:max-w-lg"
-        footer={
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setIsNewCoachModalOpen(false)}
-              className={ADMIN_BTN_SECONDARY}
-            >
-              Cancelar
-            </button>
-            <button type="submit" form="school-coach-form" className={ADMIN_BTN_PRIMARY}>
-              <GraduationCap className="w-4 h-4" />
-              <span>Dar de Alta Profesor</span>
-            </button>
-          </div>
-        }
       >
         <form id="school-coach-form" onSubmit={handleCoachSubmit} className="space-y-3.5 text-xs">
           <div>
@@ -4277,7 +4572,7 @@ export const AdminSchool: React.FC = () => {
             />
           </div>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* =====================================================================
           SHEET: NOTIFICAR AUSENCIA DE ALUMNO

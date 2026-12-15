@@ -25,6 +25,8 @@ import {
   ADMIN_BTN_SECONDARY,
   ADMIN_CARD_CLASS,
   ADMIN_DIVIDER_LIST_CLASS,
+  ADMIN_INPUT_CLASS,
+  AdminFormSheet,
   AdminHorizontalScroll,
 } from '../AdminUI';
 
@@ -77,7 +79,7 @@ export const ProAthleteDashboard: React.FC = () => {
         { text: 'Clinic de tecnificación con jóvenes promesas (19 Diciembre 2026)', completed: false },
         { text: 'Gorra oficial Red Bull en ruedas de prensa y entrevistas post-partido', completed: true },
       ],
-      logoBg: 'from-[#8B5CF6] to-[#0B1A2D]',
+      logoBg: 'from-[#0B1A2D] to-[#1A314D]',
     },
     {
       id: 'sp-3',
@@ -123,7 +125,7 @@ export const ProAthleteDashboard: React.FC = () => {
       fee: 1800,
       format: 'Masterclass de bandeja y remate por tres para 16 clientes VIP',
       status: 'En Agenda',
-      statusColor: 'violet',
+      statusColor: 'dark',
     },
     {
       id: 'ex-3',
@@ -237,6 +239,36 @@ export const ProAthleteDashboard: React.FC = () => {
     triggerDemoToast('Entregable de Patrocinio', 'Estado de la activación publicitaria actualizado correctamente.', 'success');
   };
 
+  const [activeSheet, setActiveSheet] = useState<'exhibition' | 'sponsor' | 'agenda' | 'service' | null>(null);
+  const [exhibitionForm, setExhibitionForm] = useState({
+    title: '',
+    host: '',
+    date: '25 Enero 2027 · 18:30',
+    fee: 2500,
+    format: 'Partido de exhibición a 3 sets + Meet & Greet',
+  });
+  const [sponsorForm, setSponsorForm] = useState({
+    brand: '',
+    category: '',
+    annualValue: 18000,
+    contractEnd: 'Diciembre 2027',
+    deliverable: '2 activaciones mensuales en redes y visibilidad en equipación',
+  });
+  const [agendaForm, setAgendaForm] = useState({
+    title: '',
+    category: 'Torneo Oficial Premier Padel',
+    date: '02 - 08 Marzo 2027',
+    location: '',
+    stage: 'Cuadro Principal',
+    badge: 'FIP Oficial',
+  });
+  const [serviceForm, setServiceForm] = useState({
+    name: '',
+    description: '',
+    price: 1500,
+    status: 'Disponible',
+  });
+
   const handleDownloadMediaKit = () => {
     triggerDemoToast(
       'Media Kit Oficial 2026',
@@ -245,36 +277,109 @@ export const ProAthleteDashboard: React.FC = () => {
     );
   };
 
-  const handleNewExhibition = () => {
-    triggerDemoToast(
-      'Nueva Solicitud de Exhibición',
-      'Formulario de cotización de partido de exhibición registrado en la agenda del atleta.',
-      'success'
-    );
+  const handleCreateExhibition = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!exhibitionForm.title.trim()) return;
+    setExhibitionsList((prev) => [
+      {
+        id: `ex-${Date.now()}`,
+        title: exhibitionForm.title.trim(),
+        host: exhibitionForm.host.trim() || 'Sede por confirmar',
+        date: exhibitionForm.date.trim() || 'Fecha por confirmar',
+        fee: Number(exhibitionForm.fee) || 0,
+        format: exhibitionForm.format.trim() || 'Exhibición oficial',
+        status: 'En Agenda',
+        statusColor: 'dark',
+      },
+      ...prev,
+    ]);
+    setActiveSheet(null);
+    setExhibitionForm({
+      title: '',
+      host: '',
+      date: '25 Enero 2027 · 18:30',
+      fee: 2500,
+      format: 'Partido de exhibición a 3 sets + Meet & Greet',
+    });
+    triggerDemoToast('Exhibición añadida', 'Propuesta registrada en tu calendario de exhibiciones.', 'success');
   };
 
-  const handleAddSponsor = () => {
-    triggerDemoToast(
-      'Gestión de Patrocinios',
-      'Añadida propuesta de acuerdo comercial al panel de negociación.',
-      'info'
-    );
+  const handleCreateSponsor = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sponsorForm.brand.trim()) return;
+    setSponsorsList((prev) => [
+      {
+        id: `sp-${Date.now()}`,
+        brand: sponsorForm.brand.trim(),
+        category: sponsorForm.category.trim() || 'Acuerdo comercial oficial',
+        annualValue: Number(sponsorForm.annualValue) || 0,
+        contractEnd: sponsorForm.contractEnd.trim() || 'Diciembre 2027',
+        deliverables: [{ text: sponsorForm.deliverable.trim() || 'Activación oficial de marca', completed: false }],
+        logoBg: 'from-[#0B1A2D] to-[#132A45]',
+      },
+      ...prev,
+    ]);
+    setActiveSheet(null);
+    setSponsorForm({
+      brand: '',
+      category: '',
+      annualValue: 18000,
+      contractEnd: 'Diciembre 2027',
+      deliverable: '2 activaciones mensuales en redes y visibilidad en equipación',
+    });
+    triggerDemoToast('Patrocinador añadido', 'Acuerdo comercial añadido al listado de patrocinios.', 'success');
   };
 
-  const handleAddAgendaEvent = () => {
-    triggerDemoToast(
-      'Agenda de Competición',
-      'Nuevo evento / torneo añadido al calendario de temporada.',
-      'success'
-    );
+  const handleCreateAgendaEvent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!agendaForm.title.trim()) return;
+    setAgendaEvents((prev) => [
+      {
+        id: `ag-${Date.now()}`,
+        title: agendaForm.title.trim(),
+        category: agendaForm.category,
+        date: agendaForm.date.trim() || 'Por definir',
+        location: agendaForm.location.trim() || 'Sede oficial',
+        stage: agendaForm.stage.trim() || 'Inscrito',
+        travelStatus: 'Logística en preparación',
+        badge: agendaForm.badge,
+      },
+      ...prev,
+    ]);
+    setActiveSheet(null);
+    setAgendaForm({
+      title: '',
+      category: 'Torneo Oficial Premier Padel',
+      date: '02 - 08 Marzo 2027',
+      location: '',
+      stage: 'Cuadro Principal',
+      badge: 'FIP Oficial',
+    });
+    triggerDemoToast('Evento añadido', 'Nueva fecha añadida a tu agenda de competición.', 'success');
   };
 
-  const handleAddService = () => {
-    triggerDemoToast(
-      'Servicios Profesionales',
-      'Nuevo servicio publicado en la web de marca blanca del atleta.',
-      'success'
-    );
+  const handleCreateService = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!serviceForm.name.trim()) return;
+    setServicesList((prev) => [
+      {
+        id: `srv-${Date.now()}`,
+        name: serviceForm.name.trim(),
+        description: serviceForm.description.trim() || 'Servicio profesional disponible bajo reserva.',
+        price: Number(serviceForm.price) || 0,
+        activeBookingsCount: 0,
+        status: serviceForm.status,
+      },
+      ...prev,
+    ]);
+    setActiveSheet(null);
+    setServiceForm({
+      name: '',
+      description: '',
+      price: 1500,
+      status: 'Disponible',
+    });
+    triggerDemoToast('Servicio publicado', 'Nuevo servicio añadido al catálogo profesional.', 'success');
   };
 
   const winRatePct = stats.matchesPlayed > 0 ? Math.round((stats.matchesWon / stats.matchesPlayed) * 100) : 76;
@@ -339,7 +444,7 @@ export const ProAthleteDashboard: React.FC = () => {
 
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/25 text-white font-bold text-[11px] border border-[#8B5CF6]/40">
+                <span className="px-2.5 py-0.5 rounded-full bg-white/12 text-[#B7F229] font-bold text-[11px] border border-white/15">
                   Premier Padel Tour
                 </span>
               </div>
@@ -459,7 +564,7 @@ export const ProAthleteDashboard: React.FC = () => {
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                 Exhibiciones
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] text-[10.5px] font-bold tabular-nums shrink-0">
+              <span className="px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold tabular-nums shrink-0">
                 60 días
               </span>
             </div>
@@ -481,7 +586,7 @@ export const ProAthleteDashboard: React.FC = () => {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-[#8B5CF6]" />
+                <Trophy className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>Marca personal y palmarés</span>
               </h2>
               <p className="text-xs text-[#64748B] dark:text-slate-400">
@@ -524,7 +629,7 @@ export const ProAthleteDashboard: React.FC = () => {
                 </div>
                 <div className="flex justify-between items-start gap-3 py-1">
                   <span className="text-[#64748B] dark:text-slate-400 shrink-0">Pala oficial</span>
-                  <span className="font-bold text-[#8B5CF6] text-right break-words">{stats.racketModel}</span>
+                  <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] text-right break-words">{stats.racketModel}</span>
                 </div>
               </div>
             </div>
@@ -546,7 +651,7 @@ export const ProAthleteDashboard: React.FC = () => {
                   </div>
                   <div className="text-right tabular-nums">
                     <div className="font-extrabold text-[#0B1A2D] dark:text-white">145K</div>
-                    <div className="text-[10px] text-[#8B5CF6] font-bold">8.4% engagement</div>
+                    <div className="text-[10px] text-[#0B1A2D] dark:text-[#B7F229] font-bold">8.4% engagement</div>
                   </div>
                 </div>
 
@@ -562,7 +667,7 @@ export const ProAthleteDashboard: React.FC = () => {
                   </div>
                   <div className="text-right tabular-nums">
                     <div className="font-extrabold text-[#0B1A2D] dark:text-white">88K</div>
-                    <div className="text-[10px] text-[#8B5CF6] font-bold">1.2M vistas</div>
+                    <div className="text-[10px] text-[#0B1A2D] dark:text-[#B7F229] font-bold">1.2M vistas</div>
                   </div>
                 </div>
               </div>
@@ -607,7 +712,7 @@ export const ProAthleteDashboard: React.FC = () => {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-[#8B5CF6]" />
+                <Sparkles className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>Exhibiciones y clínics VIP</span>
               </h2>
               <p className="text-xs text-[#64748B] dark:text-slate-400">
@@ -616,7 +721,7 @@ export const ProAthleteDashboard: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={handleNewExhibition}
+              onClick={() => setActiveSheet('exhibition')}
               className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
@@ -636,8 +741,8 @@ export const ProAthleteDashboard: React.FC = () => {
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                         ex.statusColor === 'lime'
                           ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
-                          : ex.statusColor === 'violet'
-                          ? 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                          : ex.statusColor === 'dark'
+                          ? 'bg-[#0B1A2D] text-white dark:bg-[#132A45] dark:text-[#B7F229]'
                           : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                       }`}
                     >
@@ -687,7 +792,7 @@ export const ProAthleteDashboard: React.FC = () => {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                <Briefcase className="w-5 h-5 text-[#8B5CF6]" />
+                <Briefcase className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>Patrocinadores y contratos</span>
               </h2>
               <p className="text-xs text-[#64748B] dark:text-slate-400">
@@ -696,7 +801,7 @@ export const ProAthleteDashboard: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={handleAddSponsor}
+              onClick={() => setActiveSheet('sponsor')}
               className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
@@ -760,7 +865,7 @@ export const ProAthleteDashboard: React.FC = () => {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-[#8B5CF6]" />
+                <Calendar className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>Agenda y calendario FIP</span>
               </h2>
               <p className="text-xs text-[#64748B] dark:text-slate-400">
@@ -769,7 +874,7 @@ export const ProAthleteDashboard: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={handleAddAgendaEvent}
+              onClick={() => setActiveSheet('agenda')}
               className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
@@ -823,7 +928,7 @@ export const ProAthleteDashboard: React.FC = () => {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                <ShoppingBag className="w-5 h-5 text-[#8B5CF6]" />
+                <ShoppingBag className="w-5 h-5 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>Servicios profesionales y tienda</span>
               </h2>
               <p className="text-xs text-[#64748B] dark:text-slate-400">
@@ -832,7 +937,7 @@ export const ProAthleteDashboard: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={handleAddService}
+              onClick={() => setActiveSheet('service')}
               className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
@@ -848,7 +953,13 @@ export const ProAthleteDashboard: React.FC = () => {
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6]">
+                    <span
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                        srv.status === 'Disponible'
+                          ? 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229]'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
+                      }`}
+                    >
                       {srv.status}
                     </span>
                     <span className="font-extrabold text-[#0B1A2D] dark:text-white text-base tabular-nums">
@@ -880,6 +991,270 @@ export const ProAthleteDashboard: React.FC = () => {
           </div>
         </section>
       )}
+
+      {/* FORM SHEETS (NUEVO / +) */}
+      <AdminFormSheet
+        isOpen={activeSheet === 'exhibition'}
+        onClose={() => setActiveSheet(null)}
+        title="Proponer exhibición o clínic"
+        eyebrow="Atleta Pro · Exhibiciones"
+        formId="pro-exhibition-form"
+        summaryLeft={exhibitionForm.title.trim() || 'Nueva exhibición'}
+        summaryRight={`${Number(exhibitionForm.fee || 0).toLocaleString()} €`}
+        submitLabel="Registrar exhibición"
+        maxWidthClass="sm:max-w-lg"
+      >
+        <form id="pro-exhibition-form" onSubmit={handleCreateExhibition} className="space-y-4 text-xs">
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Título del evento *</label>
+            <input
+              type="text"
+              required
+              placeholder="Ej. Exhibición Apertura Málaga"
+              value={exhibitionForm.title}
+              onChange={(e) => setExhibitionForm((prev) => ({ ...prev, title: e.target.value }))}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Sede / Club</label>
+              <input
+                type="text"
+                placeholder="Club o recinto"
+                value={exhibitionForm.host}
+                onChange={(e) => setExhibitionForm((prev) => ({ ...prev, host: e.target.value }))}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Fecha y hora</label>
+              <input
+                type="text"
+                value={exhibitionForm.date}
+                onChange={(e) => setExhibitionForm((prev) => ({ ...prev, date: e.target.value }))}
+                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Caché (€)</label>
+            <input
+              type="number"
+              min={0}
+              value={exhibitionForm.fee}
+              onChange={(e) => setExhibitionForm((prev) => ({ ...prev, fee: Number(e.target.value) || 0 }))}
+              className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Formato</label>
+            <textarea
+              rows={3}
+              value={exhibitionForm.format}
+              onChange={(e) => setExhibitionForm((prev) => ({ ...prev, format: e.target.value }))}
+              className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
+            />
+          </div>
+        </form>
+      </AdminFormSheet>
+
+      <AdminFormSheet
+        isOpen={activeSheet === 'sponsor'}
+        onClose={() => setActiveSheet(null)}
+        title="Añadir patrocinador"
+        eyebrow="Atleta Pro · Patrocinios"
+        formId="pro-sponsor-form"
+        summaryLeft={sponsorForm.brand.trim() || 'Nuevo patrocinador'}
+        summaryRight={`${Number(sponsorForm.annualValue || 0).toLocaleString()} € / año`}
+        submitLabel="Añadir patrocinador"
+        maxWidthClass="sm:max-w-lg"
+      >
+        <form id="pro-sponsor-form" onSubmit={handleCreateSponsor} className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Marca *</label>
+              <input
+                type="text"
+                required
+                placeholder="Ej. Cupra España"
+                value={sponsorForm.brand}
+                onChange={(e) => setSponsorForm((prev) => ({ ...prev, brand: e.target.value }))}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Categoría</label>
+              <input
+                type="text"
+                placeholder="Ej. Movilidad oficial"
+                value={sponsorForm.category}
+                onChange={(e) => setSponsorForm((prev) => ({ ...prev, category: e.target.value }))}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Valor anual (€)</label>
+              <input
+                type="number"
+                min={0}
+                value={sponsorForm.annualValue}
+                onChange={(e) => setSponsorForm((prev) => ({ ...prev, annualValue: Number(e.target.value) || 0 }))}
+                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Vigencia</label>
+              <input
+                type="text"
+                value={sponsorForm.contractEnd}
+                onChange={(e) => setSponsorForm((prev) => ({ ...prev, contractEnd: e.target.value }))}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Entregable principal</label>
+            <input
+              type="text"
+              value={sponsorForm.deliverable}
+              onChange={(e) => setSponsorForm((prev) => ({ ...prev, deliverable: e.target.value }))}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+        </form>
+      </AdminFormSheet>
+
+      <AdminFormSheet
+        isOpen={activeSheet === 'agenda'}
+        onClose={() => setActiveSheet(null)}
+        title="Añadir evento FIP o torneo"
+        eyebrow="Atleta Pro · Agenda"
+        formId="pro-agenda-form"
+        summaryLeft={agendaForm.title.trim() || 'Nuevo evento'}
+        summaryRight={agendaForm.date}
+        submitLabel="Añadir a agenda"
+        maxWidthClass="sm:max-w-lg"
+      >
+        <form id="pro-agenda-form" onSubmit={handleCreateAgendaEvent} className="space-y-4 text-xs">
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Torneo o compromiso *</label>
+            <input
+              type="text"
+              required
+              placeholder="Ej. Qatar Major Premier Padel"
+              value={agendaForm.title}
+              onChange={(e) => setAgendaForm((prev) => ({ ...prev, title: e.target.value }))}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Ciudad / País</label>
+              <input
+                type="text"
+                placeholder="Ej. Doha, Catar"
+                value={agendaForm.location}
+                onChange={(e) => setAgendaForm((prev) => ({ ...prev, location: e.target.value }))}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Fechas</label>
+              <input
+                type="text"
+                value={agendaForm.date}
+                onChange={(e) => setAgendaForm((prev) => ({ ...prev, date: e.target.value }))}
+                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Categoría</label>
+              <select
+                value={agendaForm.badge}
+                onChange={(e) => setAgendaForm((prev) => ({ ...prev, badge: e.target.value }))}
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="FIP Oficial">FIP Oficial</option>
+                <option value="Exhibición">Exhibición</option>
+                <option value="Sponsor">Sponsor</option>
+                <option value="Pretemporada">Pretemporada</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Fase / Estado</label>
+              <input
+                type="text"
+                value={agendaForm.stage}
+                onChange={(e) => setAgendaForm((prev) => ({ ...prev, stage: e.target.value }))}
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+          </div>
+        </form>
+      </AdminFormSheet>
+
+      <AdminFormSheet
+        isOpen={activeSheet === 'service'}
+        onClose={() => setActiveSheet(null)}
+        title="Añadir servicio profesional"
+        eyebrow="Atleta Pro · Servicios"
+        formId="pro-service-form"
+        summaryLeft={serviceForm.name.trim() || 'Nuevo servicio'}
+        summaryRight={`${Number(serviceForm.price || 0).toLocaleString()} €`}
+        submitLabel="Publicar servicio"
+        maxWidthClass="sm:max-w-lg"
+      >
+        <form id="pro-service-form" onSubmit={handleCreateService} className="space-y-4 text-xs">
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Nombre del servicio *</label>
+            <input
+              type="text"
+              required
+              placeholder="Ej. Masterclass Privada para Empresas"
+              value={serviceForm.name}
+              onChange={(e) => setServiceForm((prev) => ({ ...prev, name: e.target.value }))}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Tarifa (€)</label>
+              <input
+                type="number"
+                min={0}
+                value={serviceForm.price}
+                onChange={(e) => setServiceForm((prev) => ({ ...prev, price: Number(e.target.value) || 0 }))}
+                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Estado</label>
+              <select
+                value={serviceForm.status}
+                onChange={(e) => setServiceForm((prev) => ({ ...prev, status: e.target.value }))}
+                className={ADMIN_INPUT_CLASS}
+              >
+                <option value="Disponible">Disponible</option>
+                <option value="En Catálogo">En Catálogo</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Descripción</label>
+            <textarea
+              rows={3}
+              value={serviceForm.description}
+              onChange={(e) => setServiceForm((prev) => ({ ...prev, description: e.target.value }))}
+              className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
+            />
+          </div>
+        </form>
+      </AdminFormSheet>
     </div>
   );
 };

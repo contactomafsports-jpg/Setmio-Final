@@ -142,14 +142,17 @@ export const AdminSettings: React.FC = () => {
       const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
       const elLeft = elRect.left - containerRect.left + container.scrollLeft;
       const elRight = elLeft + elRect.width;
-      const fadeReserve = maxScroll > 0 ? 48 : 0;
+      const fadeReserve = maxScroll > 0 ? 56 : 0;
       const availableWidth = Math.max(elRect.width, container.clientWidth - fadeReserve);
       const centeredTarget = elLeft - (availableWidth - elRect.width) / 2;
       let targetLeft = Math.min(maxScroll, Math.max(0, centeredTarget));
 
-      // Guarantee active tab clears the right fade mask completely
-      if (targetLeft < maxScroll - 4 && elRight > targetLeft + container.clientWidth - fadeReserve) {
+      // Guarantee active tab clears both left edge and right fade mask completely
+      if (targetLeft < maxScroll - 2 && elRight > targetLeft + container.clientWidth - fadeReserve) {
         targetLeft = Math.min(maxScroll, elRight - (container.clientWidth - fadeReserve));
+      }
+      if (elLeft < targetLeft + 16) {
+        targetLeft = Math.max(0, elLeft - 16);
       }
 
       if (behavior === 'auto') {
@@ -866,9 +869,9 @@ export const AdminSettings: React.FC = () => {
         bleedOnMobile={true}
         scrollContainerRef={tabsScrollRef}
         className="border-b border-slate-200/80 dark:border-[#1A314D]"
-        trackClassName="flex items-center gap-1.5 sm:gap-2 pb-3 pr-2 min-w-max"
+        trackClassName="flex items-center gap-1.5 sm:gap-2 pb-3"
       >
-        <div role="tablist" aria-label="Secciones de configuración" className="flex items-center gap-1.5 sm:gap-2">
+        <div role="tablist" aria-label="Secciones de configuración" className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-max">
           {tabs.map((tab) => {
             const active = activeSection === tab.id;
             return (

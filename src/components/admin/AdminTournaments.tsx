@@ -59,6 +59,7 @@ import {
   ADMIN_TAB_ACTIVE,
   ADMIN_TAB_INACTIVE,
   AdminCollapsibleTitle,
+  AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
@@ -1977,21 +1978,21 @@ export const AdminTournaments: React.FC = () => {
         </div>
       ) : (
         /* ======================================================================
-           VISTA 2: PÁGINA DETALLE DEL TORNEO (ESTILO PRIMERA SECCIÓN PRO PLAYER)
+           VISTA 2: PÁGINA DETALLE DEL TORNEO (FULL-BLEED SIN CONTENEDOR ESTILO PRO/PLAYER)
            ====================================================================== */
-        <div className="space-y-6 pt-1 animate-in fade-in duration-150 motion-reduce:animate-none">
-          {/* Hero principal estilo primera sección Pro Player con imagen de fondo + estado + barra scroll pestañas */}
-          <div className="relative rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] overflow-hidden text-white shadow-sm">
+        <div className="space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
+          {/* Hero full-bleed estilo Pro/Player sin contenedor ni bordes */}
+          <div className="relative -mx-4 sm:-mx-7 lg:-mx-9 -mt-5 sm:-mt-7 lg:-mt-9 bg-[#0B1A2D] overflow-hidden text-white">
             <img
               src={selectedTournament.bannerUrl}
               alt={selectedTournament.title}
               referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover opacity-35"
+              className="absolute inset-0 w-full h-full object-cover opacity-50"
             />
-            <div className="absolute inset-0 bg-gradient-to-br from-[#0B1A2D]/95 via-[#0B1A2D]/82 to-[#0B1A2D]/68" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#0B1A2D]/78 via-[#0B1A2D]/58 to-[#0B1A2D]/96" />
 
-            <div className="relative z-10 p-5 sm:p-6 space-y-5">
-              {/* Fila superior minimalista estilo app Pro Player (atrás gestionado en cabecera fija global detalle) */}
+            <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-7 lg:px-9 pt-6 sm:pt-8 pb-4 sm:pb-5 space-y-5">
+              {/* Estado, formato del torneo y fechas */}
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
@@ -2005,20 +2006,20 @@ export const AdminTournaments: React.FC = () => {
                   >
                     {STATUS_LABELS[selectedTournament.status]}
                   </span>
-                  <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-slate-200 whitespace-nowrap">
+                  <span className="px-3 py-1 rounded-full bg-white/12 text-[11px] font-bold text-[#B7F229] whitespace-nowrap">
                     {FORMAT_LABELS[activeTournamentFormat]}
                   </span>
                 </div>
 
-                <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-slate-200 tabular-nums whitespace-nowrap">
+                <span className="text-[12px] font-bold text-slate-200 tabular-nums whitespace-nowrap">
                   {selectedTournament.dates}
                 </span>
               </div>
 
-              {/* Título principal + club privado + acciones rápidas */}
-              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+              {/* Título editorial + club y acciones */}
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pt-2 sm:pt-4">
                 <div className="space-y-1.5 min-w-0 max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-300">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-300">
                     <span className="text-[#B7F229]">
                       {selectedTournament.venueName || currentTenant.name}
                     </span>
@@ -2027,11 +2028,11 @@ export const AdminTournaments: React.FC = () => {
                   </div>
                   <h1
                     ref={detailHeroHeadingRef}
-                    className="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-tight"
+                    className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight"
                   >
                     {selectedTournament.title}
                   </h1>
-                  <p className="text-xs sm:text-[13px] text-slate-300 line-clamp-2">
+                  <p className="text-xs sm:text-[13px] text-slate-200/90 line-clamp-2">
                     {selectedTournament.description}
                   </p>
                 </div>
@@ -2040,7 +2041,7 @@ export const AdminTournaments: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleOpenPoster(selectedTournament.bannerUrl)}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-white/12 hover:bg-white/22 text-white font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <ImageIcon className="w-3.5 h-3.5 text-[#B7F229]" />
                     <span>Ver cartel</span>
@@ -2049,7 +2050,7 @@ export const AdminTournaments: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleOpenBasesViewer}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-white/12 hover:bg-white/22 text-white font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <FileText className="w-3.5 h-3.5 text-[#C4B5FD]" />
                     <span>Visor bases</span>
@@ -2063,7 +2064,7 @@ export const AdminTournaments: React.FC = () => {
                         setPairCategory(selectedTournament.categories[0]?.name || '');
                         setIsInscriptionModalOpen(true);
                       }}
-                      className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs shadow-sm transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <Users className="w-3.5 h-3.5" />
                       <span>Inscribir pareja</span>
@@ -2072,8 +2073,8 @@ export const AdminTournaments: React.FC = () => {
                 </div>
               </div>
 
-              {/* Barra scroll horizontal de pestañas integrada estilo Pro Player */}
-              <div className="pt-4 border-t border-white/12">
+              {/* Barra scroll horizontal de pestañas integrada */}
+              <div className="pt-3 border-t border-white/12">
                 <AdminHorizontalScroll
                   fadeSurface="deep"
                   trackClassName="flex items-center gap-1.5 text-xs font-bold"
@@ -2141,22 +2142,22 @@ export const AdminTournaments: React.FC = () => {
                 ]}
               />
 
-              {/* Estado de categorías y campeones (coherente sin campeones si inscripción abierta) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className={`${ADMIN_CARD_CLASS} p-5 space-y-3`}>
+              {/* Estado de categorías y campeones sin contenedores anidados */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2.5">
                   <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
                     Categorías y ocupación real
                   </h3>
-                  <div className="space-y-2.5 text-xs">
+                  <div className={`${ADMIN_DIVIDER_LIST_CLASS} text-xs`}>
                     {selectedTournament.categories.map((c) => {
                       const countInCat = tournamentPairs.filter((p) => p.category === c.name).length;
                       return (
                         <div
                           key={c.name}
-                          className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3"
+                          className="px-4 py-3.5 flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
-                            <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{c.name}</div>
+                            <div className="font-bold text-[#0B1A2D] dark:text-white break-words">{c.name}</div>
                             <div className="text-[11px] text-[#64748B] dark:text-slate-400">
                               {countInCat} parejas registradas en cuadro
                             </div>
@@ -2170,14 +2171,14 @@ export const AdminTournaments: React.FC = () => {
                   </div>
                 </div>
 
-                <div className={`${ADMIN_CARD_CLASS} p-5 space-y-3`}>
+                <div className="space-y-2.5">
                   <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white flex items-center gap-2">
                     <Trophy className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229]" />
                     <span>Cuadro de honor por categoría</span>
                   </h3>
 
                   {isRegistrationOpen ? (
-                    <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2 text-xs">
+                    <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5 text-xs`}>
                       <div className="font-bold text-[#0B1A2D] dark:text-white">
                         Sin campeones asignados · Inscripción abierta
                       </div>
@@ -2186,7 +2187,7 @@ export const AdminTournaments: React.FC = () => {
                       </p>
                     </div>
                   ) : (
-                    <div className="space-y-2.5 text-xs">
+                    <div className={`${ADMIN_DIVIDER_LIST_CLASS} text-xs`}>
                       {selectedTournament.categories.map((cat) => {
                         const finalMatch = tournamentBrackets.find(
                           (b) => (b.category || cat.name) === cat.name && b.round === 'Final'
@@ -2200,13 +2201,13 @@ export const AdminTournaments: React.FC = () => {
                         return (
                           <div
                             key={cat.name}
-                            className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3"
+                            className="px-4 py-3.5 flex items-center justify-between gap-3"
                           >
                             <div className="min-w-0">
                               <div className="text-[11px] font-bold text-[#8B5CF6] dark:text-[#C4B5FD]">
                                 {cat.name}
                               </div>
-                              <div className="font-extrabold text-[#0B1A2D] dark:text-white truncate mt-0.5">
+                              <div className="font-extrabold text-[#0B1A2D] dark:text-white break-words mt-0.5">
                                 {catWinner || 'Por definir (en competición)'}
                               </div>
                             </div>
@@ -2214,7 +2215,7 @@ export const AdminTournaments: React.FC = () => {
                               className={`px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${
                                 catWinner
                                   ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                                  : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-400 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                  : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border border-[#E5E7EB] dark:border-[#1A314D]'
                               }`}
                             >
                               {catWinner ? 'Campeón' : 'En juego'}
@@ -2232,7 +2233,7 @@ export const AdminTournaments: React.FC = () => {
           {/* 2. INSCRIPCIONES REALES (Tarjetas en móvil, tabla en escritorio) */}
           {detailSubTab === 'inscripciones' && (
             <div className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
-              <div className={`${ADMIN_CARD_CLASS} flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 shadow-xs`}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white tabular-nums">
                     Parejas inscritas ({filteredPairs.length} de {realTotalPairs})
@@ -2441,9 +2442,9 @@ export const AdminTournaments: React.FC = () => {
           {/* 3. CUADROS (Claro/Oscuro, snap rondas, Final y Campeón en misma columna centrados, Formato Lista) */}
           {detailSubTab === 'cuadros' && (
             <div className="space-y-5 animate-in fade-in duration-150 motion-reduce:animate-none">
-              <div className={`${ADMIN_CARD_CLASS} flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 shadow-xs`}>
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <AdminHorizontalScroll
-                  fadeSurface="card"
+                  fadeSurface="page"
                   trackClassName="flex items-center gap-2 py-0.5"
                 >
                   {selectedTournament.categories.map((cat) => (
@@ -2611,7 +2612,7 @@ export const AdminTournaments: React.FC = () => {
                               key={roundName}
                               className={`${bracketViewMode === 'horizontal' ? 'w-[296px] sm:w-80 shrink-0 snap-center sm:snap-start' : ''} space-y-2.5`}
                             >
-                              <div className="p-2.5 rounded-xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs">
+                              <div className="pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
                                 <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
                                   {roundName}
                                 </span>
@@ -2737,7 +2738,7 @@ export const AdminTournaments: React.FC = () => {
                             data-round-col
                             className="w-[286px] sm:w-72 shrink-0 snap-center sm:snap-start flex flex-col justify-between space-y-3"
                           >
-                            <div className="p-2.5 rounded-xl bg-[#F5F7F8] dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs">
+                            <div className="pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
                               <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
                                 Cuartos de Final
                               </span>
@@ -3373,12 +3374,12 @@ export const AdminTournaments: React.FC = () => {
             </div>
           )}
 
-          {/* 5. BASES */}
+          {/* 5. BASES (Listado limpio sin cajas anidadas) */}
           {detailSubTab === 'bases' && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in duration-150 motion-reduce:animate-none">
               <div className="md:col-span-2 space-y-5">
                 <div className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 shadow-xs space-y-4`}>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
                     <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                       <Award className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229]" />
                       <span>Bases técnicas y reglamento</span>
@@ -3392,40 +3393,54 @@ export const AdminTournaments: React.FC = () => {
                       <span>Abrir documento completo</span>
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
-                      <span className="text-[#64748B] dark:text-slate-400 text-[10px] uppercase font-bold">Formato oficial</span>
-                      <div className="font-bold text-[#0B1A2D] dark:text-white">
-                        {selectedTournament.format ? FORMAT_LABELS[selectedTournament.format] : 'Eliminación directa'}
-                      </div>
-                      <span className="text-[11px] text-[#64748B] dark:text-slate-400">
-                        {selectedTournament.rulesSummary || 'Partidos al mejor de 3 sets con punto de oro en iguales.'}
+                  <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-xs">
+                    <div className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-1.5">
+                      <span className="text-[#64748B] dark:text-slate-400 text-[11px] uppercase font-bold sm:w-40 shrink-0">
+                        Formato oficial
                       </span>
+                      <div className="min-w-0 flex-1 sm:text-right space-y-0.5">
+                        <div className="font-bold text-[#0B1A2D] dark:text-white">
+                          {selectedTournament.format ? FORMAT_LABELS[selectedTournament.format] : 'Eliminación directa'}
+                        </div>
+                        <span className="text-[11px] text-[#64748B] dark:text-slate-400 block">
+                          {selectedTournament.rulesSummary || 'Partidos al mejor de 3 sets con punto de oro en iguales.'}
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
-                      <span className="text-[#64748B] dark:text-slate-400 text-[10px] uppercase font-bold">Bola oficial</span>
-                      <div className="font-bold text-[#0B1A2D] dark:text-white">
-                        {selectedTournament.officialBall || 'Bullpadel Next Pro'}
-                      </div>
-                      <span className="text-[11px] text-[#64748B] dark:text-slate-400">
-                        Bolas nuevas en cada ronda del cuadro principal.
+                    <div className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-1.5">
+                      <span className="text-[#64748B] dark:text-slate-400 text-[11px] uppercase font-bold sm:w-40 shrink-0">
+                        Bola oficial
                       </span>
+                      <div className="min-w-0 flex-1 sm:text-right space-y-0.5">
+                        <div className="font-bold text-[#0B1A2D] dark:text-white">
+                          {selectedTournament.officialBall || 'Bullpadel Next Pro'}
+                        </div>
+                        <span className="text-[11px] text-[#64748B] dark:text-slate-400 block">
+                          Bolas nuevas en cada ronda del cuadro principal.
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
-                      <span className="text-[#64748B] dark:text-slate-400 text-[10px] uppercase font-bold">Welcome pack</span>
-                      <div className="font-bold text-[#0B1A2D] dark:text-white">
-                        {selectedTournament.welcomePack || 'Camiseta técnica oficial + Overgrip'}
-                      </div>
-                      <span className="text-[11px] text-[#64748B] dark:text-slate-400">
-                        Entrega en recepción el día del debut.
+                    <div className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-1.5">
+                      <span className="text-[#64748B] dark:text-slate-400 text-[11px] uppercase font-bold sm:w-40 shrink-0">
+                        Welcome pack
                       </span>
+                      <div className="min-w-0 flex-1 sm:text-right space-y-0.5">
+                        <div className="font-bold text-[#0B1A2D] dark:text-white">
+                          {selectedTournament.welcomePack || 'Camiseta técnica oficial + Overgrip'}
+                        </div>
+                        <span className="text-[11px] text-[#64748B] dark:text-slate-400 block">
+                          Entrega en recepción el día del debut.
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
-                      <span className="text-[#64748B] dark:text-slate-400 text-[10px] uppercase font-bold">Premios</span>
-                      <div className="font-bold text-[#8B5CF6] dark:text-[#B7F229]">
+                    <div className="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                      <span className="text-[#64748B] dark:text-slate-400 text-[11px] uppercase font-bold sm:w-40 shrink-0">
+                        Premios
+                      </span>
+                      <div className="font-bold text-[#8B5CF6] dark:text-[#B7F229] sm:text-right">
                         {selectedTournament.prizes}
                       </div>
                     </div>
@@ -3435,10 +3450,10 @@ export const AdminTournaments: React.FC = () => {
 
               <div className="space-y-4">
                 <div className={`${ADMIN_CARD_CLASS} p-5 shadow-xs space-y-3 text-xs`}>
-                  <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white">
+                  <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D]">
                     Puntuación para ranking
                   </h3>
-                  <div className="space-y-2 tabular-nums">
+                  <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] tabular-nums">
                     {[
                       { label: 'Campeón', pts: selectedTournament.rankingPoints?.champion ?? 500 },
                       { label: 'Finalista', pts: selectedTournament.rankingPoints?.finalist ?? 320 },
@@ -3447,7 +3462,7 @@ export const AdminTournaments: React.FC = () => {
                     ].map((row) => (
                       <div
                         key={row.label}
-                        className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between"
+                        className="py-2.5 flex items-center justify-between"
                       >
                         <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{row.label}</span>
                         <span className="font-extrabold text-[#8B5CF6] dark:text-[#B7F229]">{row.pts} pts</span>
@@ -3830,22 +3845,16 @@ export const AdminTournaments: React.FC = () => {
       {/* ======================================================================
           SHEET: CREAR NUEVA COMPETICIÓN OFICIAL
           ====================================================================== */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         title="Crear Nueva Competición Oficial"
-        subtitle="Publicación real en el calendario del club"
+        eyebrow="Competiciones"
+        formId="tournament-create-form"
+        summaryLeft={newTitle.trim() || 'Nuevo torneo'}
+        summaryRight={formatEuro(newEntryFee)}
+        submitLabel="Publicar Competición"
         maxWidthClass="sm:max-w-xl"
-        footer={
-          <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => setIsCreateModalOpen(false)} className={ADMIN_BTN_SECONDARY}>
-              Cancelar
-            </button>
-            <button type="submit" form="tournament-create-form" className={ADMIN_BTN_PRIMARY}>
-              Publicar Competición
-            </button>
-          </div>
-        }
       >
         <form id="tournament-create-form" onSubmit={handleCreateTournamentSubmit} className="space-y-4 text-xs">
           <div>
@@ -3916,7 +3925,7 @@ export const AdminTournaments: React.FC = () => {
             />
           </div>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* ======================================================================
           SHEET: CREAR NUEVO RANKING DEL CLUB

@@ -237,7 +237,7 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
 
                 <div className="pt-2.5 border-t border-slate-200/80 dark:border-white/[0.15] grid grid-cols-3 gap-1">
                   {[
-                    { role: 'coach', label: modal.cards.coach.panelRole, sub: 'Setmio Pro' },
+                    { role: 'coach', label: modal.cards.coach.panelRole, sub: 'Profesor Setmio' },
                     { role: 'player', label: modal.cards.coach.playerRole, sub: coachOwnSub },
                     { role: 'student', label: modal.cards.coach.studentRole, sub: 'Marca Blanca' },
                   ].map((r) => (
@@ -290,7 +290,7 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                 <div className="p-3 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_17%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] text-xs space-y-1">
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
                     <span>{modal.environment}</span>
-                    <span className="font-semibold text-[#0B1A2D] dark:text-white">Setmio Pro Athlete</span>
+                    <span className="font-semibold text-[#0B1A2D] dark:text-white">Atleta Pro Setmio</span>
                   </div>
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
                     <span>{modal.circuit}</span>
@@ -335,7 +335,7 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
                 <div className="p-3 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_17%,#0B1A2D)] border border-slate-200/80 dark:border-white/[0.20] text-xs space-y-1">
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
                     <span>{modal.environment}</span>
-                    <span className="font-semibold text-[#0B1A2D] dark:text-white">Event Organizer</span>
+                    <span className="font-semibold text-[#0B1A2D] dark:text-white">Organizador de Eventos</span>
                   </div>
                   <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
                     <span>{modal.scope}</span>

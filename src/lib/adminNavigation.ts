@@ -45,6 +45,29 @@ export interface AdminNavConfig {
   allItems: AdminNavItem[];
 }
 
+export const ADMIN_ROLE_LABELS_ES: Record<string, string> = {
+  SUPERADMIN: 'Superadministrador',
+  TENANT_OWNER: 'Propietario',
+  TENANT_ADMIN: 'Admin Club',
+  RECEPTION: 'Recepción',
+  COACH: 'Profesor',
+  ACADEMY_MANAGER: 'Dirección Escuela',
+  PROFESSIONAL_PLAYER: 'Atleta Pro',
+  TOURNAMENT_ORGANIZER: 'Organizador',
+  STAFF: 'Personal',
+  STORE_MANAGER: 'Tienda',
+  TEAM_MANAGER: 'Equipos',
+  PLAYER: 'Jugador',
+  PARENT_OR_GUARDIAN: 'Tutor Legal',
+};
+
+export function getRoleLabelEs(role?: string | null): string {
+  if (!role) return 'Personal';
+  const normalized = role.trim().toUpperCase();
+  if (ADMIN_ROLE_LABELS_ES[normalized]) return ADMIN_ROLE_LABELS_ES[normalized];
+  return role;
+}
+
 export function getAdminNavConfig(
   currentTenant: Tenant,
   currentUser: UserSession,
@@ -172,7 +195,7 @@ export function getAdminNavConfig(
     // -------------------------------------------------------------
     // ORGANIZADOR DE EVENTOS (COMPETICIONES Y LIGAS)
     // -------------------------------------------------------------
-    roleTitle = 'Setmio Pro Events';
+    roleTitle = 'Organizador de Eventos';
     roleSubtitle = 'Admin Organizador (SaaS)';
 
     primaryItems = [
@@ -255,7 +278,7 @@ export function getAdminNavConfig(
     // -------------------------------------------------------------
     // PROFESOR INDEPENDIENTE (SIN PISTAS CLUB NI TPV CLUB)
     // -------------------------------------------------------------
-    roleTitle = 'Setmio Coach';
+    roleTitle = 'Profesor Setmio';
     roleSubtitle = 'Admin Profesor (SaaS)';
 
     primaryItems = [
@@ -324,8 +347,8 @@ export function getAdminNavConfig(
         id: 'subscription',
         label: 'Plan Profesor Pro',
         icon: Briefcase,
-        desc: 'Suscripción Setmio Coach activa',
-        badge: 'COACH',
+        desc: 'Suscripción Profesor Setmio activa',
+        badge: 'PROFESOR',
         isPrimary: false,
       },
     ];
@@ -409,7 +432,7 @@ export function getAdminNavConfig(
     // -------------------------------------------------------------
     // JUGADOR PROFESIONAL (FIP / PREMIER PADEL)
     // -------------------------------------------------------------
-    roleTitle = 'Setmio Pro Athlete';
+    roleTitle = 'Atleta Pro';
     roleSubtitle = 'Admin Atleta Pro';
 
     primaryItems = [
@@ -470,7 +493,7 @@ export function getAdminNavConfig(
         id: 'subscription',
         label: 'Plan Elite Atleta Pro',
         icon: Briefcase,
-        desc: 'Suscripción Setmio Pro Athlete activa',
+        desc: 'Suscripción Atleta Pro activa',
         badge: 'PRO',
         isPrimary: false,
       },

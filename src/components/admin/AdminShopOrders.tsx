@@ -37,13 +37,11 @@ import {
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
-  AdminFormFooter,
-  AdminFormHeader,
+  AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
   useAdminShell,
-  useScrollResetOnOpen,
 } from './AdminUI';
 import { formatEuro } from '../../lib/format';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
@@ -223,22 +221,24 @@ const ProductThumb: React.FC<ProductThumbProps> = ({ src, alt, className = 'w-11
   );
 };
 
-export const NewShopProductPage: React.FC = () => {
+export interface NewShopProductSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen, onClose }) => {
   const {
     products,
     addProduct,
     updateProduct,
     editingShopProductId,
     setEditingShopProductId,
-    setAdminTab,
     triggerDemoToast,
     currentTenant,
     getAccessibleVenues,
     isMultiVenue,
     selectedVenueId,
   } = useApp();
-
-  useScrollResetOnOpen(true);
 
   const realVenues = useMemo(
     () => getAccessibleVenues().filter((v) => v.id !== 'all'),
@@ -254,32 +254,25 @@ export const NewShopProductPage: React.FC = () => {
     [editingShopProductId, products]
   );
 
-  const [form, setForm] = useState({
-    name: editingProduct?.name || '',
-    brand: editingProduct?.brand || 'Bullpadel',
-    category: (editingProduct?.category || 'palas') as Product['category'],
-    price: editingProduct?.price ?? 180,
-    costPrice: editingProduct ? Math.round(editingProduct.price * 0.58) : 110,
-    stock: editingProduct?.stock ?? 8,
-    targetVenue: editingProduct?.venueId || defaultVenueId,
-    imageUrl: editingProduct?.imageUrl || padelRacketVertexImg,
+  const makeBlankForm = () => ({
+    name: '',
+    brand: 'Bullpadel',
+    category: 'palas' as Product['category'],
+    price: 180,
+    costPrice: 110,
+    stock: 8,
+    targetVenue: defaultVenueId,
+    imageUrl: padelRacketVertexImg,
     description:
-      editingProduct?.description ||
       'Pala oficial de competición con fibra de carbono 12K y tubular 100% de grafeno.',
   });
 
-  const [galleryImages, setGalleryImages] = useState<string[]>(() => {
-    if (editingProduct?.images && editingProduct.images.length > 0) {
-      return editingProduct.images;
-    }
-    if (editingProduct?.imageUrl) {
-      return [editingProduct.imageUrl];
-    }
-    return [padelRacketVertexImg];
-  });
+  const [form, setForm] = useState(makeBlankForm);
+  const [galleryImages, setGalleryImages] = useState<string[]>([padelRacketVertexImg]);
   const [newMediaUrl, setNewMediaUrl] = useState('');
 
   useEffect(() => {
+    if (!isOpen) return;
     if (editingProduct) {
       const resolvedPrimary = editingProduct.imageUrl || getFallbackProductImage(editingProduct.category);
       const initialGallery =
@@ -298,8 +291,14 @@ export const NewShopProductPage: React.FC = () => {
         description: editingProduct.description || '',
       });
       setGalleryImages(initialGallery);
+      setNewMediaUrl('');
+    } else {
+      setForm(makeBlankForm());
+      setGalleryImages([padelRacketVertexImg]);
+      setNewMediaUrl('');
     }
-  }, [editingProduct, defaultVenueId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, editingProduct, defaultVenueId]);
 
   const moveGalleryItem = (index: number, delta: -1 | 1) => {
     const nextIdx = index + delta;
@@ -354,18 +353,9 @@ export const NewShopProductPage: React.FC = () => {
     e.target.value = '';
   };
 
-  const handleBack = () => {
+  const handleClose = () => {
     setEditingShopProductId(null);
-    const returnSub =
-      typeof window !== 'undefined' ? window.sessionStorage.getItem('setmio_shop_return_subview') : null;
-    setAdminTab('shop');
-    if (typeof window !== 'undefined') {
-      window.history.pushState(
-        {},
-        '',
-        buildClubAdminPath(returnSub === 'pedidos' ? '/gestion/tienda/pedidos' : '/gestion/tienda', currentTenant.slug)
-      );
-    }
+    onClose();
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -421,19 +411,22 @@ export const NewShopProductPage: React.FC = () => {
       );
     }
 
-    handleBack();
+    handleClose();
   };
 
   return (
-    <div className="max-w-3xl mx-auto pb-28 sm:pb-24 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
-      <AdminFormHeader
-        title={editingProduct ? 'Editar producto' : 'Nuevo producto'}
-        eyebrow="Tienda y pedidos"
-        onBack={handleBack}
-      />
-
+    <AdminFormSheet
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={editingProduct ? 'Editar producto' : 'Nuevo producto'}
+      eyebrow="Tienda y pedidos"
+      summaryLeft={`${form.brand || 'Producto'} · ${Number(form.stock) || 0} uds`}
+      summaryRight={formatEuro(Number(form.price) || 0)}
+      submitLabel={editingProduct ? 'Guardar cambios' : 'Guardar Producto'}
+      formId="new-shop-product-sheet-form"
+    >
       <form
-        id="new-shop-product-form"
+        id="new-shop-product-sheet-form"
         onSubmit={handleSubmit}
         className="p-5 sm:p-6 rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4 text-xs"
       >
@@ -685,19 +678,17 @@ export const NewShopProductPage: React.FC = () => {
           </div>
         </div>
       </form>
-
-      <AdminFormFooter
-        summaryLeft={`${form.brand || 'Producto'} · ${Number(form.stock) || 0} uds`}
-        summaryRight={formatEuro(Number(form.price) || 0)}
-        onCancel={handleBack}
-        submitLabel={editingProduct ? 'Guardar cambios' : 'Guardar Producto'}
-        formId="new-shop-product-form"
-      />
-    </div>
+    </AdminFormSheet>
   );
 };
 
-export const AdminShopOrders: React.FC = () => {
+export const NewShopProductPage: React.FC = () => {
+  return <AdminShopOrders defaultOpenNewProduct={true} />;
+};
+
+export const AdminShopOrders: React.FC<{
+  defaultOpenNewProduct?: boolean;
+}> = ({ defaultOpenNewProduct = false }) => {
   const {
     products,
     triggerDemoToast,
@@ -745,8 +736,8 @@ export const AdminShopOrders: React.FC = () => {
     [customers]
   );
 
-  // Vista activa: 'tienda' | 'pedidos' | 'new_order'
-  const [activeView, setActiveView] = useState<'tienda' | 'pedidos' | 'new_order'>(() => {
+  // Vista activa: 'tienda' | 'pedidos'
+  const [activeView, setActiveView] = useState<'tienda' | 'pedidos'>(() => {
     if (typeof window !== 'undefined') {
       const returnView = window.sessionStorage.getItem('setmio_shop_return_subview');
       if (returnView === 'pedidos' || returnView === 'tienda') {
@@ -754,11 +745,24 @@ export const AdminShopOrders: React.FC = () => {
         return returnView;
       }
       const p = window.location.pathname;
-      if (p.includes('/pedidos/nuevo') || p.includes('/nuevo-pedido')) return 'new_order';
       if (p.includes('/pedidos')) return 'pedidos';
     }
     return 'tienda';
   });
+  const [isNewProductSheetOpen, setIsNewProductSheetOpen] = useState<boolean>(defaultOpenNewProduct);
+  const [isNewOrderSheetOpen, setIsNewOrderSheetOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const p = window.location.pathname;
+      return p.includes('/pedidos/nuevo') || p.includes('/nuevo-pedido');
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    if (defaultOpenNewProduct) {
+      setIsNewProductSheetOpen(true);
+    }
+  }, [defaultOpenNewProduct]);
   const orderOriginViewRef = useRef<'tienda' | 'pedidos'>('tienda');
 
   // Menú desplegable "+"
@@ -895,11 +899,7 @@ export const AdminShopOrders: React.FC = () => {
     }
   };
 
-  const navigateTo = (view: 'tienda' | 'pedidos' | 'new_order', subRoute: string) => {
-    if (view === 'new_order' && activeView !== 'new_order') {
-      orderOriginViewRef.current = activeView === 'pedidos' ? 'pedidos' : 'tienda';
-      saveScrollSnapshot('origin:shop_embedded');
-    }
+  const navigateTo = (view: 'tienda' | 'pedidos', subRoute: string) => {
     setActiveView(view);
     if (typeof window !== 'undefined') {
       window.history.pushState({}, '', buildClubAdminPath(subRoute, currentTenant.slug));
@@ -907,22 +907,44 @@ export const AdminShopOrders: React.FC = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   };
 
-  const handleBackFromNewOrder = () => {
-    const returnView = orderOriginViewRef.current || 'tienda';
-    const subRoute = returnView === 'pedidos' ? '/gestion/tienda/pedidos' : '/gestion/tienda';
-    setActiveView(returnView);
-    if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', buildClubAdminPath(subRoute, currentTenant.slug));
+  const handleCloseNewProductSheet = () => {
+    setIsNewProductSheetOpen(false);
+    setEditingShopProductId(null);
+    if (typeof window !== 'undefined' && window.location.pathname.includes('/productos/nuevo')) {
+      setAdminTab('shop');
+      window.history.replaceState(
+        {},
+        '',
+        buildClubAdminPath(activeView === 'pedidos' ? '/gestion/tienda/pedidos' : '/gestion/tienda', currentTenant.slug)
+      );
     }
-    const saved = consumeScrollSnapshot('origin:shop_embedded');
-    if (saved !== null) {
+    const saved = consumeScrollSnapshot('origin:shop');
+    if (typeof saved === 'number' && typeof window !== 'undefined') {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
         });
       });
-    } else {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  };
+
+  const handleCloseNewOrderSheet = () => {
+    setIsNewOrderSheetOpen(false);
+    setLastCreatedOrderId(null);
+    if (typeof window !== 'undefined' && (window.location.pathname.includes('/pedidos/nuevo') || window.location.pathname.includes('/nuevo-pedido'))) {
+      window.history.replaceState(
+        {},
+        '',
+        buildClubAdminPath(activeView === 'pedidos' ? '/gestion/tienda/pedidos' : '/gestion/tienda', currentTenant.slug)
+      );
+    }
+    const saved = consumeScrollSnapshot('origin:shop_embedded');
+    if (typeof saved === 'number' && typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+        });
+      });
     }
   };
 
@@ -1102,11 +1124,12 @@ export const AdminShopOrders: React.FC = () => {
   };
 
   const handleStartSaleWithProduct = (product: Product) => {
+    saveScrollSnapshot('origin:shop_embedded');
     addToCart(product);
     setOrderCart([{ product, quantity: 1 }]);
     setLastCreatedOrderId(null);
     setOrderDiscount(0);
-    navigateTo('new_order', '/gestion/tienda/pedidos/nuevo');
+    setIsNewOrderSheetOpen(true);
   };
 
   const handleCompleteOrder = () => {
@@ -1158,7 +1181,10 @@ export const AdminShopOrders: React.FC = () => {
     });
 
     setOrders((prev) => [newOrder, ...prev]);
-    setLastCreatedOrderId(orderId);
+    setLastCreatedOrderId(null);
+    setOrderCart([]);
+    setOrderDiscount(0);
+    setIsNewOrderSheetOpen(false);
     triggerDemoToast(
       'Venta Completada',
       `Ticket #${orderId} registrado por ${formatEuro(total)}. Stock actualizado.`,
@@ -1442,22 +1468,8 @@ export const AdminShopOrders: React.FC = () => {
                     type="button"
                     onClick={() => {
                       saveScrollSnapshot('origin:shop');
-                      if (typeof window !== 'undefined') {
-                        window.sessionStorage.setItem(
-                          'setmio_shop_return_subview',
-                          activeView === 'pedidos' ? 'pedidos' : 'tienda'
-                        );
-                      }
                       setEditingShopProductId(liveProductDetail.id);
-                      setSelectedProductDetail(null);
-                      setAdminTab('new_product');
-                      if (typeof window !== 'undefined') {
-                        window.history.pushState(
-                          {},
-                          '',
-                          buildClubAdminPath('/gestion/tienda/productos/nuevo', currentTenant.slug)
-                        );
-                      }
+                      setIsNewProductSheetOpen(true);
                     }}
                     className="min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
                   >
@@ -1474,111 +1486,92 @@ export const AdminShopOrders: React.FC = () => {
       {/* ======================================================================
           1. CABECERA LIMPIA + MENÚ DESPLEGABLE "+" + SELECTOR DE SEDE UNIFICADO
           ====================================================================== */}
-      {activeView === 'new_order' ? (
-        <AdminFormHeader
-          title="Nuevo pedido"
-          eyebrow="Tienda y pedidos"
-          onBack={handleBackFromNewOrder}
-        />
-      ) : (
-        <>
-          <AdminSectionHeader
-            title="Tienda y pedidos"
-            showVenueChip={activeView === 'pedidos'}
-            allowAllVenues={activeView === 'pedidos'}
-            rightDatum={
-              activeView === 'pedidos' ? (
-                <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                  {venueScopedOrders.length} pedidos
-                </span>
-              ) : undefined
-            }
-            rightSlot={
-              <div className="relative shrink-0" ref={actionMenuRef}>
+      <AdminSectionHeader
+        title="Tienda y pedidos"
+        showVenueChip={activeView === 'pedidos'}
+        allowAllVenues={activeView === 'pedidos'}
+        rightDatum={
+          activeView === 'pedidos' ? (
+            <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+              {venueScopedOrders.length} pedidos
+            </span>
+          ) : undefined
+        }
+        rightSlot={
+          <div className="relative shrink-0" ref={actionMenuRef}>
+            <button
+              type="button"
+              onClick={() => setIsActionMenuOpen((prev) => !prev)}
+              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+              title="Nuevo Producto o Nuevo Pedido"
+              aria-label="Nuevo Producto o Nuevo Pedido"
+              aria-expanded={isActionMenuOpen}
+            >
+              <Plus className="w-5 h-5 stroke-[2.5]" />
+            </button>
+
+            {isActionMenuOpen && (
+              <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none">
                 <button
                   type="button"
-                  onClick={() => setIsActionMenuOpen((prev) => !prev)}
-                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-                  title="Nuevo Producto o Nuevo Pedido"
-                  aria-label="Nuevo Producto o Nuevo Pedido"
-                  aria-expanded={isActionMenuOpen}
+                  onClick={() => {
+                    setIsActionMenuOpen(false);
+                    saveScrollSnapshot('origin:shop');
+                    setEditingShopProductId(null);
+                    setIsNewProductSheetOpen(true);
+                  }}
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
                 >
-                  <Plus className="w-5 h-5 stroke-[2.5]" />
+                  <Package className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                  <span>Nuevo Producto</span>
                 </button>
-
-                {isActionMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsActionMenuOpen(false);
-                        saveScrollSnapshot('origin:shop');
-                        if (typeof window !== 'undefined') {
-                          window.sessionStorage.setItem('setmio_shop_return_subview', activeView === 'pedidos' ? 'pedidos' : 'tienda');
-                        }
-                        setEditingShopProductId(null);
-                        setAdminTab('new_product');
-                        if (typeof window !== 'undefined') {
-                          window.history.pushState(
-                            {},
-                            '',
-                            buildClubAdminPath('/gestion/tienda/productos/nuevo', currentTenant.slug)
-                          );
-                        }
-                      }}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
-                    >
-                      <Package className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                      <span>Nuevo Producto</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsActionMenuOpen(false);
-                        resetNewOrder();
-                        navigateTo('new_order', '/gestion/tienda/pedidos/nuevo');
-                      }}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
-                    >
-                      <ShoppingBag className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-                      <span>Nuevo Pedido</span>
-                    </button>
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsActionMenuOpen(false);
+                    saveScrollSnapshot('origin:shop_embedded');
+                    resetNewOrder();
+                    setIsNewOrderSheetOpen(true);
+                  }}
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
+                >
+                  <ShoppingBag className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                  <span>Nuevo Pedido</span>
+                </button>
               </div>
-            }
-          />
-
-          <div className="p-1 bg-[#E5E7EB]/60 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full grid grid-cols-2 gap-1 w-full text-xs sm:text-sm select-none shadow-2xs">
-            <button
-              type="button"
-              onClick={() => navigateTo('tienda', '/gestion/tienda')}
-              className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-                activeView === 'tienda'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-              }`}
-            >
-              <ShoppingBag className="w-4 h-4 shrink-0" />
-              <span>Tienda</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateTo('pedidos', '/gestion/tienda/pedidos')}
-              className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-                activeView === 'pedidos'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-              }`}
-            >
-              <Receipt className="w-4 h-4 shrink-0" />
-              <span>Pedidos</span>
-              <span className="tabular-nums text-[11px] opacity-75">({venueScopedOrders.length})</span>
-            </button>
+            )}
           </div>
-        </>
-      )}
+        }
+      />
+
+      <div className="p-1 bg-[#E5E7EB]/60 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full grid grid-cols-2 gap-1 w-full text-xs sm:text-sm select-none shadow-2xs">
+        <button
+          type="button"
+          onClick={() => navigateTo('tienda', '/gestion/tienda')}
+          className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            activeView === 'tienda'
+              ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+              : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+          }`}
+        >
+          <ShoppingBag className="w-4 h-4 shrink-0" />
+          <span>Tienda</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigateTo('pedidos', '/gestion/tienda/pedidos')}
+          className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            activeView === 'pedidos'
+              ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
+              : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+          }`}
+        >
+          <Receipt className="w-4 h-4 shrink-0" />
+          <span>Pedidos</span>
+          <span className="tabular-nums text-[11px] opacity-75">({venueScopedOrders.length})</span>
+        </button>
+      </div>
 
       {/* ======================================================================
           VISTA 1: TIENDA (KPIS + GRÁFICO INTERACTIVO + TOP VENTAS + CATÁLOGO)
@@ -2236,349 +2229,304 @@ export const AdminShopOrders: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* ======================================================================
-          VISTA 3: NUEVO PEDIDO DE MOSTRADOR
-          ====================================================================== */}
-      {activeView === 'new_order' && (
-        <div className="space-y-6 animate-in fade-in duration-150 mb-8">
-          {lastCreatedOrderId ? (
-            <div className="p-8 rounded-3xl bg-white dark:bg-[#0E2239] border border-[#B7F229]/60 text-center space-y-4 max-w-xl mx-auto shadow-lg">
-              <div className="w-16 h-16 rounded-2xl bg-[#F0FCCF] dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] mx-auto flex items-center justify-center border border-[#B7F229]/40">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <div>
-                <span className="text-xs uppercase font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums tracking-wider">
-                  Ticket Registrado: {lastCreatedOrderId}
-                </span>
-                <h2 className="text-xl font-bold text-[#0B1A2D] dark:text-white mt-1">
-                  Venta Completada con Éxito
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
-                  El stock de los productos se ha actualizado en tiempo real y el importe ha quedado registrado en pedidos.
-                </p>
-              </div>
-
-              <div className="pt-4 flex flex-col sm:flex-row gap-2 justify-center">
-                <button
-                  type="button"
-                  onClick={resetNewOrder}
-                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition shadow-2xs cursor-pointer"
-                >
-                  Nuevo Pedido
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('pedidos', '/gestion/tienda/pedidos')}
-                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
-                >
-                  Ver Pedidos
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Izquierda: Cliente, Artículos y Pago */}
-              <div className="lg:col-span-7 space-y-5">
-                <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
-                  <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                    <User className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                    <span>1. Identificación del Cliente</span>
-                  </h3>
-
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOrderCustomerType('walk_in');
-                        setSelectedCustomer(null);
-                      }}
-                      className={`p-3 rounded-[16px] border text-left font-bold transition cursor-pointer ${
-                        orderCustomerType === 'walk_in'
-                          ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/15 dark:border-[#B7F229] dark:text-[#B7F229]'
-                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span>Cliente Mostrador</span>
-                        {orderCustomerType === 'walk_in' && <Check className="w-4 h-4 text-[#B7F229]" />}
-                      </div>
-                      <span className="text-[10px] font-normal opacity-80 block">Venta rápida sin ficha</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setOrderCustomerType('member')}
-                      className={`p-3 rounded-[16px] border text-left font-bold transition cursor-pointer ${
-                        orderCustomerType === 'member'
-                          ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/15 dark:border-[#B7F229] dark:text-[#B7F229]'
-                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span>Socio del Club</span>
-                        {orderCustomerType === 'member' && <Check className="w-4 h-4 text-[#B7F229]" />}
-                      </div>
-                      <span className="text-[10px] font-normal opacity-80 block">Permite cargo en monedero</span>
-                    </button>
-                  </div>
-
-                  {orderCustomerType === 'member' && (
-                    <select
-                      value={selectedCustomer?.id || ''}
-                      onChange={(e) => {
-                        const found = shopCustomers.find((c) => c.id === e.target.value);
-                        setSelectedCustomer(found || null);
-                      }}
-                      className="w-full min-h-[44px] px-3 py-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-                    >
-                      <option value="">-- Elige un socio del club --</option>
-                      {shopCustomers.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} ({c.memberNum}) — Saldo: {formatEuro(c.balance)}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-
-                <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                      <ShoppingBag className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-                      <span>2. Seleccionar Artículos</span>
-                    </h3>
-                    <span className="text-xs text-slate-400">Pulsa + para añadir</span>
-                  </div>
-
-                  <div className="divide-y divide-slate-100 dark:divide-[#1A314D] max-h-80 overflow-y-auto">
-                    {productList.map((product) => {
-                      const isOutOfStock = product.stock <= 0;
-                      return (
-                        <div
-                          key={product.id}
-                          className="py-2.5 flex items-center justify-between gap-3 text-xs"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <ProductThumb
-                              src={product.imageUrl}
-                              alt={product.name}
-                              category={product.category}
-                              className="w-10 h-10 rounded-xl"
-                            />
-                            <div className="min-w-0">
-                              <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                                {product.name}
-                              </div>
-                              <div className="text-[11px] text-[#64748B] tabular-nums">
-                                {formatEuro(product.price)} · Stock: {product.stock}
-                              </div>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            disabled={isOutOfStock}
-                            onClick={() => {
-                              const existing = orderCart.find((ci) => ci.product.id === product.id);
-                              if (existing) {
-                                setOrderCart((prev) =>
-                                  prev.map((ci) =>
-                                    ci.product.id === product.id ? { ...ci, quantity: ci.quantity + 1 } : ci
-                                  )
-                                );
-                              } else {
-                                setOrderCart((prev) => [...prev, { product, quantity: 1 }]);
-                              }
-                            }}
-                            className={`w-10 h-10 rounded-full inline-flex items-center justify-center font-bold transition shrink-0 ${
-                              isOutOfStock
-                                ? 'bg-slate-200 dark:bg-[#071220] text-slate-400 cursor-not-allowed'
-                                : 'bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] cursor-pointer'
-                            }`}
-                            title="Añadir al pedido"
-                          >
-                            <Plus className="w-4 h-4" />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
-                  <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                    <CreditCard className="w-4 h-4 text-[#8B5CF6]" />
-                    <span>3. Método de Cobro</span>
-                  </h3>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    {[
-                      { id: 'card', label: 'Tarjeta / TPV', icon: CreditCard },
-                      { id: 'cash', label: 'Efectivo', icon: Banknote },
-                      { id: 'wallet', label: 'Monedero', icon: Wallet },
-                      { id: 'direct_debit', label: 'Domiciliación', icon: Receipt },
-                    ].map((m) => {
-                      const Icon = m.icon;
-                      const isSelected = orderPaymentMethod === m.id;
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => setOrderPaymentMethod(m.id as ShopOrder['paymentMethod'])}
-                          className={`p-3 rounded-[16px] border text-center font-bold flex flex-col items-center gap-1.5 transition cursor-pointer ${
-                            isSelected
-                              ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/15 dark:border-[#B7F229] dark:text-[#B7F229]'
-                              : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                          <span className="text-[11px]">{m.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {isMultiVenue && (
-                    <select
-                      value={orderVenue}
-                      onChange={(e) => setOrderVenue(e.target.value)}
-                      className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white"
-                    >
-                      <option value="venue-san-mateo">Sede Narón</option>
-                      <option value="venue-coruna">Sede A Coruña</option>
-                      <option value="venue-santiago">Sede Santiago</option>
-                    </select>
-                  )}
-                </div>
-              </div>
-
-              {/* Derecha: Ticket */}
-              <div className="lg:col-span-5 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4 lg:sticky lg:top-20">
-                <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                    <Receipt className="w-4 h-4 text-[#8B5CF6]" />
-                    <span>Resumen del Pedido</span>
-                  </h3>
-                  <span className="text-xs tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                    {orderCart.reduce((a, b) => a + b.quantity, 0)} uds
-                  </span>
-                </div>
-
-                {orderCart.length === 0 ? (
-                  <div className="py-10 text-center text-xs text-slate-400 space-y-2">
-                    <ShoppingBag className="w-8 h-8 mx-auto opacity-40" />
-                    <div>Tu cesta está vacía.</div>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="divide-y divide-slate-100 dark:divide-[#1A314D] max-h-60 overflow-y-auto">
-                      {orderCart.map((item) => (
-                        <div key={item.product.id} className="py-2.5 flex items-center justify-between text-xs gap-2">
-                          <div className="min-w-0">
-                            <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                              {item.product.name}
-                            </div>
-                            <div className="text-[10px] text-[#64748B] tabular-nums">
-                              {formatEuro(item.product.price)} / ud
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                              {formatEuro(item.product.price * item.quantity)}
-                            </span>
-                            <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#071220] rounded-lg p-0.5 border border-slate-200 dark:border-[#1A314D]">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (item.quantity === 1) {
-                                    setOrderCart((prev) => prev.filter((ci) => ci.product.id !== item.product.id));
-                                  } else {
-                                    setOrderCart((prev) =>
-                                      prev.map((ci) =>
-                                        ci.product.id === item.product.id ? { ...ci, quantity: ci.quantity - 1 } : ci
-                                      )
-                                    );
-                                  }
-                                }}
-                                className="w-5 h-5 rounded flex items-center justify-center font-bold cursor-pointer"
-                              >
-                                -
-                              </button>
-                              <span className="w-5 text-center tabular-nums font-bold">{item.quantity}</span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOrderCart((prev) =>
-                                    prev.map((ci) =>
-                                      ci.product.id === item.product.id ? { ...ci, quantity: ci.quantity + 1 } : ci
-                                    )
-                                  );
-                                }}
-                                className="w-5 h-5 rounded flex items-center justify-center font-bold cursor-pointer"
-                              >
-                                +
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] space-y-2 text-xs">
-                      <div className="flex items-center justify-between text-[#64748B]">
-                        <span>Descuento (€):</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={orderDiscount}
-                          onChange={(e) => setOrderDiscount(Number(e.target.value))}
-                          className="w-24 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] tabular-nums text-right"
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-[#1A314D] text-sm font-bold">
-                        <span>Total a Cobrar:</span>
-                        <span className="text-xl tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229]">
-                          {formatEuro(
-                            Math.max(
-                              0,
-                              orderCart.reduce((a, b) => a + b.product.price * b.quantity, 0) - orderDiscount
-                            )
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-          {!lastCreatedOrderId && (
-            <AdminFormFooter
-              summaryLeft={
-                orderCart.length > 0
-                  ? `${orderCart.reduce((a, b) => a + b.quantity, 0)} uds · ${orderCustomerType === 'member' && selectedCustomer ? selectedCustomer.name : 'Cliente Mostrador'}`
-                  : 'Añade artículos al pedido'
-              }
-              summaryRight={formatEuro(
-                Math.max(
-                  0,
-                  orderCart.reduce((a, b) => a + b.product.price * b.quantity, 0) - orderDiscount
-                )
-              )}
-              onCancel={handleBackFromNewOrder}
-              submitLabel="Cobrar y Emitir Ticket"
-              onSubmitClick={handleCompleteOrder}
-              disabled={orderCart.length === 0}
-            />
-          )}
-        </div>
-      )}
-
         </>
       )}
+
+      {/* ======================================================================
+          SHEET: NUEVO PEDIDO DE MOSTRADOR
+          ====================================================================== */}
+      <AdminFormSheet
+        isOpen={isNewOrderSheetOpen}
+        onClose={handleCloseNewOrderSheet}
+        title="Nuevo pedido"
+        eyebrow="Tienda y pedidos"
+        formId="shop-new-order-form"
+        summaryLeft={
+          orderCart.length > 0
+            ? `${orderCart.reduce((a, b) => a + b.quantity, 0)} uds · ${orderCustomerType === 'member' && selectedCustomer ? selectedCustomer.name : 'Cliente Mostrador'}`
+            : 'Añade artículos al pedido'
+        }
+        summaryRight={formatEuro(
+          Math.max(
+            0,
+            orderCart.reduce((a, b) => a + b.product.price * b.quantity, 0) - orderDiscount
+          )
+        )}
+        submitLabel="Cobrar y Emitir Ticket"
+        disabled={orderCart.length === 0}
+      >
+        <form
+          id="shop-new-order-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleCompleteOrder();
+          }}
+          className="space-y-4"
+        >
+          <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
+            <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+              <User className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+              <span>1. Identificación del Cliente</span>
+            </h3>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setOrderCustomerType('walk_in');
+                  setSelectedCustomer(null);
+                }}
+                className={`p-3 rounded-[16px] border text-left font-bold transition cursor-pointer ${
+                  orderCustomerType === 'walk_in'
+                    ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/15 dark:border-[#B7F229] dark:text-[#B7F229]'
+                    : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span>Cliente Mostrador</span>
+                  {orderCustomerType === 'walk_in' && <Check className="w-4 h-4 text-[#B7F229]" />}
+                </div>
+                <span className="text-[10px] font-normal opacity-80 block">Venta rápida sin ficha</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setOrderCustomerType('member')}
+                className={`p-3 rounded-[16px] border text-left font-bold transition cursor-pointer ${
+                  orderCustomerType === 'member'
+                    ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/15 dark:border-[#B7F229] dark:text-[#B7F229]'
+                    : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span>Socio del Club</span>
+                  {orderCustomerType === 'member' && <Check className="w-4 h-4 text-[#B7F229]" />}
+                </div>
+                <span className="text-[10px] font-normal opacity-80 block">Permite cargo en monedero</span>
+              </button>
+            </div>
+
+            {orderCustomerType === 'member' && (
+              <select
+                value={selectedCustomer?.id || ''}
+                onChange={(e) => {
+                  const found = shopCustomers.find((c) => c.id === e.target.value);
+                  setSelectedCustomer(found || null);
+                }}
+                className="w-full min-h-[44px] px-3 py-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              >
+                <option value="">-- Elige un socio del club --</option>
+                {shopCustomers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.memberNum}) — Saldo: {formatEuro(c.balance)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                <ShoppingBag className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                <span>2. Seleccionar Artículos</span>
+              </h3>
+              <span className="text-xs text-slate-400">Pulsa + para añadir</span>
+            </div>
+
+            <div className="divide-y divide-slate-100 dark:divide-[#1A314D] max-h-64 overflow-y-auto">
+              {productList.map((product) => {
+                const isOutOfStock = product.stock <= 0;
+                return (
+                  <div
+                    key={product.id}
+                    className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <ProductThumb
+                        src={product.imageUrl}
+                        alt={product.name}
+                        category={product.category}
+                        className="w-10 h-10 rounded-xl"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                          {product.name}
+                        </div>
+                        <div className="text-[11px] text-[#64748B] tabular-nums">
+                          {formatEuro(product.price)} · Stock: {product.stock}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isOutOfStock}
+                      onClick={() => {
+                        const existing = orderCart.find((ci) => ci.product.id === product.id);
+                        if (existing) {
+                          setOrderCart((prev) =>
+                            prev.map((ci) =>
+                              ci.product.id === product.id ? { ...ci, quantity: ci.quantity + 1 } : ci
+                            )
+                          );
+                        } else {
+                          setOrderCart((prev) => [...prev, { product, quantity: 1 }]);
+                        }
+                      }}
+                      className={`w-10 h-10 rounded-full inline-flex items-center justify-center font-bold transition shrink-0 ${
+                        isOutOfStock
+                          ? 'bg-slate-200 dark:bg-[#071220] text-slate-400 cursor-not-allowed'
+                          : 'bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] cursor-pointer'
+                      }`}
+                      title="Añadir al pedido"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
+            <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-[#8B5CF6]" />
+              <span>3. Método de Cobro</span>
+            </h3>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              {[
+                { id: 'card', label: 'Tarjeta / TPV', icon: CreditCard },
+                { id: 'cash', label: 'Efectivo', icon: Banknote },
+                { id: 'wallet', label: 'Monedero', icon: Wallet },
+                { id: 'direct_debit', label: 'Domiciliación', icon: Receipt },
+              ].map((m) => {
+                const Icon = m.icon;
+                const isSelected = orderPaymentMethod === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setOrderPaymentMethod(m.id as ShopOrder['paymentMethod'])}
+                    className={`p-3 rounded-[16px] border text-center font-bold flex flex-col items-center gap-1.5 transition cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/15 dark:border-[#B7F229] dark:text-[#B7F229]'
+                        : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span className="text-[11px]">{m.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {isMultiVenue && (
+              <select
+                value={orderVenue}
+                onChange={(e) => setOrderVenue(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white"
+              >
+                <option value="venue-san-mateo">Sede Narón</option>
+                <option value="venue-coruna">Sede A Coruña</option>
+                <option value="venue-santiago">Sede Santiago</option>
+              </select>
+            )}
+          </div>
+
+          <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-2.5">
+              <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                <Receipt className="w-4 h-4 text-[#8B5CF6]" />
+                <span>Resumen del Pedido</span>
+              </h3>
+              <span className="text-xs tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                {orderCart.reduce((a, b) => a + b.quantity, 0)} uds
+              </span>
+            </div>
+
+            {orderCart.length === 0 ? (
+              <div className="py-6 text-center text-xs text-slate-400 space-y-1.5">
+                <ShoppingBag className="w-7 h-7 mx-auto opacity-40" />
+                <div>Tu cesta está vacía.</div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="divide-y divide-slate-100 dark:divide-[#1A314D]">
+                  {orderCart.map((item) => (
+                    <div key={item.product.id} className="py-2.5 flex items-center justify-between text-xs gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                          {item.product.name}
+                        </div>
+                        <div className="text-[10px] text-[#64748B] tabular-nums">
+                          {formatEuro(item.product.price)} / ud
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
+                          {formatEuro(item.product.price * item.quantity)}
+                        </span>
+                        <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#071220] rounded-lg p-0.5 border border-slate-200 dark:border-[#1A314D]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (item.quantity === 1) {
+                                setOrderCart((prev) => prev.filter((ci) => ci.product.id !== item.product.id));
+                              } else {
+                                setOrderCart((prev) =>
+                                  prev.map((ci) =>
+                                    ci.product.id === item.product.id ? { ...ci, quantity: ci.quantity - 1 } : ci
+                                  )
+                                );
+                              }
+                            }}
+                            className="w-6 h-6 rounded flex items-center justify-center font-bold cursor-pointer"
+                          >
+                            -
+                          </button>
+                          <span className="w-5 text-center tabular-nums font-bold">{item.quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOrderCart((prev) =>
+                                prev.map((ci) =>
+                                  ci.product.id === item.product.id ? { ...ci, quantity: ci.quantity + 1 } : ci
+                                )
+                              );
+                            }}
+                            className="w-6 h-6 rounded flex items-center justify-center font-bold cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-2.5 border-t border-slate-100 dark:border-[#1A314D] flex items-center justify-between text-xs text-[#64748B]">
+                  <span>Descuento (€):</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={orderDiscount}
+                    onChange={(e) => setOrderDiscount(Number(e.target.value))}
+                    className="w-24 min-h-[40px] px-2.5 py-1.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] tabular-nums text-right"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </form>
+      </AdminFormSheet>
+
+      <NewShopProductSheet
+        isOpen={isNewProductSheetOpen}
+        onClose={handleCloseNewProductSheet}
+      />
 
       {/* =====================================================================
           VISOR INTERNO: TICKET DETALLADO DE PEDIDO
