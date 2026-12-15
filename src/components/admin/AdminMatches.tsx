@@ -35,6 +35,7 @@ import {
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
+  useAdminShell,
   useScrollResetOnOpen,
 } from './AdminUI';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h, getTodayIso } from '../../lib/format';
@@ -87,6 +88,8 @@ export const AdminMatches: React.FC = () => {
     clearPendingMatchDetail,
     t,
   } = useApp();
+
+  const { isSidebarCollapsed } = useAdminShell();
 
   const clubHostname =
     currentTenant.domains?.find((d) => d.isPrimary)?.hostname ||
@@ -1438,7 +1441,11 @@ export const AdminMatches: React.FC = () => {
               </div>
 
               {/* Barra inferior fija de detalle */}
-              <div className="fixed inset-x-0 md:left-64 bottom-0 z-40 px-4 sm:px-6 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md">
+              <div
+                className={`fixed inset-x-0 ${
+                  isSidebarCollapsed ? 'md:left-[76px]' : 'md:left-64'
+                } bottom-0 z-40 px-4 sm:px-6 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md transition-[left] duration-200`}
+              >
                 <div className="max-w-3xl mx-auto flex items-center gap-2">
                   <button
                     type="button"
@@ -1555,7 +1562,12 @@ export const AdminMatches: React.FC = () => {
           <AdminSectionHeader
             title="Partidas"
             allowAllVenues={true}
-              rightSlot={
+            rightDatum={
+              <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                {venueFilteredMatches.length} partidas · {totalOpenSlots} libres
+              </span>
+            }
+            rightSlot={
               <button
                 type="button"
                 onClick={() =>

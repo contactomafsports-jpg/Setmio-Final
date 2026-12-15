@@ -68,13 +68,13 @@ export const ADMIN_SEARCH_INPUT_CLASS =
   'w-full min-h-[44px] pl-10 pr-9 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors';
 
 export const ADMIN_BTN_PRIMARY =
-  'min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer';
+  'min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer';
 
 export const ADMIN_BTN_SECONDARY =
-  'min-h-[46px] px-5 py-2.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-sm inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer';
+  'min-h-[48px] px-5 py-2.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-sm inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer';
 
 export const ADMIN_BTN_ICON =
-  'w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0';
+  'w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0';
 
 export const ADMIN_CHIP_BASE =
   'min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 border transition cursor-pointer select-none tabular-nums';
@@ -108,9 +108,13 @@ interface AdminShellState {
   statusBadge: React.ReactNode | null;
 }
 
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'setmio_admin_sidebar_collapsed';
+
 interface AdminShellContextValue extends AdminShellState {
   setHeaderSync: (patch: Partial<AdminShellState>) => void;
   setHasEmbeddedDetail: (active: boolean) => void;
+  isSidebarCollapsed: boolean;
+  toggleSidebarCollapsed: () => void;
 }
 
 const DEFAULT_SHELL_STATE: AdminShellState = {
@@ -127,6 +131,8 @@ const AdminShellContext = createContext<AdminShellContextValue>({
   ...DEFAULT_SHELL_STATE,
   setHeaderSync: () => {},
   setHasEmbeddedDetail: () => {},
+  isSidebarCollapsed: false,
+  toggleSidebarCollapsed: () => {},
 });
 
 export const AdminShellProvider: React.FC<{
@@ -139,6 +145,28 @@ export const AdminShellProvider: React.FC<{
     ...DEFAULT_SHELL_STATE,
     pageArchetype: getAdminPageArchetype(adminTab, false, null, primaryTabIds),
   }));
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleSidebarCollapsed = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(next));
+        } catch {
+          // ignore storage errors
+        }
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     setState((prev) => ({
@@ -189,6 +217,8 @@ export const AdminShellProvider: React.FC<{
         ...state,
         setHeaderSync,
         setHasEmbeddedDetail,
+        isSidebarCollapsed,
+        toggleSidebarCollapsed,
       }}
     >
       {children}
@@ -434,7 +464,7 @@ export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[44px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-xs font-bold inline-flex items-center gap-2 transition active:scale-95 cursor-pointer"
+          className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-xs font-bold inline-flex items-center gap-2 transition active:scale-95 cursor-pointer"
           aria-label="Volver"
         >
           <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
@@ -893,9 +923,15 @@ export const AdminFormFooter: React.FC<AdminFormFooterProps> = ({
   formId,
   onSubmitClick,
   disabled,
-}) => (
-  <footer className="fixed bottom-0 left-0 right-0 md:left-64 z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)]">
-    <div className="max-w-3xl mx-auto space-y-2.5">
+}) => {
+  const { isSidebarCollapsed } = useAdminShell();
+  return (
+    <footer
+      className={`fixed bottom-0 left-0 right-0 ${
+        isSidebarCollapsed ? 'md:left-[76px]' : 'md:left-64'
+      } z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)] transition-[left] duration-200`}
+    >
+      <div className="max-w-3xl mx-auto space-y-2.5">
       {(summaryLeft || summaryRight) && (
         <div className="flex items-center justify-between gap-2 text-[13px] min-w-0">
           <div className="font-medium text-[#64748B] dark:text-slate-300 truncate">
@@ -926,9 +962,9 @@ export const AdminFormFooter: React.FC<AdminFormFooterProps> = ({
           {submitLabel}
         </button>
       </div>
-    </div>
-  </footer>
-);
+    </footer>
+  );
+};
 
 /* ============================================================================
    ARCHETYPE 4B: SHEET DE FORMULARIO 92-96% (AdminFormSheet)

@@ -36,6 +36,7 @@ import {
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
+  useAdminShell,
   useScrollResetOnOpen,
 } from './AdminUI';
 import { formatEuro } from '../../lib/format';
@@ -272,9 +273,15 @@ export const NewShopProductPage: React.FC = () => {
 
   const handleBack = () => {
     setEditingShopProductId(null);
+    const returnSub =
+      typeof window !== 'undefined' ? window.sessionStorage.getItem('setmio_shop_return_subview') : null;
     setAdminTab('shop');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', buildClubAdminPath('/gestion/tienda', currentTenant.slug));
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath(returnSub === 'pedidos' ? '/gestion/tienda/pedidos' : '/gestion/tienda', currentTenant.slug)
+      );
     }
   };
 
@@ -473,6 +480,19 @@ export const AdminShopOrders: React.FC = () => {
     saveScrollSnapshot,
     consumeScrollSnapshot,
   } = useApp();
+  const { isSidebarCollapsed } = useAdminShell();
+
+  useEffect(() => {
+    const savedY = consumeScrollSnapshot('origin:shop');
+    if (typeof savedY === 'number') {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: savedY, left: 0, behavior: 'instant' });
+        });
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const realVenues = useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
   const effectiveVenueId =
@@ -1096,7 +1116,11 @@ export const AdminShopOrders: React.FC = () => {
               )}
 
               {/* Barra inferior fija de acciones */}
-              <footer className="fixed bottom-0 left-0 right-0 md:left-64 z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)]">
+              <footer
+                className={`fixed bottom-0 left-0 right-0 ${
+                  isSidebarCollapsed ? 'md:left-[76px]' : 'md:left-64'
+                } z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)] transition-[left] duration-200`}
+              >
                 <div className="max-w-3xl mx-auto flex items-center gap-2">
                   <button
                     type="button"
@@ -1174,6 +1198,13 @@ export const AdminShopOrders: React.FC = () => {
             title="Tienda y pedidos"
             showVenueChip={activeView === 'pedidos'}
             allowAllVenues={activeView === 'pedidos'}
+            rightDatum={
+              activeView === 'pedidos' ? (
+                <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                  {venueScopedOrders.length} pedidos
+                </span>
+              ) : undefined
+            }
             rightSlot={
               <div className="relative shrink-0" ref={actionMenuRef}>
                 <button

@@ -1,13 +1,14 @@
 import React from 'react';
-import { useApp } from '../../../context/AppContext';
+import { useApp, type AdminTab } from '../../../context/AppContext';
 import { AdminDashboard as ClubDashboard } from '../AdminDashboard';
 import { ProAthleteDashboard } from './ProAthleteDashboard';
+import { buildClubAdminPath } from '../../../lib/bookingStatus';
+import { formatEuro } from '../../../lib/format';
+import { AdminSectionHeader } from '../AdminSectionHeader';
 import {
-  ADMIN_BTN_PRIMARY,
-  ADMIN_BTN_SECONDARY,
+  ADMIN_BTN_ICON,
   ADMIN_CARD_CLASS,
   ADMIN_DIVIDER_LIST_CLASS,
-  AdminCollapsibleTitle,
 } from '../AdminUI';
 import {
   Trophy,
@@ -16,12 +17,17 @@ import {
   TrendingUp,
   Zap,
   CreditCard,
+  Settings,
+  ArrowRight,
+  Plus,
+  ShoppingBag,
+  Package,
 } from 'lucide-react';
 
 export const ContextualDashboard: React.FC = () => {
-  const { currentTenant, setAdminTab, triggerDemoToast } = useApp();
+  const { currentTenant, currentUser, setAdminTab, triggerDemoToast } = useApp();
 
-  // 1. PADEL_CLUB: Use the rich club dashboard
+  // 1. PADEL_CLUB: Benchmark club dashboard
   if (currentTenant.type === 'PADEL_CLUB') {
     return <ClubDashboard />;
   }
@@ -30,6 +36,27 @@ export const ContextualDashboard: React.FC = () => {
   if (currentTenant.type === 'PRO_PLAYER') {
     return <ProAthleteDashboard />;
   }
+
+  const firstName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Equipo';
+
+  const navigateAdmin = (tab: AdminTab, subPath: string) => {
+    setAdminTab(tab);
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', buildClubAdminPath(subPath, currentTenant.slug));
+    }
+  };
+
+  const settingsRightButton = (
+    <button
+      type="button"
+      onClick={() => navigateAdmin('settings', '/gestion/ajustes')}
+      className={ADMIN_BTN_ICON}
+      title="Configuración"
+      aria-label="Configuración"
+    >
+      <Settings className="w-5 h-5" />
+    </button>
+  );
 
   // 3. COACH DASHBOARD
   if (currentTenant.type === 'COACH') {
@@ -40,6 +67,8 @@ export const ContextualDashboard: React.FC = () => {
       weeklyLessons: 24,
       rating: 4.96,
     };
+
+    const capacityPct = Math.min(100, Math.round((coachStats.weeklyLessons / 26) * 100));
 
     const coachPrivateClasses = [
       {
@@ -78,72 +107,171 @@ export const ContextualDashboard: React.FC = () => {
     ];
 
     return (
-      <div className="max-w-7xl mx-auto pb-8 space-y-6 text-[#0B1A2D] dark:text-slate-100">
-        <AdminCollapsibleTitle
+      <div className="max-w-7xl mx-auto pb-10 space-y-8 sm:space-y-9 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+        <AdminSectionHeader
           variant="principal"
           eyebrow={currentTenant.name}
-          title="Panel de entrenador"
+          title={`Hola, ${firstName}`}
           compactTitle="Inicio"
-          rightSlot={
-            <button
-              type="button"
-              onClick={() => triggerDemoToast('Nueva Clase Particular', 'Horario reservado para clase particular en demo.', 'success')}
-              className={ADMIN_BTN_PRIMARY}
-            >
-              Añadir clase
-            </button>
-          }
+          showVenueChip={false}
+          rightSlot={settingsRightButton}
         />
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Alumnos activos</span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-              {coachStats.activeStudents}
-            </div>
-            <span className="text-[11px] font-semibold text-[#8B5CF6]">+4 nuevos este mes</span>
-          </div>
-          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Horas semanales</span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-              {coachStats.weeklyLessons} h
-            </div>
-            <span className="text-[11px] text-[#64748B] dark:text-slate-400">Capacidad al 92%</span>
-          </div>
-          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Honorarios directos</span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-              2.150 €
-            </div>
-            <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-semibold">100% ingreso directo</span>
-          </div>
-          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Valoración alumnos</span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-              {coachStats.rating} / 5.0
-            </div>
-            <span className="text-[11px] text-[#8B5CF6] font-semibold">48 reseñas</span>
-          </div>
-        </div>
-
-        <section className="space-y-3">
+        {/* Acciones rápidas 48px */}
+        <section className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[18px] font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#8B5CF6]" />
-              <span>Próximas clases impartidas</span>
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Acciones rápidas
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3.5">
+            <button
+              type="button"
+              onClick={() =>
+                triggerDemoToast(
+                  'Nueva Clase Particular',
+                  'Horario reservado para clase particular en agenda.',
+                  'success'
+                )
+              }
+              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#a3dd1c] transition cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 stroke-2 shrink-0" />
+              <span>Añadir clase</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
+              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition cursor-pointer whitespace-nowrap"
+            >
+              <Calendar className="w-4 h-4 text-[#B7F229] shrink-0" />
+              <span>Ver agenda</span>
+            </button>
+          </div>
+        </section>
+
+        {/* Rendimiento en vivo: jerarquía asimétrica como Inicio */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Rendimiento semanal
+            </h2>
+            <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+              {coachStats.activeStudents} alumnos activos
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
+            <button
+              type="button"
+              onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
+              className="col-span-2 lg:col-span-6 rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 sm:p-6 text-left text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] hover:bg-[#132A45] transition cursor-pointer flex flex-col justify-between gap-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">
+                    Capacidad semanal
+                  </span>
+                  <div className="flex items-baseline gap-2.5 flex-wrap">
+                    <span className="text-[34px] sm:text-[38px] leading-none font-extrabold tabular-nums text-white">
+                      {capacityPct}%
+                    </span>
+                    <span className="text-[13px] font-semibold text-slate-300 tabular-nums">
+                      {coachStats.weeklyLessons} h impartidas esta semana
+                    </span>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold shrink-0">
+                  <span>+4 alumnos</span>
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="h-2 w-full rounded-full bg-white/12 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#B7F229] transition-all duration-300"
+                    style={{ width: `${capacityPct}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[12px] text-slate-300">
+                  <span>Agenda de clases particulares y grupos</span>
+                  <span className="font-bold text-[#B7F229] inline-flex items-center gap-1 shrink-0">
+                    <span>Abrir agenda</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateAdmin('invoicing', '/gestion/facturacion')}
+              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Honorarios mes
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[10.5px] font-bold shrink-0">
+                  Directo
+                </span>
+              </div>
+              <div>
+                <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                  {formatEuro(2150)}
+                </div>
+                <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1 tabular-nums">
+                  Tarifa base {formatEuro(coachStats.hourlyRate)}/h
+                </p>
+              </div>
+            </button>
+
+            <div className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 flex flex-col justify-between gap-3.5`}>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Valoración media
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] text-[10.5px] font-bold tabular-nums shrink-0">
+                  48 res.
+                </span>
+              </div>
+              <div>
+                <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                  {coachStats.rating} / 5.0
+                </div>
+                <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1">
+                  Feedback alumnos verificados
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Próximas clases impartidas
             </h2>
             <button
               type="button"
-              onClick={() => setAdminTab('agenda')}
-              className="text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+              onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
+              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
-              Ver agenda →
+              <span>Ver agenda</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
           <div className={ADMIN_DIVIDER_LIST_CLASS}>
             {coachPrivateClasses.map((cls) => (
-              <div key={cls.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <button
+                key={cls.id}
+                type="button"
+                onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
+                className="w-full text-left p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer"
+              >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[11px]">
@@ -156,7 +284,7 @@ export const ContextualDashboard: React.FC = () => {
                 </div>
                 <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
                   <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                    {cls.fee.toFixed(2)} €
+                    {formatEuro(cls.fee)}
                   </span>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
@@ -168,32 +296,38 @@ export const ContextualDashboard: React.FC = () => {
                     {cls.status}
                   </span>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </section>
 
-        <section className="space-y-3">
+        <section className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[18px] font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-              <span>Cobros directos de alumnos</span>
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Cobros directos de alumnos
             </h2>
-            <span className="text-xs text-[#64748B] dark:text-slate-400 font-semibold">Liquidación directa</span>
+            <span className="text-xs text-[#64748B] dark:text-slate-400 font-semibold">
+              Liquidación directa
+            </span>
           </div>
 
           <div className={ADMIN_DIVIDER_LIST_CLASS}>
             {coachDirectReceipts.map((rec) => (
               <div key={rec.id} className="p-4 flex items-center justify-between gap-3 text-xs">
-                <div className="min-w-0">
-                  <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{rec.concept}</div>
-                  <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
-                    {rec.date} · {rec.method}
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                    <CreditCard className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{rec.concept}</div>
+                    <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
+                      {rec.date} · {rec.method}
+                    </div>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
                   <span className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] text-sm tabular-nums">
-                    +{rec.amount.toFixed(2)} €
+                    +{formatEuro(rec.amount)}
                   </span>
                   <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-medium">Directo a cuenta</div>
                 </div>
@@ -207,132 +341,557 @@ export const ContextualDashboard: React.FC = () => {
 
   // 4. ONLINE STORE DASHBOARD
   if (currentTenant.type === 'ONLINE_STORE') {
+    const recentStoreOrders = [
+      {
+        id: '#SM-4082',
+        customer: 'Alejandro Vázquez',
+        summary: 'Bullpadel Vertex 04 + Overgrips Pro x3',
+        date: 'Hoy · 14:20',
+        amount: 264.9,
+        status: 'Pendiente envío',
+      },
+      {
+        id: '#SM-4081',
+        customer: 'Marta Domínguez',
+        summary: 'Paletero Nox AT10 Luxury + Bote Head Pro S',
+        date: 'Hoy · 11:05',
+        amount: 118.5,
+        status: 'En preparación',
+      },
+      {
+        id: '#SM-4079',
+        customer: 'Pablo Regueiro',
+        summary: 'Zapatillas Asics Gel-Resolution 9 Padel',
+        date: 'Ayer · 19:40',
+        amount: 139.0,
+        status: 'Enviado',
+      },
+    ];
+
+    const catalogHighlights = [
+      {
+        id: 'st-prod-1',
+        name: 'Bullpadel Vertex 04 2026',
+        sku: 'PAL-BP-V04',
+        stock: 3,
+        price: 249.0,
+        salesMonth: 28,
+        lowStock: true,
+      },
+      {
+        id: 'st-prod-2',
+        name: 'Babolat Technical Viper',
+        sku: 'PAL-BB-VIP',
+        stock: 4,
+        price: 235.0,
+        salesMonth: 19,
+        lowStock: true,
+      },
+      {
+        id: 'st-prod-3',
+        name: 'Cajón 24 Botes Head Padel Pro S',
+        sku: 'PEL-HD-24',
+        stock: 34,
+        price: 124.0,
+        salesMonth: 41,
+        lowStock: false,
+      },
+    ];
+
     return (
-      <div className="max-w-7xl mx-auto pb-8 space-y-6 text-[#0B1A2D] dark:text-slate-100">
-        <AdminCollapsibleTitle
+      <div className="max-w-7xl mx-auto pb-10 space-y-8 sm:space-y-9 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+        <AdminSectionHeader
           variant="principal"
           eyebrow={currentTenant.name}
-          title="Tienda online"
+          title={`Hola, ${firstName}`}
           compactTitle="Inicio"
-          rightSlot={
-            <button type="button" onClick={() => setAdminTab('shop')} className={ADMIN_BTN_PRIMARY}>
-              Gestionar catálogo
-            </button>
-          }
+          showVenueChip={false}
+          rightSlot={settingsRightButton}
         />
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Ventas mes (GMV)</span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-              18.490 €
-            </div>
-            <span className="text-[11px] text-[#8B5CF6] font-semibold">+18% ventas</span>
+        {/* Acciones rápidas 48px */}
+        <section className="space-y-4">
+          <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            Acciones rápidas
+          </h2>
+
+          <div className="grid grid-cols-2 gap-3.5">
+            <button
+              type="button"
+              onClick={() => navigateAdmin('new_product', '/gestion/tienda/nuevo-producto')}
+              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#a3dd1c] transition cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 stroke-2 shrink-0" />
+              <span>Nuevo producto</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateAdmin('shop', '/gestion/tienda/pedidos')}
+              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition cursor-pointer whitespace-nowrap"
+            >
+              <ShoppingBag className="w-4 h-4 text-[#B7F229] shrink-0" />
+              <span>Ver pedidos</span>
+            </button>
           </div>
-          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Pedidos enviados</span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-              112
-            </div>
-            <span className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">Ticket medio: 165 €</span>
+        </section>
+
+        {/* KPIs con tarjeta protagonista #0B1A2D + tarjetas secundarias */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Rendimiento tienda
+            </h2>
+            <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+              112 pedidos enviados este mes
+            </span>
           </div>
-          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Pendientes envío</span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#8B5CF6] tabular-nums">
-              6 pedidos
-            </div>
-            <span className="text-[11px] text-[#64748B] dark:text-slate-400">Recogida 17:00</span>
+
+          <div className="grid grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
+            <button
+              type="button"
+              onClick={() => navigateAdmin('shop', '/gestion/tienda/pedidos')}
+              className="col-span-2 lg:col-span-6 rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 sm:p-6 text-left text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] hover:bg-[#132A45] transition cursor-pointer flex flex-col justify-between gap-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">
+                    Ventas del mes (GMV)
+                  </span>
+                  <div className="flex items-baseline gap-2.5 flex-wrap">
+                    <span className="text-[34px] sm:text-[38px] leading-none font-extrabold tabular-nums text-white">
+                      {formatEuro(18490)}
+                    </span>
+                    <span className="text-[13px] font-semibold text-slate-300 tabular-nums">
+                      Ticket medio {formatEuro(165)}
+                    </span>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold tabular-nums shrink-0">
+                  <span>+18% mes</span>
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="h-2 w-full rounded-full bg-white/12 overflow-hidden">
+                  <div className="h-full rounded-full bg-[#B7F229]" style={{ width: '84%' }} />
+                </div>
+                <div className="flex items-center justify-between text-[12px] text-slate-300">
+                  <span>84% del objetivo mensual alcanzado</span>
+                  <span className="font-bold text-[#B7F229] inline-flex items-center gap-1 shrink-0">
+                    <span>Tienda y pedidos</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateAdmin('shop', '/gestion/tienda/pedidos')}
+              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Pendientes envío
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] text-[10.5px] font-bold shrink-0">
+                  Hoy
+                </span>
+              </div>
+              <div>
+                <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                  6 pedidos
+                </div>
+                <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1">
+                  Recogida MRW 17:00
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateAdmin('shop', '/gestion/tienda')}
+              className="col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border border-rose-300 dark:border-rose-500/45 hover:border-rose-400 p-5 sm:p-6 text-left transition cursor-pointer flex flex-col justify-between gap-3.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Stock bajo
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-rose-500/12 text-rose-600 dark:text-rose-400 text-[10.5px] font-bold shrink-0">
+                  Aviso
+                </span>
+              </div>
+              <div>
+                <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
+                  2 modelos
+                </div>
+                <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1 truncate">
+                  Bullpadel Vertex 04 · 3 uds
+                </p>
+              </div>
+            </button>
           </div>
-          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Stock bajo</span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">
-              2 modelos
-            </div>
-            <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate block">Bullpadel Vertex 04</span>
+        </section>
+
+        {/* Lista coherente: Últimos pedidos online */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Últimos pedidos online
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigateAdmin('shop', '/gestion/tienda/pedidos')}
+              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            >
+              <span>Todos los pedidos</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
-        </div>
+
+          <div className={ADMIN_DIVIDER_LIST_CLASS}>
+            {recentStoreOrders.map((order) => (
+              <button
+                key={order.id}
+                type="button"
+                onClick={() => navigateAdmin('shop', '/gestion/tienda/pedidos')}
+                className="w-full text-left p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono text-xs font-extrabold text-[#0B1A2D] dark:text-white">
+                      {order.id}
+                    </span>
+                    <span className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                      {order.date}
+                    </span>
+                  </div>
+                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
+                    {order.customer}
+                  </div>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                    {order.summary}
+                  </p>
+                </div>
+
+                <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
+                  <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                    {formatEuro(order.amount)}
+                  </span>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                      order.status === 'Enviado'
+                        ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
+                        : order.status === 'Pendiente envío'
+                          ? 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                    }`}
+                  >
+                    {order.status}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Lista coherente: Top catálogo y alertas de stock */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Productos destacados y stock
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigateAdmin('shop', '/gestion/tienda')}
+              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            >
+              <span>Ver catálogo</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className={ADMIN_DIVIDER_LIST_CLASS}>
+            {catalogHighlights.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigateAdmin('shop', '/gestion/tienda')}
+                className="w-full text-left p-4 flex items-center justify-between gap-3 hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                    <Package className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
+                      {item.name}
+                    </div>
+                    <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
+                      {item.sku} · {item.salesMonth} ventas este mes
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0 space-y-1">
+                  <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                    {formatEuro(item.price)}
+                  </div>
+                  <span
+                    className={`inline-block px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums ${
+                      item.lowStock
+                        ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
+                        : 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229]'
+                    }`}
+                  >
+                    {item.stock} uds.
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
     );
   }
 
   // 5. TOURNAMENT_ORGANIZER DASHBOARD
   if (currentTenant.type === 'TOURNAMENT_ORGANIZER') {
+    const activeCircuitEvents = [
+      {
+        id: 'org-ev-1',
+        name: 'Open Galicia Estrella 2026',
+        venue: 'C.P. San Mateo · 8 pistas',
+        dates: '18 – 21 Dic 2026',
+        pairs: '64 / 64 parejas',
+        status: 'Cuadro completo',
+      },
+      {
+        id: 'org-ev-2',
+        name: 'Copa Invierno Rías Altas',
+        venue: 'A Coruña Padel Club',
+        dates: '09 – 11 Ene 2027',
+        pairs: '42 / 48 parejas',
+        status: 'Inscripciones abiertas',
+      },
+      {
+        id: 'org-ev-3',
+        name: 'Liga Territorial Invierno',
+        venue: '6 sedes oficiales',
+        dates: 'Jornada 5 en curso',
+        pairs: '128 equipos',
+        status: 'En juego',
+      },
+    ];
+
     return (
-      <div className="max-w-7xl mx-auto pb-8 space-y-6 text-[#0B1A2D] dark:text-slate-100">
-        <AdminCollapsibleTitle
+      <div className="max-w-7xl mx-auto pb-10 space-y-8 sm:space-y-9 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+        <AdminSectionHeader
           variant="principal"
           eyebrow={currentTenant.name}
-          title="Competiciones y ligas"
+          title={`Hola, ${firstName}`}
           compactTitle="Inicio"
-          rightSlot={
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setAdminTab('matches')}
-                className={`${ADMIN_BTN_SECONDARY} hidden sm:inline-flex`}
-              >
-                Ligas y cuadros
-              </button>
-              <button type="button" onClick={() => setAdminTab('tournaments')} className={ADMIN_BTN_PRIMARY}>
-                Competiciones
-              </button>
-            </div>
-          }
+          showVenueChip={false}
+          rightSlot={settingsRightButton}
         />
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Torneos en calendario</span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#8B5CF6] tabular-nums">14 pruebas</div>
-            <span className="text-[11px] text-[#64748B] dark:text-slate-400">Circuito 2026</span>
-          </div>
-          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Parejas inscritas</span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-              380 parejas
-            </div>
-            <span className="text-[11px] text-[#8B5CF6] font-semibold">+45 esta semana</span>
-          </div>
-          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Bolsa de premios</span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-              25.000 €
-            </div>
-            <span className="text-[11px] text-[#64748B] dark:text-slate-400">Premios anuales</span>
-          </div>
-          <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1.5`}>
-            <span className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Sedes vinculadas</span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-              6 clubes
-            </div>
-            <span className="text-[11px] text-[#64748B] dark:text-slate-400">Instalaciones oficiales</span>
-          </div>
-        </div>
+        {/* Acciones rápidas 48px */}
+        <section className="space-y-4">
+          <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            Acciones rápidas
+          </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {[
-            { tab: 'tournaments' as const, icon: Trophy, title: 'Competiciones', desc: 'Inscripciones, categorías y premios oficiales.' },
-            { tab: 'matches' as const, icon: TrendingUp, title: 'Ligas y cuadros', desc: 'Cuadros eliminatorios y fases de grupos.' },
-            { tab: 'customers' as const, icon: Users, title: 'Patrocinadores', desc: 'Marcas colaboradoras y acuerdos comerciales.' },
-            { tab: 'courts_management' as const, icon: Zap, title: 'Sedes de evento', desc: 'Clubes colaboradores y asignación de pistas.' },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.tab}
-                type="button"
-                onClick={() => setAdminTab(item.tab)}
-                className={`${ADMIN_CARD_CLASS} p-4 text-left space-y-2 hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 transition cursor-pointer group`}
-              >
-                <div className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center">
-                  <Icon className="w-5 h-5" />
+          <div className="grid grid-cols-2 gap-3.5">
+            <button
+              type="button"
+              onClick={() => navigateAdmin('tournaments', '/gestion/torneos')}
+              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#a3dd1c] transition cursor-pointer whitespace-nowrap"
+            >
+              <Trophy className="w-4 h-4 shrink-0" />
+              <span>Competiciones</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateAdmin('matches', '/gestion/partidas')}
+              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition cursor-pointer whitespace-nowrap"
+            >
+              <TrendingUp className="w-4 h-4 text-[#B7F229] shrink-0" />
+              <span>Ligas y cuadros</span>
+            </button>
+          </div>
+        </section>
+
+        {/* Rendimiento circuito: jerarquía protagonista + secundarios */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Estado del circuito
+            </h2>
+            <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+              14 pruebas · Temporada 2026
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
+            <button
+              type="button"
+              onClick={() => navigateAdmin('tournaments', '/gestion/torneos')}
+              className="col-span-2 lg:col-span-6 rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 sm:p-6 text-left text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] hover:bg-[#132A45] transition cursor-pointer flex flex-col justify-between gap-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">
+                    Ocupación de cuadros
+                  </span>
+                  <div className="flex items-baseline gap-2.5 flex-wrap">
+                    <span className="text-[34px] sm:text-[38px] leading-none font-extrabold tabular-nums text-white">
+                      89%
+                    </span>
+                    <span className="text-[13px] font-semibold text-slate-300 tabular-nums">
+                      380 / 428 parejas inscritas
+                    </span>
+                  </div>
                 </div>
-                <div className="font-bold text-sm text-[#0B1A2D] dark:text-white">{item.title}</div>
-                <div className="text-xs text-[#64748B] dark:text-slate-400">{item.desc}</div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold tabular-nums shrink-0">
+                  <span>+45 semana</span>
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="h-2 w-full rounded-full bg-white/12 overflow-hidden">
+                  <div className="h-full rounded-full bg-[#B7F229]" style={{ width: '89%' }} />
+                </div>
+                <div className="flex items-center justify-between text-[12px] text-slate-300">
+                  <span>Inscripciones y cierre de categorías</span>
+                  <span className="font-bold text-[#B7F229] inline-flex items-center gap-1 shrink-0">
+                    <span>Ver torneos</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            <div className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 flex flex-col justify-between gap-3.5`}>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Bolsa premios
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[10.5px] font-bold shrink-0">
+                  Anual
+                </span>
+              </div>
+              <div>
+                <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                  {formatEuro(25000)}
+                </div>
+                <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1">
+                  Distribuida en 14 pruebas
+                </p>
+              </div>
+            </div>
+
+            <div className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 flex flex-col justify-between gap-3.5`}>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Sedes activas
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] text-[10.5px] font-bold shrink-0">
+                  Oficial
+                </span>
+              </div>
+              <div>
+                <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                  6 clubes
+                </div>
+                <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1">
+                  42 pistas homologadas
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Accesos directos directamente sobre lienzo (sin contenedor envolvente) */}
+        <section className="space-y-4">
+          <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            Gestión operativa
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {[
+              { tab: 'tournaments' as const, path: '/gestion/torneos', icon: Trophy, title: 'Competiciones', desc: 'Inscripciones, categorías y premios oficiales.' },
+              { tab: 'matches' as const, path: '/gestion/partidas', icon: TrendingUp, title: 'Ligas y cuadros', desc: 'Cuadros eliminatorios y fases de grupos.' },
+              { tab: 'customers' as const, path: '/gestion/socios', icon: Users, title: 'Patrocinadores', desc: 'Marcas colaboradoras y acuerdos comerciales.' },
+              { tab: 'courts_management' as const, path: '/gestion/pistas', icon: Zap, title: 'Sedes de evento', desc: 'Clubes colaboradores y asignación de pistas.' },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.tab}
+                  type="button"
+                  onClick={() => navigateAdmin(item.tab, item.path)}
+                  className={`${ADMIN_CARD_CLASS} p-5 text-left space-y-2.5 hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 transition cursor-pointer`}
+                >
+                  <div className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white">{item.title}</div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400">{item.desc}</div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Lista coherente de pruebas y ligas */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Próximas pruebas y ligas
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigateAdmin('tournaments', '/gestion/torneos')}
+              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            >
+              <span>Ver calendario</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className={ADMIN_DIVIDER_LIST_CLASS}>
+            {activeCircuitEvents.map((ev) => (
+              <button
+                key={ev.id}
+                type="button"
+                onClick={() => navigateAdmin('tournaments', '/gestion/torneos')}
+                className="w-full text-left p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white">{ev.name}</div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
+                    {ev.venue} · {ev.dates}
+                  </div>
+                </div>
+                <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
+                  <span className="text-xs font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                    {ev.pairs}
+                  </span>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                      ev.status === 'En juego' || ev.status === 'Cuadro completo'
+                        ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
+                        : 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                    }`}
+                  >
+                    {ev.status}
+                  </span>
+                </div>
               </button>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        </section>
       </div>
     );
   }

@@ -49,6 +49,7 @@ import {
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
+  useAdminShell,
   useScrollResetOnOpen,
 } from './AdminUI';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatQuantity } from '../../lib/format';
@@ -173,9 +174,15 @@ export const NewCafeProductPage: React.FC = () => {
 
   const handleBack = () => {
     setEditingCafeProductId(null);
+    const returnSub =
+      typeof window !== 'undefined' ? window.sessionStorage.getItem('setmio_pos_return_subview') : null;
     setAdminTab('pos_cafe');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', buildClubAdminPath('/gestion/tpv', currentTenant.slug));
+      window.history.pushState(
+        {},
+        '',
+        buildClubAdminPath(returnSub === 'catalog' ? '/gestion/tpv/productos' : '/gestion/tpv', currentTenant.slug)
+      );
     }
   };
 
@@ -485,6 +492,20 @@ export const AdminCafePOS: React.FC = () => {
     t,
   } = useApp();
 
+  const { isSidebarCollapsed } = useAdminShell();
+
+  useEffect(() => {
+    const savedY = consumeScrollSnapshot('origin:pos_cafe');
+    if (typeof savedY === 'number') {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: savedY, left: 0, behavior: 'instant' });
+        });
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [posCart, setPosCart] = useState<{ product: CafeProduct; qty: number; meta?: LinkedChargeMeta }[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<string>('card');
@@ -568,7 +589,7 @@ export const AdminCafePOS: React.FC = () => {
   const [selectedPaymentDetail, setSelectedPaymentDetail] = useState<POSTransactionItem | null>(null);
   const [posViewerDoc, setPosViewerDoc] = useState<AdminDocumentPayload | null>(null);
 
-  useScrollResetOnOpen(isCatalogManagementOpen || transactionsModalOpen);
+  useScrollResetOnOpen(isCatalogManagementOpen || transactionsModalOpen || Boolean(selectedProductDetail));
 
   const openCatalogView = () => {
     saveScrollSnapshot('origin:pos_cafe_sub');
@@ -987,16 +1008,46 @@ export const AdminCafePOS: React.FC = () => {
       .reduce((a, b) => a + b.amount, 0);
   }, [arqueoTransactions]);
 
-  // Modal: Gestión de Catálogo de Productos
+  // Catálogo / Detalle secundario de Producto TPV
   const [catalogModalOpen, setCatalogModalOpen] = useState(false);
   const [selectedProductDetail, setSelectedProductDetail] = useState<CafeProduct | null>(null);
   const [productToDelete, setProductToDelete] = useState<CafeProduct | null>(null);
+
+  const liveProductDetail = useMemo(
+    () =>
+      selectedProductDetail
+        ? cafeProducts.find((p) => p.id === selectedProductDetail.id) || selectedProductDetail
+        : null,
+    [cafeProducts, selectedProductDetail]
+  );
+
+  const openProductDetail = (prod: CafeProduct) => {
+    saveScrollSnapshot('origin:pos_product');
+    setSelectedProductDetail(prod);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  };
+
+  const closeProductDetail = () => {
+    setSelectedProductDetail(null);
+    const saved = consumeScrollSnapshot('origin:pos_product');
+    if (saved !== null) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+        });
+      });
+    } else if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  };
 
   const getFallbackProductImage = (cat?: string) => getSetmioProductPlaceholder(cat);
 
   // Prevenir scroll global únicamente cuando un modal clásico está abierto
   useEffect(() => {
-    const isAnyModalOpen = catalogModalOpen || Boolean(selectedProductDetail);
+    const isAnyModalOpen = catalogModalOpen;
 
     if (isAnyModalOpen) {
       const originalOverflow = document.body.style.overflow;
@@ -1005,7 +1056,7 @@ export const AdminCafePOS: React.FC = () => {
         document.body.style.overflow = originalOverflow;
       };
     }
-  }, [catalogModalOpen, selectedProductDetail]);
+  }, [catalogModalOpen]);
 
   // Club members synchronized from unified customers store
   const walletMembers = useMemo(
@@ -1544,12 +1595,17 @@ export const AdminCafePOS: React.FC = () => {
       {/* ======================================================================
           1. CABECERA LIMPIA Y SIMÉTRICA CON SELECTOR DE SEDE + ACCIÓN +48
           ====================================================================== */}
-      {!isCatalogManagementOpen && !transactionsModalOpen && (
+      {!liveProductDetail && !isCatalogManagementOpen && !transactionsModalOpen && (
         <div className="space-y-5">
           <AdminSectionHeader
             title="TPV"
             allowAllVenues={false}
             onVenueSelect={(venueId) => setPosVenueFilter(venueId)}
+            rightDatum={
+              <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                {formatEuro(sessionSalesTotal)} · {activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date).length} tickets
+              </span>
+            }
             rightSlot={
               <button
                 type="button"
@@ -1661,7 +1717,7 @@ export const AdminCafePOS: React.FC = () => {
           NIVEL 2: PÁGINA DE DETALLE - PRODUCTOS E INVENTARIO
           (Integrado en el shell de detalle con Volver en cabecera fija y título colapsable)
           ====================================================================== */}
-      {isCatalogManagementOpen && (
+      {!liveProductDetail && isCatalogManagementOpen && (
         <div className="space-y-4 animate-in fade-in duration-150" data-level="2">
           <div className="max-w-6xl mx-auto space-y-5">
             <AdminSectionHeader
@@ -1862,7 +1918,7 @@ export const AdminCafePOS: React.FC = () => {
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={() => setSelectedProductDetail(prod)}
+                            onClick={() => openProductDetail(prod)}
                             className="w-10 h-10 rounded-full text-slate-400 hover:text-[#8B5CF6] dark:hover:text-[#A78BFA] hover:bg-violet-50 dark:hover:bg-[#8B5CF6]/15 flex items-center justify-center transition cursor-pointer"
                             title="Ver detalles / Ficha técnica"
                           >
@@ -1896,7 +1952,7 @@ export const AdminCafePOS: React.FC = () => {
       )}
 
       {/* 2. POS Interface: Product Catalog + Fast Ticket Register */}
-      {!isCatalogManagementOpen && !transactionsModalOpen && (
+      {!liveProductDetail && !isCatalogManagementOpen && !transactionsModalOpen && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Products Grid */}
         <div className="lg:col-span-7 space-y-4">
@@ -1970,9 +2026,9 @@ export const AdminCafePOS: React.FC = () => {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      setSelectedProductDetail(prod);
+                      openProductDetail(prod);
                     }}
-                    className="absolute bottom-1.5 right-1.5 w-8 h-8 rounded-full bg-[#0B1A2D]/80 hover:bg-[#0B1A2D] text-white flex items-center justify-center transition z-10"
+                    className="absolute bottom-1.5 right-1.5 w-8 h-8 rounded-full bg-[#0B1A2D]/80 hover:bg-[#0B1A2D] text-white flex items-center justify-center transition z-10 cursor-pointer"
                     title="Ver detalle del producto"
                   >
                     <Info className="w-3.5 h-3.5" />
@@ -2279,7 +2335,7 @@ export const AdminCafePOS: React.FC = () => {
           NIVEL 2: PÁGINA DE DETALLE - PAGOS (SEDE ÚNICA OPERATIVA)
           (Integrado en el shell de detalle con Volver en cabecera fija y título colapsable)
           ====================================================================== */}
-      {transactionsModalOpen && (
+      {!liveProductDetail && transactionsModalOpen && (
         <div className="space-y-4 animate-in fade-in duration-150" data-level="2">
           <div className="max-w-6xl mx-auto space-y-5">
             <AdminSectionHeader
@@ -2979,118 +3035,217 @@ export const AdminCafePOS: React.FC = () => {
 
 
       {/* ======================================================================
-          MODAL: PÁGINA DE DETALLE COMPLETO DE PRODUCTO
+          NIVEL 2/3: PÁGINA SECUNDARIA - DETALLE COMPLETO DE PRODUCTO TPV
           ====================================================================== */}
-      {selectedProductDetail && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0B1A2D]/75 backdrop-blur-sm p-4 overflow-hidden animate-in fade-in duration-150">
-          <div className="relative w-full max-w-lg bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl text-slate-900 dark:text-slate-100 space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D]">
-                  {selectedProductDetail.category}
-                </span>
-                <span className="text-xs text-slate-400 tabular-nums">
-                  ID: #{selectedProductDetail.id}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedProductDetail(null)}
-                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      {liveProductDetail && (
+        (() => {
+          const isOutOfStock = (liveProductDetail.stock || 0) === 0;
+          const isLowStock = (liveProductDetail.stock || 0) > 0 && (liveProductDetail.stock || 0) <= 5;
+          const stockStatusLabel = isOutOfStock
+            ? 'Sin stock'
+            : isLowStock
+              ? 'Stock bajo'
+              : liveProductDetail.active !== false
+                ? 'Activo en TPV'
+                : 'Inactivo';
+          const stockBadgeClass = isOutOfStock
+            ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/30'
+            : isLowStock
+              ? 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] border-[#8B5CF6]/35'
+              : 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55';
+          const detailVenueName =
+            liveProductDetail.venueName ||
+            venues.find((v) => v.id === liveProductDetail.venueId)?.shortName ||
+            venues.find((v) => v.id === liveProductDetail.venueId)?.name ||
+            effectivePosVenue?.shortName ||
+            effectivePosVenue?.name ||
+            'Sede Narón';
 
-            {/* Foto del Producto */}
-            <div className="relative h-48 sm:h-56 rounded-[20px] overflow-hidden bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
-              <img
-                src={selectedProductDetail.imageUrl || getFallbackProductImage(selectedProductDetail.category)}
-                alt={selectedProductDetail.name}
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = getFallbackProductImage(selectedProductDetail.category);
-                }}
-                className="w-full h-full object-cover"
+          return (
+            <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 pb-28 sm:pb-24 space-y-5 animate-in fade-in duration-150">
+              <AdminSectionHeader
+                variant="secondary"
+                eyebrow={`${liveProductDetail.category} · ${detailVenueName}`}
+                title={liveProductDetail.name}
+                compactTitle={liveProductDetail.name}
+                showVenueChip={false}
+                onBack={closeProductDetail}
+                titleBadge={
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-bold shrink-0 ${stockBadgeClass}`}
+                  >
+                    {stockStatusLabel}
+                  </span>
+                }
+                rightDatum={
+                  <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+                    {formatEuro(liveProductDetail.price)} · {liveProductDetail.stock} uds
+                  </span>
+                }
               />
-              <span className="absolute bottom-2.5 left-2.5 px-3 py-1 rounded-full bg-[#0B1A2D]/85 backdrop-blur-xs text-xs font-black text-white tabular-nums">
-                {formatEuro(selectedProductDetail.price)}
-              </span>
-              <span className="absolute bottom-2.5 right-2.5 px-3 py-1 rounded-full bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-xs text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">
-                Stock: {selectedProductDetail.stock} unidades
-              </span>
-            </div>
 
-            <div>
-              <h2 className="text-lg font-black text-[#0B1A2D] dark:text-white">
-                {selectedProductDetail.name}
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Producto registrado en el catálogo del TPV.
-              </p>
-            </div>
+              {/* Tarjeta resumen principal */}
+              <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 text-white shadow-[0_12px_30px_rgba(11,26,45,0.18)]">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                    <div className="w-20 h-20 rounded-2xl overflow-hidden bg-white/10 border border-white/10 shrink-0">
+                      <img
+                        src={liveProductDetail.imageUrl || getFallbackProductImage(liveProductDetail.category)}
+                        alt={liveProductDetail.name}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = getFallbackProductImage(liveProductDetail.category);
+                        }}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 space-y-1.5">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#B7F229]">
+                        <Tag className="w-3.5 h-3.5 shrink-0" />
+                        <span>{liveProductDetail.category}</span>
+                      </span>
+                      <div className="text-sm font-bold text-white leading-snug break-words">
+                        {liveProductDetail.name}
+                      </div>
+                      <div className="text-xs text-slate-300 flex items-center gap-1.5">
+                        <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span>{detailVenueName}</span>
+                      </div>
+                    </div>
+                  </div>
 
-            {/* Ficha de datos y métricas */}
-            <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
-              <div className="p-3 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">Precio Venta</span>
-                <span className="text-base font-black text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                  {formatEuro(selectedProductDetail.price)}
-                </span>
-              </div>
-              <div className="p-3 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">Existencias</span>
-                <span className="text-base font-black text-[#0B1A2D] dark:text-white tabular-nums">
-                  {selectedProductDetail.stock} uds
-                </span>
-              </div>
-              <div className="p-3 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D]">
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">Estado</span>
-                <span className="text-xs font-bold text-[#8B5CF6]">
-                  {selectedProductDetail.active !== false ? 'Activo en Caja' : 'Inactivo'}
-                </span>
-              </div>
-            </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-[26px] leading-tight font-extrabold tabular-nums text-white">
+                      {formatEuro(liveProductDetail.price)}
+                    </div>
+                    <div className="text-[11.5px] font-medium tabular-nums text-slate-300 mt-0.5">
+                      {liveProductDetail.stock} uds disponibles
+                    </div>
+                  </div>
+                </div>
+              </section>
 
-            {/* Acciones principales */}
-            <div className="pt-3 border-t border-slate-100 dark:border-[#1A314D] flex flex-wrap items-center justify-between gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  const target = selectedProductDetail;
-                  setSelectedProductDetail(null);
-                  setProductToDelete(target);
-                }}
-                className="min-h-[48px] px-4 py-2.5 rounded-full border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+              {/* Existencias y mostrador */}
+              <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Control de stock y TPV
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => toggleProductFeatured(liveProductDetail)}
+                    className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1 rounded-full border text-xs font-bold transition cursor-pointer ${
+                      liveProductDetail.isFeatured !== false
+                        ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B]'
+                    }`}
+                  >
+                    <Check className="w-3 h-3 stroke-[2.5]" />
+                    <span>{liveProductDetail.isFeatured !== false ? 'Destacado en mostrador' : 'Destacar'}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-[#1A314D] text-xs">
+                  <div>
+                    <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">PVP c/IVA</span>
+                    <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 block">
+                      {formatEuro(liveProductDetail.price)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">Stock</span>
+                    <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5 block">
+                      {liveProductDetail.stock} uds
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">Valor</span>
+                    <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5 block">
+                      {formatEuro(liveProductDetail.price * (liveProductDetail.stock || 0))}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-[#1A314D]">
+                  <span className="text-xs font-semibold text-[#64748B] dark:text-slate-300">Ajuste rápido</span>
+                  <div className="flex items-center gap-1.5 bg-[#F5F7F8] dark:bg-[#071220] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D]">
+                    <button
+                      type="button"
+                      onClick={() => adjustStock(liveProductDetail, -1)}
+                      className="w-9 h-9 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-100 text-[#0B1A2D] dark:text-white flex items-center justify-center font-extrabold text-sm cursor-pointer transition shadow-2xs"
+                      aria-label="Reducir stock"
+                    >
+                      -
+                    </button>
+                    <span className="w-10 text-center font-bold text-xs tabular-nums text-[#0B1A2D] dark:text-white">
+                      {liveProductDetail.stock}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => adjustStock(liveProductDetail, 1)}
+                      className="w-9 h-9 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-100 text-[#0B1A2D] dark:text-white flex items-center justify-center font-extrabold text-sm cursor-pointer transition shadow-2xs"
+                      aria-label="Añadir stock"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              {/* Barra inferior fija de acciones */}
+              <footer
+                className={`fixed bottom-0 left-0 right-0 ${
+                  isSidebarCollapsed ? 'md:left-[76px]' : 'md:left-64'
+                } z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)] transition-[left] duration-200`}
               >
-                <Trash2 className="w-4 h-4" />
-                <span>Eliminar Producto</span>
-              </button>
+                <div className="max-w-3xl mx-auto flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isOutOfStock}
+                    onClick={() => {
+                      addItemToPOS(liveProductDetail);
+                      setIsCatalogManagementOpen(false);
+                      setTransactionsModalOpen(false);
+                      setSelectedProductDetail(null);
+                      triggerDemoToast('Añadido al ticket', `${liveProductDetail.name} listo para cobrar en TPV.`, 'success');
+                    }}
+                    className={`flex-1 min-h-[48px] px-4 rounded-full font-extrabold text-sm transition flex items-center justify-center gap-2 ${
+                      isOutOfStock
+                        ? 'bg-slate-200 dark:bg-[#0E2239] text-slate-400 cursor-not-allowed'
+                        : 'bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] cursor-pointer active:scale-[0.98]'
+                    }`}
+                  >
+                    <ShoppingCart className="w-4 h-4 shrink-0" />
+                    <span className="truncate">Añadir al ticket</span>
+                  </button>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedProductDetail(null)}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
-                >
-                  Cerrar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const prod = selectedProductDetail;
-                    setSelectedProductDetail(null);
-                    openEditProductModal(prod);
-                  }}
-                  className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6e61f] text-[#0B1A2D] font-black text-xs shadow-md flex items-center gap-1.5 cursor-pointer active:scale-95"
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                  <span>Editar Producto</span>
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => openEditProductModal(liveProductDetail)}
+                    className="min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                  >
+                    <Edit2 className="w-4 h-4 text-slate-500" />
+                    <span>Editar</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = liveProductDetail;
+                      setSelectedProductDetail(null);
+                      setProductToDelete(target);
+                    }}
+                    className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 flex items-center justify-center transition cursor-pointer shrink-0"
+                    title="Eliminar producto"
+                    aria-label="Eliminar producto"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </footer>
             </div>
-          </div>
-        </div>
+          );
+        })()
       )}
 
       {/* ======================================================================

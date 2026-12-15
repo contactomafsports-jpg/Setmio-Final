@@ -1,6 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useApp, AdminTab } from '../../context/AppContext';
-import { LogOut, X, User, ChevronRight, Check, Sun, Moon, Settings } from 'lucide-react';
+import {
+  LogOut,
+  X,
+  User,
+  ChevronRight,
+  Check,
+  Sun,
+  Moon,
+  Settings,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from 'lucide-react';
 import { AdminHeader } from './AdminHeader';
 import { PrivateMobileNav } from '../common/PrivateMobileNav';
 import { getAdminNavConfig, AdminNavItem } from '../../lib/adminNavigation';
@@ -44,8 +55,17 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     closeMatchFormSheet,
   } = useApp();
 
-  const { pageArchetype } = useAdminShell();
+  const { pageArchetype, isSidebarCollapsed, toggleSidebarCollapsed } = useAdminShell();
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isProfileModalOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsProfileModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isProfileModalOpen]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -110,28 +130,59 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
         showMobileBottomDock ? 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-0' : 'pb-0'
       } transition-colors duration-200 w-full max-w-full overflow-x-clip font-sans`}
     >
-      {/* SIDEBAR LATERAL UNIFICADO (ESCRITORIO / TABLET) */}
-      <aside className="hidden md:flex flex-col w-64 bg-white dark:bg-[#071220] border-r border-[#E5E7EB] dark:border-[#1A314D] shrink-0 select-none">
-        <div className="h-14 px-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <SetmioLogo variant="symbol" size="sm" />
-            <div className="min-w-0">
-              <div className="font-extrabold text-xs text-[#0B1A2D] dark:text-white truncate tracking-tight">
-                {isReception ? 'Recepción' : roleTitle}
-              </div>
-              <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase tracking-wider truncate">
-                {isReception ? 'Mostrador operativo' : roleSubtitle}
+      {/* SIDEBAR LATERAL COLAPSABLE (ESCRITORIO / TABLET) */}
+      <aside
+        className={`hidden md:flex flex-col bg-white dark:bg-[#071220] border-r border-[#E5E7EB] dark:border-[#1A314D] shrink-0 select-none transition-[width] duration-200 ${
+          isSidebarCollapsed ? 'w-[76px]' : 'w-64'
+        }`}
+      >
+        <div
+          className={`h-14 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center shrink-0 ${
+            isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4 gap-2'
+          }`}
+        >
+          {!isSidebarCollapsed && (
+            <div className="flex items-center gap-2.5 min-w-0">
+              <SetmioLogo variant="symbol" size="sm" />
+              <div className="min-w-0">
+                <div className="font-extrabold text-xs text-[#0B1A2D] dark:text-white truncate tracking-tight">
+                  {isReception ? 'Recepción' : roleTitle}
+                </div>
+                <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase tracking-wider truncate">
+                  {isReception ? 'Mostrador operativo' : roleSubtitle}
+                </div>
               </div>
             </div>
-          </div>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleSidebarCollapsed}
+            className="w-10 h-10 rounded-full text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
+            title={isSidebarCollapsed ? 'Expandir menú' : 'Colapsar menú'}
+            aria-label={isSidebarCollapsed ? 'Expandir menú' : 'Colapsar menú'}
+            aria-expanded={!isSidebarCollapsed}
+          >
+            {isSidebarCollapsed ? (
+              <PanelLeftOpen className="w-[18px] h-[18px]" />
+            ) : (
+              <PanelLeftClose className="w-[18px] h-[18px]" />
+            )}
+          </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3 space-y-5 text-xs scrollbar-thin">
+        <div
+          className={`flex-1 overflow-y-auto text-xs scrollbar-thin ${
+            isSidebarCollapsed ? 'p-2.5 space-y-2' : 'p-3 space-y-5'
+          }`}
+        >
           {isReception ? (
-            <div className="space-y-1">
-              <div className="px-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
-                Operaciones
-              </div>
+            <div className={isSidebarCollapsed ? 'space-y-1.5' : 'space-y-1'}>
+              {!isSidebarCollapsed && (
+                <div className="px-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
+                  Operaciones
+                </div>
+              )}
               {allItems.map((tab) => {
                 const Icon = tab.icon;
                 const isActive =
@@ -152,26 +203,42 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                     key={tab.id}
                     type="button"
                     onClick={() => handleSelectTab(tab.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-full font-bold transition cursor-pointer ${
-                      isActive
-                        ? 'bg-[#B7F229] text-[#0B1A2D] shadow-2xs'
-                        : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white'
+                    title={isSidebarCollapsed ? tab.label : undefined}
+                    aria-label={tab.label}
+                    className={`transition cursor-pointer ${
+                      isSidebarCollapsed
+                        ? `w-11 h-11 mx-auto flex items-center justify-center rounded-full ${
+                            isActive
+                              ? 'bg-[#B7F229] text-[#0B1A2D] shadow-2xs'
+                              : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white'
+                          }`
+                        : `w-full flex items-center justify-between px-3 py-2.5 rounded-full font-bold ${
+                            isActive
+                              ? 'bg-[#B7F229] text-[#0B1A2D] shadow-2xs'
+                              : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white'
+                          }`
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon className="w-4 h-4 shrink-0" strokeWidth={isActive ? 2.4 : 1.9} />
-                      <span className="truncate">{tab.label}</span>
-                    </div>
+                    {isSidebarCollapsed ? (
+                      <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={isActive ? 2.4 : 1.9} />
+                    ) : (
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Icon className="w-4 h-4 shrink-0" strokeWidth={isActive ? 2.4 : 1.9} />
+                        <span className="truncate">{tab.label}</span>
+                      </div>
+                    )}
                   </button>
                 );
               })}
             </div>
           ) : (
             <>
-              <div className="space-y-1">
-                <div className="px-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
-                  Principales
-                </div>
+              <div className={isSidebarCollapsed ? 'space-y-1.5' : 'space-y-1'}>
+                {!isSidebarCollapsed && (
+                  <div className="px-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
+                    Principales
+                  </div>
+                )}
                 {primaryItems.map((tab) => {
                   const Icon = tab.icon;
                   const isActive =
@@ -189,25 +256,47 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                       key={tab.id}
                       type="button"
                       onClick={() => handleSelectTab(tab.id)}
-                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-full font-bold transition cursor-pointer ${
-                        isActive
-                          ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
-                          : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white'
+                      title={isSidebarCollapsed ? tab.label : undefined}
+                      aria-label={tab.label}
+                      className={`transition cursor-pointer ${
+                        isSidebarCollapsed
+                          ? `w-11 h-11 mx-auto flex items-center justify-center rounded-full ${
+                              isActive
+                                ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
+                                : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white'
+                            }`
+                          : `w-full flex items-center justify-between px-3 py-2.5 rounded-full font-bold ${
+                              isActive
+                                ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
+                                : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white'
+                            }`
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Icon className="w-4 h-4 shrink-0" strokeWidth={isActive ? 2.4 : 1.9} />
-                        <span className="truncate">{tab.label}</span>
-                      </div>
+                      {isSidebarCollapsed ? (
+                        <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={isActive ? 2.4 : 1.9} />
+                      ) : (
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Icon className="w-4 h-4 shrink-0" strokeWidth={isActive ? 2.4 : 1.9} />
+                          <span className="truncate">{tab.label}</span>
+                        </div>
+                      )}
                     </button>
                   );
                 })}
               </div>
 
-              <div className="space-y-1">
-                <div className="px-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
-                  Módulos y gestión
-                </div>
+              <div
+                className={
+                  isSidebarCollapsed
+                    ? 'space-y-1.5 pt-2 border-t border-[#E5E7EB]/80 dark:border-[#1A314D]'
+                    : 'space-y-1'
+                }
+              >
+                {!isSidebarCollapsed && (
+                  <div className="px-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
+                    Módulos y gestión
+                  </div>
+                )}
                 {secondaryItems.map((tab) => {
                   const Icon = tab.icon;
                   const isActive =
@@ -215,36 +304,68 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                     (tab.id === 'staff' && adminTab === 'new_staff') ||
                     (tab.id === 'customers' && adminTab === 'new_customer') ||
                     (tab.id === 'shop' && adminTab === 'new_product');
+                  const isAi = tab.id === 'ai_agent';
                   return (
                     <button
                       key={tab.id}
                       type="button"
                       onClick={() => handleSelectTab(tab.id)}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-full font-semibold transition cursor-pointer ${
-                        isActive
-                          ? 'bg-[#8B5CF6] text-white font-bold shadow-2xs'
-                          : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white'
+                      title={isSidebarCollapsed ? tab.label : undefined}
+                      aria-label={tab.label}
+                      className={`transition cursor-pointer ${
+                        isSidebarCollapsed
+                          ? `w-11 h-11 mx-auto flex items-center justify-center rounded-full ${
+                              isActive
+                                ? 'bg-[#8B5CF6] text-white shadow-2xs'
+                                : isAi
+                                  ? 'text-[#8B5CF6] bg-[#8B5CF6]/10 hover:bg-[#8B5CF6]/20'
+                                  : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white'
+                            }`
+                          : `w-full flex items-center justify-between px-3 py-2 rounded-full font-semibold ${
+                              isActive
+                                ? 'bg-[#8B5CF6] text-white font-bold shadow-2xs'
+                                : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white'
+                            }`
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      {isSidebarCollapsed ? (
                         <Icon
-                          className={`w-4 h-4 shrink-0 ${
-                            isActive ? 'text-white' : 'text-[#64748B] dark:text-slate-400'
-                          }`}
-                          strokeWidth={isActive ? 2.3 : 1.8}
-                        />
-                        <span className="truncate">{tab.label}</span>
-                      </div>
-                      {tab.badge && (
-                        <span
-                          className={`text-[9px] uppercase px-1.5 py-0.5 rounded-full font-bold tabular-nums shrink-0 ${
+                          className={`w-[18px] h-[18px] shrink-0 ${
                             isActive
-                              ? 'bg-white/20 text-white'
-                              : 'bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD]'
+                              ? 'text-white'
+                              : isAi
+                                ? 'text-[#8B5CF6]'
+                                : 'text-[#64748B] dark:text-slate-300'
                           }`}
-                        >
-                          {tab.badge}
-                        </span>
+                          strokeWidth={isActive ? 2.3 : 1.9}
+                        />
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Icon
+                              className={`w-4 h-4 shrink-0 ${
+                                isActive
+                                  ? 'text-white'
+                                  : isAi
+                                    ? 'text-[#8B5CF6]'
+                                    : 'text-[#64748B] dark:text-slate-400'
+                              }`}
+                              strokeWidth={isActive ? 2.3 : 1.8}
+                            />
+                            <span className="truncate">{tab.label}</span>
+                          </div>
+                          {tab.badge && (
+                            <span
+                              className={`text-[9px] uppercase px-1.5 py-0.5 rounded-full font-bold tabular-nums shrink-0 ${
+                                isActive
+                                  ? 'bg-white/20 text-white'
+                                  : 'bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD]'
+                              }`}
+                            >
+                              {tab.badge}
+                            </span>
+                          )}
+                        </>
                       )}
                     </button>
                   );
@@ -254,11 +375,19 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
           )}
         </div>
 
-        <div className="p-3 border-t border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#050c17] flex items-center justify-between text-xs">
+        <div
+          className={`border-t border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#050c17] flex items-center text-xs shrink-0 ${
+            isSidebarCollapsed ? 'justify-center p-2.5' : 'justify-between p-3'
+          }`}
+        >
           <button
             type="button"
             onClick={() => setIsProfileModalOpen(true)}
-            className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer group"
+            title={isSidebarCollapsed ? `Cuenta · ${currentUser.name}` : undefined}
+            aria-label={`Cuenta · ${currentUser.name}`}
+            className={`flex items-center text-left cursor-pointer group ${
+              isSidebarCollapsed ? 'justify-center w-11 h-11 rounded-full hover:bg-white dark:hover:bg-[#0E2239] transition' : 'gap-2 min-w-0 flex-1'
+            }`}
           >
             <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 border border-[#E5E7EB] dark:border-[#1A314D] bg-[#0B1A2D] flex items-center justify-center aspect-square">
               {currentUser.avatarUrl ? (
@@ -276,25 +405,29 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                 </span>
               )}
             </div>
-            <div className="min-w-0">
-              <div className="font-bold text-[#0B1A2D] dark:text-white truncate text-[11px] group-hover:underline">
-                {currentUser.name}
+            {!isSidebarCollapsed && (
+              <div className="min-w-0">
+                <div className="font-bold text-[#0B1A2D] dark:text-white truncate text-[11px] group-hover:underline">
+                  {currentUser.name}
+                </div>
+                <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold truncate">
+                  {isReception ? 'Personal del Club' : roleSubtitle}
+                </div>
               </div>
-              <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold truncate">
-                {isReception ? 'Personal del Club' : roleSubtitle}
-              </div>
-            </div>
+            )}
           </button>
 
-          <button
-            type="button"
-            onClick={logoutOrExitDemo}
-            className="w-10 h-10 flex items-center justify-center text-rose-500 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-full transition cursor-pointer shrink-0"
-            title={t('club.nav.logout', 'Cerrar Sesión / Salir Demo')}
-            aria-label={t('club.nav.logout', 'Cerrar Sesión / Salir Demo')}
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          {!isSidebarCollapsed && (
+            <button
+              type="button"
+              onClick={logoutOrExitDemo}
+              className="w-10 h-10 flex items-center justify-center text-rose-500 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-full transition cursor-pointer shrink-0"
+              title={t('club.nav.logout', 'Cerrar Sesión / Salir Demo')}
+              aria-label={t('club.nav.logout', 'Cerrar Sesión / Salir Demo')}
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </aside>
 

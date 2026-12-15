@@ -119,7 +119,7 @@ export const AdminSubscription: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsPaymentModalOpen(true)}
-              className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs whitespace-nowrap"
+              className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs whitespace-nowrap"
               title="Actualizar Método de Pago"
             >
               <CreditCard className="w-3.5 h-3.5 shrink-0" />
@@ -129,7 +129,7 @@ export const AdminSubscription: React.FC = () => {
             <button
               type="button"
               onClick={scrollToPlans}
-              className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs border border-[#B7F229] flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
+              className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs border border-[#B7F229] flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
               title="Cambiar Plan"
             >
               <span>Cambiar Plan</span>

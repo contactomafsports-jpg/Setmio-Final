@@ -437,6 +437,11 @@ export const AdminAgenda: React.FC = () => {
       <AdminSectionHeader
         title={t('agenda.title', 'Reservas')}
         allowAllVenues={false}
+        rightDatum={
+          <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+            {Object.values(bookingsByCourt).reduce((acc, list) => acc + list.length, 0)} res. · {courtList.length} pistas
+          </span>
+        }
         rightSlot={
           <button
             type="button"

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CustomerItem, PlayerGroup, PlayerGroupConvocatoria } from '../../types/database';
 import { formatEuro } from '../../lib/format';
@@ -46,6 +46,7 @@ import {
   AdminConfirmModal,
   AdminFormFooter,
   AdminFormHeader,
+  AdminFormSheet,
   AdminKPIStrip,
   AdminTaskSheet,
   useScrollResetOnOpen,
@@ -101,12 +102,14 @@ export const NewCustomerPage: React.FC<{ onBack?: () => void }> = ({ onBack }) =
       onBack();
       return;
     }
+    const returnSub =
+      typeof window !== 'undefined' ? window.sessionStorage.getItem('setmio_customers_return_subview') : null;
     setAdminTab('customers');
     if (typeof window !== 'undefined') {
       window.history.pushState(
         {},
         '',
-        buildClubAdminPath('/gestion/clientes', currentTenant.slug)
+        buildClubAdminPath(returnSub === 'groups' ? '/gestion/clientes/grupos' : '/gestion/clientes', currentTenant.slug)
       );
     }
   };
@@ -554,7 +557,44 @@ export const AdminCustomers: React.FC = () => {
   });
 
   // Subtab: Socios CRM vs Grupos / Listas de Distribución (Sustituto de WhatsApp)
-  const [crmSubTab, setCrmSubTab] = useState<'members' | 'groups'>('members');
+  const [crmSubTab, setCrmSubTab] = useState<'members' | 'groups'>(() => {
+    if (typeof window !== 'undefined') {
+      const returnView = window.sessionStorage.getItem('setmio_customers_return_subview');
+      if (returnView === 'groups' || returnView === 'members') {
+        window.sessionStorage.removeItem('setmio_customers_return_subview');
+        return returnView;
+      }
+      if (window.location.pathname.endsWith('/grupos')) {
+        return 'groups';
+      }
+    }
+    return 'members';
+  });
+  const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
+  const actionMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const savedY = consumeScrollSnapshot('origin:customers');
+    if (typeof savedY === 'number') {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: savedY, left: 0, behavior: 'instant' });
+        });
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target as Node)) {
+        setIsActionMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const [groupSearch, setGroupSearch] = useState('');
   const [groupCategoryFilter, setGroupCategoryFilter] = useState<'all' | 'level' | 'academy' | 'venue' | 'social'>('all');
   const [isNewGroupModalOpen, setIsNewGroupModalOpen] = useState(false);
@@ -905,11 +945,22 @@ export const AdminCustomers: React.FC = () => {
     );
   };
 
-  // Grupos y Convocatorias Handlers
-  const isProOrEnterprise =
-    currentTenant.planId === 'pro' || currentTenant.planId === 'elite' || forcePreviewGroups;
+  // Grupos y Convocatorias Handlers (disponible sin bloqueo en demo admin)
+  const isProOrEnterprise = true || forcePreviewGroups;
+
+  const restoreCustomersOriginScroll = () => {
+    const savedY = consumeScrollSnapshot('origin:customers');
+    if (typeof savedY === 'number') {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: savedY, left: 0, behavior: 'instant' });
+        });
+      });
+    }
+  };
 
   const handleOpenNewGroupModal = () => {
+    saveScrollSnapshot('origin:customers');
     setNewGroupName('');
     setNewGroupCategory('level');
     setNewGroupDescription('');
@@ -920,6 +971,11 @@ export const AdminCustomers: React.FC = () => {
       .map((c) => c.name);
     setSelectedPlayerNamesForGroup(matching);
     setIsNewGroupModalOpen(true);
+  };
+
+  const handleCloseNewGroupModal = () => {
+    setIsNewGroupModalOpen(false);
+    restoreCustomersOriginScroll();
   };
 
   const handleLevelFilterAutoSelect = (min: number, max: number) => {
@@ -965,6 +1021,7 @@ export const AdminCustomers: React.FC = () => {
     });
 
     setIsNewGroupModalOpen(false);
+    restoreCustomersOriginScroll();
   };
 
   const handleOpenConvocatoriaModal = (group: PlayerGroup) => {
@@ -1072,38 +1129,67 @@ export const AdminCustomers: React.FC = () => {
       <AdminSectionHeader
         title="Clientes y grupos"
         allowAllVenues={true}
+        rightDatum={
+          <span className="text-xs font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+            {crmSubTab === 'members'
+              ? `${venueScopedCustomers.length} clientes`
+              : `${playerGroups.length} grupos`}
+          </span>
+        }
         rightSlot={
-          crmSubTab === 'members' ? (
+          <div className="relative shrink-0" ref={actionMenuRef}>
             <button
               type="button"
-              onClick={() => {
-                saveScrollSnapshot('origin:customers');
-                setAdminTab('new_customer');
-                if (typeof window !== 'undefined') {
-                  window.history.pushState(
-                    {},
-                    '',
-                    buildClubAdminPath('/gestion/clientes/nuevo', currentTenant.slug)
-                  );
-                }
-              }}
+              onClick={() => setIsActionMenuOpen((prev) => !prev)}
               className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-              title="Nuevo cliente"
-              aria-label="Nuevo cliente"
+              title="Nuevo cliente o nuevo grupo"
+              aria-label="Nuevo cliente o nuevo grupo"
+              aria-expanded={isActionMenuOpen}
             >
               <Plus className="w-5 h-5 stroke-[2.5]" />
             </button>
-          ) : isProOrEnterprise ? (
-            <button
-              type="button"
-              onClick={handleOpenNewGroupModal}
-              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-              title="Nuevo grupo"
-              aria-label="Nuevo grupo"
-            >
-              <Plus className="w-5 h-5 stroke-[2.5]" />
-            </button>
-          ) : null
+
+            {isActionMenuOpen && (
+              <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsActionMenuOpen(false);
+                    saveScrollSnapshot('origin:customers');
+                    if (typeof window !== 'undefined') {
+                      window.sessionStorage.setItem(
+                        'setmio_customers_return_subview',
+                        crmSubTab === 'groups' ? 'groups' : 'members'
+                      );
+                    }
+                    setAdminTab('new_customer');
+                    if (typeof window !== 'undefined') {
+                      window.history.pushState(
+                        {},
+                        '',
+                        buildClubAdminPath('/gestion/clientes/nuevo', currentTenant.slug)
+                      );
+                    }
+                  }}
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
+                >
+                  <UserPlus className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                  <span>Nuevo cliente</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsActionMenuOpen(false);
+                    handleOpenNewGroupModal();
+                  }}
+                  className="w-full min-h-[44px] px-3 py-2 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                  <span>Nuevo grupo</span>
+                </button>
+              </div>
+            )}
+          </div>
         }
       />
 
@@ -1141,16 +1227,7 @@ export const AdminCustomers: React.FC = () => {
           }`}
         >
           <MessageCircle className="w-4 h-4 shrink-0" />
-          <span>Grupo ({playerGroups.length})</span>
-          <span
-            className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full shrink-0 ${
-              crmSubTab === 'groups'
-                ? 'bg-[#8B5CF6]/20 text-[#C4B5FD] dark:bg-[#8B5CF6]/15 dark:text-[#8B5CF6]'
-                : 'bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]'
-            }`}
-          >
-            Pro
-          </span>
+          <span>Grupos ({playerGroups.length})</span>
         </button>
       </div>
 
@@ -1675,98 +1752,106 @@ export const AdminCustomers: React.FC = () => {
       )}
 
       {/* MODAL 1: CREAR GRUPO / LISTA DE DISTRIBUCIÓN */}
-      <AdminTaskSheet
+      <AdminFormSheet
         isOpen={isNewGroupModalOpen}
-        onClose={() => setIsNewGroupModalOpen(false)}
-        title="Nuevo Grupo / Lista de Distribución"
-        subtitle="Sustituto de grupos de WhatsApp para convocatorias de partidas y clases."
+        onClose={handleCloseNewGroupModal}
+        title="Nuevo grupo"
+        eyebrow="Clientes y grupos"
+        formId="new-group-form"
+        submitLabel="Guardar grupo"
+        summaryLeft={`${selectedPlayerNamesForGroup.length} jugadores seleccionados`}
+        summaryRight={
+          newGroupCategory === 'level' ? `Nivel ${newGroupMinLevel} – ${newGroupMaxLevel}` : undefined
+        }
       >
-        <form onSubmit={handleCreateGroupSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
-              Nombre del Grupo / Lista *
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="Ej: Nivel 3.5 a 4.0, Escuela Tardes, Jugadores Sede Narón..."
-              value={newGroupName}
-              onChange={(e) => setNewGroupName(e.target.value)}
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
+        <form id="new-group-form" onSubmit={handleCreateGroupSubmit} className="space-y-4 text-xs">
+          <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
             <div>
               <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
-                Categoría del Grupo
+                Nombre del Grupo / Lista *
               </label>
-              <select
-                value={newGroupCategory}
-                onChange={(e) => setNewGroupCategory(e.target.value as any)}
+              <input
+                type="text"
+                required
+                placeholder="Ej: Nivel 3.5 a 4.0, Escuela Tardes, Jugadores Sede Narón..."
+                value={newGroupName}
+                onChange={(e) => setNewGroupName(e.target.value)}
                 className={ADMIN_INPUT_CLASS}
-              >
-                <option value="level">Nivel ELO / Partidos</option>
-                <option value="academy">Escuela / Academia</option>
-                <option value="venue">Sede / Ubicación</option>
-                <option value="social">Competición / Social</option>
-              </select>
+              />
             </div>
 
-            <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
-                Rango de Nivel (Min - Max)
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  step="0.25"
-                  min="1.0"
-                  max="7.0"
-                  value={newGroupMinLevel}
-                  onChange={(e) => {
-                    setNewGroupMinLevel(e.target.value);
-                    handleLevelFilterAutoSelect(parseFloat(e.target.value) || 1, parseFloat(newGroupMaxLevel) || 7);
-                  }}
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums text-center`}
-                  placeholder="Min"
-                />
-                <span className="text-slate-400 font-bold">-</span>
-                <input
-                  type="number"
-                  step="0.25"
-                  min="1.0"
-                  max="7.0"
-                  value={newGroupMaxLevel}
-                  onChange={(e) => {
-                    setNewGroupMaxLevel(e.target.value);
-                    handleLevelFilterAutoSelect(parseFloat(newGroupMinLevel) || 1, parseFloat(e.target.value) || 7);
-                  }}
-                  className={`${ADMIN_INPUT_CLASS} tabular-nums text-center`}
-                  placeholder="Max"
-                />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  Categoría del Grupo
+                </label>
+                <select
+                  value={newGroupCategory}
+                  onChange={(e) => setNewGroupCategory(e.target.value as any)}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="level">Nivel ELO / Partidos</option>
+                  <option value="academy">Escuela / Academia</option>
+                  <option value="venue">Sede / Ubicación</option>
+                  <option value="social">Competición / Social</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  Rango de Nivel (Min - Max)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    step="0.25"
+                    min="1.0"
+                    max="7.0"
+                    value={newGroupMinLevel}
+                    onChange={(e) => {
+                      setNewGroupMinLevel(e.target.value);
+                      handleLevelFilterAutoSelect(parseFloat(e.target.value) || 1, parseFloat(newGroupMaxLevel) || 7);
+                    }}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums text-center`}
+                    placeholder="Min"
+                  />
+                  <span className="text-slate-400 font-bold">-</span>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min="1.0"
+                    max="7.0"
+                    value={newGroupMaxLevel}
+                    onChange={(e) => {
+                      setNewGroupMaxLevel(e.target.value);
+                      handleLevelFilterAutoSelect(parseFloat(newGroupMinLevel) || 1, parseFloat(e.target.value) || 7);
+                    }}
+                    className={`${ADMIN_INPUT_CLASS} tabular-nums text-center`}
+                    placeholder="Max"
+                  />
+                </div>
               </div>
             </div>
+
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                Descripción / Objetivo de la Lista
+              </label>
+              <textarea
+                rows={2}
+                value={newGroupDescription}
+                onChange={(e) => setNewGroupDescription(e.target.value)}
+                placeholder="Describe el propósito del grupo para las convocatorias..."
+                className="w-full px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
-              Descripción / Objetivo de la Lista
-            </label>
-            <textarea
-              rows={2}
-              value={newGroupDescription}
-              onChange={(e) => setNewGroupDescription(e.target.value)}
-              placeholder="Describe el propósito del grupo para las convocatorias..."
-              className="w-full px-3.5 py-2.5 bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
-            />
-          </div>
-
-          {/* Selección de Jugadores */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
+          {/* Selección de Jugadores (sin scroll interno anidado) */}
+          <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+            <div className="flex items-center justify-between gap-2">
               <label className="font-bold text-[#0B1A2D] dark:text-slate-200">
-                Socios Incluidos ({selectedPlayerNamesForGroup.length} seleccionados)
+                Socios incluidos ({selectedPlayerNamesForGroup.length})
               </label>
               <button
                 type="button"
@@ -1781,19 +1866,19 @@ export const AdminCustomers: React.FC = () => {
               >
                 {selectedPlayerNamesForGroup.length === customerList.length
                   ? 'Deseleccionar todos'
-                  : 'Seleccionar todos los socios'}
+                  : 'Seleccionar todos'}
               </button>
             </div>
 
-            <div className="max-h-48 overflow-y-auto p-2 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-[16px] space-y-1 divide-y divide-slate-100 dark:divide-white/5">
+            <div className="divide-y divide-slate-100 dark:divide-white/5">
               {customerList.map((player) => {
                 const isSelected = selectedPlayerNamesForGroup.includes(player.name);
                 return (
                   <label
                     key={player.id}
-                    className="flex items-center justify-between p-1.5 hover:bg-white dark:hover:bg-[#0E2239] rounded-[12px] cursor-pointer transition text-xs"
+                    className="flex items-center justify-between py-2.5 px-1.5 hover:bg-[#F5F7F8] dark:hover:bg-[#071220] rounded-[12px] cursor-pointer transition text-xs"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <input
                         type="checkbox"
                         checked={isSelected}
@@ -1811,13 +1896,13 @@ export const AdminCustomers: React.FC = () => {
                       <img
                         src={player.avatarUrl || 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80'}
                         alt={player.name}
-                        className="w-6 h-6 rounded-full object-cover"
+                        className="w-7 h-7 rounded-full object-cover shrink-0"
                       />
-                      <span className="font-bold text-[#0B1A2D] dark:text-white">
+                      <span className="font-bold text-[#0B1A2D] dark:text-white truncate">
                         {player.name}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <span className="text-[10px] tabular-nums px-2 py-0.5 rounded-full bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] font-bold">
                         Nivel {player.level.toFixed(2)}
                       </span>
@@ -1832,25 +1917,8 @@ export const AdminCustomers: React.FC = () => {
               })}
             </div>
           </div>
-
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-[#1A314D]">
-            <button
-              type="button"
-              onClick={() => setIsNewGroupModalOpen(false)}
-              className={ADMIN_BTN_SECONDARY}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className={ADMIN_BTN_PRIMARY}
-            >
-              <Check className="w-4 h-4 stroke-[2.5]" />
-              <span>Guardar Grupo</span>
-            </button>
-          </div>
         </form>
-      </AdminTaskSheet>
+      </AdminFormSheet>
 
       {/* MODAL 2: LANZAR CONVOCATORIA INSTANTÁNEA (SUSTITUTO DE WHATSAPP) */}
       <AdminTaskSheet

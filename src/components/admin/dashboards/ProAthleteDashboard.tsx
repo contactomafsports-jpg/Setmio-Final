@@ -1,46 +1,46 @@
 import React, { useState } from 'react';
 import { useApp } from '../../../context/AppContext';
+import { buildClubAdminPath } from '../../../lib/bookingStatus';
+import { AdminSectionHeader } from '../AdminSectionHeader';
 import {
   Trophy,
-  Award,
   Calendar,
   Clock,
-  TrendingUp,
   ShoppingBag,
-  Zap,
   CheckCircle2,
-  FileText,
   Download,
   Plus,
-  Star,
   MapPin,
   Sparkles,
   ExternalLink,
-  ShieldCheck,
-  Share2,
   Instagram,
-  Phone,
   ArrowRight,
   Eye,
   Briefcase,
-  DollarSign,
+  Settings,
 } from 'lucide-react';
 import {
+  ADMIN_BTN_ICON,
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
   ADMIN_CARD_CLASS,
   ADMIN_DIVIDER_LIST_CLASS,
-  ADMIN_TABS_TRACK,
-  ADMIN_TAB_ACTIVE,
-  ADMIN_TAB_INACTIVE,
-  AdminCollapsibleTitle,
   AdminHorizontalScroll,
 } from '../AdminUI';
 
 export const ProAthleteDashboard: React.FC = () => {
-  const { currentTenant, viewEntityWeb, triggerDemoToast, setAdminTab } = useApp();
+  const { currentTenant, currentUser, viewEntityWeb, triggerDemoToast, setAdminTab } = useApp();
 
   const [activeTab, setActiveTab] = useState<'all' | 'branding' | 'matches' | 'sponsors' | 'agenda' | 'services'>('all');
+
+  const firstName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Martín';
+
+  const navigateAdmin = (tab: Parameters<typeof setAdminTab>[0], subPath: string) => {
+    setAdminTab(tab);
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', buildClubAdminPath(subPath, currentTenant.slug));
+    }
+  };
 
   const stats = currentTenant.proPlayerStats || {
     fipRanking: 18,
@@ -100,7 +100,7 @@ export const ProAthleteDashboard: React.FC = () => {
       deliverables: [
         { text: 'Reconocimiento médico semestral en centro de alto rendimiento', completed: true },
       ],
-      logoBg: 'from-cyan-600 to-teal-700',
+      logoBg: 'from-[#0B1A2D] to-[#132A45]',
     },
   ]);
 
@@ -113,7 +113,7 @@ export const ProAthleteDashboard: React.FC = () => {
       fee: 3500,
       format: 'Partido a 3 sets vs Paquito Navarro & Juan Lebrón + Clinic infantil',
       status: 'Confirmado',
-      statusColor: 'emerald',
+      statusColor: 'lime',
     },
     {
       id: 'ex-2',
@@ -123,7 +123,7 @@ export const ProAthleteDashboard: React.FC = () => {
       fee: 1800,
       format: 'Masterclass de bandeja y remate por tres para 16 clientes VIP',
       status: 'En Agenda',
-      statusColor: 'blue',
+      statusColor: 'violet',
     },
     {
       id: 'ex-3',
@@ -133,7 +133,7 @@ export const ProAthleteDashboard: React.FC = () => {
       fee: 4000,
       format: 'Reto de exhibición previo al arranque de temporada',
       status: 'Pendiente Confirmación',
-      statusColor: 'amber',
+      statusColor: 'neutral',
     },
   ]);
 
@@ -277,37 +277,50 @@ export const ProAthleteDashboard: React.FC = () => {
     );
   };
 
+  const winRatePct = stats.matchesPlayed > 0 ? Math.round((stats.matchesWon / stats.matchesPlayed) * 100) : 76;
+
   return (
-    <div className="max-w-7xl mx-auto pb-8 space-y-6 text-[#0B1A2D] dark:text-slate-100">
-      <AdminCollapsibleTitle
+    <div className="max-w-7xl mx-auto pb-10 space-y-8 sm:space-y-9 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+      <AdminSectionHeader
         variant="principal"
         eyebrow={currentTenant.name}
-        title="Panel profesional"
+        title={`Hola, ${firstName}`}
         compactTitle="Inicio"
+        showVenueChip={false}
         rightSlot={
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => viewEntityWeb(currentTenant.slug)}
-              className={`${ADMIN_BTN_SECONDARY} hidden sm:inline-flex`}
-              title="Previsualizar web pública del jugador"
-            >
-              <Eye className="w-4 h-4 text-[#8B5CF6]" />
-              <span>Ver web</span>
-              <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" />
-            </button>
-            <button
-              type="button"
-              onClick={handleDownloadMediaKit}
-              className={ADMIN_BTN_PRIMARY}
-            >
-              <Download className="w-4 h-4" />
-              <span className="hidden sm:inline">Media Kit 2026</span>
-              <span className="sm:hidden">Media Kit</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigateAdmin('settings', '/gestion/ajustes')}
+            className={ADMIN_BTN_ICON}
+            title="Configuración"
+            aria-label="Configuración"
+          >
+            <Settings className="w-5 h-5" />
+          </button>
         }
       />
+
+      {/* Acciones rápidas 48px */}
+      <div className="grid grid-cols-2 gap-3.5">
+        <button
+          type="button"
+          onClick={handleDownloadMediaKit}
+          className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#a3dd1c] transition cursor-pointer whitespace-nowrap"
+        >
+          <Download className="w-4 h-4 shrink-0" />
+          <span>Media Kit 2026</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => viewEntityWeb(currentTenant.slug)}
+          className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition cursor-pointer whitespace-nowrap"
+        >
+          <Eye className="w-4 h-4 text-[#B7F229] shrink-0" />
+          <span>Ver web oficial</span>
+          <ExternalLink className="w-3.5 h-3.5 text-slate-300 shrink-0 hidden sm:inline" />
+        </button>
+      </div>
 
       {/* Athlete identity banner */}
       <div className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 sm:p-6 text-white space-y-5">
@@ -364,56 +377,103 @@ export const ProAthleteDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. TOP METRICS & KPIS */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1`}>
-          <div className="flex items-center justify-between text-xs text-[#64748B] dark:text-slate-400 font-semibold">
-            <span>FIP World Ranking</span>
-            <Trophy className="w-4 h-4 text-[#8B5CF6]" />
-          </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-            #{stats.fipRanking}
-          </div>
-          <div className="text-[11px] text-[#8B5CF6] font-semibold flex items-center gap-1 tabular-nums">
-            <TrendingUp className="w-3.5 h-3.5" /> +2 posiciones este mes
-          </div>
+      {/* 2. TOP METRICS & KPIS (Jerarquía Inicio: protagonista #0B1A2D + secundarias) */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            Rendimiento temporada
+          </h2>
+          <span className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums">
+            Pareja oficial · {stats.partnerName}
+          </span>
         </div>
 
-        <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1`}>
-          <div className="flex items-center justify-between text-xs text-[#64748B] dark:text-slate-400 font-semibold">
-            <span>Puntos oficiales</span>
-            <Award className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
-          </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-            3.480 pts
-          </div>
-          <div className="text-[11px] text-[#64748B] dark:text-slate-400">Circuito Premier Padel FIP</div>
-        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
+          <button
+            type="button"
+            onClick={() => setActiveTab('agenda')}
+            className="col-span-2 lg:col-span-6 rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 sm:p-6 text-left text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] hover:bg-[#132A45] transition cursor-pointer flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">
+                  FIP World Ranking
+                </span>
+                <div className="flex items-baseline gap-2.5 flex-wrap">
+                  <span className="text-[34px] sm:text-[38px] leading-none font-extrabold tabular-nums text-white">
+                    #{stats.fipRanking}
+                  </span>
+                  <span className="text-[13px] font-semibold text-slate-300 tabular-nums">
+                    3.480 pts oficiales · {winRatePct}% victorias
+                  </span>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold tabular-nums shrink-0">
+                <span>+2 pos. mes</span>
+              </span>
+            </div>
 
-        <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1`}>
-          <div className="flex items-center justify-between text-xs text-[#64748B] dark:text-slate-400 font-semibold">
-            <span>Patrocinios activos</span>
-            <Briefcase className="w-4 h-4 text-[#0B1A2D] dark:text-slate-300" />
-          </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-            4 marcas
-          </div>
-          <div className="text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-semibold tabular-nums">
-            110.000 € / año
-          </div>
-        </div>
+            <div className="space-y-2.5">
+              <div className="h-2 w-full rounded-full bg-white/12 overflow-hidden">
+                <div className="h-full rounded-full bg-[#B7F229]" style={{ width: `${winRatePct}%` }} />
+              </div>
+              <div className="flex items-center justify-between text-[12px] text-slate-300">
+                <span className="tabular-nums">{stats.matchesWon}/{stats.matchesPlayed} partidos ganados</span>
+                <span className="font-bold text-[#B7F229] inline-flex items-center gap-1 shrink-0">
+                  <span>Agenda FIP</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </div>
+          </button>
 
-        <div className={`${ADMIN_CARD_CLASS} p-4 space-y-1`}>
-          <div className="flex items-center justify-between text-xs text-[#64748B] dark:text-slate-400 font-semibold">
-            <span>Exhibiciones y citas</span>
-            <Calendar className="w-4 h-4 text-[#8B5CF6]" />
-          </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-            5 eventos
-          </div>
-          <div className="text-[11px] text-[#64748B] dark:text-slate-400">Próximos 60 días</div>
+          <button
+            type="button"
+            onClick={() => setActiveTab('sponsors')}
+            className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                Patrocinios
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[10.5px] font-bold shrink-0">
+                Activos
+              </span>
+            </div>
+            <div>
+              <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                4 marcas
+              </div>
+              <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1 tabular-nums">
+                110.000 € / año
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('matches')}
+            className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                Exhibiciones
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] text-[10.5px] font-bold tabular-nums shrink-0">
+                60 días
+              </span>
+            </div>
+            <div>
+              <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
+                5 eventos
+              </div>
+              <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1">
+                Clínics y partidos VIP
+              </p>
+            </div>
+          </button>
         </div>
-      </div>
+      </section>
 
       {/* 3. SECCIÓN 1: MARCA PERSONAL Y PALMARÉS */}
       {(activeTab === 'all' || activeTab === 'branding') && (
@@ -431,7 +491,7 @@ export const ProAthleteDashboard: React.FC = () => {
             <button
               type="button"
               onClick={handleDownloadMediaKit}
-              className="min-h-[40px] px-4 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer shrink-0"
+              className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Exportar PDF</span>
@@ -557,7 +617,7 @@ export const ProAthleteDashboard: React.FC = () => {
             <button
               type="button"
               onClick={handleNewExhibition}
-              className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+              className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Proponer exhibición</span>
@@ -574,9 +634,9 @@ export const ProAthleteDashboard: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                        ex.statusColor === 'emerald'
+                        ex.statusColor === 'lime'
                           ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
-                          : ex.statusColor === 'blue'
+                          : ex.statusColor === 'violet'
                           ? 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
                           : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                       }`}
@@ -637,7 +697,7 @@ export const ProAthleteDashboard: React.FC = () => {
             <button
               type="button"
               onClick={handleAddSponsor}
-              className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+              className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Añadir patrocinador</span>
@@ -710,7 +770,7 @@ export const ProAthleteDashboard: React.FC = () => {
             <button
               type="button"
               onClick={handleAddAgendaEvent}
-              className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+              className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Añadir evento</span>
@@ -773,7 +833,7 @@ export const ProAthleteDashboard: React.FC = () => {
             <button
               type="button"
               onClick={handleAddService}
-              className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+              className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Añadir servicio</span>

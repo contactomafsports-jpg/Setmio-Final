@@ -41,7 +41,7 @@ import {
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
-import { AdminCollapsibleTitle, AdminConfirmModal, useScrollResetOnOpen } from './AdminUI';
+import { AdminCollapsibleTitle, AdminConfirmModal, useAdminShell, useScrollResetOnOpen } from './AdminUI';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 export interface ReservationDrawerParticipant {
@@ -146,6 +146,8 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
     language,
     t,
   } = useApp();
+
+  const { isSidebarCollapsed } = useAdminShell();
 
   const [copiedPin, setCopiedPin] = useState(false);
   const [showPin, setShowPin] = useState(false);
@@ -1565,7 +1567,11 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
         {detailSections}
 
         {/* Barra inferior fija de acciones (Sin barra principal) */}
-        <footer className="fixed bottom-0 left-0 right-0 md:left-64 z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)]">
+        <footer
+          className={`fixed bottom-0 left-0 right-0 ${
+            isSidebarCollapsed ? 'md:left-[76px]' : 'md:left-64'
+          } z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)] transition-[left] duration-200`}
+        >
           <div className="max-w-3xl mx-auto">
             {actionFooterBar}
           </div>

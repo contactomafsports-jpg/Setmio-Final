@@ -40,7 +40,14 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     activeDemoAccount,
   } = useApp();
 
-  const { pageArchetype, stickyTitle, isTitleCollapsed, backAction, statusBadge } = useAdminShell();
+  const {
+    pageArchetype,
+    stickyTitle,
+    isTitleCollapsed,
+    backAction,
+    statusBadge,
+    isSidebarCollapsed,
+  } = useAdminShell();
 
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
@@ -74,12 +81,16 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       backAction || (() => (onSelectTab ? onSelectTab('dashboard') : setAdminTab('dashboard')));
 
     return (
-      <header className="fixed top-0 left-0 right-0 md:left-64 z-40 h-14 px-3.5 sm:px-6 flex items-center justify-between gap-2.5 bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] shadow-2xs animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none">
+      <header
+        className={`fixed top-0 left-0 right-0 ${
+          isSidebarCollapsed ? 'md:left-[76px]' : 'md:left-64'
+        } z-40 h-14 px-3.5 sm:px-6 flex items-center justify-between gap-2.5 bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] shadow-2xs animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none transition-[left] duration-200`}
+      >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <button
             type="button"
             onClick={secondaryBack}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
             title="Volver"
             aria-label="Volver"
           >
@@ -113,7 +124,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               <button
                 type="button"
                 onClick={effectiveBackAction}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
+                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
                 title="Volver"
                 aria-label="Volver"
               >

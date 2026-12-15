@@ -173,7 +173,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
       <button
         type="button"
         onClick={resolvedBack}
-        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
+        className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
         title="Volver"
         aria-label="Volver"
       >
@@ -321,9 +321,11 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     )
   ) : null;
 
+  const contextRightNode = dashboardContextNode || rightDatum;
+
   return (
     <section
-      className={isDashboard ? 'space-y-4 pt-0.5' : 'space-y-3'}
+      className={isDashboard ? 'space-y-1.5 pt-0.5' : 'space-y-1.5'}
       data-purpose="header-section"
     >
       {isPrincipal ? (
@@ -347,10 +349,10 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
           {rightSlot && wrapActionsBelowOnMobile && (
             <div className="flex sm:hidden items-center gap-2 flex-wrap">{rightSlot}</div>
           )}
-          {(venueButtonNode || dashboardContextNode) && (
-            <div className="flex items-center justify-between gap-2.5 min-w-0 pt-0.5">
+          {(venueButtonNode || contextRightNode) && (
+            <div className="flex items-center justify-between gap-2.5 min-w-0">
               <div className="min-w-0">{venueButtonNode}</div>
-              {dashboardContextNode}
+              {contextRightNode && <div className="shrink-0">{contextRightNode}</div>}
             </div>
           )}
         </>
@@ -388,9 +390,10 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             <div className="flex sm:hidden items-center gap-2 flex-wrap">{rightSlot}</div>
           )}
 
-          {venueButtonNode && (
-            <div className="flex items-center gap-2 flex-wrap min-w-0">
-              {venueButtonNode}
+          {(venueButtonNode || rightDatum) && (
+            <div className="flex items-center justify-between gap-2.5 min-w-0">
+              <div className="min-w-0">{venueButtonNode}</div>
+              {rightDatum && <div className="shrink-0">{rightDatum}</div>}
             </div>
           )}
         </>

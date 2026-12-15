@@ -137,12 +137,12 @@ export const AdminSettings: React.FC = () => {
       const container = tabsScrollRef.current;
       const el = tabButtonRefs.current[activeSection];
       if (!container || !el) return;
-      const containerWidth = container.clientWidth;
-      const maxScroll = Math.max(0, container.scrollWidth - containerWidth);
-      const targetLeft = Math.min(
-        maxScroll,
-        Math.max(0, el.offsetLeft - (containerWidth - el.offsetWidth) / 2)
-      );
+      const containerRect = container.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+      const elCenterOffset = elRect.left - containerRect.left + container.scrollLeft;
+      const rawTarget = elCenterOffset - (container.clientWidth - elRect.width) / 2;
+      const targetLeft = Math.min(maxScroll, Math.max(0, rawTarget));
       container.scrollTo({ left: targetLeft, behavior });
     };
 
@@ -154,15 +154,30 @@ export const AdminSettings: React.FC = () => {
       centerActiveTab(behavior);
       raf2 = requestAnimationFrame(() => centerActiveTab(behavior));
     });
-    const timer = window.setTimeout(() => centerActiveTab('auto'), 140);
+    const timer = window.setTimeout(() => centerActiveTab('auto'), 160);
     const onResize = () => centerActiveTab('auto');
     window.addEventListener('resize', onResize);
 
+    let resizeObs: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && tabsScrollRef.current) {
+      resizeObs = new ResizeObserver(() => centerActiveTab('auto'));
+      resizeObs.observe(tabsScrollRef.current);
+    }
+
+    let cancelled = false;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) centerActiveTab('auto');
+      });
+    }
+
     return () => {
+      cancelled = true;
       cancelAnimationFrame(raf1);
       if (raf2) cancelAnimationFrame(raf2);
       window.clearTimeout(timer);
       window.removeEventListener('resize', onResize);
+      resizeObs?.disconnect();
     };
   }, [activeSection]);
 
@@ -766,7 +781,7 @@ export const AdminSettings: React.FC = () => {
         bleedOnMobile={true}
         scrollContainerRef={tabsScrollRef}
         className="border-b border-slate-200/80 dark:border-[#1A314D]"
-        trackClassName="flex items-center gap-1.5 sm:gap-2 pb-3 min-w-max"
+        trackClassName="flex items-center gap-1.5 sm:gap-2 pb-3 pr-12 sm:pr-10 min-w-max"
       >
           {tabs.map((tab) => {
             const active = activeSection === tab.id;
