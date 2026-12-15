@@ -32,7 +32,7 @@ export const AdminSmartCourts: React.FC = () => {
     triggerDemoToast,
     isMultiVenue,
     venues,
-    selectedVenueId,
+    operationalVenueId,
   } = useApp();
 
   const [filterType, setFilterType] = useState<'all' | 'light_relay' | 'pin_pad_lock'>('all');
@@ -41,8 +41,8 @@ export const AdminSmartCourts: React.FC = () => {
   const realVenues = useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
   const effectiveVenueId =
-    selectedVenueId && selectedVenueId !== 'all'
-      ? selectedVenueId
+    operationalVenueId && operationalVenueId !== 'all'
+      ? operationalVenueId
       : realVenues[0]?.id || 'venue-san-mateo';
 
   const venueCourts = useMemo(

@@ -482,9 +482,9 @@ export const AdminCafePOS: React.FC = () => {
     consumeScrollSnapshot,
     isMultiVenue,
     venues,
-    selectedVenueId,
     selectedVenue,
-    setSelectedVenueId,
+    operationalVenueId,
+    setOperationalVenueId,
     isClubOpen,
     toggleClubOpenState,
     currentUser,
@@ -553,9 +553,9 @@ export const AdminCafePOS: React.FC = () => {
     [venues]
   );
   const effectivePosVenueId = useMemo(() => {
-    if (selectedVenueId && selectedVenueId !== 'all') return selectedVenueId;
+    if (operationalVenueId && operationalVenueId !== 'all') return operationalVenueId;
     return concreteVenues[0]?.id || 'venue-san-mateo';
-  }, [selectedVenueId, concreteVenues]);
+  }, [operationalVenueId, concreteVenues]);
   const effectivePosVenue = useMemo(
     () => concreteVenues.find((v) => v.id === effectivePosVenueId) || selectedVenue,
     [concreteVenues, effectivePosVenueId, selectedVenue]
@@ -563,7 +563,7 @@ export const AdminCafePOS: React.FC = () => {
   const hasMultipleVenues = Boolean(isMultiVenue) && concreteVenues.length > 1;
   const posVenueFilter = effectivePosVenueId;
   const setPosVenueFilter = (nextId: string) => {
-    setSelectedVenueId(nextId === 'all' ? effectivePosVenueId : nextId);
+    setOperationalVenueId(nextId === 'all' ? effectivePosVenueId : nextId);
   };
 
   // Navegación Nivel 2: Gestión Integral de Catálogo e Inventario
@@ -1651,13 +1651,13 @@ export const AdminCafePOS: React.FC = () => {
           <button
             type="button"
             onClick={() => setAssignModalOpen(true)}
-            className="w-full h-14 px-3.5 sm:px-4 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
+            className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
             title="Asignar o vincular una reserva de pista"
           >
             <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#152e4d] flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <Calendar className="w-4 h-4 stroke-[2.2]" />
             </div>
-            <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white truncate whitespace-nowrap">
+            <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
               Asignar Reserva
             </span>
           </button>
@@ -1666,13 +1666,13 @@ export const AdminCafePOS: React.FC = () => {
           <button
             type="button"
             onClick={openTransactionsView}
-            className="w-full h-14 px-3.5 sm:px-4 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
+            className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
             title="Ver pagos consolidados de todos los turnos y recepcionistas"
           >
             <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#152e4d] flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <Receipt className="w-4 h-4 stroke-[2.2]" />
             </div>
-            <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white truncate whitespace-nowrap">
+            <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
               Pagos
             </span>
             <span className="ml-auto text-xs px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#152e4d] text-slate-600 dark:text-slate-300 font-bold tabular-nums shrink-0 whitespace-nowrap">
@@ -1684,13 +1684,13 @@ export const AdminCafePOS: React.FC = () => {
           <button
             type="button"
             onClick={openCatalogView}
-            className="w-full h-14 px-3.5 sm:px-4 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
+            className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
             title="Gestión de catálogo, existencias y productos destacados en mostrador"
           >
             <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#152e4d] flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <ShoppingBag className="w-4 h-4 stroke-[2.2]" />
             </div>
-            <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white truncate whitespace-nowrap">
+            <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
               Productos
             </span>
           </button>
@@ -1699,13 +1699,13 @@ export const AdminCafePOS: React.FC = () => {
           <button
             type="button"
             onClick={() => setArqueoModalOpen(true)}
-            className="w-full h-14 px-3.5 sm:px-4 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
+            className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
             title="Arqueo y cierre de turno"
           >
             <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#152e4d] flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <Calculator className="w-4 h-4 stroke-[2.2]" />
             </div>
-            <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white truncate whitespace-nowrap">
+            <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
               Arqueo de Caja
             </span>
           </button>
@@ -2247,23 +2247,23 @@ export const AdminCafePOS: React.FC = () => {
                     title="Haz clic para ver el detalle de este pago"
                   >
                     <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex items-baseline gap-2 min-w-0 flex-wrap">
                         <span className="font-bold text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap tabular-nums">{tx.time}</span>
-                        <span className="font-bold text-slate-900 dark:text-white truncate whitespace-nowrap text-xs sm:text-sm group-hover:text-[#8B5CF6] transition-colors">{tx.concept}</span>
+                        <span className="font-bold text-slate-900 dark:text-white break-words text-xs sm:text-sm group-hover:text-[#8B5CF6] transition-colors">{tx.concept}</span>
                       </div>
-                      <div className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 flex items-center gap-1.5 min-w-0 truncate whitespace-nowrap">
-                        <span className="truncate">{tx.customerName || 'Cliente Mostrador'}</span>
+                      <div className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
+                        <span className="break-words">{tx.customerName || 'Cliente Mostrador'}</span>
                         <span className="shrink-0">·</span>
                         <span className="text-[#8B5CF6] dark:text-[#C4B5FD] font-medium shrink-0">{tx.paymentMethod}</span>
                         <span className="shrink-0 hidden sm:inline">·</span>
-                        <span className="text-slate-700 dark:text-slate-200 font-medium hidden sm:inline-flex items-center gap-1 truncate">
+                        <span className="text-slate-700 dark:text-slate-200 font-medium hidden sm:inline-flex items-center gap-1">
                           <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate">{tx.cashierName || 'Recepción Mostrador'}</span>
+                          <span>{tx.cashierName || 'Recepción Mostrador'}</span>
                         </span>
                         <span className="shrink-0">·</span>
-                        <span className="text-slate-500 dark:text-slate-400 font-medium inline-flex items-center gap-1 truncate">
+                        <span className="text-slate-500 dark:text-slate-400 font-medium inline-flex items-center gap-1">
                           <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate">{formatVenueDisplayName(tx.venueName, tx.venueId)}</span>
+                          <span>{formatVenueDisplayName(tx.venueName, tx.venueId)}</span>
                         </span>
                       </div>
                     </div>

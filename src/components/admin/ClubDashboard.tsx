@@ -70,7 +70,7 @@ export const ClubDashboard: React.FC = () => {
     totalCourtsCount > 0 ? Math.round((occupiedCourtsCount / totalCourtsCount) * 100) : 0;
 
   const activeVenueLabel = isConsolidatedView
-    ? 'Todo el club'
+    ? 'Todas las sedes'
     : cleanVenueShortName(selectedVenue.shortName || selectedVenue.name, selectedVenueId);
 
   const todayActiveBookings = React.useMemo(() => {
@@ -106,14 +106,14 @@ export const ClubDashboard: React.FC = () => {
 
   const totalTodayBookingsAmount = Math.round((paidTodaySum + pendingTodaySum) * 100) / 100;
 
-  const todayOpenMatches = React.useMemo(() => {
+  const incompleteOpenMatches = React.useMemo(() => {
     return openMatches
       .filter((m) => {
-        if (m.players.length >= 4) return false;
+        if (m.status === 'full' || m.players.length >= 4) return false;
         const mDate = m.startTime.includes('T')
           ? m.startTime.split('T')[0]
           : m.startTime.slice(0, 10);
-        if (mDate !== todayIso) return false;
+        if (mDate < todayIso) return false;
         if (!isConsolidatedView) {
           const court = courts.find((c) => c.id === m.courtId);
           const vId = m.venueId || court?.venueId || 'venue-san-mateo';
@@ -554,17 +554,17 @@ export const ClubDashboard: React.FC = () => {
       </section>
 
       {/* ======================================================================
-          4. PARTIDAS ABIERTAS HOY (PEEK DEGRADADO SIN BARRA VISIBLE, SOLO SI HAY)
+          4. PARTIDAS INCOMPLETAS CON PLAZAS LIBRES (PEEK DEGRADADO SIN BARRA VISIBLE)
           ====================================================================== */}
-      {todayOpenMatches.length > 0 && (
+      {incompleteOpenMatches.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words">
-                Partidas abiertas hoy
+                Partidas
               </h2>
               <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD] text-[11px] font-extrabold tabular-nums shrink-0">
-                {todayOpenMatches.length}
+                {incompleteOpenMatches.length}
               </span>
             </div>
 
@@ -583,12 +583,20 @@ export const ClubDashboard: React.FC = () => {
             fadeSurface="page"
             trackClassName="flex gap-4 pb-1"
           >
-            {todayOpenMatches.map((m) => {
+            {incompleteOpenMatches.map((m) => {
               const openSlots = Math.max(0, 4 - m.players.length);
+              const mDate = m.startTime.includes('T')
+                ? m.startTime.split('T')[0]
+                : m.startTime.slice(0, 10);
+              const dateTag = mDate === todayIso ? 'Hoy' : formatDateDdMmYyyy(mDate);
               const timeHm = m.startTime.includes('T')
                 ? m.startTime.replace('Z', '').split('T')[1]?.slice(0, 5) || '19:30'
                 : m.startTime.slice(0, 5);
-              const courtNameShort = cleanCourtDisplayName(m.courtName);
+              const court = courts.find((c) => c.id === m.courtId);
+              const courtVenueId = m.venueId || court?.venueId || 'venue-san-mateo';
+              const venueObj = venues.find((v) => v.id === courtVenueId);
+              const venueShort = cleanVenueShortName(venueObj?.shortName || venueObj?.name, courtVenueId);
+              const courtNameShort = cleanCourtDisplayName(m.courtName || court?.name);
               const playersLabel =
                 m.players.length > 0
                   ? m.players.map((p) => p.name.split(' ')[0]).join(', ')
@@ -599,20 +607,23 @@ export const ClubDashboard: React.FC = () => {
                   key={m.id}
                   type="button"
                   onClick={() => openMatchDetail(m.id)}
-                  className="w-[78vw] min-w-[264px] max-w-[296px] snap-start shrink-0 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 sm:p-5 text-left transition cursor-pointer space-y-3.5 shadow-2xs"
+                  className="w-[78vw] min-w-[264px] max-w-[304px] snap-start shrink-0 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 sm:p-5 text-left transition cursor-pointer space-y-3.5 shadow-2xs"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums break-words">
-                        {timeHm} h · {courtNameShort}
+                      <div className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
+                        {dateTag} · {timeHm} h{isConsolidatedView ? ` · ${venueShort}` : ''}
+                      </div>
+                      <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug break-words mt-0.5">
+                        {courtNameShort}
                       </div>
                       <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
                         Nivel {m.minLevel.toFixed(1)}–{m.maxLevel.toFixed(1)} · {m.gender === 'female' ? 'Fem.' : m.gender === 'male' ? 'Masc.' : 'Mixta'}
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-extrabold tabular-nums shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-extrabold tabular-nums shrink-0 whitespace-nowrap">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229]" />
-                      <span>{openSlots} {openSlots === 1 ? 'hueco' : 'huecos'}</span>
+                      <span>{openSlots} {openSlots === 1 ? 'plaza libre' : 'plazas libres'}</span>
                     </span>
                   </div>
 
@@ -637,7 +648,7 @@ export const ClubDashboard: React.FC = () => {
                     </div>
 
                     <div className="min-w-0 text-right">
-                      <div className="text-[11.5px] font-bold text-[#0B1A2D] dark:text-slate-200 truncate">
+                      <div className="text-[11.5px] font-bold text-[#0B1A2D] dark:text-slate-200 break-words">
                         {playersLabel}
                       </div>
                       <div className="text-[10.5px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
@@ -661,11 +672,11 @@ export const ClubDashboard: React.FC = () => {
             <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words">
               Próximas reservas
             </h2>
-            {isShowingNextScheduled && (
-              <p className="text-[12px] text-[#64748B] dark:text-slate-400 mt-0.5">
-                Mostrando próximas franjas programadas
-              </p>
-            )}
+            <p className="text-[12px] text-[#64748B] dark:text-slate-400 mt-0.5">
+              {isShowingNextScheduled
+                ? `Próximas franjas · ${activeVenueLabel}`
+                : `Mostrando · ${activeVenueLabel}`}
+            </p>
           </div>
 
           <button
@@ -686,7 +697,7 @@ export const ClubDashboard: React.FC = () => {
                 No hay reservas registradas en esta sede
               </h3>
               <p className="text-[13px] text-[#64748B] dark:text-slate-400">
-                Crea una reserva directa o cambia a Todo el club para revisar la red completa.
+                Crea una reserva directa o cambia a Todas las sedes para revisar la red completa.
               </p>
             </div>
             <button

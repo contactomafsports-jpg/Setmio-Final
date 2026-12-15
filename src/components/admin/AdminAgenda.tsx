@@ -89,8 +89,7 @@ export const AdminAgenda: React.FC = () => {
     customers,
     currentUser,
     venues,
-    selectedVenueId,
-    setSelectedVenueId,
+    operationalVenueId,
     isConsolidatedView,
     currentView,
     adminTab,
@@ -153,7 +152,7 @@ export const AdminAgenda: React.FC = () => {
     setIsGridTransitioning(true);
     const id = window.setTimeout(() => setIsGridTransitioning(false), 120);
     return () => window.clearTimeout(id);
-  }, [currentDate, selectedVenueId]);
+  }, [currentDate, operationalVenueId]);
 
   useEffect(() => {
     if (!selectedCourtInfo) return;
@@ -182,7 +181,7 @@ export const AdminAgenda: React.FC = () => {
       cancelAnimationFrame(rafId);
       window.clearTimeout(timerId);
     };
-  }, [isViewingToday, adminTab, selectedVenueId]);
+  }, [isViewingToday, adminTab, operationalVenueId]);
 
   const stepDate = (days: number) => {
     const parts = currentDate.split('-').map(Number);
@@ -235,9 +234,9 @@ export const AdminAgenda: React.FC = () => {
   );
 
   const effectiveAgendaVenueId = useMemo(() => {
-    if (selectedVenueId && selectedVenueId !== 'all') return selectedVenueId;
+    if (operationalVenueId && operationalVenueId !== 'all') return operationalVenueId;
     return concreteVenues[0]?.id || 'venue-san-mateo';
-  }, [selectedVenueId, concreteVenues]);
+  }, [operationalVenueId, concreteVenues]);
 
   const displayedCourts = useMemo(() => {
     const ordered = [...courts].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
@@ -346,7 +345,7 @@ export const AdminAgenda: React.FC = () => {
         courtId,
         time,
         date: isPastDate ? todayIso : currentDate,
-        venueId: targetCourt?.venueId || (selectedVenueId !== 'all' ? selectedVenueId : 'venue-san-mateo'),
+        venueId: targetCourt?.venueId || effectiveAgendaVenueId,
       },
       { syncAgendaDate: true }
     );

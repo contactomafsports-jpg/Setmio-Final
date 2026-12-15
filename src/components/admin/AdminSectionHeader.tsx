@@ -43,9 +43,10 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     isMultiVenue,
     courts,
     getAccessibleVenues,
-    selectedVenueId,
     selectedVenue,
     setSelectedVenueId,
+    operationalVenueId,
+    setOperationalVenueId,
     isConsolidatedView,
     isClubOpen,
     toggleClubOpenState,
@@ -134,26 +135,6 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     return () => observer.disconnect();
   }, [isPrincipal, setHeaderSync]);
 
-  const fallbackVenueId = concreteVenues[0]?.id;
-  const onVenueSelectRef = useRef(onVenueSelect);
-  onVenueSelectRef.current = onVenueSelect;
-
-  // Enforce single operational venue whenever 'Todas' is not allowed (e.g. TPV, Agenda, Partidas, etc.)
-  useEffect(() => {
-    if (!showVenueChip || !hasMultipleVenues || allowAllVenues) return;
-    if (selectedVenueId === 'all' && fallbackVenueId) {
-      setSelectedVenueId(fallbackVenueId);
-      onVenueSelectRef.current?.(fallbackVenueId);
-    }
-  }, [
-    showVenueChip,
-    hasMultipleVenues,
-    allowAllVenues,
-    selectedVenueId,
-    fallbackVenueId,
-    setSelectedVenueId,
-  ]);
-
   useEffect(() => {
     if (!isVenueSelectorOpen) return;
     const handleClickOutside = (event: MouseEvent) => {
@@ -169,7 +150,11 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   }, [isVenueSelectorOpen]);
 
   const handleSelectVenue = (venueId: string) => {
-    setSelectedVenueId(venueId);
+    if (!allowAllVenues) {
+      setOperationalVenueId(venueId);
+    } else {
+      setSelectedVenueId(venueId);
+    }
     onVenueSelect?.(venueId);
     setIsVenueSelectorOpen(false);
   };
@@ -188,10 +173,9 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
       </button>
     ) : null);
 
-  const effectiveVenueObj =
-    !allowAllVenues && selectedVenueId === 'all'
-      ? concreteVenues[0] || selectedVenue
-      : selectedVenue;
+  const effectiveVenueObj = !allowAllVenues
+    ? concreteVenues.find((v) => v.id === operationalVenueId) || concreteVenues[0] || selectedVenue
+    : selectedVenue;
   const effectiveConsolidated = allowAllVenues && isConsolidatedView;
   const isDashboard = isPrincipal && adminTab === 'dashboard';
 
@@ -217,7 +201,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
                 effectiveConsolidated ? 'text-[#B7F229] dark:text-[#0B1A2D]' : 'text-[#8B5CF6]'
               }`}
             />
-            <span>Todo el club ({activeVenuesCount} sedes)</span>
+            <span>Todas las sedes ({activeVenuesCount})</span>
           </span>
           {effectiveConsolidated && <Check className="w-4 h-4 shrink-0" />}
         </button>
@@ -285,7 +269,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             )}
             <span className="truncate max-w-[165px] sm:max-w-[220px] whitespace-nowrap">
               {effectiveConsolidated
-                ? 'Todo el club'
+                ? 'Todas las sedes'
                 : effectiveVenueObj?.shortName || effectiveVenueObj?.name || 'Sede'}
             </span>
             <ChevronDown
@@ -332,7 +316,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
   return (
     <section
-      className={isDashboard ? 'space-y-1.5 pt-0.5' : 'space-y-1.5'}
+      className={isDashboard ? 'space-y-2.5 pt-0.5' : 'space-y-2.5'}
       data-purpose="header-section"
     >
       {isPrincipal ? (

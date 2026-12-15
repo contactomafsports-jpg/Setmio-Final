@@ -116,7 +116,7 @@ const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     roleTitle: 'Director Deportivo & Head Coach',
     venueId: 'all',
     venueIds: ['all'],
-    venueName: 'Todo el club (Red Galicia)',
+    venueName: 'Todas las sedes (Red Galicia)',
     status: 'active',
     avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
     hourlyRate: 42.0,
@@ -689,7 +689,7 @@ export const AdminStaff: React.FC = () => {
       : realVenues.filter((v) => cleanedVenueIds.includes(v.id));
     const primaryVenue = targetVenues[0] || realVenues[0] || venues[0];
     const resolvedVenueName = isAllSelected
-      ? `Todo el club (${realVenues.length} sedes)`
+      ? `Todas las sedes (${realVenues.length})`
       : targetVenues.map((v) => v.shortName || v.name).join(' · ');
 
     setStaffList((prev) =>
@@ -1339,7 +1339,7 @@ export const AdminStaff: React.FC = () => {
                       : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                   }`}
                 >
-                  Todo el club
+                  Todas las sedes
                 </button>
                 {realVenues.map((rv) => {
                   const isAssigned =
@@ -2172,7 +2172,7 @@ export const AdminStaff: React.FC = () => {
               }}
               className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
             />
-            <span>Todo el club ({realVenues.length} sedes)</span>
+            <span>Todas las sedes ({realVenues.length})</span>
           </label>
 
           <div className="grid grid-cols-1 gap-1.5 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
@@ -2266,7 +2266,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
     ? realVenues
     : realVenues.filter((v) => cleanedVenueIds.includes(v.id));
   const resolvedVenueSummary = isAllSelected
-    ? `Todo el club (${realVenues.length} sedes)`
+    ? `Todas las sedes (${realVenues.length})`
     : targetVenues.map((v) => cleanVenueShortName(v.shortName || v.name, v.id)).join(' · ');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -2285,7 +2285,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
 
     const primaryVenue = targetVenues[0] || realVenues[0] || venues[0];
     const resolvedVenueName = isAllSelected
-      ? `Todo el club (${realVenues.length} sedes)`
+      ? `Todas las sedes (${realVenues.length})`
       : targetVenues.map((v) => v.shortName || v.name).join(' · ');
 
     const newMember: StaffMember = {
@@ -2472,7 +2472,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                     }}
                     className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                   />
-                  <span>Todo el club ({realVenues.length} sedes)</span>
+                  <span>Todas las sedes ({realVenues.length})</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2 border-t border-slate-200/70 dark:border-[#1A314D]">
                   {realVenues.map((v) => {

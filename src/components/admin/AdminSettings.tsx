@@ -131,7 +131,7 @@ export const AdminSettings: React.FC = () => {
     return () => window.removeEventListener('popstate', handleUrlSettings);
   }, []);
 
-  // Ensure active tab pill is always centered/visible horizontally without vertical page scroll
+  // Ensure active tab pill is always centered and clear of the right fade mask without vertical page scroll
   useEffect(() => {
     const centerActiveTab = (behavior: ScrollBehavior) => {
       const container = tabsScrollRef.current;
@@ -140,10 +140,20 @@ export const AdminSettings: React.FC = () => {
       const containerRect = container.getBoundingClientRect();
       const elRect = el.getBoundingClientRect();
       const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-      const elCenterOffset = elRect.left - containerRect.left + container.scrollLeft;
-      const rawTarget = elCenterOffset - (container.clientWidth - elRect.width) / 2;
+      const elLeft = elRect.left - containerRect.left + container.scrollLeft;
+      const fadeReserve = maxScroll > 0 ? 44 : 0;
+      const availableWidth = Math.max(elRect.width, container.clientWidth - fadeReserve);
+      const rawTarget = elLeft - (availableWidth - elRect.width) / 2;
       const targetLeft = Math.min(maxScroll, Math.max(0, rawTarget));
-      container.scrollTo({ left: targetLeft, behavior });
+
+      if (behavior === 'auto') {
+        const prevScrollBehavior = container.style.scrollBehavior;
+        container.style.scrollBehavior = 'auto';
+        container.scrollLeft = targetLeft;
+        container.style.scrollBehavior = prevScrollBehavior;
+      } else {
+        container.scrollTo({ left: targetLeft, behavior });
+      }
     };
 
     const behavior: ScrollBehavior = hasMountedTabsRef.current ? 'smooth' : 'auto';
@@ -152,9 +162,9 @@ export const AdminSettings: React.FC = () => {
     let raf2 = 0;
     const raf1 = requestAnimationFrame(() => {
       centerActiveTab(behavior);
-      raf2 = requestAnimationFrame(() => centerActiveTab(behavior));
+      raf2 = requestAnimationFrame(() => centerActiveTab('auto'));
     });
-    const timer = window.setTimeout(() => centerActiveTab('auto'), 160);
+    const timer = window.setTimeout(() => centerActiveTab('auto'), 180);
     const onResize = () => centerActiveTab('auto');
     window.addEventListener('resize', onResize);
 
@@ -457,6 +467,11 @@ export const AdminSettings: React.FC = () => {
     price: 110,
     validityDays: 60,
   });
+  const [promoToDelete, setPromoToDelete] = useState<{
+    type: 'coupon' | 'voucher';
+    id: string;
+    label: string;
+  } | null>(null);
 
   // AI & Multichannel Agent
   const [aiProvider, setAiProvider] = useState<'gemini' | 'openai' | 'claude'>('gemini');
@@ -714,6 +729,70 @@ export const AdminSettings: React.FC = () => {
     triggerDemoToast('Bono creado', `"${item.title}" publicado.`, 'success');
   };
 
+  const handleToggleCoupon = (couponId: string) => {
+    const target = coupons.find((c) => c.id === couponId);
+    if (!target) return;
+    const nextActive = !target.active;
+    const updated = coupons.map((c) => (c.id === couponId ? { ...c, active: nextActive } : c));
+    setCoupons(updated);
+    updateCurrentTenant({
+      settings: {
+        ...currentTenant.settings,
+        coupons: updated,
+      },
+    });
+    triggerDemoToast(
+      nextActive ? 'Cupón activado' : 'Cupón pausado',
+      `El código ${target.code} quedó ${nextActive ? 'activo' : 'pausado'}.`,
+      'info'
+    );
+  };
+
+  const handleToggleVoucher = (voucherId: string) => {
+    const target = vouchers.find((v) => v.id === voucherId);
+    if (!target) return;
+    const nextActive = target.active === false;
+    const updated = vouchers.map((v) => (v.id === voucherId ? { ...v, active: nextActive } : v));
+    setVouchers(updated);
+    updateCurrentTenant({
+      settings: {
+        ...currentTenant.settings,
+        classVouchers: updated,
+      },
+    });
+    triggerDemoToast(
+      nextActive ? 'Bono activado' : 'Bono pausado',
+      `"${target.title}" quedó ${nextActive ? 'activo' : 'pausado'}.`,
+      'info'
+    );
+  };
+
+  const handleConfirmDeletePromo = () => {
+    if (!promoToDelete) return;
+    if (promoToDelete.type === 'coupon') {
+      const updated = coupons.filter((c) => c.id !== promoToDelete.id);
+      setCoupons(updated);
+      updateCurrentTenant({
+        settings: {
+          ...currentTenant.settings,
+          coupons: updated,
+        },
+      });
+      triggerDemoToast('Cupón eliminado', `Se ha eliminado ${promoToDelete.label}.`, 'info');
+    } else {
+      const updated = vouchers.filter((v) => v.id !== promoToDelete.id);
+      setVouchers(updated);
+      updateCurrentTenant({
+        settings: {
+          ...currentTenant.settings,
+          classVouchers: updated,
+        },
+      });
+      triggerDemoToast('Bono eliminado', `Se ha eliminado "${promoToDelete.label}".`, 'info');
+    }
+    setPromoToDelete(null);
+  };
+
   const handleTestSend = () => {
     if (!testInput.trim()) return;
     const query = testInput;
@@ -775,14 +854,15 @@ export const AdminSettings: React.FC = () => {
           ===================================================================== */}
       <AdminSectionHeader title="Configuración" showVenueChip={false} />
 
-      {/* Pestañas limpias con desplazamiento horizontal en móvil */}
+      {/* Pestañas limpias con desplazamiento horizontal y pestaña activa siempre visible */}
       <AdminHorizontalScroll
         fadeSurface="page"
         bleedOnMobile={true}
         scrollContainerRef={tabsScrollRef}
         className="border-b border-slate-200/80 dark:border-[#1A314D]"
-        trackClassName="flex items-center gap-1.5 sm:gap-2 pb-3 pr-12 sm:pr-10 min-w-max"
+        trackClassName="flex items-center gap-1.5 sm:gap-2 pb-3 pr-14 sm:pr-12 min-w-max"
       >
+        <div role="tablist" aria-label="Secciones de configuración" className="flex items-center gap-1.5 sm:gap-2">
           {tabs.map((tab) => {
             const active = activeSection === tab.id;
             return (
@@ -792,6 +872,8 @@ export const AdminSettings: React.FC = () => {
                   tabButtonRefs.current[tab.id] = el;
                 }}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => {
                   setActiveSection(tab.id);
@@ -805,14 +887,15 @@ export const AdminSettings: React.FC = () => {
                 }}
                 className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   active
-                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#0E2239]'
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-sm'
+                    : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-white/80 dark:hover:bg-[#0E2239]'
                 }`}
               >
                 {tab.label}
               </button>
             );
           })}
+        </div>
       </AdminHorizontalScroll>
 
       {/* =====================================================================
@@ -1933,126 +2016,270 @@ export const AdminSettings: React.FC = () => {
           PESTAÑA 3: CUPONES Y BONOS
           ===================================================================== */}
       {activeSection === 'promos' && (
-        <div className="divide-y divide-slate-200/80 dark:divide-[#1A314D] pb-4 mb-8">
-          <section className="pb-8 space-y-5">
+        <div className="space-y-8 pb-4 mb-8">
+          <section className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
                   Cupones de Descuento
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
                   Códigos promocionales para reservas y tienda online.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddCouponModal(true)}
-                className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+                className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto shadow-2xs transition cursor-pointer active:scale-95"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Nuevo Cupón</span>
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>Nuevo cupón</span>
               </button>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200/80 dark:border-[#1A314D] text-[11px] font-semibold text-slate-400">
-                    <th className="py-2.5 pr-4">Código</th>
-                    <th className="py-2.5 px-4">Descuento</th>
-                    <th className="py-2.5 px-4">Ámbito</th>
-                    <th className="py-2.5 px-4">Estado</th>
-                    <th className="py-2.5 pl-4 text-right">Acción</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#1A314D]">
-                  {coupons.map((cp) => (
-                    <tr key={cp.id}>
-                      <td className="py-3 pr-4 font-mono font-bold text-[#0B1A2D] dark:text-white">
-                        {cp.code}
-                      </td>
-                      <td className="py-3 px-4 font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                        {cp.discountType === 'percent'
-                          ? `${cp.discountValue}%`
-                          : formatEuro(cp.discountValue)}
-                      </td>
-                      <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
-                        {cp.scope === 'global'
-                          ? 'Global'
-                          : cp.scope === 'courts'
-                          ? 'Pistas'
-                          : 'Tienda'}
-                      </td>
-                      <td className="py-3 px-4 text-slate-500 dark:text-slate-400">
-                        {cp.active ? 'Activo' : 'Inactivo'}
-                      </td>
-                      <td className="py-3 pl-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const updated = coupons.map((c) =>
-                              c.id === cp.id ? { ...c, active: !c.active } : c
-                            );
-                            setCoupons(updated);
-                            updateCurrentTenant({
-                              settings: { ...currentTenant.settings, coupons: updated },
-                            });
-                          }}
-                          className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
-                        >
-                          {cp.active ? 'Desactivar' : 'Activar'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {coupons.length === 0 ? (
+              <div className="p-8 text-center rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#64748B] dark:text-slate-400">
+                No hay cupones configurados todavía. Crea el primero desde &quot;Nuevo cupón&quot;.
+              </div>
+            ) : (
+              <>
+                {/* Vista móvil en tarjetas limpias */}
+                <div className="md:hidden bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+                  {coupons.map((cp) => {
+                    const scopeLabel =
+                      cp.scope === 'global'
+                        ? 'Global'
+                        : cp.scope === 'courts'
+                        ? 'Solo pistas'
+                        : 'Solo tienda';
+                    return (
+                      <div key={cp.id} className="p-4 space-y-3 text-xs">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono text-sm font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
+                                {cp.code}
+                              </span>
+                              <span
+                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                                  cp.active
+                                    ? 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55'
+                                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
+                                }`}
+                              >
+                                {cp.active ? 'Activo' : 'Pausado'}
+                              </span>
+                            </div>
+                            <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">
+                              Ámbito: <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">{scopeLabel}</span>
+                            </div>
+                          </div>
+                          <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                            {cp.discountType === 'percent'
+                              ? `-${cp.discountValue}%`
+                              : `-${formatEuro(cp.discountValue)}`}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E5E7EB]/70 dark:border-[#1A314D]">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCoupon(cp.id)}
+                            className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                              cp.active
+                                ? 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45]'
+                                : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:bg-[#a6df17]'
+                            }`}
+                          >
+                            {cp.active ? 'Pausar' : 'Activar'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPromoToDelete({ type: 'coupon', id: cp.id, label: cp.code })
+                            }
+                            aria-label={`Eliminar cupón ${cp.code}`}
+                            title="Eliminar cupón"
+                            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center justify-center transition cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Vista tablet/escritorio en tabla encapsulada */}
+                <div className="hidden md:block bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] overflow-hidden">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8]/70 dark:bg-[#071220]/70 text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                        <th className="py-3 px-5">Código</th>
+                        <th className="py-3 px-4">Descuento</th>
+                        <th className="py-3 px-4">Ámbito</th>
+                        <th className="py-3 px-4">Estado</th>
+                        <th className="py-3 px-5 text-right">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E5E7EB]/80 dark:divide-[#1A314D]">
+                      {coupons.map((cp) => {
+                        const scopeLabel =
+                          cp.scope === 'global'
+                            ? 'Global'
+                            : cp.scope === 'courts'
+                            ? 'Solo pistas'
+                            : 'Solo tienda';
+                        return (
+                          <tr key={cp.id} className="hover:bg-[#F5F7F8]/60 dark:hover:bg-[#132A45]/40 transition-colors">
+                            <td className="py-3.5 px-5 font-mono text-sm font-extrabold text-[#0B1A2D] dark:text-white">
+                              {cp.code}
+                            </td>
+                            <td className="py-3.5 px-4 font-extrabold tabular-nums text-sm text-[#0B1A2D] dark:text-[#B7F229]">
+                              {cp.discountType === 'percent'
+                                ? `-${cp.discountValue}%`
+                                : `-${formatEuro(cp.discountValue)}`}
+                            </td>
+                            <td className="py-3.5 px-4 text-[#64748B] dark:text-slate-300 font-semibold">
+                              {scopeLabel}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <span
+                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                                  cp.active
+                                    ? 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55'
+                                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
+                                }`}
+                              >
+                                {cp.active ? 'Activo' : 'Pausado'}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-5">
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleCoupon(cp.id)}
+                                  className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                                    cp.active
+                                      ? 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45]'
+                                      : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:bg-[#a6df17]'
+                                  }`}
+                                >
+                                  {cp.active ? 'Pausar' : 'Activar'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPromoToDelete({ type: 'coupon', id: cp.id, label: cp.code })
+                                  }
+                                  aria-label={`Eliminar cupón ${cp.code}`}
+                                  title="Eliminar cupón"
+                                  className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center justify-center transition cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </section>
 
-          <section className="py-8 space-y-5">
+          <section className="pt-6 border-t border-slate-200/80 dark:border-[#1A314D] space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B1A2D] dark:text-white">
                   Bonos de Clases
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1">
                   Paquetes prepagados de sesiones para alumnos de escuela.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddVoucherModal(true)}
-                className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#0E2239] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+                className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto shadow-2xs transition cursor-pointer active:scale-95"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Nuevo Bono</span>
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>Nuevo bono</span>
               </button>
             </div>
 
-            <div className="divide-y divide-slate-200/70 dark:divide-[#1A314D] border-t border-b border-slate-200/70 dark:border-[#1A314D]">
-              {vouchers.map((v) => (
-                <div
-                  key={v.id}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                >
-                  <div>
-                    <div className="font-bold text-[#0B1A2D] dark:text-white">{v.title}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {v.classesCount} clases · Validez {v.validityDays} días
+            {vouchers.length === 0 ? (
+              <div className="p-8 text-center rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#64748B] dark:text-slate-400">
+                No hay bonos publicados todavía. Añade uno nuevo con el botón &quot;Nuevo bono&quot;.
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden">
+                {vouchers.map((v) => {
+                  const isActive = v.active !== false;
+                  return (
+                    <div
+                      key={v.id}
+                      className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">
+                            {v.title}
+                          </span>
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                              isActive
+                                ? 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55'
+                                : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
+                            }`}
+                          >
+                            {isActive ? 'Activo' : 'Pausado'}
+                          </span>
+                        </div>
+                        <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                          {v.classesCount} clases · Validez {v.validityDays} días ·{' '}
+                          <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
+                            {formatEuro(v.price / Math.max(1, v.classesCount))}/clase
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E5E7EB]/70 dark:border-[#1A314D]">
+                        <span className="text-base font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                          {formatEuro(v.price)}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleVoucher(v.id)}
+                            className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                              isActive
+                                ? 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45]'
+                                : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:bg-[#a6df17]'
+                            }`}
+                          >
+                            {isActive ? 'Pausar' : 'Activar'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPromoToDelete({ type: 'voucher', id: v.id, label: v.title })
+                            }
+                            aria-label={`Eliminar bono ${v.title}`}
+                            title="Eliminar bono"
+                            className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center justify-center transition cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-3 tabular-nums">
-                    <span className="font-bold text-[#0B1A2D] dark:text-white">
-                      {formatEuro(v.price)}
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      ({formatEuro(v.price / v.classesCount)}/clase)
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -2913,6 +3140,22 @@ export const AdminSettings: React.FC = () => {
             : ''
         }
         confirmLabel="Archivar sede"
+        tone="danger"
+      />
+
+      <AdminConfirmModal
+        isOpen={Boolean(promoToDelete)}
+        onClose={() => setPromoToDelete(null)}
+        onConfirm={handleConfirmDeletePromo}
+        title={promoToDelete?.type === 'coupon' ? 'Eliminar cupón' : 'Eliminar bono'}
+        description={
+          promoToDelete
+            ? `¿Seguro que deseas eliminar ${
+                promoToDelete.type === 'coupon' ? `el cupón "${promoToDelete.label}"` : `el bono "${promoToDelete.label}"`
+              }? Esta acción no se puede deshacer.`
+            : ''
+        }
+        confirmLabel="Eliminar"
         tone="danger"
       />
     </div>

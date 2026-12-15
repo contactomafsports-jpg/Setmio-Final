@@ -2729,7 +2729,7 @@ export const AdminSchool: React.FC = () => {
               {
                 label: 'Cursos y clases',
                 value: venueScopedGroups.length,
-                hint: isAllVenues ? 'Todo el club' : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
+                hint: isAllVenues ? 'Todas las sedes' : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
                 tone: 'neutral',
               },
               {

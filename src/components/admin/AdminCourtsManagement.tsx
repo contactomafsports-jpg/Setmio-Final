@@ -59,7 +59,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
     triggerDemoToast,
     isMultiVenue,
     venues,
-    selectedVenueId,
+    operationalVenueId,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'courts' | 'logs'>(
@@ -95,8 +95,8 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
   const realVenues = (venues || []).filter((v) => v.id !== 'all');
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
   const effectiveVenueId =
-    selectedVenueId && selectedVenueId !== 'all'
-      ? selectedVenueId
+    operationalVenueId && operationalVenueId !== 'all'
+      ? operationalVenueId
       : realVenues[0]?.id || 'venue-san-mateo';
   const activeVenueObj = realVenues.find((v) => v.id === effectiveVenueId) || realVenues[0];
 

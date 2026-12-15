@@ -164,20 +164,17 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
             </button>
 
-            {/* Isotipo + nombre de sección al hacer scroll en vistas principales */}
+            {/* Título de sección al hacer scroll en vistas principales (sin logo) */}
             {pageArchetype === 'principal' && (
               <div
-                className={`inline-flex items-center gap-2 min-w-0 max-w-full transition-all duration-200 motion-reduce:transition-none ${
+                className={`inline-flex items-center min-w-0 max-w-full transition-all duration-200 motion-reduce:transition-none ${
                   showCollapsedTitle
                     ? 'opacity-100 translate-y-0'
                     : 'opacity-0 translate-y-1 pointer-events-none absolute left-0'
                 }`}
                 aria-hidden={!showCollapsedTitle}
               >
-                <span className="text-[#0B1A2D] dark:text-white inline-flex items-center shrink-0">
-                  <SetmioLogo variant="symbol" size="xs" theme="auto" />
-                </span>
-                <span className="text-[15px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+                <span className="text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate">
                   {stickyTitle || 'Inicio'}
                 </span>
               </div>

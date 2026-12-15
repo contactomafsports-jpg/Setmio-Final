@@ -76,6 +76,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     getAccessibleVenues,
     isMultiVenue,
     selectedVenueId,
+    operationalVenueId,
     createBooking,
     updateBooking,
     addCustomer,
@@ -143,8 +144,9 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     }
     if (defaultVenueId && defaultVenueId !== 'all') return defaultVenueId;
     if (selectedVenueId && selectedVenueId !== 'all') return selectedVenueId;
+    if (operationalVenueId && operationalVenueId !== 'all') return operationalVenueId;
     return activeVenues[0]?.id || 'venue-san-mateo';
-  }, [editingBooking, courts, defaultVenueId, selectedVenueId, activeVenues]);
+  }, [editingBooking, courts, defaultVenueId, selectedVenueId, operationalVenueId, activeVenues]);
 
   // Form states
   const [formVenueId, setFormVenueId] = useState<string>(initialVenueId);

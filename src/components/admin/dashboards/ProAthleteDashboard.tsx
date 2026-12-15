@@ -522,9 +522,9 @@ export const ProAthleteDashboard: React.FC = () => {
                   <span className="text-[#64748B] dark:text-slate-400">Posición y mano</span>
                   <span className="font-bold text-[#0B1A2D] dark:text-white">{stats.position} · {stats.dominantHand}</span>
                 </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-[#64748B] dark:text-slate-400">Pala oficial</span>
-                  <span className="font-bold text-[#8B5CF6] truncate max-w-[140px]">{stats.racketModel}</span>
+                <div className="flex justify-between items-start gap-3 py-1">
+                  <span className="text-[#64748B] dark:text-slate-400 shrink-0">Pala oficial</span>
+                  <span className="font-bold text-[#8B5CF6] text-right break-words">{stats.racketModel}</span>
                 </div>
               </div>
             </div>
@@ -657,9 +657,9 @@ export const ProAthleteDashboard: React.FC = () => {
                       <Clock className="w-3.5 h-3.5 shrink-0" />
                       <span>{ex.date}</span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{ex.host}</span>
+                    <div className="flex items-start gap-1.5 min-w-0">
+                      <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span className="break-words">{ex.host}</span>
                     </div>
                   </div>
 
@@ -714,7 +714,7 @@ export const ProAthleteDashboard: React.FC = () => {
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug break-words">{sponsor.brand}</h3>
-                      <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{sponsor.category}</p>
+                      <p className="text-[11px] text-[#64748B] dark:text-slate-400 break-words">{sponsor.category}</p>
                     </div>
                   </div>
 

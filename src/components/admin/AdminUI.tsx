@@ -444,7 +444,7 @@ export const AdminHorizontalScroll: React.FC<{
       <div
         ref={containerRef}
         className={`overflow-x-auto hide-scrollbar scroll-smooth snap-x touch-pan-x ${
-          bleedOnMobile ? 'px-4 sm:px-0 pr-10 sm:pr-8' : 'pr-8 sm:pr-6'
+          bleedOnMobile ? 'pl-4 pr-12 sm:pl-0 sm:pr-10' : 'pr-10 sm:pr-8'
         } ${trackClassName}`}
       >
         {children}

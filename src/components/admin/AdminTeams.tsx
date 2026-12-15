@@ -2177,7 +2177,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           {
             label: 'Equipos',
             value: venueScopedTeams.length,
-            hint: isAllVenues ? 'Todo el club' : 'Sede actual',
+            hint: isAllVenues ? 'Todas las sedes' : 'Sede actual',
           },
           {
             label: 'Jugadores',

@@ -279,8 +279,8 @@ export const ContextualDashboard: React.FC = () => {
                     </span>
                     <span className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">{cls.time}</span>
                   </div>
-                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white">{cls.student}</div>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-1">{cls.topic}</p>
+                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">{cls.student}</div>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 leading-snug break-words">{cls.topic}</p>
                 </div>
                 <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
                   <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
@@ -319,7 +319,7 @@ export const ContextualDashboard: React.FC = () => {
                     <CreditCard className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{rec.concept}</div>
+                    <div className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug break-words">{rec.concept}</div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
                       {rec.date} · {rec.method}
                     </div>
@@ -526,7 +526,7 @@ export const ContextualDashboard: React.FC = () => {
                 <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
                   2 modelos
                 </div>
-                <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1 truncate">
+                <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1 break-words">
                   Bullpadel Vertex 04 · 3 uds
                 </p>
               </div>
@@ -567,10 +567,10 @@ export const ContextualDashboard: React.FC = () => {
                       {order.date}
                     </span>
                   </div>
-                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
+                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">
                     {order.customer}
                   </div>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 break-words">
                     {order.summary}
                   </p>
                 </div>
@@ -625,7 +625,7 @@ export const ContextualDashboard: React.FC = () => {
                     <Package className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
+                    <div className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">
                       {item.name}
                     </div>
                     <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">

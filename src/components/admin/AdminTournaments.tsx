@@ -1231,7 +1231,7 @@ export const AdminTournaments: React.FC = () => {
                 label: 'Competiciones',
                 value: venueScopedTournaments.length,
                 hint: isAllVenues
-                  ? 'Todo el club'
+                  ? 'Todas las sedes'
                   : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
                 tone: 'neutral',
               },

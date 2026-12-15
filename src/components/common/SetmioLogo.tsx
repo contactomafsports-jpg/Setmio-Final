@@ -39,6 +39,7 @@ export const SetmioSymbol: React.FC<{
 
   const limeColor = '#B7F229';
   const bgColor = '#0B1A2D';
+  const glowFilterId = `limeGlow-${React.useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const innerSvg = (
     <svg
@@ -50,7 +51,7 @@ export const SetmioSymbol: React.FC<{
     >
       <defs>
         {/* Sombra sutil y resplandor para el punto lima */}
-        <filter id="limeGlow" x="-30%" y="-30%" width="160%" height="160%">
+        <filter id={glowFilterId} x="-30%" y="-30%" width="160%" height="160%">
           <feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor="#87F229" floodOpacity="0.6" />
         </filter>
       </defs>
@@ -61,7 +62,7 @@ export const SetmioSymbol: React.FC<{
         cy="17"
         r="7.5"
         fill={limeColor}
-        filter="url(#limeGlow)"
+        filter={`url(#${glowFilterId})`}
       />
 
       {/* Franja Superior Dinámica (Inclinada y redondeada) */}
@@ -133,31 +134,80 @@ export const SetmioWordmark: React.FC<{
       ? 'text-[#64748B]'
       : 'text-slate-500 dark:text-slate-300';
 
+  const [imgFailed, setImgFailed] = React.useState(false);
   const heightClass = { xs: 'h-5', sm: 'h-6', md: 'h-7 sm:h-8', lg: 'h-10', xl: 'h-12' }[size];
+  const symbolSize = { xs: 20, sm: 24, md: 28, lg: 36, xl: 44 }[size];
   const imageClass = `block h-full w-auto max-w-full object-contain ${className}`;
   const navyLogo = '/branding/setmio-horizontal-navy.png';
   const whiteLogo = '/branding/setmio-horizontal-white.png';
 
+  if (imgFailed) {
+    return (
+      <span className={`inline-flex items-center gap-1.5 max-w-full ${heightClass} select-none ${className}`} aria-label="Setmio Pádel">
+        <SetmioSymbol size={symbolSize} theme={theme} />
+        <span className="inline-flex flex-col leading-none">
+          <span className={`font-black tracking-tight text-sm sm:text-base ${textColor}`}>SETMIO</span>
+          {showSubtitle && (
+            <span className={`text-[8px] font-bold uppercase tracking-[0.2em] ${subtitleColor}`}>PÁDEL</span>
+          )}
+        </span>
+      </span>
+    );
+  }
+
   if (theme === 'dark') {
     return (
-      <span className={`inline-flex max-w-full ${heightClass} select-none`} aria-label="Setmio Pádel">
-        <img src={whiteLogo} alt="Setmio Pádel" className={imageClass} />
+      <span className={`inline-flex items-center max-w-full ${heightClass} select-none`} aria-label="Setmio Pádel">
+        <img
+          src={whiteLogo}
+          alt="Setmio Pádel"
+          loading="eager"
+          decoding="sync"
+          fetchPriority="high"
+          onError={() => setImgFailed(true)}
+          className={imageClass}
+        />
       </span>
     );
   }
 
   if (theme === 'light') {
     return (
-      <span className={`inline-flex max-w-full ${heightClass} select-none`} aria-label="Setmio Pádel">
-        <img src={navyLogo} alt="Setmio Pádel" className={imageClass} />
+      <span className={`inline-flex items-center max-w-full ${heightClass} select-none`} aria-label="Setmio Pádel">
+        <img
+          src={navyLogo}
+          alt="Setmio Pádel"
+          loading="eager"
+          decoding="sync"
+          fetchPriority="high"
+          onError={() => setImgFailed(true)}
+          className={imageClass}
+        />
       </span>
     );
   }
 
   return (
-    <span className={`inline-flex max-w-full ${heightClass} select-none`} aria-label="Setmio Pádel">
-      <img src={navyLogo} alt="Setmio Pádel" className={`${imageClass} dark:hidden`} />
-      <img src={whiteLogo} alt="" aria-hidden="true" className={`${imageClass} hidden dark:block`} />
+    <span className={`inline-flex items-center max-w-full ${heightClass} select-none`} aria-label="Setmio Pádel">
+      <img
+        src={navyLogo}
+        alt="Setmio Pádel"
+        loading="eager"
+        decoding="sync"
+        fetchPriority="high"
+        onError={() => setImgFailed(true)}
+        className={`${imageClass} dark:hidden`}
+      />
+      <img
+        src={whiteLogo}
+        alt=""
+        aria-hidden="true"
+        loading="eager"
+        decoding="sync"
+        fetchPriority="high"
+        onError={() => setImgFailed(true)}
+        className={`${imageClass} hidden dark:block`}
+      />
     </span>
   );
 };

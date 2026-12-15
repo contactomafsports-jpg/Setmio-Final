@@ -967,6 +967,8 @@ interface AppContextType {
   selectedVenueId: string;
   selectedVenue: ClubVenue;
   setSelectedVenueId: (venueId: string) => void;
+  operationalVenueId: string;
+  setOperationalVenueId: (venueId: string) => void;
   isConsolidatedView: boolean;
 
   // Auth & Roles & Permissions
@@ -1700,11 +1702,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const stored = localStorage.getItem('setmio_selected_venue_id');
       if (stored) return stored;
+      return 'all';
+    } catch {
+      return 'all';
+    }
+  });
+
+  const [operationalVenueIdState, setOperationalVenueIdState] = useState<string>(() => {
+    try {
+      const stored = localStorage.getItem('setmio_operational_venue_id');
+      if (stored && stored !== 'all') return stored;
+      const globalStored = localStorage.getItem('setmio_selected_venue_id');
+      if (globalStored && globalStored !== 'all') return globalStored;
       return 'venue-san-mateo';
     } catch {
       return 'venue-san-mateo';
     }
   });
+
+  const setOperationalVenueId = useCallback(
+    (venueId: string) => {
+      const validConcrete = activeConcreteVenues.some((v) => v.id === venueId)
+        ? venueId
+        : primaryActiveVenue.id;
+      setOperationalVenueIdState(validConcrete);
+      try {
+        localStorage.setItem('setmio_operational_venue_id', validConcrete);
+      } catch {
+        // Ignore
+      }
+    },
+    [activeConcreteVenues, primaryActiveVenue.id]
+  );
 
   const setSelectedVenueId = useCallback(
     (venueId: string) => {
@@ -1717,6 +1746,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } catch {
         // Ignore
       }
+      if (validId !== 'all') {
+        setOperationalVenueIdState(validId);
+        try {
+          localStorage.setItem('setmio_operational_venue_id', validId);
+        } catch {
+          // Ignore
+        }
+      }
     },
     [activeAllVenues, primaryActiveVenue.id]
   );
@@ -1725,6 +1762,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ? selectedVenueId
     : primaryActiveVenue.id;
   const effectiveSelectedVenueId = isMultiVenue ? validSelectedVenueId : primaryActiveVenue.id;
+  const operationalVenueId = isMultiVenue
+    ? (activeConcreteVenues.some((v) => v.id === operationalVenueIdState)
+        ? operationalVenueIdState
+        : primaryActiveVenue.id)
+    : primaryActiveVenue.id;
   const selectedVenue = isMultiVenue
     ? activeAllVenues.find((v) => v.id === effectiveSelectedVenueId) || primaryActiveVenue
     : primaryActiveVenue;
@@ -1764,7 +1806,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (venueId === 'all') return;
       const target = allVenues.find((v) => v.id === venueId);
       if (target?.isMain) {
-        triggerDemoToast('Sede principal protegida', 'No se puede archivar la sede central activa.', 'warning');
+        triggerDemoToast('Sede principal protegida', 'No se puede archivar la sede principal activa.', 'warning');
         return;
       }
       setAllVenues((prev) =>
@@ -4426,6 +4468,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         selectedVenueId: effectiveSelectedVenueId,
         selectedVenue,
         setSelectedVenueId,
+        operationalVenueId,
+        setOperationalVenueId,
         isConsolidatedView,
 
         currentUser,

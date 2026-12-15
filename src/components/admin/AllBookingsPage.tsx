@@ -390,7 +390,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   const activeVenueObj = availableVenues.find((v) => v.id === selectedVenueId);
   const venueScopeLabel =
     isConsolidatedView || selectedVenueId === 'all'
-      ? 'Todo el club'
+      ? 'Todas las sedes'
       : cleanVenueShortName(activeVenueObj?.shortName || activeVenueObj?.name, selectedVenueId);
 
   const periodLabel =
@@ -672,7 +672,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                       onChange={(e) => setDraftVenueId(e.target.value)}
                       className="w-full min-h-[48px] pl-3.5 pr-10 bg-[#F5F7F8] dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] cursor-pointer appearance-none"
                     >
-                      <option value="all">{`Todo el club (${activeVenuesCount} sedes)`}</option>
+                      <option value="all">{`Todas las sedes (${activeVenuesCount})`}</option>
                       {availableVenues.map((v) => (
                         <option key={v.id} value={v.id}>
                           {cleanVenueShortName(v.shortName || v.name, v.id)}

@@ -36,6 +36,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
     getAccessibleVenues,
     isMultiVenue,
     selectedVenueId,
+    operationalVenueId,
     createOpenMatch,
     updateOpenMatch,
     customers,
@@ -56,7 +57,12 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
   // Form State
   const [modalVenueId, setModalVenueId] = useState<string>(
-    defaultVenueId || (selectedVenueId !== 'all' ? selectedVenueId : (venues.find((v) => v.id !== 'all')?.id || allVenues[1]?.id || allVenues[0]?.id || 'venue-san-mateo'))
+    defaultVenueId ||
+      (selectedVenueId !== 'all'
+        ? selectedVenueId
+        : operationalVenueId !== 'all'
+        ? operationalVenueId
+        : venues.find((v) => v.id !== 'all')?.id || allVenues[1]?.id || allVenues[0]?.id || 'venue-san-mateo')
   );
   const [selectedCourtId, setSelectedCourtId] = useState<string>(defaultCourtId || courts[0]?.id || 'court-1');
   const [matchDate, setMatchDate] = useState<string>(todayStr);
