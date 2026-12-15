@@ -35,6 +35,12 @@ export function AdminAIAgent() {
     currentTenant,
     currentUser,
     venues,
+    courts,
+    bookings,
+    academyGroups,
+    tournaments,
+    products,
+    createBooking,
     openNewBookingSheet,
     navigateToPlayerProfile,
     triggerDemoToast,
@@ -136,12 +142,37 @@ export function AdminAIAgent() {
     [venueScopedConversations]
   );
 
+  const clubCourts = useMemo(
+    () => courts.filter((c) => !c.tenantId || c.tenantId === clubId),
+    [courts, clubId]
+  );
+
+  const todayIso = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const liveContext = useMemo(
+    () => ({
+      courtsCount: clubCourts.length,
+      todayBookingsCount: bookings.filter((b) => b.startTime.startsWith(todayIso) && b.status !== 'canceled').length,
+      academyGroupsCount: academyGroups.length,
+      tournamentsCount: tournaments.length,
+      productsCount: products.length,
+    }),
+    [clubCourts, bookings, todayIso, academyGroups.length, tournaments.length, products.length]
+  );
+
   const pendingReviewCount = useMemo(
     () =>
       currentDataset.para_revisar.filter(
         (r) => r.club_id === clubId && r.estado === 'pendiente'
       ).length,
     [currentDataset.para_revisar, clubId]
+  );
+
+  const pendingActionsCount = useMemo(
+    () =>
+      currentDataset.acciones_pendientes.filter(
+        (a) => a.club_id === clubId && a.status === 'pendiente'
+      ).length,
+    [currentDataset.acciones_pendientes, clubId]
   );
 
   const nowTimeLabel = () => {
@@ -232,7 +263,209 @@ export function AdminAIAgent() {
         `Cerró la conversación ${convId}.`
       ),
     }));
-    triggerDemoToast('Conversación resuelta', 'Estado actualizado en la bandeja Demo.', 'success');
+    triggerDemoToast('Conversación resuelta', 'Estado actualizado en la bandeja.', 'success');
+  };
+
+  const handleConfirmPendingAction = (actionId: string) => {
+    const targetAction = currentDataset.acciones_pendientes.find((a) => a.id === actionId);
+    if (!targetAction || targetAction.status !== 'pendiente') return;
+    const conv = currentDataset.conversaciones.find((c) => c.id === targetAction.conversacion_id);
+
+    if (targetAction.tipo === 'crear_reserva') {
+      const matchedCourt =
+        clubCourts.find((c) => c.id === targetAction.courtId) ||
+        clubCourts.find((c) => c.name.toLowerCase().includes((targetAction.courtName || '').toLowerCase())) ||
+        clubCourts[0];
+
+      if (matchedCourt) {
+        const bookingDate = targetAction.fecha || todayIso;
+        const startHour = targetAction.horaInicio || '19:00';
+        const [hStr, mStr] = startHour.split(':');
+        const startMinTotal = Number(hStr) * 60 + Number(mStr);
+        const endMinTotal = startMinTotal + (targetAction.duracionMin || 90);
+        const endHour = `${String(Math.floor(endMinTotal / 60)).padStart(2, '0')}:${String(endMinTotal % 60).padStart(2, '0')}`;
+        const playerName = conv?.cliente?.nombre || 'Cliente IA';
+        const price = targetAction.importe ?? matchedCourt.hourlyRate;
+
+        createBooking({
+          courtId: matchedCourt.id,
+          courtName: matchedCourt.name,
+          venueId: conv?.sede_id || matchedCourt.venueId || primaryVenueId,
+          creatorId: conv?.cliente?.id || 'ai-guest',
+          creatorName: playerName,
+          startTime: `${bookingDate}T${startHour}:00`,
+          endTime: `${bookingDate}T${endHour}:00`,
+          totalPrice: price,
+          paymentStatus: 'pending',
+          isSplitPayment: false,
+          participants: [{ name: playerName, paid: false, amount: price }],
+          category: 'private',
+          status: 'confirmed',
+          notes: `Confirmada desde bandeja Agente IA (${conv?.canal || 'web'})${conv?.cliente?.telefono ? ` · ${conv.cliente.telefono}` : ''}`,
+        });
+      }
+    }
+
+    const d = new Date();
+    const hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+    updateClubDataset((ds) => ({
+      ...ds,
+      acciones_pendientes: ds.acciones_pendientes.map((a) =>
+        a.id === actionId ? { ...a, status: 'confirmada' } : a
+      ),
+      acciones_del_agente: [
+        {
+          id: `act-${Date.now()}`,
+          conversacion_id: targetAction.conversacion_id,
+          club_id: clubId,
+          tipo: targetAction.tipo === 'crear_reserva' ? 'creo_reserva' : 'pidio_confirmacion',
+          etiqueta: `Confirmado: ${targetAction.titulo}`,
+          detalle: targetAction.resumen,
+          hora,
+        },
+        ...ds.acciones_del_agente,
+      ],
+      conversaciones: ds.conversaciones.map((c) =>
+        c.id === targetAction.conversacion_id
+          ? {
+              ...c,
+              reserva_conseguida: targetAction.tipo === 'crear_reserva' ? true : c.reserva_conseguida,
+              ultima_actividad_label: 'Ahora',
+              ultimo_mensaje: `Acción confirmada: ${targetAction.titulo}`,
+            }
+          : c
+      ),
+      mensajes: [
+        ...ds.mensajes,
+        {
+          id: `msg-conf-${Date.now()}`,
+          conversacion_id: targetAction.conversacion_id,
+          club_id: clubId,
+          autor: 'IA',
+          autor_nombre: currentDataset.ajustes_del_agente.nombre_agente,
+          texto: `Confirmado y registrado en el club: ${targetAction.titulo}.`,
+          hora,
+          canal: conv?.canal || 'whatsapp',
+          created_at: new Date().toISOString(),
+        },
+      ],
+      registro_actividad: appendLog(ds, 'Confirmó acción sugerida por IA', targetAction.titulo),
+    }));
+    triggerDemoToast('Acción confirmada', `${targetAction.titulo} aplicada en el club.`, 'success');
+  };
+
+  const handleDiscardPendingAction = (actionId: string) => {
+    const targetAction = currentDataset.acciones_pendientes.find((a) => a.id === actionId);
+    if (!targetAction) return;
+    updateClubDataset((ds) => ({
+      ...ds,
+      acciones_pendientes: ds.acciones_pendientes.map((a) =>
+        a.id === actionId ? { ...a, status: 'descartada' } : a
+      ),
+      registro_actividad: appendLog(ds, 'Descartó acción sugerida por IA', targetAction.titulo),
+    }));
+    triggerDemoToast('Acción descartada', 'No se ha realizado ningún cambio en reservas.', 'info');
+  };
+
+  const handleCreateInboxThread = (payload: {
+    canal: AiChannelId;
+    nombre: string;
+    consulta: string;
+  }) => {
+    const convId = `conv-${clubId}-${Date.now()}`;
+    const d = new Date();
+    const hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const firstCourt = clubCourts[0];
+    const courtLabel = firstCourt?.name || 'Pista 1 Indoor';
+    const rateLabel = firstCourt ? `${firstCourt.hourlyRate} €` : '28 €';
+    const qLower = payload.consulta.toLowerCase();
+
+    let aiReply = `Tenemos ${liveContext.courtsCount} pistas activas en ${currentTenant.shortName}. ${courtLabel} está disponible hoy a las 20:00 (${rateLabel}). ¿Confirmamos la reserva?`;
+    if (qLower.includes('escuela') || qLower.includes('clase')) {
+      const grp = academyGroups[0];
+      aiReply = grp
+        ? `Actualmente tenemos ${liveContext.academyGroupsCount} grupos activos, incluido "${grp.name}" (${grp.schedule}). Podemos bloquearte una prueba hoy a las 18:30.`
+        : `Tenemos ${liveContext.academyGroupsCount} grupos de escuela activos. ¿Quieres reservar una clase de nivelación?`;
+    } else if (qLower.includes('tienda') || qLower.includes('pala')) {
+      const prod = products[0];
+      aiReply = prod
+        ? `En nuestra tienda contamos con ${liveContext.productsCount} artículos, entre ellos ${prod.name} (${prod.price} €). Podemos dejártela preparada para recogida en recepción.`
+        : `Disponemos de ${liveContext.productsCount} productos en tienda del club con recogida inmediata.`;
+    }
+
+    const newConv: AiConversacion = {
+      id: convId,
+      club_id: clubId,
+      sede_id: primaryVenueId,
+      canal: payload.canal,
+      id_externo: payload.canal === 'whatsapp' ? '+34 611 22 33 44' : `@${payload.nombre.toLowerCase().replace(/\s+/g, '')}`,
+      cliente: {
+        nombre: payload.nombre.trim() || 'Jugador visitante',
+        esSocio: false,
+      },
+      estado: 'ia_atendiendo',
+      ia_pausada: false,
+      ultima_actividad: new Date().toISOString(),
+      ultima_actividad_label: 'Ahora',
+      fecha_bucket: 'today',
+      ultimo_mensaje: aiReply,
+      reserva_conseguida: false,
+      tiempo_respuesta_seg: 2,
+      isDemo: false,
+    };
+
+    const newPendingId = `pend-${Date.now()}`;
+    updateClubDataset((ds) => ({
+      ...ds,
+      conversaciones: [newConv, ...ds.conversaciones],
+      mensajes: [
+        ...ds.mensajes,
+        {
+          id: `msg-in-${Date.now()}`,
+          conversacion_id: convId,
+          club_id: clubId,
+          autor: 'cliente',
+          autor_nombre: newConv.cliente?.nombre,
+          texto: payload.consulta,
+          hora,
+          canal: payload.canal,
+          created_at: new Date().toISOString(),
+        },
+        {
+          id: `msg-out-${Date.now() + 1}`,
+          conversacion_id: convId,
+          club_id: clubId,
+          autor: 'IA',
+          autor_nombre: ds.ajustes_del_agente.nombre_agente,
+          texto: aiReply,
+          hora,
+          canal: payload.canal,
+          created_at: new Date().toISOString(),
+        },
+      ],
+      acciones_pendientes: [
+        {
+          id: newPendingId,
+          conversacion_id: convId,
+          club_id: clubId,
+          tipo: 'crear_reserva',
+          titulo: `Pre-reserva · ${courtLabel}`,
+          resumen: `Bloquear ${courtLabel} hoy a las 20:00 (90 min · ${rateLabel}) para ${newConv.cliente?.nombre}.`,
+          courtId: firstCourt?.id,
+          courtName: courtLabel,
+          fecha: todayIso,
+          horaInicio: '20:00',
+          duracionMin: 90,
+          importe: firstCourt?.hourlyRate || 28,
+          status: 'pendiente',
+        },
+        ...ds.acciones_pendientes,
+      ],
+      registro_actividad: appendLog(ds, 'Nueva consulta multicanal', `${newConv.cliente?.nombre} por ${payload.canal}`),
+    }));
+    setActiveConversationId(convId);
+    triggerDemoToast('Conversación añadida', 'El agente consultó los datos del club y preparó una propuesta.', 'success');
   };
 
   const handleSendStaffReply = (convId: string, text: string) => {
@@ -519,7 +752,10 @@ export function AdminAIAgent() {
     {
       id: 'conversaciones',
       label: 'Conversaciones',
-      count: waitingForHumanCount > 0 ? waitingForHumanCount : undefined,
+      count:
+        waitingForHumanCount + pendingActionsCount > 0
+          ? waitingForHumanCount + pendingActionsCount
+          : undefined,
     },
     { id: 'ajustes', label: 'Ajustes' },
     {
@@ -532,13 +768,19 @@ export function AdminAIAgent() {
 
   return (
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
-      {/* Cabecera unificada idéntica a Inicio y TPV */}
+      {/* Cabecera unificada */}
       <AdminSectionHeader
         title="Agente IA"
         showVenueChip={false}
-        titleBadge={
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
-            Demo · Canales sin conectar
+        rightSlot={
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B7F229]/20 dark:bg-[#B7F229]/15 border border-[#B7F229]/50 text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+            <span>
+              {currentDataset.ajustes_del_agente.motor_ia === 'ia_propia'
+                ? 'IA Propia'
+                : 'Setmio IA'}
+            </span>
+            <span>·</span>
+            <span className="tabular-nums">{liveContext.courtsCount} pistas en vivo</span>
           </span>
         }
       />
@@ -583,6 +825,7 @@ export function AdminAIAgent() {
           selectedChannel={channelFilter}
           onSelectChannel={setChannelFilter}
           waitingCount={waitingForHumanCount}
+          liveContext={liveContext}
           onOpenWaitingInbox={() => {
             setStatusFilter('esperando_persona');
             setChannelFilter('all');
@@ -604,6 +847,9 @@ export function AdminAIAgent() {
           acciones={currentDataset.acciones_del_agente.filter(
             (a) => a.club_id === clubId
           )}
+          pendingActions={currentDataset.acciones_pendientes.filter(
+            (a) => a.club_id === clubId
+          )}
           venues={venues}
           selectedChannelFilter={channelFilter}
           onChangeChannelFilter={setChannelFilter}
@@ -621,6 +867,9 @@ export function AdminAIAgent() {
           onSendStaffReply={handleSendStaffReply}
           onCreateBookingFromConv={handleCreateBookingFromConv}
           onViewCustomerProfile={handleViewCustomerProfile}
+          onConfirmPendingAction={handleConfirmPendingAction}
+          onDiscardPendingAction={handleDiscardPendingAction}
+          onCreateInboxThread={handleCreateInboxThread}
         />
       )}
 

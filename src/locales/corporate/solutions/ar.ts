@@ -128,7 +128,7 @@ export const AR_SOLUTIONS: SolutionsCopy = {
       contextTag: 'الحصص والباقات والمتابعة',
     },
     administraciones: {
-      domain: 'sports.municipality-demo.org',
+      domain: 'sports.almadina-council.org',
       label: 'البوابة البلدية · الرسوم والمقيمون وPIN',
       contextTag: 'المقيمون وPIN والإضاءة',
     },

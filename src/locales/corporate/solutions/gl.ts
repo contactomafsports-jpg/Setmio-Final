@@ -128,7 +128,7 @@ export const GL_SOLUTIONS: SolutionsCopy = {
       contextTag: 'Clases, bonos e seguimento',
     },
     administraciones: {
-      domain: 'deportes.concelloejemplo.gal',
+      domain: 'deportes.concello-naron.gal',
       label: 'Portal Municipal · Taxas, Empadroados e PIN',
       contextTag: 'Empadroados, PIN e focos',
     },

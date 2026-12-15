@@ -589,8 +589,6 @@ export const AdminCafePOS: React.FC = () => {
   const [selectedPaymentDetail, setSelectedPaymentDetail] = useState<POSTransactionItem | null>(null);
   const [posViewerDoc, setPosViewerDoc] = useState<AdminDocumentPayload | null>(null);
 
-  useScrollResetOnOpen(isCatalogManagementOpen || transactionsModalOpen || Boolean(selectedProductDetail));
-
   const openCatalogView = () => {
     saveScrollSnapshot('origin:pos_cafe_sub');
     setIsCatalogManagementOpen(true);
@@ -1012,6 +1010,8 @@ export const AdminCafePOS: React.FC = () => {
   const [catalogModalOpen, setCatalogModalOpen] = useState(false);
   const [selectedProductDetail, setSelectedProductDetail] = useState<CafeProduct | null>(null);
   const [productToDelete, setProductToDelete] = useState<CafeProduct | null>(null);
+
+  useScrollResetOnOpen(isCatalogManagementOpen || transactionsModalOpen || Boolean(selectedProductDetail));
 
   const liveProductDetail = useMemo(
     () =>

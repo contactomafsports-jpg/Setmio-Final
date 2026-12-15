@@ -7,14 +7,13 @@ import {
   GraduationCap,
   Receipt,
   ShoppingBag,
-  Palette,
   Globe,
   Briefcase,
   Settings,
   LayoutDashboard,
   Building2,
   UserCheck,
-  Sparkles,
+  Bot,
   LucideIcon,
 } from 'lucide-react';
 import { AdminTab, ClubVenue, UserSession } from '../context/AppContext';
@@ -164,9 +163,8 @@ export function getAdminNavConfig(
       {
         id: 'ai_agent',
         label: 'Agente IA',
-        icon: Sparkles,
+        icon: Bot,
         desc: 'Bandeja multicanal y atención asistida por IA',
-        badge: 'Demo',
         isPrimary: false,
       },
     ];
@@ -233,24 +231,16 @@ export function getAdminNavConfig(
       },
       {
         id: 'web_editor',
-        label: 'Web Oficial Circuito',
-        icon: Palette,
-        desc: 'Personalización de la web homologada del torneo',
-        isPrimary: false,
-      },
-      {
-        id: 'domains',
-        label: 'Dominio Oficial & SSL',
+        label: 'Web y dominio',
         icon: Globe,
-        desc: 'Dominio propio del circuito con SSL activo',
+        desc: 'Web oficial del circuito, diseño, DNS y SSL',
         isPrimary: false,
       },
       {
         id: 'ai_agent',
         label: 'Agente IA',
-        icon: Sparkles,
+        icon: Bot,
         desc: 'Atención multicanal en WhatsApp, redes y web',
-        badge: 'Demo',
         isPrimary: false,
       },
       {
@@ -318,24 +308,16 @@ export function getAdminNavConfig(
       },
       {
         id: 'web_editor',
-        label: 'Web Personal',
-        icon: Palette,
-        desc: 'Personalización de web propia del entrenador',
-        isPrimary: false,
-      },
-      {
-        id: 'domains',
-        label: 'Dominio Personal & SSL',
+        label: 'Web y dominio',
         icon: Globe,
-        desc: 'Dominio personalizado con DNS y SSL activo',
+        desc: 'Web personal del entrenador, diseño, DNS y SSL',
         isPrimary: false,
       },
       {
         id: 'ai_agent',
         label: 'Agente IA',
-        icon: Sparkles,
+        icon: Bot,
         desc: 'Atención automática a alumnos por canales',
-        badge: 'Demo',
         isPrimary: false,
       },
       {
@@ -395,16 +377,9 @@ export function getAdminNavConfig(
       },
       {
         id: 'web_editor',
-        label: 'Web Oficial Escuela',
-        icon: Palette,
-        desc: 'Personalización de la web de la academia',
-        isPrimary: false,
-      },
-      {
-        id: 'domains',
-        label: 'Dominio Oficial',
+        label: 'Web y dominio',
         icon: Globe,
-        desc: 'Dominio propio con SSL activo',
+        desc: 'Web de la academia, diseño, DNS y SSL',
         isPrimary: false,
       },
       {
@@ -418,9 +393,8 @@ export function getAdminNavConfig(
       {
         id: 'ai_agent',
         label: 'Agente IA',
-        icon: Sparkles,
+        icon: Bot,
         desc: 'Consultas de escuela por WhatsApp, redes y web',
-        badge: 'Demo',
         isPrimary: false,
       },
       {
@@ -487,16 +461,9 @@ export function getAdminNavConfig(
       },
       {
         id: 'web_editor',
-        label: 'Web Oficial Atleta',
-        icon: Palette,
-        desc: 'Personalización de la web oficial del atleta',
-        isPrimary: false,
-      },
-      {
-        id: 'domains',
-        label: 'Dominio Oficial & SSL',
+        label: 'Web y dominio',
         icon: Globe,
-        desc: 'Dominio propio con DNS y SSL activo',
+        desc: 'Web oficial del atleta, diseño, DNS y SSL',
         isPrimary: false,
       },
       {
@@ -510,9 +477,8 @@ export function getAdminNavConfig(
       {
         id: 'ai_agent',
         label: 'Agente IA',
-        icon: Sparkles,
+        icon: Bot,
         desc: 'Asistente multicanal para consultas de marca y clinics',
-        badge: 'Demo',
         isPrimary: false,
       },
       {
@@ -637,9 +603,8 @@ export function getAdminNavConfig(
       {
         id: 'ai_agent',
         label: 'Agente IA',
-        icon: Sparkles,
+        icon: Bot,
         desc: 'Atención multicanal con IA en WhatsApp, redes y web',
-        badge: 'Demo',
         isPrimary: false,
       },
       {

@@ -128,7 +128,7 @@ export const EU_SOLUTIONS: SolutionsCopy = {
       contextTag: 'Klaseak, bonuak eta jarraipena',
     },
     administraciones: {
-      domain: 'kirolak.udalaadibidea.eus',
+      domain: 'kirolak.udal-iparralde.eus',
       label: 'Udal Ataria · Tasak, Erroldatuak eta PINa',
       contextTag: 'Erroldatuak, PINa eta fokuak',
     },

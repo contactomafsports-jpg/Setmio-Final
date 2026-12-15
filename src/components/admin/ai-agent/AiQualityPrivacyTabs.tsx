@@ -74,7 +74,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
             </div>
           </div>
           <span className="text-[11px] font-semibold text-slate-400 shrink-0">
-            Demo
+            Revisión
           </span>
         </div>
 
@@ -383,7 +383,7 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
             </p>
           </div>
           <span className="text-[11px] font-semibold text-slate-400 shrink-0">
-            Demo
+            RGPD
           </span>
         </div>
 

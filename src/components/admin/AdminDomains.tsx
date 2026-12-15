@@ -516,7 +516,7 @@ export const AdminDomains: React.FC = () => {
               className={`${ADMIN_INPUT_CLASS} font-mono text-xs`}
             />
             <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-1.5">
-              Ejemplo: <code className="font-mono">padelsanmateo.es</code> o{' '}
+              Formato habitual: <code className="font-mono">padelsanmateo.es</code> o{' '}
               <code className="font-mono">reservas.miclub.com</code>
             </p>
           </div>

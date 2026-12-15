@@ -28,6 +28,12 @@ import {
   Eye,
   Share2,
   Edit3,
+  Image as ImageIcon,
+  ArrowUp,
+  ArrowDown,
+  Trash2,
+  Upload,
+  Star,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -168,6 +174,13 @@ const LOCAL_PRODUCT_IMAGE_MAP: Record<string, string> = {
   'prod-4': padelBallsHeadImg,
 };
 
+const CLUB_MEDIA_PRESETS: { id: string; label: string; url: string }[] = [
+  { id: 'preset-vertex', label: 'Pala Vertex', url: padelRacketVertexImg },
+  { id: 'preset-nox', label: 'Pala Nox', url: padelRacketNoxImg },
+  { id: 'preset-shoes', label: 'Calzado Padel', url: padelShoesAsicsImg },
+  { id: 'preset-balls', label: 'Pelotas Pro', url: padelBallsHeadImg },
+];
+
 const getFallbackProductImage = (category: Product['category'] | string) => {
   switch (category) {
     case 'palas':
@@ -255,8 +268,24 @@ export const NewShopProductPage: React.FC = () => {
       'Pala oficial de competición con fibra de carbono 12K y tubular 100% de grafeno.',
   });
 
+  const [galleryImages, setGalleryImages] = useState<string[]>(() => {
+    if (editingProduct?.images && editingProduct.images.length > 0) {
+      return editingProduct.images;
+    }
+    if (editingProduct?.imageUrl) {
+      return [editingProduct.imageUrl];
+    }
+    return [padelRacketVertexImg];
+  });
+  const [newMediaUrl, setNewMediaUrl] = useState('');
+
   useEffect(() => {
     if (editingProduct) {
+      const resolvedPrimary = editingProduct.imageUrl || getFallbackProductImage(editingProduct.category);
+      const initialGallery =
+        editingProduct.images && editingProduct.images.length > 0
+          ? editingProduct.images
+          : [resolvedPrimary];
       setForm({
         name: editingProduct.name,
         brand: editingProduct.brand,
@@ -265,11 +294,65 @@ export const NewShopProductPage: React.FC = () => {
         costPrice: Math.round(editingProduct.price * 0.58),
         stock: editingProduct.stock,
         targetVenue: editingProduct.venueId || defaultVenueId,
-        imageUrl: editingProduct.imageUrl || getFallbackProductImage(editingProduct.category),
+        imageUrl: initialGallery[0] || resolvedPrimary,
         description: editingProduct.description || '',
       });
+      setGalleryImages(initialGallery);
     }
   }, [editingProduct, defaultVenueId]);
+
+  const moveGalleryItem = (index: number, delta: -1 | 1) => {
+    const nextIdx = index + delta;
+    if (nextIdx < 0 || nextIdx >= galleryImages.length) return;
+    setGalleryImages((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(nextIdx, 0, moved);
+      return copy;
+    });
+  };
+
+  const setGalleryCover = (index: number) => {
+    if (index <= 0 || index >= galleryImages.length) return;
+    setGalleryImages((prev) => {
+      const copy = [...prev];
+      const [selected] = copy.splice(index, 1);
+      return [selected, ...copy];
+    });
+  };
+
+  const removeGalleryItem = (index: number) => {
+    setGalleryImages((prev) => {
+      if (prev.length <= 1) return prev;
+      return prev.filter((_, idx) => idx !== index);
+    });
+  };
+
+  const handleAddMediaUrl = () => {
+    const trimmed = newMediaUrl.trim();
+    if (!trimmed) return;
+    if (!galleryImages.includes(trimmed)) {
+      setGalleryImages((prev) => [...prev, trimmed]);
+    }
+    setNewMediaUrl('');
+  };
+
+  const handleUploadMediaFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    Array.from(files).forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setGalleryImages((prev) =>
+            prev.includes(reader.result as string) ? prev : [...prev, reader.result as string]
+          );
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  };
 
   const handleBack = () => {
     setEditingShopProductId(null);
@@ -292,28 +375,33 @@ export const NewShopProductPage: React.FC = () => {
       return;
     }
 
-    const resolvedImg = form.imageUrl.trim() || getFallbackProductImage(form.category);
+    const cleanedGallery = galleryImages.map((u) => u.trim()).filter(Boolean);
+    const resolvedGallery =
+      cleanedGallery.length > 0 ? cleanedGallery : [getFallbackProductImage(form.category)];
+    const resolvedImg = resolvedGallery[0];
 
     if (editingProduct) {
       updateProduct(editingProduct.id, {
         name: form.name.trim(),
-        brand: form.brand.trim() || 'Setmio',
+        brand: form.brand.trim() || currentTenant.name,
         category: form.category,
         price: Number(form.price) || 0,
         stock: Math.max(0, Number(form.stock) || 0),
         imageUrl: resolvedImg,
+        images: resolvedGallery,
         description: form.description.trim(),
         venueId: form.targetVenue,
       });
-      triggerDemoToast('Producto actualizado', `"${form.name.trim()}" guardado en catálogo.`, 'success');
+      triggerDemoToast('Producto actualizado', `"${form.name.trim()}" guardado con ${resolvedGallery.length} imagen(es).`, 'success');
     } else {
       addProduct({
         name: form.name.trim(),
-        brand: form.brand.trim() || 'Setmio',
+        brand: form.brand.trim() || currentTenant.name,
         category: form.category,
         price: Number(form.price) || 0,
         stock: Math.max(0, Number(form.stock) || 0),
         imageUrl: resolvedImg,
+        images: resolvedGallery,
         description: form.description.trim(),
         isFeatured: true,
         venueId: form.targetVenue,
@@ -328,7 +416,7 @@ export const NewShopProductPage: React.FC = () => {
       });
       triggerDemoToast(
         'Producto creado',
-        `"${form.name.trim()}" añadido al catálogo con ${Math.max(0, Number(form.stock) || 0)} unidades.`,
+        `"${form.name.trim()}" añadido al catálogo con ${resolvedGallery.length} imagen(es).`,
         'success'
       );
     }
@@ -450,6 +538,151 @@ export const NewShopProductPage: React.FC = () => {
             onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
             className="w-full px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
           />
+        </div>
+
+        {/* Galería multimedia reordenable */}
+        <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ImageIcon className="w-4 h-4 text-[#8B5CF6]" />
+              <div>
+                <span className="font-bold text-[#0B1A2D] dark:text-white block">
+                  Galería multimedia ({galleryImages.length})
+                </span>
+                <span className="text-[11px] text-[#64748B] dark:text-slate-400">
+                  La posición #1 es la portada visible en catálogo y TPV. Puedes reordenar las fotos.
+                </span>
+              </div>
+            </div>
+            <label className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-[11px] text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+              <Upload className="w-3.5 h-3.5 text-[#8B5CF6]" />
+              <span>Subir foto</span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleUploadMediaFiles}
+                className="sr-only"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {galleryImages.map((imgUrl, idx) => (
+              <div
+                key={`${imgUrl.slice(0, 32)}-${idx}`}
+                className={`rounded-2xl p-2 border transition space-y-2 ${
+                  idx === 0
+                    ? 'bg-[#B7F229]/12 dark:bg-[#B7F229]/10 border-[#B7F229]'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D]'
+                }`}
+              >
+                <div className="relative aspect-square rounded-xl overflow-hidden bg-white dark:bg-[#0B1A2D] border border-[#E5E7EB]/60 dark:border-[#1A314D]">
+                  <img
+                    src={imgUrl}
+                    alt={`Multimedia ${idx + 1}`}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                  <span
+                    className={`absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold tabular-nums ${
+                      idx === 0
+                        ? 'bg-[#B7F229] text-[#0B1A2D]'
+                        : 'bg-[#0B1A2D]/85 text-white'
+                    }`}
+                  >
+                    {idx === 0 ? 'Portada #1' : `#${idx + 1}`}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-1">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => moveGalleryItem(idx, -1)}
+                      disabled={idx === 0}
+                      className="w-7 h-7 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 disabled:opacity-35 cursor-pointer"
+                      title="Mover antes"
+                      aria-label="Mover antes"
+                    >
+                      <ArrowUp className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveGalleryItem(idx, 1)}
+                      disabled={idx === galleryImages.length - 1}
+                      className="w-7 h-7 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 disabled:opacity-35 cursor-pointer"
+                      title="Mover después"
+                      aria-label="Mover después"
+                    >
+                      <ArrowDown className="w-3 h-3" />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    {idx > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setGalleryCover(idx)}
+                        className="w-7 h-7 rounded-full bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD] flex items-center justify-center cursor-pointer"
+                        title="Fijar como portada"
+                        aria-label="Fijar como portada"
+                      >
+                        <Star className="w-3 h-3" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => removeGalleryItem(idx)}
+                      disabled={galleryImages.length <= 1}
+                      className="w-7 h-7 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center disabled:opacity-30 cursor-pointer"
+                      title="Eliminar imagen"
+                      aria-label="Eliminar imagen"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Añadir desde galería del club o URL */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {CLUB_MEDIA_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() =>
+                    setGalleryImages((prev) => (prev.includes(preset.url) ? prev : [...prev, preset.url]))
+                  }
+                  className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:border-[#8B5CF6] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3 h-3 text-[#8B5CF6]" />
+                  <span>{preset.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={newMediaUrl}
+                onChange={(e) => setNewMediaUrl(e.target.value)}
+                placeholder="https://... (pegar URL de imagen adicional)"
+                className="flex-1 min-h-[40px] px-3.5 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              />
+              <button
+                type="button"
+                disabled={!newMediaUrl.trim()}
+                onClick={handleAddMediaUrl}
+                className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold text-xs cursor-pointer whitespace-nowrap disabled:opacity-40"
+              >
+                Añadir URL
+              </button>
+            </div>
+          </div>
         </div>
       </form>
 
@@ -607,11 +840,16 @@ export const AdminShopOrders: React.FC = () => {
 
   // Modales
   const [selectedProductDetail, setSelectedProductDetail] = useState<(Product & { venueStock?: Record<string, number> }) | null>(null);
+  const [activeDetailImageIdx, setActiveDetailImageIdx] = useState<number>(0);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<ShopOrder | null>(null);
   const [stockModalProduct, setStockModalProduct] = useState<(Product & { venueStock?: Record<string, number> }) | null>(null);
   const [stockAdjustment, setStockAdjustment] = useState<number>(10);
   const [stockAdjustmentVenue, setStockAdjustmentVenue] = useState<string>(effectiveVenueId);
   const [stockMinAlert, setStockMinAlert] = useState<number>(3);
+
+  useEffect(() => {
+    setActiveDetailImageIdx(0);
+  }, [selectedProductDetail?.id]);
 
   // Nuevo pedido (TPV)
   const [orderCustomerType, setOrderCustomerType] = useState<'walk_in' | 'member'>('walk_in');
@@ -1009,42 +1247,92 @@ export const AdminShopOrders: React.FC = () => {
                 }
               />
 
-              {/* Tarjeta resumen principal (homogénea con Detalle de reserva / partida) */}
-              <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 text-white shadow-[0_12px_30px_rgba(11,26,45,0.18)]">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                    <ProductThumb
-                      src={liveProductDetail.imageUrl}
-                      alt={liveProductDetail.name}
-                      category={liveProductDetail.category}
-                      className="w-20 h-20 rounded-2xl shrink-0 border border-white/10"
-                    />
-                    <div className="min-w-0 space-y-1.5">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#B7F229]">
-                        <Tag className="w-3.5 h-3.5 shrink-0" />
-                        <span>{liveProductDetail.category}</span>
-                      </span>
-                      <p className="text-[12.5px] text-slate-300 leading-relaxed line-clamp-3">
-                        {liveProductDetail.description}
-                      </p>
-                    </div>
-                  </div>
+              {/* Tarjeta resumen principal (homogénea con Detalle de reserva / partida + galería multimedia) */}
+              {(() => {
+                const detailGallery = (
+                  liveProductDetail.images && liveProductDetail.images.length > 0
+                    ? liveProductDetail.images
+                    : [
+                        liveProductDetail.imageUrl,
+                        ...(liveProductDetail.category === 'palas'
+                          ? [padelRacketNoxImg]
+                          : liveProductDetail.category === 'zapatillas'
+                            ? [padelBallsHeadImg]
+                            : []),
+                      ]
+                ).filter(Boolean);
+                const activeHeroImage =
+                  detailGallery[Math.min(activeDetailImageIdx, Math.max(0, detailGallery.length - 1))] ||
+                  liveProductDetail.imageUrl;
 
-                  <div className="text-right shrink-0">
-                    <div className="text-[26px] leading-tight font-extrabold tabular-nums text-white">
-                      {formatEuro(liveProductDetail.price)}
+                return (
+                  <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 text-white shadow-[0_12px_30px_rgba(11,26,45,0.18)] space-y-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                        <ProductThumb
+                          src={activeHeroImage}
+                          alt={liveProductDetail.name}
+                          category={liveProductDetail.category}
+                          className="w-24 h-24 rounded-2xl shrink-0 border border-white/15"
+                        />
+                        <div className="min-w-0 space-y-1.5">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#B7F229]">
+                            <Tag className="w-3.5 h-3.5 shrink-0" />
+                            <span>{liveProductDetail.category}</span>
+                          </span>
+                          <p className="text-[12.5px] text-slate-300 leading-relaxed line-clamp-3">
+                            {liveProductDetail.description}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <div className="text-[26px] leading-tight font-extrabold tabular-nums text-white">
+                          {formatEuro(liveProductDetail.price)}
+                        </div>
+                        <div className="text-[11.5px] font-medium tabular-nums text-slate-300 mt-0.5">
+                          {liveProductDetail.stock} uds en stock
+                        </div>
+                        <div className="mt-2">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold tabular-nums whitespace-nowrap">
+                            Margen ~{marginPct}%
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-[11.5px] font-medium tabular-nums text-slate-300 mt-0.5">
-                      {liveProductDetail.stock} uds en stock
-                    </div>
-                    <div className="mt-2">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11px] font-extrabold tabular-nums whitespace-nowrap">
-                        Margen ~{marginPct}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </section>
+
+                    {detailGallery.length > 0 && (
+                      <div className="pt-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 overflow-x-auto">
+                          {detailGallery.map((thumbUrl, tIdx) => (
+                            <button
+                              key={`${thumbUrl.slice(0, 28)}-${tIdx}`}
+                              type="button"
+                              onClick={() => setActiveDetailImageIdx(tIdx)}
+                              className={`w-12 h-12 rounded-xl overflow-hidden border-2 transition shrink-0 cursor-pointer ${
+                                tIdx === activeDetailImageIdx
+                                  ? 'border-[#B7F229] ring-2 ring-[#B7F229]/30'
+                                  : 'border-white/15 opacity-70 hover:opacity-100'
+                              }`}
+                              title={`Imagen ${tIdx + 1}`}
+                            >
+                              <img
+                                src={thumbUrl}
+                                alt={`${liveProductDetail.name} ${tIdx + 1}`}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                        <span className="text-[11px] font-semibold text-slate-300 tabular-nums">
+                          Multimedia {Math.min(activeDetailImageIdx + 1, detailGallery.length)}/{detailGallery.length}
+                        </span>
+                      </div>
+                    )}
+                  </section>
+                );
+              })()}
 
               {/* Rentabilidad */}
               <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3">

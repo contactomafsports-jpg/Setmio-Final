@@ -30,6 +30,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
   const copy = getSolutionsCopy(language);
   const meta = copy.mockupMeta[segmentId];
   const L = copy.mockupLabels;
+  const isEn = language === 'en';
 
   const renderContent = () => {
     switch (segmentId) {
@@ -37,13 +38,13 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
             {/* Panel principal multi-pista */}
-            <div className="lg:col-span-8 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+            <div className="lg:col-span-8 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] text-[#0B1A2D] dark:text-white p-4 sm:p-5 space-y-4 border border-[#E5E7EB] dark:border-white/[0.16]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB] dark:border-white/[0.14]">
                 <div>
-                  <div className="text-[11px] font-semibold text-[#64748B]">
+                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
                     {L.clubsSub}
                   </div>
-                  <div className="text-base sm:text-lg font-extrabold tracking-tight text-[#0B1A2D] font-display">
+                  <div className="text-base sm:text-lg font-extrabold tracking-tight text-[#0B1A2D] dark:text-white font-display">
                     {L.clubsGreeting}
                   </div>
                 </div>
@@ -54,21 +55,21 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
               </div>
 
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                <div className="p-2.5 sm:p-3 rounded-xl bg-[#E5E7EB]/35 border border-[#E5E7EB]">
-                  <div className="text-[10px] sm:text-[11px] text-[#64748B]">{L.clubsOcc}</div>
-                  <div className="mt-0.5 text-base sm:text-lg font-extrabold font-mono tabular-nums text-[#0B1A2D]">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20]">
+                  <div className="text-[10px] sm:text-[11px] text-[#64748B] dark:text-slate-300">{L.clubsOcc}</div>
+                  <div className="mt-0.5 text-base sm:text-lg font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
                     86%
                   </div>
                 </div>
-                <div className="p-2.5 sm:p-3 rounded-xl bg-[#E5E7EB]/35 border border-[#E5E7EB]">
-                  <div className="text-[10px] sm:text-[11px] text-[#64748B]">{L.clubsSplit}</div>
-                  <div className="mt-0.5 text-base sm:text-lg font-extrabold font-mono tabular-nums text-[#0B1A2D]">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20]">
+                  <div className="text-[10px] sm:text-[11px] text-[#64748B] dark:text-slate-300">{L.clubsSplit}</div>
+                  <div className="mt-0.5 text-base sm:text-lg font-extrabold font-mono tabular-nums text-[#0B1A2D] dark:text-white">
                     4/4 IBAN
                   </div>
                 </div>
-                <div className="p-2.5 sm:p-3 rounded-xl bg-[#E5E7EB]/35 border border-[#E5E7EB]">
-                  <div className="text-[10px] sm:text-[11px] text-[#64748B]">{L.clubsLed}</div>
-                  <div className="mt-0.5 text-base sm:text-lg font-extrabold font-mono text-[#0B1A2D]">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20]">
+                  <div className="text-[10px] sm:text-[11px] text-[#64748B] dark:text-slate-300">{L.clubsLed}</div>
+                  <div className="mt-0.5 text-base sm:text-lg font-extrabold font-mono text-[#0B1A2D] dark:text-[#B7F229]">
                     Auto
                   </div>
                 </div>
@@ -80,7 +81,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                     court: 'Pista 1 · Panorámica',
                     time: '18:30',
                     status: '4/4',
-                    badgeClass: 'bg-[#0B1A2D] text-white',
+                    badgeClass: 'bg-[#0B1A2D] dark:bg-white/[0.16] dark:border dark:border-white/[0.20] text-white',
                   },
                   {
                     court: 'Pista 2 · Indoor',
@@ -92,14 +93,14 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                     court: 'Pista 3 · Cristal',
                     time: '21:30',
                     status: 'PIN #4829 · LED ON',
-                    badgeClass: 'bg-[#E5E7EB]/60 text-[#0B1A2D]',
+                    badgeClass: 'bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_20%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.22] text-[#0B1A2D] dark:text-slate-100',
                   },
                 ].map((slot) => (
                   <div
                     key={slot.court}
-                    className="p-3 rounded-xl bg-white border border-[#E5E7EB] space-y-2"
+                    className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] space-y-2"
                   >
-                    <div className="font-bold text-[#0B1A2D] truncate">{slot.court}</div>
+                    <div className="font-bold text-[#0B1A2D] dark:text-white truncate">{slot.court}</div>
                     <div
                       className={`px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 text-[11px] ${slot.badgeClass}`}
                     >
@@ -118,16 +119,16 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                   <span className="font-bold text-white">{L.clubsWlApp}</span>
                   <span className="font-mono text-[11px] text-[#B7F229]">PIN #4829</span>
                 </div>
-                <div className="rounded-xl bg-white text-[#0B1A2D] p-3.5 space-y-2 text-xs">
+                <div className="rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] text-[#0B1A2D] dark:text-white border border-transparent dark:border-white/[0.20] p-3.5 space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold">{L.clubsPos}</span>
                     <span className="rounded-full bg-[#B7F229] px-2 py-0.5 text-[10px] font-bold text-[#0B1A2D]">
                       TPV
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-[#64748B]">
-                    <span>1x Balls + 4x Water</span>
-                    <span className="font-mono font-bold text-[#0B1A2D] tabular-nums">12,50 €</span>
+                  <div className="flex items-center justify-between text-[11px] text-[#64748B] dark:text-slate-300">
+                    <span>{isEn ? '1x Balls + 4x Water' : '1x Bote bolas + 4x Agua'}</span>
+                    <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">12,50 €</span>
                   </div>
                 </div>
               </div>
@@ -146,13 +147,13 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
       case 'escuelas':
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
-            <div className="lg:col-span-8 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+            <div className="lg:col-span-8 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] text-[#0B1A2D] dark:text-white p-4 sm:p-5 space-y-4 border border-[#E5E7EB] dark:border-white/[0.16]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB] dark:border-white/[0.14]">
                 <div>
-                  <div className="text-[11px] font-semibold text-[#64748B]">
+                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
                     {L.escuelasSub}
                   </div>
-                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
+                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] dark:text-white font-display">
                     {L.escuelasTitle}
                   </div>
                 </div>
@@ -188,19 +189,19 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                 ].map((row) => (
                   <div
                     key={row.group}
-                    className="p-3 rounded-xl bg-[#E5E7EB]/30 border border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                   >
                     <div className="space-y-0.5 min-w-0">
-                      <div className="font-bold text-[#0B1A2D]">{row.group}</div>
-                      <div className="text-[11px] text-[#64748B]">
+                      <div className="font-bold text-[#0B1A2D] dark:text-white">{row.group}</div>
+                      <div className="text-[11px] text-[#64748B] dark:text-slate-300">
                         {row.schedule} · {row.coach}
                       </div>
                     </div>
                     <div className="flex flex-wrap sm:flex-col sm:items-end gap-1.5 shrink-0">
-                      <span className="rounded-full bg-[#0B1A2D] text-white px-2.5 py-0.5 text-[10px] font-semibold">
+                      <span className="rounded-full bg-[#0B1A2D] dark:bg-white/[0.16] dark:border dark:border-white/[0.22] text-white px-2.5 py-0.5 text-[10px] font-semibold">
                         {row.state}
                       </span>
-                      <span className="text-[11px] text-[#64748B] font-mono">{row.occupancy}</span>
+                      <span className="text-[11px] text-[#64748B] dark:text-slate-300 font-mono">{row.occupancy}</span>
                     </div>
                   </div>
                 ))}
@@ -220,13 +221,13 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                 ].map((pupil) => (
                   <div
                     key={pupil.name}
-                    className="p-2.5 rounded-xl bg-white text-[#0B1A2D] flex items-center justify-between gap-2"
+                    className="p-2.5 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] text-[#0B1A2D] dark:text-white border border-transparent dark:border-white/[0.20] flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <div className="font-bold truncate">{pupil.name}</div>
-                      <div className="text-[11px] text-[#64748B] truncate">{pupil.status}</div>
+                      <div className="text-[11px] text-[#64748B] dark:text-slate-300 truncate">{pupil.status}</div>
                     </div>
-                    <Check className="w-4 h-4 text-[#0B1A2D] shrink-0" />
+                    <Check className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   </div>
                 ))}
               </div>
@@ -241,13 +242,13 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
       case 'profesores':
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
-            <div className="lg:col-span-7 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+            <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] text-[#0B1A2D] dark:text-white p-4 sm:p-5 space-y-4 border border-[#E5E7EB] dark:border-white/[0.16]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB] dark:border-white/[0.14]">
                 <div>
-                  <div className="text-[11px] font-semibold text-[#64748B]">
+                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
                     {L.profesSub}
                   </div>
-                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
+                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] dark:text-white font-display">
                     {L.profesTitle}
                   </div>
                 </div>
@@ -285,20 +286,20 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                     key={item.time}
                     className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
                       item.highlight
-                        ? 'bg-[#B7F229]/25 border-[#0B1A2D]/30'
-                        : 'bg-[#E5E7EB]/30 border-[#E5E7EB]'
+                        ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 border-[#0B1A2D]/30 dark:border-[#B7F229]/45'
+                        : 'bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border-[#E5E7EB] dark:border-white/[0.20]'
                     }`}
                   >
                     <div className="flex items-start gap-3 min-w-0">
-                      <span className="font-mono font-bold text-[#0B1A2D] tabular-nums shrink-0 mt-0.5">
+                      <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums shrink-0 mt-0.5">
                         {item.time}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-bold text-[#0B1A2D]">{item.student}</div>
-                        <div className="text-[11px] text-[#64748B]">{item.club}</div>
+                        <div className="font-bold text-[#0B1A2D] dark:text-white">{item.student}</div>
+                        <div className="text-[11px] text-[#64748B] dark:text-slate-300">{item.club}</div>
                       </div>
                     </div>
-                    <span className="self-start sm:self-center rounded-full bg-[#0B1A2D] text-white px-2.5 py-0.5 text-[10px] font-mono shrink-0">
+                    <span className="self-start sm:self-center rounded-full bg-[#0B1A2D] dark:bg-white/[0.16] dark:border dark:border-white/[0.22] text-white px-2.5 py-0.5 text-[10px] font-mono shrink-0">
                       {item.bono}
                     </span>
                   </div>
@@ -312,21 +313,21 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                   <span className="font-bold">{L.profesNotebook}</span>
                   <span className="text-[11px] font-mono text-[#B7F229]">{L.profesLastSession}</span>
                 </div>
-                <div className="rounded-xl bg-white text-[#0B1A2D] p-3.5 space-y-2.5">
+                <div className="rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] text-[#0B1A2D] dark:text-white border border-transparent dark:border-white/[0.20] p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold">Elena Castro</span>
-                    <span className="rounded-full bg-[#B7F229]/30 text-[#0B1A2D] px-2 py-0.5 text-[10px] font-bold">
+                    <span className="rounded-full bg-[#B7F229]/30 dark:bg-[#B7F229] text-[#0B1A2D] px-2 py-0.5 text-[10px] font-bold">
                       3.5
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 pt-1">
-                    <div className="p-2 rounded-lg bg-[#E5E7EB]/40">
-                      <div className="text-[10px] text-[#64748B]">Volley</div>
-                      <div className="font-bold font-mono text-[#0B1A2D]">8.2 / 10</div>
+                    <div className="p-2 rounded-lg bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#E5E7EB]/60 dark:border-white/[0.16]">
+                      <div className="text-[10px] text-[#64748B] dark:text-slate-300">{isEn ? 'Volley' : 'Volea'}</div>
+                      <div className="font-bold font-mono tabular-nums text-[#0B1A2D] dark:text-white">8.2 / 10</div>
                     </div>
-                    <div className="p-2 rounded-lg bg-[#E5E7EB]/40">
-                      <div className="text-[10px] text-[#64748B]">Lob</div>
-                      <div className="font-bold font-mono text-[#0B1A2D]">7.8 / 10</div>
+                    <div className="p-2 rounded-lg bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#E5E7EB]/60 dark:border-white/[0.16]">
+                      <div className="text-[10px] text-[#64748B] dark:text-slate-300">{isEn ? 'Lob' : 'Globo'}</div>
+                      <div className="font-bold font-mono tabular-nums text-[#0B1A2D] dark:text-white">7.8 / 10</div>
                     </div>
                   </div>
                 </div>
@@ -342,17 +343,17 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
       case 'administraciones':
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
-            <div className="lg:col-span-8 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+            <div className="lg:col-span-8 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] text-[#0B1A2D] dark:text-white p-4 sm:p-5 space-y-4 border border-[#E5E7EB] dark:border-white/[0.16]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB] dark:border-white/[0.14]">
                 <div>
-                  <div className="text-[11px] font-semibold text-[#64748B]">
+                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
                     {L.adminSub}
                   </div>
-                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
+                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] dark:text-white font-display">
                     {L.adminTitle}
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B1A2D] px-3 py-1 text-[11px] font-bold text-[#B7F229]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] px-3 py-1 text-[11px] font-bold text-[#B7F229] dark:text-[#0B1A2D]">
                   <Landmark className="w-3.5 h-3.5 shrink-0" />
                   <span>{L.adminBadge}</span>
                 </span>
@@ -384,23 +385,23 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                 ].map((c) => (
                   <div
                     key={c.court}
-                    className="p-3 rounded-xl bg-[#E5E7EB]/30 border border-[#E5E7EB] space-y-2 flex flex-col justify-between"
+                    className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] space-y-2 flex flex-col justify-between"
                   >
                     <div className="space-y-1">
-                      <div className="font-bold text-[#0B1A2D]">{c.court}</div>
-                      <div className="text-[11px] text-[#64748B]">{c.rate}</div>
+                      <div className="font-bold text-[#0B1A2D] dark:text-white">{c.court}</div>
+                      <div className="text-[11px] text-[#64748B] dark:text-slate-300">{c.rate}</div>
                     </div>
                     <div className="space-y-1.5">
                       <div
                         className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${
                           c.free
                             ? 'bg-[#B7F229] text-[#0B1A2D] font-bold'
-                            : 'bg-[#0B1A2D] text-white'
+                            : 'bg-[#0B1A2D] dark:bg-white/[0.16] dark:border dark:border-white/[0.22] text-white'
                         }`}
                       >
                         {c.slot}
                       </div>
-                      <div className="text-[10px] font-mono text-[#64748B]">{c.pin}</div>
+                      <div className="text-[10px] font-mono text-[#64748B] dark:text-slate-300">{c.pin}</div>
                     </div>
                   </div>
                 ))}
@@ -413,15 +414,15 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                   <span className="font-bold">{L.adminGateTitle}</span>
                   <KeyRound className="w-4 h-4 text-[#B7F229]" />
                 </div>
-                <div className="rounded-xl bg-white text-[#0B1A2D] p-3.5 space-y-2">
+                <div className="rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] text-[#0B1A2D] dark:text-white border border-transparent dark:border-white/[0.20] p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-bold">{L.adminTempCode}</span>
                     <span className="font-mono font-extrabold text-sm text-[#0B1A2D] bg-[#B7F229] px-2 py-0.5 rounded-md">
                       7314#
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] text-[#64748B]">
-                    <Lightbulb className="w-3.5 h-3.5 text-[#0B1A2D] shrink-0" />
+                  <div className="flex items-center gap-2 text-[11px] text-[#64748B] dark:text-slate-300">
+                    <Lightbulb className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                     <span>{L.adminLedRule}</span>
                   </div>
                 </div>
@@ -437,13 +438,13 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
       case 'federaciones':
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
-            <div className="lg:col-span-7 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+            <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] text-[#0B1A2D] dark:text-white p-4 sm:p-5 space-y-4 border border-[#E5E7EB] dark:border-white/[0.16]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB] dark:border-white/[0.14]">
                 <div>
-                  <div className="text-[11px] font-semibold text-[#64748B]">
+                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
                     {L.fedSub}
                   </div>
-                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
+                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] dark:text-white font-display">
                     {L.fedTitle}
                   </div>
                 </div>
@@ -465,21 +466,21 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                     round: 'SF Sub-18 · Club Atlántico',
                     match: 'L. Gómez / P. Silva vs H. Díaz / R. Blanco',
                     score: '7-6  4-2',
-                    status: 'Live',
+                    status: isEn ? 'Live' : 'En juego',
                   },
                 ].map((m) => (
                   <div
                     key={m.round}
-                    className="p-3.5 rounded-xl bg-[#E5E7EB]/30 border border-[#E5E7EB] space-y-1.5"
+                    className="p-3.5 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] space-y-1.5"
                   >
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B] dark:text-slate-300">
                       <span className="font-semibold">{m.round}</span>
-                      <span className="font-mono font-bold text-[#0B1A2D] tabular-nums">
+                      <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                         {m.score}
                       </span>
                     </div>
-                    <div className="font-bold text-[#0B1A2D]">{m.match}</div>
-                    <div className="text-[11px] text-[#64748B]">{m.status}</div>
+                    <div className="font-bold text-[#0B1A2D] dark:text-white">{m.match}</div>
+                    <div className="text-[11px] text-[#64748B] dark:text-slate-300">{m.status}</div>
                   </div>
                 ))}
               </div>
@@ -499,13 +500,13 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                   ].map((r) => (
                     <div
                       key={r.pos}
-                      className="px-3 py-2.5 rounded-xl bg-white text-[#0B1A2D] flex items-center justify-between gap-2"
+                      className="px-3 py-2.5 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] text-[#0B1A2D] dark:text-white border border-transparent dark:border-white/[0.20] flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono font-bold text-[#0B1A2D] shrink-0">{r.pos}</span>
+                        <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">{r.pos}</span>
                         <span className="font-semibold truncate">{r.name}</span>
                       </div>
-                      <span className="font-mono font-bold text-[#0B1A2D] tabular-nums shrink-0">
+                      <span className="font-mono font-bold text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
                         {r.pts}
                       </span>
                     </div>
@@ -523,13 +524,13 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
       case 'equipos':
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
-            <div className="lg:col-span-8 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+            <div className="lg:col-span-8 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] text-[#0B1A2D] dark:text-white p-4 sm:p-5 space-y-4 border border-[#E5E7EB] dark:border-white/[0.16]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB] dark:border-white/[0.14]">
                 <div>
-                  <div className="text-[11px] font-semibold text-[#64748B]">
+                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
                     {L.equiposSub}
                   </div>
-                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
+                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] dark:text-white font-display">
                     {L.equiposTitle}
                   </div>
                 </div>
@@ -544,30 +545,30 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                   {
                     pair: '#1 · Ranking 1',
                     players: 'M. Prieto + A. Soler',
-                    record: '4W · 1L',
+                    record: isEn ? '4W · 1L' : '4V · 1D',
                   },
                   {
                     pair: '#2 · Ranking 2',
                     players: 'J. Mena + D. Pardo',
-                    record: '5W · 0L',
+                    record: isEn ? '5W · 0L' : '5V · 0D',
                   },
                   {
                     pair: '#3 · Ranking 3',
                     players: 'R. Cano + L. Vera',
-                    record: '3W · 2L',
+                    record: isEn ? '3W · 2L' : '3V · 2D',
                   },
                 ].map((p) => (
                   <div
                     key={p.pair}
-                    className="p-3.5 rounded-xl bg-[#E5E7EB]/30 border border-[#E5E7EB] space-y-2 flex flex-col justify-between"
+                    className="p-3.5 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] space-y-2 flex flex-col justify-between"
                   >
                     <div className="space-y-1">
-                      <div className="text-[11px] font-mono font-bold text-[#0B1A2D]">
+                      <div className="text-[11px] font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                         {p.pair}
                       </div>
-                      <div className="font-bold text-[#0B1A2D] leading-snug">{p.players}</div>
+                      <div className="font-bold text-[#0B1A2D] dark:text-white leading-snug">{p.players}</div>
                     </div>
-                    <div className="text-[11px] text-[#64748B] pt-2 border-t border-[#E5E7EB]">
+                    <div className="text-[11px] text-[#64748B] dark:text-slate-300 pt-2 border-t border-[#E5E7EB] dark:border-white/[0.14]">
                       {p.record}
                     </div>
                   </div>
@@ -581,14 +582,14 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                   <span className="font-bold">{L.equiposFund}</span>
                   <CreditCard className="w-4 h-4 text-[#B7F229]" />
                 </div>
-                <div className="rounded-xl bg-white text-[#0B1A2D] p-3.5 space-y-2">
+                <div className="rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] text-[#0B1A2D] dark:text-white border border-transparent dark:border-white/[0.20] p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-bold">{L.equiposLeagueFee}</span>
                     <span className="rounded-full bg-[#B7F229] px-2 py-0.5 text-[10px] font-bold text-[#0B1A2D]">
                       {L.equiposPaidRatio}
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#64748B]">
+                  <div className="text-[11px] text-[#64748B] dark:text-slate-300">
                     {L.equiposSyncNote}
                   </div>
                 </div>
@@ -607,34 +608,34 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
       case 'profesionales':
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
-            <div className="lg:col-span-7 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+            <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] text-[#0B1A2D] dark:text-white p-4 sm:p-5 space-y-4 border border-[#E5E7EB] dark:border-white/[0.16]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB] dark:border-white/[0.14]">
                 <div>
-                  <div className="text-[11px] font-semibold text-[#64748B]">
+                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
                     {L.proSub}
                   </div>
-                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
+                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] dark:text-white font-display">
                     {L.proTitle}
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B1A2D] px-3 py-1 text-[11px] font-bold text-[#B7F229]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] px-3 py-1 text-[11px] font-bold text-[#B7F229] dark:text-[#0B1A2D]">
                   <Award className="w-3.5 h-3.5 shrink-0" />
                   <span>{L.proBadge}</span>
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-3.5 rounded-xl bg-[#E5E7EB]/30 border border-[#E5E7EB] space-y-2">
-                  <div className="text-[11px] font-mono font-bold text-[#64748B]">
+                <div className="p-3.5 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] space-y-2">
+                  <div className="text-[11px] font-mono font-bold text-[#64748B] dark:text-slate-300">
                     {L.proNextStop}
                   </div>
-                  <div className="font-bold text-[#0B1A2D]">Open Internacional</div>
+                  <div className="font-bold text-[#0B1A2D] dark:text-white">Open Internacional</div>
                 </div>
-                <div className="p-3.5 rounded-xl bg-[#E5E7EB]/30 border border-[#E5E7EB] space-y-2">
-                  <div className="text-[11px] font-mono font-bold text-[#64748B]">
+                <div className="p-3.5 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] space-y-2">
+                  <div className="text-[11px] font-mono font-bold text-[#64748B] dark:text-slate-300">
                     {L.proClinic}
                   </div>
-                  <div className="font-bold text-[#0B1A2D]">Pro-Am · 16</div>
+                  <div className="font-bold text-[#0B1A2D] dark:text-white">Pro-Am · 16</div>
                 </div>
               </div>
             </div>
@@ -645,7 +646,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                   <span className="font-bold">{L.proDossier}</span>
                   <Globe className="w-4 h-4 text-[#B7F229]" />
                 </div>
-                <div className="rounded-xl bg-white text-[#0B1A2D] p-3.5 space-y-2">
+                <div className="rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] text-[#0B1A2D] dark:text-white border border-transparent dark:border-white/[0.20] p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-bold">{L.proRequests}</span>
                     <span className="rounded-full bg-[#B7F229] px-2 py-0.5 text-[10px] font-bold text-[#0B1A2D]">
@@ -666,13 +667,13 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
       default:
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch text-start">
-            <div className="lg:col-span-8 rounded-2xl bg-white text-[#0B1A2D] p-4 sm:p-5 space-y-4 border border-[#E5E7EB]">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+            <div className="lg:col-span-8 rounded-2xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] text-[#0B1A2D] dark:text-white p-4 sm:p-5 space-y-4 border border-[#E5E7EB] dark:border-white/[0.16]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB] dark:border-white/[0.14]">
                 <div>
-                  <div className="text-[11px] font-semibold text-[#64748B]">
+                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-slate-300">
                     {L.orgSub}
                   </div>
-                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] font-display">
+                  <div className="text-base sm:text-lg font-extrabold text-[#0B1A2D] dark:text-white font-display">
                     {L.orgTitle}
                   </div>
                 </div>
@@ -699,15 +700,15 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                 ].map((m) => (
                   <div
                     key={m.court}
-                    className="p-3.5 rounded-xl bg-[#E5E7EB]/30 border border-[#E5E7EB] space-y-2"
+                    className="p-3.5 rounded-xl bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] border border-[#E5E7EB] dark:border-white/[0.20] space-y-2"
                   >
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B] dark:text-slate-300">
                       <span className="font-semibold">{m.court}</span>
-                      <span className="font-mono font-bold text-[#0B1A2D] tabular-nums">
+                      <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
                         {m.score}
                       </span>
                     </div>
-                    <div className="font-bold text-[#0B1A2D]">
+                    <div className="font-bold text-[#0B1A2D] dark:text-white">
                       {`${m.pairA} vs ${m.pairB}`}
                     </div>
                   </div>
@@ -729,15 +730,15 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
                   ].map((item) => (
                     <div
                       key={item.pos}
-                      className="px-3 py-2 rounded-xl bg-white text-[#0B1A2D] flex items-center justify-between gap-2"
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] text-[#0B1A2D] dark:text-white border border-transparent dark:border-white/[0.20] flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono font-bold text-[#0B1A2D] shrink-0">
+                        <span className="font-mono font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
                           {item.pos}
                         </span>
                         <span className="font-semibold truncate">{item.pair}</span>
                       </div>
-                      <span className="font-mono font-bold text-[#0B1A2D] tabular-nums shrink-0">
+                      <span className="font-mono font-bold text-[#0B1A2D] dark:text-white tabular-nums shrink-0">
                         {item.pts}
                       </span>
                     </div>
@@ -769,7 +770,7 @@ export const SolutionMockup: React.FC<SolutionMockupProps> = ({ segmentId }) => 
       </div>
 
       {/* Cuerpo */}
-      <div className="p-4 sm:p-6 bg-[#E5E7EB]/15 dark:bg-[color-mix(in_srgb,#FFFFFF_5%,#0B1A2D)]">{renderContent()}</div>
+      <div className="p-4 sm:p-6 bg-[#F5F7F8] dark:bg-[color-mix(in_srgb,#FFFFFF_5%,#0B1A2D)]">{renderContent()}</div>
     </div>
   );
 };

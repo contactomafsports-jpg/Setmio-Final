@@ -388,7 +388,7 @@ const ES_FEATURES: FeaturesCopy = {
     },
   },
   preview: {
-    exampleLabel: 'Ejemplo en entorno real',
+    exampleLabel: 'Captura en entorno real',
     aiClubTitle: 'Club Pádel Norte · Asistente IA',
     aiClubSub: 'WhatsApp oficial y widget web · Marca blanca',
     aiWhatsappBadge: 'WhatsApp oficial · Atención continua',
@@ -881,7 +881,7 @@ const EN_FEATURES: FeaturesCopy = {
     },
   },
   preview: {
-    exampleLabel: 'Live workspace preview',
+    exampleLabel: 'Live workspace capture',
     aiClubTitle: 'Club Pádel Norte · AI Assistant',
     aiClubSub: 'Official WhatsApp & web widget · White-label',
     aiWhatsappBadge: 'Official WhatsApp · 24/7 Care',
@@ -1000,7 +1000,7 @@ const EN_FEATURES: FeaturesCopy = {
     simLedOff: 'LIGHTS OFF',
     simBookingActive: 'Booking verified · Lights & door unlocked',
     simBookingPending: 'Awaiting access validation',
-    simInputLabel: 'Enter sample PIN code',
+    simInputLabel: 'Enter PIN code',
     simSubmit: 'Validate entry',
     simReset: 'Reset simulation',
     simSuccessMsg: 'Access granted. Door unlocked and LED lights activated.',
@@ -1373,7 +1373,7 @@ const GL_FEATURES: FeaturesCopy = {
     },
   },
   preview: {
-    exampleLabel: 'Exemplo en contorna real',
+    exampleLabel: 'Captura en contorna real',
     aiClubTitle: 'Club Pádel Norte · Asistente IA',
     aiClubSub: 'WhatsApp oficial e widget web · Marca branca',
     aiWhatsappBadge: 'WhatsApp oficial · Atención continua',
@@ -1848,7 +1848,7 @@ const PT_FEATURES: FeaturesCopy = {
     },
   },
   preview: {
-    exampleLabel: 'Exemplo em ambiente real',
+    exampleLabel: 'Captura em ambiente real',
     aiClubTitle: 'Club Pádel Norte · Assistente IA',
     aiClubSub: 'WhatsApp oficial e widget web · Marca branca',
     aiWhatsappBadge: 'WhatsApp oficial · 24/7',
@@ -3270,7 +3270,7 @@ const IT_FEATURES: FeaturesCopy = {
     },
   },
   preview: {
-    exampleLabel: 'Esempio in ambiente reale',
+    exampleLabel: 'Vista in ambiente reale',
     aiClubTitle: 'Club Padel Nord · Assistente IA',
     aiClubSub: 'WhatsApp ufficiale e widget web · White-label',
     aiWhatsappBadge: 'WhatsApp ufficiale · Assistenza 24/7',
@@ -3753,7 +3753,7 @@ const CA_FEATURES: FeaturesCopy = {
     },
   },
   preview: {
-    exampleLabel: 'Exemple en entorn real',
+    exampleLabel: 'Captura en entorn real',
     aiClubTitle: 'Club Pàdel Nord · Assistent IA',
     aiClubSub: 'WhatsApp oficial i giny web · Marca blanca',
     aiWhatsappBadge: 'WhatsApp oficial · Atenció contínua',
@@ -4236,7 +4236,7 @@ const VA_FEATURES: FeaturesCopy = {
     },
   },
   preview: {
-    exampleLabel: 'Exemple en entorn real',
+    exampleLabel: 'Captura en entorn real',
     aiClubTitle: 'Club Pàdel Nord · Assistent IA',
     aiClubSub: 'WhatsApp oficial i giny web · Marca blanca',
     aiWhatsappBadge: 'WhatsApp oficial · Atenció contínua',
@@ -4719,7 +4719,7 @@ const EU_FEATURES: FeaturesCopy = {
     },
   },
   preview: {
-    exampleLabel: 'Adibidea ingurune errealean',
+    exampleLabel: 'Ikuspegia ingurune errealean',
     aiClubTitle: 'Club Padel Iparra · IA Laguntzailea',
     aiClubSub: 'WhatsApp ofiziala eta web widgeta · Marka zuria',
     aiWhatsappBadge: 'WhatsApp ofiziala · Etengabeko arreta',

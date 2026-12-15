@@ -302,7 +302,7 @@ const ES_SOLUTIONS: SolutionsCopy = {
       contextTag: 'Clases, bonos y seguimiento',
     },
     administraciones: {
-      domain: 'deportes.ayuntamientoejemplo.es',
+      domain: 'deportes.ayto-naron.es',
       label: 'Portal Municipal · Tasas, Empadronados y PIN',
       contextTag: 'Empadronados, PIN y focos',
     },
@@ -1513,7 +1513,7 @@ const EN_SOLUTIONS: SolutionsCopy = {
       contextTag: 'Lessons, packs & tracking',
     },
     administraciones: {
-      domain: 'sports.municipality-example.gov',
+      domain: 'sports.northbay-council.gov',
       label: 'Municipal Portal · Resident Rates & PIN',
       contextTag: 'Residents, PIN & LED lights',
     },

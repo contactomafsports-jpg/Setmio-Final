@@ -19,6 +19,8 @@ import {
   Phone,
   Mail,
   Award,
+  Globe,
+  RefreshCw,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -51,6 +53,39 @@ export interface StaffMember {
   weeklyHours: number;
   assignedGroupIds: string[];
   certifications?: string;
+  permissions?: string[];
+  showOnPublicWeb?: boolean;
+}
+
+const STAFF_MODULE_PERMISSIONS: { id: string; label: string }[] = [
+  { id: 'reservas', label: 'Reservas' },
+  { id: 'partidas', label: 'Partidas' },
+  { id: 'clientes', label: 'Clientes' },
+  { id: 'escuela', label: 'Escuela' },
+  { id: 'competiciones', label: 'Competiciones' },
+  { id: 'tienda_tpv', label: 'Tienda / TPV' },
+  { id: 'domotica', label: 'Domótica' },
+  { id: 'facturacion', label: 'Facturación' },
+  { id: 'web_dominio', label: 'Web y dominio' },
+  { id: 'agente_ia', label: 'Agente IA' },
+];
+
+function getDefaultPermissionsForRole(role: string): string[] {
+  switch (role) {
+    case 'OWNER':
+    case 'ADMIN':
+    case 'HEAD_COACH':
+      return STAFF_MODULE_PERMISSIONS.map((m) => m.id);
+    case 'COACH':
+    case 'ACADEMY_MANAGER':
+      return ['reservas', 'partidas', 'clientes', 'escuela', 'competiciones'];
+    case 'RECEPTION':
+      return ['reservas', 'partidas', 'clientes', 'tienda_tpv', 'domotica', 'agente_ia'];
+    case 'STORE_MANAGER':
+      return ['clientes', 'tienda_tpv', 'facturacion'];
+    default:
+      return ['reservas', 'clientes'];
+  }
 }
 
 export interface StaffShift {
@@ -685,6 +720,61 @@ export const AdminStaff: React.FC = () => {
     setEditingVenuesStaff(null);
   };
 
+  const handleUpdateStaffRoleAndPermissions = (
+    staffId: string,
+    updates: Partial<Pick<StaffMember, 'role' | 'roleTitle' | 'permissions' | 'showOnPublicWeb'>>
+  ) => {
+    setStaffList((prev) =>
+      prev.map((s) => (s.id === staffId ? { ...s, ...updates } : s))
+    );
+  };
+
+  const handleToggleStaffPermission = (staff: StaffMember, permId: string) => {
+    const current = staff.permissions || getDefaultPermissionsForRole(staff.role as string);
+    const next = current.includes(permId)
+      ? current.filter((p) => p !== permId)
+      : [...current, permId];
+    handleUpdateStaffRoleAndPermissions(staff.id, { permissions: next });
+    addAuditLog({
+      action: 'Actualización de Permisos',
+      target: staff.name,
+      details: `${next.includes(permId) ? 'Habilitó' : 'Revocó'} acceso a "${
+        STAFF_MODULE_PERMISSIONS.find((m) => m.id === permId)?.label || permId
+      }".`,
+    });
+  };
+
+  const handleSyncStaffToPublicWeb = () => {
+    const publicTeam = staffList
+      .filter((s) => s.showOnPublicWeb !== false)
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        roleTitle: s.roleTitle,
+        avatarUrl: s.avatarUrl,
+        certifications: s.certifications,
+        venueName: s.venueName,
+      }));
+    try {
+      window.localStorage.setItem(
+        `setmio_public_staff_sync_${currentTenant.id}`,
+        JSON.stringify({ updatedAt: new Date().toISOString(), team: publicTeam })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+    addAuditLog({
+      action: 'Actualizar Web Pública del Club',
+      target: currentTenant.name,
+      details: `Sincronizados ${publicTeam.length} perfiles de equipo/profesores en la web pública.`,
+    });
+    triggerDemoToast(
+      'Web actualizada',
+      `${publicTeam.length} miembros del equipo sincronizados con la web pública del club.`,
+      'success'
+    );
+  };
+
   const contractLabels: Record<StaffMember['contractType'], string> = {
     indefinido: 'Indefinido',
     temporal: 'Temporal',
@@ -737,11 +827,20 @@ export const AdminStaff: React.FC = () => {
                   </span>
                 }
                 rightSlot={
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleSyncStaffToPublicWeb}
+                      className="min-h-[40px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                      <span>Actualizar web</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => handleOpenAssignModal(selectedStaffDetail)}
-                      className="min-h-[40px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer flex items-center gap-1.5"
+                      className="min-h-[40px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <GraduationCap className="w-4 h-4 text-[#64748B] dark:text-[#B7F229]" />
                       <span className="hidden sm:inline">Asignar Grupos</span>
@@ -750,7 +849,7 @@ export const AdminStaff: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleOpenCreateShiftModal(selectedStaffDetail.id)}
-                      className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                      className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Nuevo Turno</span>
@@ -908,6 +1007,106 @@ export const AdminStaff: React.FC = () => {
                 </div>
               </div>
 
+              {/* Rol, permisos de módulo y visibilidad web pública */}
+              <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                      <Shield className="w-4 h-4 text-[#8B5CF6]" />
+                      <span>Rol, permisos y visibilidad en la web</span>
+                    </h2>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400 mt-0.5">
+                      Controla el acceso a módulos de gestión y publica el perfil en la web marca blanca del club.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
+                      <Globe className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                      <span>Visible en web</span>
+                      <input
+                        type="checkbox"
+                        checked={selectedStaffDetail.showOnPublicWeb !== false}
+                        onChange={(e) =>
+                          handleUpdateStaffRoleAndPermissions(selectedStaffDetail.id, {
+                            showOnPublicWeb: e.target.checked,
+                          })
+                        }
+                        className="rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleSyncStaffToPublicWeb}
+                      className="min-h-[36px] px-3.5 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Actualizar web</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#64748B] dark:text-slate-400 mb-1">
+                      Rol del sistema
+                    </label>
+                    <select
+                      value={selectedStaffDetail.role as string}
+                      onChange={(e) => {
+                        const nextRole = e.target.value as UserRole;
+                        handleUpdateStaffRoleAndPermissions(selectedStaffDetail.id, {
+                          role: nextRole,
+                          permissions: getDefaultPermissionsForRole(nextRole as string),
+                        });
+                        addAuditLog({
+                          action: 'Cambio de Rol',
+                          target: selectedStaffDetail.name,
+                          details: `Rol actualizado a ${nextRole}.`,
+                        });
+                      }}
+                      className="w-full min-h-[42px] px-3 rounded-[14px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-[#0B1A2D] dark:text-white"
+                    >
+                      <option value="ADMIN">Administrador Club</option>
+                      <option value="HEAD_COACH">Director Deportivo</option>
+                      <option value="COACH">Profesor / Monitor</option>
+                      <option value="ACADEMY_MANAGER">Coordinador Escuela</option>
+                      <option value="RECEPTION">Recepción & TPV</option>
+                      <option value="STORE_MANAGER">Responsable Tienda</option>
+                      <option value="STAFF">Personal General</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <span className="block text-[11px] font-semibold text-[#64748B] dark:text-slate-400 mb-1.5">
+                      Permisos activos por área
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {STAFF_MODULE_PERMISSIONS.map((mod) => {
+                        const activePerms =
+                          selectedStaffDetail.permissions ||
+                          getDefaultPermissionsForRole(selectedStaffDetail.role as string);
+                        const enabled = activePerms.includes(mod.id);
+                        return (
+                          <button
+                            key={mod.id}
+                            type="button"
+                            onClick={() => handleToggleStaffPermission(selectedStaffDetail, mod.id)}
+                            className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
+                              enabled
+                                ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                                : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
+                            }`}
+                          >
+                            {mod.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               {/* Turnos asignados del empleado */}
               <div className="bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xs mb-8">
                 <div className="px-5 py-4 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between gap-3">
@@ -1012,49 +1211,60 @@ export const AdminStaff: React.FC = () => {
             title="Personal"
             allowAllVenues={true}
             rightSlot={
-              <div className="relative shrink-0" ref={actionMenuRef}>
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsActionMenuOpen((prev) => !prev)}
-                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-                  title="Añadir Personal o Nuevo Turno"
-                  aria-label="Añadir Personal o Nuevo Turno"
+                  onClick={handleSyncStaffToPublicWeb}
+                  className="min-h-[44px] px-3.5 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                 >
-                  <Plus className="w-[22px] h-[22px] stroke-[2.5] shrink-0" />
+                  <RefreshCw className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                  <span>Actualizar web</span>
                 </button>
 
-                {isActionMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsActionMenuOpen(false);
-                        saveScrollSnapshot('origin:staff');
-                        setAdminTab('new_staff');
-                        if (typeof window !== 'undefined') {
-                          window.history.pushState(
-                            {},
-                            '',
-                            buildClubAdminPath('/gestion/personal/nuevo', currentTenant.slug)
-                          );
-                        }
-                      }}
-                      className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
-                    >
-                      <span>Añadir Personal</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsActionMenuOpen(false);
-                        handleOpenCreateShiftModal();
-                      }}
-                      className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
-                    >
-                      <span>Nuevo Turno</span>
-                    </button>
-                  </div>
-                )}
+                <div className="relative shrink-0" ref={actionMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setIsActionMenuOpen((prev) => !prev)}
+                    className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                    title="Añadir Personal o Nuevo Turno"
+                    aria-label="Añadir Personal o Nuevo Turno"
+                  >
+                    <Plus className="w-[22px] h-[22px] stroke-[2.5] shrink-0" />
+                  </button>
+
+                  {isActionMenuOpen && (
+                    <div className="absolute right-0 top-full mt-2 w-48 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsActionMenuOpen(false);
+                          saveScrollSnapshot('origin:staff');
+                          setAdminTab('new_staff');
+                          if (typeof window !== 'undefined') {
+                            window.history.pushState(
+                              {},
+                              '',
+                              buildClubAdminPath('/gestion/personal/nuevo', currentTenant.slug)
+                            );
+                          }
+                        }}
+                        className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
+                      >
+                        <span>Añadir Personal</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsActionMenuOpen(false);
+                          handleOpenCreateShiftModal();
+                        }}
+                        className="w-full px-3.5 py-2.5 rounded-[14px] text-left text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center gap-2.5 transition cursor-pointer"
+                      >
+                        <span>Nuevo Turno</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             }
           />
@@ -2029,6 +2239,10 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
   const [newStaffHourlyRate, setNewStaffHourlyRate] = useState('30');
   const [newStaffContract, setNewStaffContract] = useState<'indefinido' | 'temporal' | 'autonomo' | 'parcial'>('indefinido');
   const [newStaffWeeklyHours, setNewStaffWeeklyHours] = useState('35');
+  const [newStaffPermissions, setNewStaffPermissions] = useState<string[]>(() =>
+    getDefaultPermissionsForRole('COACH')
+  );
+  const [newStaffShowOnWeb, setNewStaffShowOnWeb] = useState(true);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const handleBack = () => {
@@ -2090,6 +2304,8 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
       contractType: newStaffContract,
       weeklyHours: parseInt(newStaffWeeklyHours, 10) || 35,
       assignedGroupIds: [],
+      permissions: newStaffPermissions,
+      showOnPublicWeb: newStaffShowOnWeb,
     };
 
     try {
@@ -2164,7 +2380,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                 id="ns-email"
                 type="email"
                 required
-                placeholder="ejemplo@padelsanmateo.es"
+                placeholder="nombre@padelsanmateo.es"
                 value={newStaffEmail}
                 onChange={(e) => {
                   setNewStaffEmail(e.target.value);
@@ -2206,6 +2422,7 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
                 onChange={(e) => {
                   const r = e.target.value as UserRole;
                   setNewStaffRole(r);
+                  setNewStaffPermissions(getDefaultPermissionsForRole(r as string));
                   if (r === 'COACH') setNewStaffRoleTitle('Profesor de Pádel');
                   else if (r === 'RECEPTION') setNewStaffRoleTitle('Recepción y Atención');
                   else if (r === 'STORE_MANAGER') setNewStaffRoleTitle('Responsable de Tienda');
@@ -2287,6 +2504,46 @@ export const NewStaffPage: React.FC<NewStaffPageProps> = ({ onBack }) => {
               </div>
             </div>
           )}
+
+          <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-[#1A314D]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200">
+                Permisos de acceso en gestión
+              </span>
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newStaffShowOnWeb}
+                  onChange={(e) => setNewStaffShowOnWeb(e.target.checked)}
+                  className="rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                />
+                <span>Visible en web pública</span>
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {STAFF_MODULE_PERMISSIONS.map((mod) => {
+                const enabled = newStaffPermissions.includes(mod.id);
+                return (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    onClick={() =>
+                      setNewStaffPermissions((prev) =>
+                        prev.includes(mod.id) ? prev.filter((p) => p !== mod.id) : [...prev, mod.id]
+                      )
+                    }
+                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
+                      enabled
+                        ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                        : 'bg-slate-50 dark:bg-[#071220] text-slate-500 dark:text-slate-400 border-slate-200/90 dark:border-[#1A314D]'
+                    }`}
+                  >
+                    {mod.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </section>
 
         {/* 3. Condiciones */}

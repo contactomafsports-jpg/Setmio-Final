@@ -128,7 +128,7 @@ export const DE_SOLUTIONS: SolutionsCopy = {
       contextTag: 'Stunden, Pakete & Verlauf',
     },
     administraciones: {
-      domain: 'sport.stadt-beispiel.de',
+      domain: 'sport.stadt-nordhafen.de',
       label: 'Kommunalportal · Bürgertarife & PIN',
       contextTag: 'Bürger, PIN & Flutlicht',
     },

@@ -128,7 +128,7 @@ export const VA_SOLUTIONS: SolutionsCopy = {
       contextTag: 'Classes, bonos i seguiment',
     },
     administraciones: {
-      domain: 'esports.ajuntamentexemple.es',
+      domain: 'esports.ajuntament-levant.es',
       label: 'Portal Municipal · Taxes, Empadronats i PIN',
       contextTag: 'Empadronats, PIN i focus',
     },

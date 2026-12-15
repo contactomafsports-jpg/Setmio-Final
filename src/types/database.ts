@@ -582,6 +582,7 @@ export interface Product {
   stock: number;
   isFeatured: boolean;
   imageUrl: string;
+  images?: string[];
   description: string;
   specs: Record<string, string>;
 }

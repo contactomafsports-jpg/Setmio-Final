@@ -128,7 +128,7 @@ export const IT_SOLUTIONS: SolutionsCopy = {
       contextTag: 'Lezioni, carnet e note',
     },
     administraciones: {
-      domain: 'sport.comune-esempio.it',
+      domain: 'sport.comune-riviera.it',
       label: 'Portale Comunale · Residenti e PIN',
       contextTag: 'Residenti, PIN e luci LED',
     },

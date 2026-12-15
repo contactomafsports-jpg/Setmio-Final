@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { SAN_MATEO_MEDIA } from '../../data/initialData';
 import { getContrastTextColor, getClubFontStack } from '../../lib/clubTheme';
 import { formatEuro } from '../../lib/format';
-import { TenantBranding } from '../../types/database';
+import { TenantBranding, TenantDomain } from '../../types/database';
 import {
   Palette,
   Eye,
@@ -28,6 +28,14 @@ import {
   Search,
   ChevronDown,
   ChevronUp,
+  ExternalLink,
+  Copy,
+  ShieldCheck,
+  RefreshCw,
+  Plus,
+  ArrowRightLeft,
+  Clock,
+  Star,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { AdminHorizontalScroll, AdminTaskSheet } from './AdminUI';
@@ -172,7 +180,30 @@ const normalizeHex = (value: string, fallback: string) => {
   return fallback;
 };
 
-export const AdminWebEditor: React.FC = () => {
+interface DomainRedirectRule {
+  id: string;
+  from: string;
+  to: string;
+  code: '301' | '302';
+  active: boolean;
+}
+
+const RESERVED_SETMIO_SLUGS = new Set([
+  'admin',
+  'app',
+  'api',
+  'www',
+  'setmio',
+  'club',
+  'soporte',
+  'demo',
+  'ayuda',
+  'padel-norte',
+]);
+
+export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> = ({
+  initialSection = 'editor',
+}) => {
   const {
     currentTenant,
     updateCurrentTenant,
@@ -181,6 +212,7 @@ export const AdminWebEditor: React.FC = () => {
     courts,
     updateCourtRate,
     setClubTheme,
+    setCurrentView,
     triggerDemoToast,
   } = useApp();
 
@@ -190,6 +222,7 @@ export const AdminWebEditor: React.FC = () => {
 
   const logoInputRef = useRef<HTMLInputElement>(null);
   const faviconInputRef = useRef<HTMLInputElement>(null);
+  const domainFooterRef = useRef<HTMLElement>(null);
 
   const [pagesList, setPagesList] = useState<PublicPageConfigItem[]>(() => {
     try {
@@ -268,7 +301,7 @@ export const AdminWebEditor: React.FC = () => {
     currentTenant.branding.ogImageUrl || SAN_MATEO_MEDIA.hero
   );
 
-  // Precios de Pistas (Narón) editables desde Marca Blanca
+  // Precios de Pistas (Narón) editables desde Web y dominio
   const sanMateoCourts = courts.filter(
     (c) => (!c.tenantId || c.tenantId === currentTenant.id) && (!c.venueId || c.venueId === 'venue-san-mateo')
   );
@@ -279,6 +312,193 @@ export const AdminWebEditor: React.FC = () => {
     });
     return map;
   });
+
+  // Dominio gratis editable, disponibilidad, personalizado, DNS, SSL y redirecciones
+  const [freeSlug, setFreeSlug] = useState<string>(currentTenant.slug || 'sanmateo');
+  const [slugCheckState, setSlugCheckState] = useState<'idle' | 'available' | 'taken' | 'invalid'>('idle');
+  const [customDomainInput, setCustomDomainInput] = useState<string>('');
+  const [selectedDnsDomainId, setSelectedDnsDomainId] = useState<string | null>(null);
+  const [verifyingDomainId, setVerifyingDomainId] = useState<string | null>(null);
+  const [copiedUrlKey, setCopiedUrlKey] = useState<string | null>(null);
+  const [newRedirectFrom, setNewRedirectFrom] = useState<string>('');
+  const [newRedirectTo, setNewRedirectTo] = useState<string>('');
+  const [newRedirectCode, setNewRedirectCode] = useState<'301' | '302'>('301');
+  const [redirects, setRedirects] = useState<DomainRedirectRule[]>(() => {
+    try {
+      const saved = localStorage.getItem(`setmio_domain_redirects_${currentTenant.id}`);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // fallback
+    }
+    return [
+      { id: 'red-1', from: '/reservas', to: '/pistas', code: '301', active: true },
+      { id: 'red-2', from: '/clases', to: '/escuela', code: '301', active: true },
+    ];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(`setmio_domain_redirects_${currentTenant.id}`, JSON.stringify(redirects));
+    } catch {
+      // ignore storage errors
+    }
+  }, [redirects, currentTenant.id]);
+
+  useEffect(() => {
+    if (initialSection === 'domain') {
+      setTimeout(() => {
+        domainFooterRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
+  }, [initialSection]);
+
+  const sanitizeSubdomainSlug = (raw: string) =>
+    raw
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9-]/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
+
+  const handleCheckSlugAvailability = (candidateRaw?: string) => {
+    const clean = sanitizeSubdomainSlug(candidateRaw ?? freeSlug);
+    setFreeSlug(clean);
+    if (!clean || clean.length < 3) {
+      setSlugCheckState('invalid');
+      return 'invalid' as const;
+    }
+    if (RESERVED_SETMIO_SLUGS.has(clean) && clean !== currentTenant.slug) {
+      setSlugCheckState('taken');
+      return 'taken' as const;
+    }
+    setSlugCheckState('available');
+    return 'available' as const;
+  };
+
+  const handleSaveFreeSubdomain = () => {
+    const status = handleCheckSlugAvailability(freeSlug);
+    if (status === 'invalid') {
+      triggerDemoToast('Subdominio no válido', 'Usa al menos 3 letras o números sin espacios.', 'warning');
+      return;
+    }
+    if (status === 'taken') {
+      triggerDemoToast('Subdominio ocupado', `"${freeSlug}.setmio.es" no está disponible.`, 'warning');
+      return;
+    }
+    const freeHostname = `${freeSlug}.setmio.es`;
+    const hasFreeDomain = currentTenant.domains.some((d) => !d.isCustom);
+    const updatedDomains: TenantDomain[] = hasFreeDomain
+      ? currentTenant.domains.map((d) => (!d.isCustom ? { ...d, hostname: freeHostname, status: 'active', sslActive: true } : d))
+      : [
+          ...currentTenant.domains,
+          {
+            id: `dom-free-${Date.now()}`,
+            tenantId: currentTenant.id,
+            hostname: freeHostname,
+            isPrimary: currentTenant.domains.length === 0,
+            isCustom: false,
+            status: 'active',
+            dnsExpected: {
+              type: 'CNAME',
+              name: freeSlug,
+              value: 'clubs.setmio.es',
+              ttl: 3600,
+            },
+            sslActive: true,
+          },
+        ];
+    updateCurrentTenant({ slug: freeSlug, domains: updatedDomains });
+    triggerDemoToast('Subdominio actualizado', `Dirección gratuita activa: ${freeHostname}`, 'success');
+  };
+
+  const handleAddCustomDomainInline = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = customDomainInput.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
+    if (!clean || !clean.includes('.')) {
+      triggerDemoToast('Dominio no válido', 'Introduce un dominio propio válido, por ejemplo padelsanmateo.es', 'warning');
+      return;
+    }
+    if (currentTenant.domains.some((d) => d.hostname.toLowerCase() === clean)) {
+      triggerDemoToast('Dominio ya conectado', `"${clean}" ya figura en la lista del club.`, 'warning');
+      return;
+    }
+    const newDom: TenantDomain = {
+      id: `dom-${Date.now()}`,
+      tenantId: currentTenant.id,
+      hostname: clean,
+      isPrimary: false,
+      isCustom: true,
+      status: 'pending_verification',
+      dnsExpected: {
+        type: 'CNAME',
+        name: clean.startsWith('www.') ? 'www' : '@',
+        value: 'cname.vercel-dns.com',
+        ttl: 3600,
+      },
+      sslActive: false,
+    };
+    updateCurrentTenant({ domains: [...currentTenant.domains, newDom] });
+    setCustomDomainInput('');
+    setSelectedDnsDomainId(newDom.id);
+    triggerDemoToast('Dominio añadido', `Configura el CNAME para ${clean} y verifica SSL.`, 'success');
+  };
+
+  const handleVerifyDomain = (domainId: string) => {
+    setVerifyingDomainId(domainId);
+    setTimeout(() => {
+      setVerifyingDomainId(null);
+      updateCurrentTenant({
+        domains: currentTenant.domains.map((d) =>
+          d.id === domainId ? { ...d, status: 'active', sslActive: true, dnsVerifiedAt: new Date().toISOString() } : d
+        ),
+      });
+      triggerDemoToast('DNS y SSL activos', 'Certificado SSL emitido y enrutamiento operativo.', 'success');
+    }, 650);
+  };
+
+  const handleSetPrimaryDomain = (domainId: string) => {
+    updateCurrentTenant({
+      domains: currentTenant.domains.map((d) => ({ ...d, isPrimary: d.id === domainId })),
+    });
+    triggerDemoToast('Dominio principal actualizado', 'Todas las URLs públicas usarán este dominio.', 'success');
+  };
+
+  const handleDeleteCustomDomain = (dom: TenantDomain) => {
+    if (dom.isPrimary || !dom.isCustom) {
+      triggerDemoToast('No permitido', 'No puedes eliminar el dominio principal o gratuito.', 'warning');
+      return;
+    }
+    updateCurrentTenant({ domains: currentTenant.domains.filter((d) => d.id !== dom.id) });
+    if (selectedDnsDomainId === dom.id) setSelectedDnsDomainId(null);
+    triggerDemoToast('Dominio desconectado', `Se ha eliminado ${dom.hostname}.`, 'info');
+  };
+
+  const handleCopyValue = (text: string, key: string) => {
+    navigator.clipboard?.writeText(text);
+    setCopiedUrlKey(key);
+    triggerDemoToast('Copiado', `${text} copiado al portapapeles.`, 'info');
+    setTimeout(() => setCopiedUrlKey(null), 1600);
+  };
+
+  const handleAddRedirect = (e: React.FormEvent) => {
+    e.preventDefault();
+    const fromClean = newRedirectFrom.trim().startsWith('/') ? newRedirectFrom.trim() : `/${newRedirectFrom.trim()}`;
+    const toClean = newRedirectTo.trim().startsWith('/') || newRedirectTo.trim().startsWith('http')
+      ? newRedirectTo.trim()
+      : `/${newRedirectTo.trim()}`;
+    if (fromClean === '/' || !newRedirectTo.trim()) {
+      triggerDemoToast('Ruta incompleta', 'Indica ruta origen y destino para la redirección.', 'warning');
+      return;
+    }
+    setRedirects((prev) => [
+      { id: `red-${Date.now()}`, from: fromClean, to: toClean, code: newRedirectCode, active: true },
+      ...prev,
+    ]);
+    setNewRedirectFrom('');
+    setNewRedirectTo('');
+    triggerDemoToast('Redirección añadida', `${fromClean} → ${toClean} (${newRedirectCode})`, 'success');
+  };
 
   useEffect(() => {
     setLogoUrl(currentTenant.branding.logoUrl || '');
@@ -528,14 +748,23 @@ export const AdminWebEditor: React.FC = () => {
   const previewFonts = getClubFontStack(fontFamily);
   const isPreviewDark = publicThemeMode === 'dark';
 
+  const primaryDomain = currentTenant.domains.find((d) => d.isPrimary) || currentTenant.domains[0];
+  const freeSubdomainObj = currentTenant.domains.find((d) => !d.isCustom);
+  const freeSubdomainHost = freeSubdomainObj?.hostname || `${freeSlug || currentTenant.slug || 'sanmateo'}.setmio.es`;
+  const activePublicUrl = `https://${primaryDomain?.hostname || freeSubdomainHost}`;
+  const selectedDnsDomain =
+    currentTenant.domains.find((d) => d.id === selectedDnsDomainId) ||
+    currentTenant.domains.find((d) => d.isCustom) ||
+    primaryDomain;
+
   return (
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
       <AdminSectionHeader
-        title="Marca Blanca"
+        title="Web y dominio"
         showVenueChip={false}
-        titleBadge={
+        rightSlot={
           <span
-            className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+            className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full border whitespace-nowrap shrink-0 ${
               publishStatus === 'published'
                 ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/50'
                 : 'bg-slate-100 dark:bg-[#0E2239] text-slate-600 dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
@@ -549,58 +778,68 @@ export const AdminWebEditor: React.FC = () => {
             <span>{publishStatus === 'published' ? 'Publicado' : 'Borrador'}</span>
           </span>
         }
-        rightSlot={
-          <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-            <div className="hidden sm:flex items-center bg-slate-100 dark:bg-[#071220] p-1 rounded-full border border-slate-200/80 dark:border-[#1A314D]">
-              <button
-                type="button"
-                onClick={() => setPreviewDevice('desktop')}
-                className={`w-9 h-9 rounded-full inline-flex items-center justify-center text-xs font-bold transition cursor-pointer ${
-                  previewDevice === 'desktop'
-                    ? 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229] shadow-2xs'
-                    : 'text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white'
-                }`}
-                title="Vista de Escritorio"
-                aria-label="Vista de Escritorio"
-              >
-                <Monitor className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreviewDevice('mobile')}
-                className={`w-9 h-9 rounded-full inline-flex items-center justify-center text-xs font-bold transition cursor-pointer ${
-                  previewDevice === 'mobile'
-                    ? 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229] shadow-2xs'
-                    : 'text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white'
-                }`}
-                title="Vista Móvil"
-                aria-label="Vista Móvil"
-              >
-                <Smartphone className="w-4 h-4" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleSaveDraft}
-              className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-[#1A314D] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs whitespace-nowrap"
-              title="Guardar borrador"
-            >
-              <Save className="w-3.5 h-3.5 shrink-0" />
-              <span>Guardar</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handlePublishLive}
-              className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-2xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
-            >
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Publicar</span>
-            </button>
-          </div>
-        }
       />
+
+      {/* Botonera principal bajo el título: Ver web · Guardar · Publicar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCurrentView('public')}
+            className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-bold text-xs border border-slate-200/80 dark:border-[#1A314D] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs whitespace-nowrap"
+          >
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+            <span>Ver web</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSaveDraft}
+            className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-slate-200/80 dark:border-[#1A314D] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs whitespace-nowrap"
+          >
+            <Save className="w-3.5 h-3.5 shrink-0" />
+            <span>Guardar</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePublishLive}
+            className="min-h-[44px] px-5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-2xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>Publicar</span>
+          </button>
+        </div>
+
+        <div className="hidden sm:flex items-center bg-slate-100 dark:bg-[#071220] p-1 rounded-full border border-slate-200/80 dark:border-[#1A314D] shrink-0">
+          <button
+            type="button"
+            onClick={() => setPreviewDevice('desktop')}
+            className={`w-9 h-9 rounded-full inline-flex items-center justify-center text-xs font-bold transition cursor-pointer ${
+              previewDevice === 'desktop'
+                ? 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229] shadow-2xs'
+                : 'text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white'
+            }`}
+            title="Vista de Escritorio"
+            aria-label="Vista de Escritorio"
+          >
+            <Monitor className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setPreviewDevice('mobile')}
+            className={`w-9 h-9 rounded-full inline-flex items-center justify-center text-xs font-bold transition cursor-pointer ${
+              previewDevice === 'mobile'
+                ? 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229] shadow-2xs'
+                : 'text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white'
+            }`}
+            title="Vista Móvil"
+            aria-label="Vista Móvil"
+          >
+            <Smartphone className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start mb-8">
         {/* Columna Izquierda: Configuración */}
@@ -1669,6 +1908,449 @@ export const AdminWebEditor: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Pie unificado: Dominio gratis editable, disponibilidad, personalizado, DNS, SSL, redirecciones, copiar y abrir */}
+      <section
+        id="web-domain-footer"
+        ref={domainFooterRef}
+        className="space-y-4 pt-2"
+      >
+        <div className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 sm:p-6 shadow-2xs space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#1A314D] pb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] flex items-center justify-center shrink-0">
+                <Globe className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
+                  Dominio, DNS, SSL y redirecciones
+                </h2>
+                <p className="text-xs text-[#64748B] dark:text-slate-400">
+                  Gestiona el subdominio incluido, tu dominio propio, certificados SSL y reglas de redirección.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleCopyValue(activePublicUrl, 'active-public')}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1.5 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] transition cursor-pointer whitespace-nowrap"
+              >
+                {copiedUrlKey === 'active-public' ? (
+                  <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>{copiedUrlKey === 'active-public' ? 'Copiado' : 'Copiar'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCurrentView('public')}
+                className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-95 transition cursor-pointer whitespace-nowrap"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Abrir</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {/* 1. Dominio gratis editable + comprobación de disponibilidad */}
+            <div className="p-4 rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                  Dominio gratuito Setmio
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]">
+                  Incluido · SSL
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex-1 flex items-center rounded-[15px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden focus-within:ring-2 focus-within:ring-[#0B1A2D]/20 dark:focus-within:ring-[#B7F229]/40">
+                  <input
+                    type="text"
+                    value={freeSlug}
+                    onChange={(e) => {
+                      setFreeSlug(e.target.value.toLowerCase());
+                      setSlugCheckState('idle');
+                    }}
+                    placeholder="sanmateo"
+                    className="flex-1 min-h-[42px] px-3 py-2 bg-transparent text-xs font-mono font-bold text-[#0B1A2D] dark:text-white focus:outline-none"
+                  />
+                  <span className="px-3 text-xs font-mono font-semibold text-[#64748B] dark:text-slate-400 border-l border-[#E5E7EB] dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] self-stretch flex items-center">
+                    .setmio.es
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleCheckSlugAvailability()}
+                  className="min-h-[42px] px-3.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer whitespace-nowrap"
+                >
+                  Comprobar disponibilidad
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2">
+                  {slugCheckState === 'available' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>Disponible: {freeSlug}.setmio.es</span>
+                    </span>
+                  )}
+                  {slugCheckState === 'taken' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-[11px] font-bold">
+                      No disponible
+                    </span>
+                  )}
+                  {slugCheckState === 'invalid' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[11px] font-bold">
+                      Mínimo 3 caracteres alfanuméricos
+                    </span>
+                  )}
+                  {slugCheckState === 'idle' && (
+                    <span className="text-[11px] font-mono text-[#64748B] dark:text-slate-400">
+                      https://{freeSubdomainHost}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleCopyValue(`https://${freeSubdomainHost}`, 'free-sub')}
+                    className="min-h-[34px] px-3 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>{copiedUrlKey === 'free-sub' ? 'Copiado' : 'Copiar'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveFreeSubdomain}
+                    className="min-h-[34px] px-3.5 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-[11px] font-bold cursor-pointer"
+                  >
+                    Guardar dirección
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Dominio personalizado + SSL */}
+            <div className="p-4 rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                  Dominio personalizado y SSL
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#64748B] dark:text-slate-400">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                  <span>TLS 1.3 automático</span>
+                </span>
+              </div>
+
+              <form onSubmit={handleAddCustomDomainInline} className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={customDomainInput}
+                  onChange={(e) => setCustomDomainInput(e.target.value)}
+                  placeholder="padelsanmateo.es"
+                  className="flex-1 min-h-[42px] px-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] font-mono text-xs text-[#0B1A2D] dark:text-white"
+                />
+                <button
+                  type="submit"
+                  className="min-h-[42px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Vincular dominio</span>
+                </button>
+              </form>
+
+              <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] rounded-[15px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
+                {currentTenant.domains.map((dom) => {
+                  const isVerified = dom.status === 'active';
+                  const isVerifying = verifyingDomainId === dom.id;
+                  return (
+                    <div key={dom.id} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="font-mono font-bold text-[#0B1A2D] dark:text-white truncate">
+                          {dom.hostname}
+                        </span>
+                        {dom.isPrimary && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] text-[10px] font-bold">
+                            Principal
+                          </span>
+                        )}
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            isVerified
+                              ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                              : 'bg-slate-100 dark:bg-[#071220] text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {isVerified ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                          <span>{isVerified ? 'SSL activo' : 'DNS pendiente'}</span>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        {!isVerified && (
+                          <button
+                            type="button"
+                            onClick={() => handleVerifyDomain(dom.id)}
+                            disabled={isVerifying}
+                            className="min-h-[32px] px-2.5 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <RefreshCw className={`w-3 h-3 ${isVerifying ? 'animate-spin' : ''}`} />
+                            <span>Verificar</span>
+                          </button>
+                        )}
+                        {!dom.isPrimary && isVerified && (
+                          <button
+                            type="button"
+                            onClick={() => handleSetPrimaryDomain(dom.id)}
+                            className="min-h-[32px] px-2.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            title="Definir como principal"
+                          >
+                            <Star className="w-3 h-3" />
+                            <span>Principal</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleCopyValue(`https://${dom.hostname}`, dom.id)}
+                          className="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                          title="Copiar URL"
+                        >
+                          {copiedUrlKey === dom.id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCurrentView('public')}
+                          className="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-[#B7F229] cursor-pointer"
+                          title="Abrir web"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </button>
+                        {dom.isCustom && !dom.isPrimary && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCustomDomain(dom)}
+                            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-rose-600 cursor-pointer"
+                            title="Eliminar dominio"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Tabla DNS + Redirecciones */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                    Registros DNS ({selectedDnsDomain?.hostname})
+                  </div>
+                  <div className="text-[11px] text-[#64748B] dark:text-slate-400">
+                    Propagación automática y verificación SSL Let's Encrypt
+                  </div>
+                </div>
+                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229]">
+                  {selectedDnsDomain?.status === 'active' ? 'SSL Activo' : 'Pendiente'}
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-[10px] uppercase tracking-wider text-[#64748B] border-b border-[#E5E7EB] dark:border-[#1A314D]">
+                    <tr>
+                      <th className="py-2.5 px-4">Tipo</th>
+                      <th className="py-2.5 px-3">Host</th>
+                      <th className="py-2.5 px-3">Destino</th>
+                      <th className="py-2.5 px-4 text-right">Copiar</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-mono text-[11px] bg-white dark:bg-[#0E2239]">
+                    <tr>
+                      <td className="py-2.5 px-4 font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                        {selectedDnsDomain?.dnsExpected?.type || 'CNAME'}
+                      </td>
+                      <td className="py-2.5 px-3 font-semibold">{selectedDnsDomain?.dnsExpected?.name || '@'}</td>
+                      <td className="py-2.5 px-3 truncate max-w-[170px]">
+                        {selectedDnsDomain?.dnsExpected?.value || 'cname.vercel-dns.com'}
+                      </td>
+                      <td className="py-2.5 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopyValue(
+                              selectedDnsDomain?.dnsExpected?.value || 'cname.vercel-dns.com',
+                              'dns-root'
+                            )
+                          }
+                          className="inline-flex items-center gap-1 text-[11px] font-sans font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer"
+                        >
+                          <Copy className="w-3 h-3" />
+                          <span>{copiedUrlKey === 'dns-root' ? 'Copiado' : 'Copiar'}</span>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 px-4 font-bold text-[#0B1A2D] dark:text-[#B7F229]">CNAME</td>
+                      <td className="py-2.5 px-3 font-semibold">www</td>
+                      <td className="py-2.5 px-3">cname.vercel-dns.com</td>
+                      <td className="py-2.5 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyValue('cname.vercel-dns.com', 'dns-www')}
+                          className="inline-flex items-center gap-1 text-[11px] font-sans font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer"
+                        >
+                          <Copy className="w-3 h-3" />
+                          <span>{copiedUrlKey === 'dns-www' ? 'Copiado' : 'Copiar'}</span>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* 4. Redirecciones */}
+            <div className="p-4 rounded-[20px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-white">
+                  <ArrowRightLeft className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                  <span>Redirecciones URL</span>
+                </div>
+                <span className="text-[11px] tabular-nums text-[#64748B] dark:text-slate-400">
+                  {redirects.filter((r) => r.active).length} activas
+                </span>
+              </div>
+
+              <form onSubmit={handleAddRedirect} className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input
+                  type="text"
+                  value={newRedirectFrom}
+                  onChange={(e) => setNewRedirectFrom(e.target.value)}
+                  placeholder="/origen"
+                  className="sm:col-span-4 min-h-[38px] px-3 rounded-[14px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] font-mono text-xs"
+                />
+                <input
+                  type="text"
+                  value={newRedirectTo}
+                  onChange={(e) => setNewRedirectTo(e.target.value)}
+                  placeholder="/destino"
+                  className="sm:col-span-4 min-h-[38px] px-3 rounded-[14px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] font-mono text-xs"
+                />
+                <select
+                  value={newRedirectCode}
+                  onChange={(e) => setNewRedirectCode(e.target.value as '301' | '302')}
+                  className="sm:col-span-2 min-h-[38px] px-2 rounded-[14px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold"
+                >
+                  <option value="301">301</option>
+                  <option value="302">302</option>
+                </select>
+                <button
+                  type="submit"
+                  className="sm:col-span-2 min-h-[38px] rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer"
+                >
+                  Añadir
+                </button>
+              </form>
+
+              <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] rounded-[15px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
+                {redirects.map((rule) => (
+                  <div key={rule.id} className="px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 min-w-0 font-mono text-[11px]">
+                      <span className="px-1.5 py-0.5 rounded bg-[#F5F7F8] dark:bg-[#071220] text-[10px] font-bold">
+                        {rule.code}
+                      </span>
+                      <span className="truncate font-semibold text-[#0B1A2D] dark:text-white">{rule.from}</span>
+                      <span className="text-[#64748B]">→</span>
+                      <span className="truncate text-[#64748B] dark:text-slate-300">{rule.to}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRedirects((prev) =>
+                            prev.map((r) => (r.id === rule.id ? { ...r, active: !r.active } : r))
+                          )
+                        }
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${
+                          rule.active
+                            ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                            : 'bg-slate-100 dark:bg-[#071220] text-slate-500'
+                        }`}
+                      >
+                        {rule.active ? 'Activa' : 'Pausada'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRedirects((prev) => prev.filter((r) => r.id !== rule.id))}
+                        className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-rose-600 cursor-pointer"
+                        title="Eliminar redirección"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* 5. Accesos directos Copiar / Abrir */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            {[
+              { id: 'ep-web', label: 'Web Pública', url: activePublicUrl, onOpen: () => setCurrentView('public') },
+              { id: 'ep-app', label: 'App Jugador', url: `${activePublicUrl}/app`, onOpen: () => setCurrentView('player') },
+              {
+                id: 'ep-admin',
+                label: 'Gestión Privada',
+                url: `${activePublicUrl}/gestion`,
+                onOpen: () => triggerDemoToast('Panel activo', 'Estás en la consola de gestión del club.', 'info'),
+              },
+            ].map((ep) => (
+              <div
+                key={ep.id}
+                className="p-3.5 rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">{ep.label}</div>
+                  <div className="text-[11px] font-mono text-[#64748B] dark:text-slate-400 truncate">{ep.url}</div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleCopyValue(ep.url, ep.id)}
+                    className="min-h-[34px] px-2.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {copiedUrlKey === ep.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedUrlKey === ep.id ? 'Copiado' : 'Copiar'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={ep.onOpen}
+                    className="min-h-[34px] px-2.5 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    <span>Abrir</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Sheet edición página */}
       <AdminTaskSheet

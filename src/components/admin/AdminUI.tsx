@@ -1,7 +1,25 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, ArrowLeft, CheckCircle2, X } from 'lucide-react';
 import type { AdminTab } from '../../context/AppContext';
+
+export function getReactNodeSignature(node: React.ReactNode): string {
+  if (node === null || node === undefined || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(getReactNodeSignature).join('|');
+  if (React.isValidElement<{ children?: React.ReactNode; className?: string }>(node)) {
+    const cls = typeof node.props?.className === 'string' ? node.props.className : '';
+    const childSig = getReactNodeSignature(node.props?.children);
+    const typeName =
+      typeof node.type === 'string'
+        ? node.type
+        : (node.type as { displayName?: string; name?: string })?.displayName ||
+          (node.type as { name?: string })?.name ||
+          'comp';
+    return `${typeName}:${cls}:${childSig}`;
+  }
+  return '';
+}
 
 export type AdminPageArchetype = 'principal' | 'secundaria' | 'detalle' | 'formulario';
 
@@ -141,6 +159,9 @@ export const AdminShellProvider: React.FC<{
   children: React.ReactNode;
 }> = ({ adminTab, primaryTabIds, children }) => {
   const primaryKey = primaryTabIds?.join(',') || '';
+  const primaryTabIdsRef = useRef(primaryTabIds);
+  primaryTabIdsRef.current = primaryTabIds;
+
   const [state, setState] = useState<AdminShellState>(() => ({
     ...DEFAULT_SHELL_STATE,
     pageArchetype: getAdminPageArchetype(adminTab, false, null, primaryTabIds),
@@ -154,7 +175,7 @@ export const AdminShellProvider: React.FC<{
     }
   });
 
-  const toggleSidebarCollapsed = () => {
+  const toggleSidebarCollapsed = useCallback(() => {
     setIsSidebarCollapsed((prev) => {
       const next = !prev;
       if (typeof window !== 'undefined') {
@@ -166,61 +187,100 @@ export const AdminShellProvider: React.FC<{
       }
       return next;
     });
-  };
+  }, []);
 
   useEffect(() => {
-    setState((prev) => ({
-      ...prev,
-      stickyTitle: '',
-      isTitleCollapsed: false,
-      hasEmbeddedDetail: false,
-      pageArchetypeOverride: null,
-      backAction: null,
-      statusBadge: null,
-      pageArchetype: getAdminPageArchetype(adminTab, false, null, primaryTabIds),
-    }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adminTab, primaryKey]);
-
-  const setHeaderSync = (patch: Partial<AdminShellState>) => {
     setState((prev) => {
-      const next: AdminShellState = { ...prev, ...patch };
-      next.pageArchetype = getAdminPageArchetype(
-        adminTab,
-        next.hasEmbeddedDetail,
-        next.pageArchetypeOverride,
-        primaryTabIds
-      );
-      return next;
-    });
-  };
-
-  const setHasEmbeddedDetail = (active: boolean) => {
-    setState((prev) => {
-      if (prev.hasEmbeddedDetail === active) return prev;
+      const nextArchetype = getAdminPageArchetype(adminTab, false, null, primaryTabIdsRef.current);
+      if (
+        prev.stickyTitle === '' &&
+        !prev.isTitleCollapsed &&
+        !prev.hasEmbeddedDetail &&
+        prev.pageArchetypeOverride === null &&
+        prev.backAction === null &&
+        prev.statusBadge === null &&
+        prev.pageArchetype === nextArchetype
+      ) {
+        return prev;
+      }
       return {
         ...prev,
-        hasEmbeddedDetail: active,
-        pageArchetype: getAdminPageArchetype(
-          adminTab,
-          active,
-          prev.pageArchetypeOverride,
-          primaryTabIds
-        ),
+        stickyTitle: '',
+        isTitleCollapsed: false,
+        hasEmbeddedDetail: false,
+        pageArchetypeOverride: null,
+        backAction: null,
+        statusBadge: null,
+        pageArchetype: nextArchetype,
       };
     });
-  };
+  }, [adminTab, primaryKey]);
+
+  const setHeaderSync = useCallback(
+    (patch: Partial<AdminShellState>) => {
+      setState((prev) => {
+        const next: AdminShellState = { ...prev, ...patch };
+        next.pageArchetype = getAdminPageArchetype(
+          adminTab,
+          next.hasEmbeddedDetail,
+          next.pageArchetypeOverride,
+          primaryTabIdsRef.current
+        );
+        const badgeUnchanged =
+          prev.statusBadge === next.statusBadge ||
+          getReactNodeSignature(prev.statusBadge) === getReactNodeSignature(next.statusBadge);
+        if (
+          prev.stickyTitle === next.stickyTitle &&
+          prev.isTitleCollapsed === next.isTitleCollapsed &&
+          prev.pageArchetype === next.pageArchetype &&
+          prev.pageArchetypeOverride === next.pageArchetypeOverride &&
+          prev.hasEmbeddedDetail === next.hasEmbeddedDetail &&
+          (prev.backAction === null) === (next.backAction === null) &&
+          badgeUnchanged
+        ) {
+          return prev;
+        }
+        if (badgeUnchanged && prev.statusBadge !== null && next.statusBadge !== null) {
+          next.statusBadge = prev.statusBadge;
+        }
+        return next;
+      });
+    },
+    [adminTab, primaryKey]
+  );
+
+  const setHasEmbeddedDetail = useCallback(
+    (active: boolean) => {
+      setState((prev) => {
+        if (prev.hasEmbeddedDetail === active) return prev;
+        return {
+          ...prev,
+          hasEmbeddedDetail: active,
+          pageArchetype: getAdminPageArchetype(
+            adminTab,
+            active,
+            prev.pageArchetypeOverride,
+            primaryTabIdsRef.current
+          ),
+        };
+      });
+    },
+    [adminTab, primaryKey]
+  );
+
+  const contextValue = useMemo<AdminShellContextValue>(
+    () => ({
+      ...state,
+      setHeaderSync,
+      setHasEmbeddedDetail,
+      isSidebarCollapsed,
+      toggleSidebarCollapsed,
+    }),
+    [state, setHeaderSync, setHasEmbeddedDetail, isSidebarCollapsed, toggleSidebarCollapsed]
+  );
 
   return (
-    <AdminShellContext.Provider
-      value={{
-        ...state,
-        setHeaderSync,
-        setHasEmbeddedDetail,
-        isSidebarCollapsed,
-        toggleSidebarCollapsed,
-      }}
-    >
+    <AdminShellContext.Provider value={contextValue}>
       {children}
     </AdminShellContext.Provider>
   );
@@ -258,15 +318,21 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
   const sentinelRef = useRef<HTMLDivElement>(null);
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
+  const badgeRef = useRef(badge);
+  badgeRef.current = badge;
+  const badgeSig = getReactNodeSignature(badge);
   const hasBack = Boolean(onBack);
+  const stableBackAction = useCallback(() => {
+    onBackRef.current?.();
+  }, []);
   const { setHeaderSync } = useAdminShell();
 
   useEffect(() => {
     setHeaderSync({
       stickyTitle: compactTitle || title,
-      backAction: hasBack ? () => onBackRef.current?.() : null,
+      backAction: hasBack ? stableBackAction : null,
       hasEmbeddedDetail: variant === 'detalle',
-      statusBadge: variant === 'detalle' ? (badge ?? null) : null,
+      statusBadge: variant === 'detalle' ? (badgeRef.current ?? null) : null,
     });
     return () => {
       setHeaderSync({
@@ -277,8 +343,7 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
         statusBadge: null,
       });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, compactTitle, variant, hasBack, badge]);
+  }, [title, compactTitle, variant, hasBack, badgeSig, setHeaderSync, stableBackAction]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -297,8 +362,7 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
     );
     observer.observe(el);
     return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [setHeaderSync]);
 
   return (
     <div ref={sentinelRef} className={`flex items-start justify-between gap-3 ${className}`}>
@@ -419,12 +483,15 @@ export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
   const sentinelRef = useRef<HTMLDivElement>(null);
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
+  const stableBackAction = useCallback(() => {
+    onBackRef.current();
+  }, []);
   const { setHeaderSync } = useAdminShell();
 
   useEffect(() => {
     setHeaderSync({
       stickyTitle: compactTitle || title,
-      backAction: () => onBackRef.current(),
+      backAction: stableBackAction,
       pageArchetypeOverride: 'formulario',
     });
     return () => {
@@ -435,8 +502,7 @@ export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
         pageArchetypeOverride: null,
       });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, compactTitle]);
+  }, [title, compactTitle, setHeaderSync, stableBackAction]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -455,8 +521,7 @@ export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
     );
     observer.observe(el);
     return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [setHeaderSync]);
 
   return (
     <div className={`space-y-2.5 ${className}`}>
@@ -961,6 +1026,7 @@ export const AdminFormFooter: React.FC<AdminFormFooterProps> = ({
         >
           {submitLabel}
         </button>
+      </div>
       </div>
     </footer>
   );

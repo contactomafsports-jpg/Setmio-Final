@@ -1,9 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Building2, Check, ChevronDown, Layers } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
-import { AdminCollapsibleTitle, useAdminShell } from './AdminUI';
+import { AdminCollapsibleTitle, getReactNodeSignature, useAdminShell } from './AdminUI';
 
 export interface AdminSectionHeaderProps {
   title: string;
@@ -86,6 +86,13 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   const resolvedBack = onBack || (!isPrincipal ? defaultSecondaryBack : undefined);
   const resolvedBackRef = useRef(resolvedBack);
   resolvedBackRef.current = resolvedBack;
+  const hasResolvedBack = Boolean(resolvedBack);
+  const stableSecondaryBack = useCallback(() => {
+    resolvedBackRef.current?.();
+  }, []);
+  const rightDatumRef = useRef(rightDatum);
+  rightDatumRef.current = rightDatum;
+  const rightDatumSig = getReactNodeSignature(rightDatum);
 
   // Sincroniza vistas secundarias (Todas, TPV Pagos/Productos, Detalle producto tienda) con cabecera fija al salir el título
   useEffect(() => {
@@ -93,8 +100,8 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     setHeaderSync({
       pageArchetypeOverride: variant === 'secondary' ? 'secundaria' : null,
       stickyTitle: compactTitle || title,
-      backAction: resolvedBackRef.current ? () => resolvedBackRef.current?.() : null,
-      statusBadge: rightDatum ?? null,
+      backAction: hasResolvedBack ? stableSecondaryBack : null,
+      statusBadge: rightDatumRef.current ?? null,
     });
     return () => {
       setHeaderSync({
@@ -105,8 +112,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
         statusBadge: null,
       });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPrincipal, variant, title, compactTitle, rightDatum]);
+  }, [isPrincipal, variant, title, compactTitle, hasResolvedBack, rightDatumSig, setHeaderSync, stableSecondaryBack]);
 
   useEffect(() => {
     if (isPrincipal) return;
@@ -126,25 +132,26 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     );
     observer.observe(el);
     return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPrincipal]);
+  }, [isPrincipal, setHeaderSync]);
+
+  const fallbackVenueId = concreteVenues[0]?.id;
+  const onVenueSelectRef = useRef(onVenueSelect);
+  onVenueSelectRef.current = onVenueSelect;
 
   // Enforce single operational venue whenever 'Todas' is not allowed (e.g. TPV, Agenda, Partidas, etc.)
   useEffect(() => {
     if (!showVenueChip || !hasMultipleVenues || allowAllVenues) return;
-    if (selectedVenueId === 'all' && concreteVenues.length > 0) {
-      const fallbackVenueId = concreteVenues[0].id;
+    if (selectedVenueId === 'all' && fallbackVenueId) {
       setSelectedVenueId(fallbackVenueId);
-      onVenueSelect?.(fallbackVenueId);
+      onVenueSelectRef.current?.(fallbackVenueId);
     }
   }, [
     showVenueChip,
     hasMultipleVenues,
     allowAllVenues,
     selectedVenueId,
-    concreteVenues,
+    fallbackVenueId,
     setSelectedVenueId,
-    onVenueSelect,
   ]);
 
   useEffect(() => {

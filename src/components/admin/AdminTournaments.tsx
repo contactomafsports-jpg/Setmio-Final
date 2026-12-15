@@ -7,6 +7,7 @@ import {
   TournamentBracketMatch,
 } from '../../types/database';
 import {
+  ArrowLeft,
   ArrowRight,
   Award,
   Calendar,
@@ -888,6 +889,75 @@ export const AdminTournaments: React.FC = () => {
     });
   };
 
+  const handleOpenBasesViewer = () => {
+    if (!selectedTournament) return;
+    setActaViewerDoc({
+      kind: 'recibo',
+      id: `bases-${selectedTournament.id}`,
+      number: `REG-${selectedTournament.id.toUpperCase()}`,
+      title: `Bases Oficiales · ${selectedTournament.title}`,
+      subtitle: `${selectedTournament.venueName || currentTenant.name} · ${selectedTournament.dates}`,
+      issueDate: selectedTournament.dates,
+      statusLabel: STATUS_LABELS[selectedTournament.status],
+      statusTone:
+        selectedTournament.status === 'registration_open' || selectedTournament.status === 'completed'
+          ? 'paid'
+          : 'pending',
+      venueName: selectedTournament.venueName || currentTenant.name,
+      paymentMethodLabel: selectedTournament.format
+        ? FORMAT_LABELS[selectedTournament.format]
+        : 'Eliminación directa',
+      issuer: {
+        label: 'Organiza',
+        name: selectedTournament.venueName || currentTenant.name,
+        address: currentTenant.branding?.heroSubtitle || 'Comité oficial de competición del club',
+      },
+      recipient: {
+        label: 'División / Ranking',
+        name: selectedTournament.rankingCategory || 'Circuito Oficial del Club',
+        email: currentTenant.slug ? `competicion@${currentTenant.slug}.es` : undefined,
+      },
+      items: [
+        {
+          id: 'reg-fee',
+          description: 'Cuota de inscripción oficial (por jugador)',
+          subtitle: `${selectedTournament.categories.length} categoría(s) disponibles`,
+          quantity: 1,
+          unitPrice: selectedTournament.entryFee,
+          total: selectedTournament.entryFee,
+          badge: 'Inscripción',
+        },
+        {
+          id: 'reg-ball',
+          description: `Bola oficial: ${selectedTournament.officialBall || 'Bullpadel Next Pro'}`,
+          subtitle: 'Bolas nuevas en cada ronda del cuadro principal',
+          total: 0,
+          badge: 'Material',
+        },
+        {
+          id: 'reg-pack',
+          description: `Welcome pack: ${selectedTournament.welcomePack || 'Camiseta técnica oficial + Overgrip'}`,
+          subtitle: 'Entrega en recepción el día del debut',
+          total: 0,
+          badge: 'Pack',
+        },
+        {
+          id: 'reg-prizes',
+          description: `Premios y trofeos: ${selectedTournament.prizes}`,
+          subtitle: `Puntos ranking: Campeón ${selectedTournament.rankingPoints?.champion ?? 500} pts · Finalista ${selectedTournament.rankingPoints?.finalist ?? 320} pts`,
+          total: 0,
+          badge: 'Premios',
+        },
+      ],
+      total: selectedTournament.entryFee,
+      notes:
+        selectedTournament.rulesSummary ||
+        selectedTournament.description ||
+        'Partidos al mejor de 3 sets con punto de oro en iguales. Normativa oficial del club.',
+      shareRecipientHint: `${selectedTournament.title}`,
+    });
+  };
+
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTournament) return;
@@ -1564,168 +1634,171 @@ export const AdminTournaments: React.FC = () => {
         </div>
       ) : (
         /* ======================================================================
-           VISTA 2: PÁGINA DETALLE DEL TORNEO (/gestion/competiciones/[id])
+           VISTA 2: PÁGINA DETALLE DEL TORNEO (ESTILO PRIMERA SECCIÓN PRO PLAYER)
            ====================================================================== */
-        <div className="space-y-5 pt-1 animate-in fade-in duration-150 motion-reduce:animate-none">
-          <AdminCollapsibleTitle
-            variant="detalle"
-            eyebrow="Competiciones"
-            title={selectedTournament.title}
-            onBack={handleBackToList}
-            badge={
-              <span
-                className={`px-2.5 py-1 rounded-full font-bold text-[10px] uppercase whitespace-nowrap ${
-                  selectedTournament.status === 'registration_open'
-                    ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/40'
-                    : selectedTournament.status === 'in_progress'
-                    ? 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/30'
-                    : 'bg-[#F5F7F8] dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
-                }`}
-              >
-                {STATUS_LABELS[selectedTournament.status]}
-              </span>
-            }
-            rightSlot={
-              <span className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums font-semibold whitespace-nowrap">
-                {selectedTournament.dates}
-              </span>
-            }
-          />
+        <div className="space-y-6 pt-1 animate-in fade-in duration-150 motion-reduce:animate-none">
+          {/* Hero principal estilo primera sección Pro Player con imagen de fondo + estado + barra scroll pestañas */}
+          <div className="relative rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] overflow-hidden text-white shadow-sm">
+            <img
+              src={selectedTournament.bannerUrl}
+              alt={selectedTournament.title}
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover opacity-35"
+            />
+            <div className="absolute inset-0 bg-gradient-to-br from-[#0B1A2D]/95 via-[#0B1A2D]/82 to-[#0B1A2D]/68" />
 
-          {/* Pestañas fijas: Resumen Inscripciones Cuadros Partidos Bases Ajustes */}
-          <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-16 z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 py-2.5 bg-[#F5F7F8]/95 dark:bg-[#071220]/95 backdrop-blur-md border-b border-[#E5E7EB] dark:border-[#1A314D]">
-            <AdminHorizontalScroll
-              fadeSurface="deep"
-              trackClassName={`${ADMIN_TABS_TRACK} text-xs font-semibold flex items-center gap-1 w-max`}
-            >
-              {[
-                { id: 'resumen' as const, label: 'Resumen', icon: Award },
-                { id: 'inscripciones' as const, label: `Inscripciones (${realTotalPairs})`, icon: Users },
-                { id: 'cuadros' as const, label: 'Cuadros', icon: GitBranch },
-                { id: 'partidos' as const, label: `Partidos (${tournamentBrackets.length})`, icon: Clock },
-                { id: 'bases' as const, label: 'Bases', icon: FileText },
-                { id: 'ajustes' as const, label: 'Ajustes', icon: Settings },
-              ].map((tab) => {
-                const Icon = tab.icon;
-                const isActive = detailSubTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setDetailSubTab(tab.id)}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0 tabular-nums ${
-                      isActive ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+            <div className="relative z-10 p-5 sm:p-6 space-y-5">
+              {/* Fila superior minimalista: volver + estado + fecha */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleBackToList}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap border border-white/15"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Competiciones</span>
+                </button>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`px-3 py-1 rounded-full font-extrabold text-[11px] uppercase tracking-wide whitespace-nowrap ${
+                      selectedTournament.status === 'registration_open'
+                        ? 'bg-[#B7F229] text-[#0B1A2D]'
+                        : selectedTournament.status === 'in_progress'
+                        ? 'bg-[#8B5CF6] text-white'
+                        : 'bg-white/15 text-white border border-white/20'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5 shrink-0" />
-                    <span>{tab.label}</span>
+                    {STATUS_LABELS[selectedTournament.status]}
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-slate-200 tabular-nums whitespace-nowrap">
+                    {selectedTournament.dates}
+                  </span>
+                </div>
+              </div>
+
+              {/* Título principal + club privado + acciones rápidas */}
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div className="space-y-1.5 min-w-0 max-w-2xl">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-300">
+                    <span className="text-[#B7F229]">
+                      {selectedTournament.venueName || currentTenant.name}
+                    </span>
+                    <span>·</span>
+                    <span>{selectedTournament.rankingCategory || 'Circuito oficial'}</span>
+                  </div>
+                  <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-tight">
+                    {selectedTournament.title}
+                  </h1>
+                  <p className="text-xs sm:text-[13px] text-slate-300 line-clamp-2">
+                    {selectedTournament.description}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenPoster(selectedTournament.bannerUrl)}
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5 text-[#B7F229]" />
+                    <span>Ver cartel</span>
                   </button>
-                );
-              })}
-            </AdminHorizontalScroll>
+
+                  <button
+                    type="button"
+                    onClick={handleOpenBasesViewer}
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-[#C4B5FD]" />
+                    <span>Visor bases</span>
+                  </button>
+
+                  {selectedTournament.status !== 'completed' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedTournamentForInscription(selectedTournament.id);
+                        setPairCategory(selectedTournament.categories[0]?.name || '');
+                        setIsInscriptionModalOpen(true);
+                      }}
+                      className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs shadow-sm transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <Users className="w-3.5 h-3.5" />
+                      <span>Inscribir pareja</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Barra scroll horizontal de pestañas integrada estilo Pro Player */}
+              <div className="pt-4 border-t border-white/12">
+                <AdminHorizontalScroll
+                  fadeSurface="deep"
+                  trackClassName="flex items-center gap-1.5 text-xs font-bold"
+                >
+                  {[
+                    { id: 'resumen' as const, label: 'Resumen', icon: Award },
+                    { id: 'inscripciones' as const, label: `Inscripciones (${realTotalPairs})`, icon: Users },
+                    { id: 'cuadros' as const, label: 'Cuadros', icon: GitBranch },
+                    { id: 'partidos' as const, label: `Partidos (${tournamentBrackets.length})`, icon: Clock },
+                    { id: 'bases' as const, label: 'Bases', icon: FileText },
+                    { id: 'ajustes' as const, label: 'Ajustes', icon: Settings },
+                  ].map((tab) => {
+                    const Icon = tab.icon;
+                    const isActive = detailSubTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setDetailSubTab(tab.id)}
+                        className={`min-h-[38px] px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0 tabular-nums ${
+                          isActive
+                            ? 'bg-[#B7F229] text-[#0B1A2D]'
+                            : 'bg-white/10 hover:bg-white/20 text-slate-200'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </AdminHorizontalScroll>
+              </div>
+            </div>
           </div>
 
           {/* 1. RESUMEN */}
           {detailSubTab === 'resumen' && (
             <div className="space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
-              <div className={`${ADMIN_CARD_CLASS} shadow-sm overflow-hidden flex flex-col md:flex-row`}>
-                <div
-                  onClick={() => handleOpenPoster(selectedTournament.bannerUrl)}
-                  className="relative w-full md:w-64 lg:w-72 h-44 md:h-auto shrink-0 bg-[#0B1A2D] overflow-hidden cursor-pointer group"
-                >
-                  <img
-                    src={selectedTournament.bannerUrl}
-                    alt={selectedTournament.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#0B1A2D]/80 via-transparent to-transparent" />
-
-                  <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                    <span className="px-2.5 py-1 rounded-lg bg-[#B7F229] text-[#0B1A2D] text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
-                      {STATUS_LABELS[selectedTournament.status]}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#0B1A2D]/90 backdrop-blur-xs text-white text-[10px] font-bold border border-white/20">
-                      {selectedTournament.rankingCategory || 'Circuito Oficial'}
-                    </span>
-                  </div>
-                  <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-[#071220]/85 text-white text-[11px] font-bold inline-flex items-center gap-1 border border-white/15">
-                    <Maximize2 className="w-3 h-3 text-[#B7F229]" />
-                    <span>Ampliar cartel</span>
-                  </div>
-                </div>
-
-                <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums font-bold text-[#8B5CF6] dark:text-[#C4B5FD]">
-                      <Calendar className="w-3.5 h-3.5 shrink-0" />
-                      <span>{selectedTournament.dates}</span>
-                      <span>·</span>
-                      <span className="text-[#64748B] dark:text-slate-400 font-medium">
-                        {selectedTournament.venueName || currentTenant.name}
-                      </span>
-                    </div>
-
-                    <p className="text-xs sm:text-[13px] text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl">
-                      {selectedTournament.description}
-                    </p>
-                  </div>
-
-                  <AdminKPIStrip
-                    items={[
-                      {
-                        label: 'Inscripción',
-                        value: formatEuro(selectedTournament.entryFee),
-                        hint: 'por jugador',
-                        tone: 'neutral',
-                      },
-                      {
-                        label: 'Parejas reales',
-                        value: `${realTotalPairs}`,
-                        hint: `${selectedTournament.categories.reduce((acc, c) => acc + c.maxTeams, 0)} plazas máx.`,
-                        tone: 'delta',
-                      },
-                      {
-                        label: 'Categorías',
-                        value: `${selectedTournament.categories.length}`,
-                        hint: 'divisiones oficiales',
-                        tone: 'neutral',
-                      },
-                      {
-                        label: 'Formato',
-                        value: selectedTournament.format ? FORMAT_LABELS[selectedTournament.format] : 'Eliminación',
-                        hint: selectedTournament.officialBall || 'Bola oficial',
-                        tone: 'accent',
-                      },
-                    ]}
-                  />
-
-                  <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenPoster(selectedTournament.bannerUrl)}
-                      className="min-h-[44px] px-4 py-2 rounded-full bg-[#F5F7F8] hover:bg-[#E5E7EB]/70 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] transition flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
-                    >
-                      <ImageIcon className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                      <span>Ver cartel</span>
-                    </button>
-
-                    {selectedTournament.status !== 'completed' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedTournamentForInscription(selectedTournament.id);
-                          setPairCategory(selectedTournament.categories[0]?.name || '');
-                          setIsInscriptionModalOpen(true);
-                        }}
-                        className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer active:scale-95"
-                      >
-                        <Users className="w-4 h-4" />
-                        <span>Inscribir pareja</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <AdminKPIStrip
+                items={[
+                  {
+                    label: 'Inscripción',
+                    value: formatEuro(selectedTournament.entryFee),
+                    hint: 'por jugador',
+                    tone: 'neutral',
+                  },
+                  {
+                    label: 'Parejas reales',
+                    value: `${realTotalPairs}`,
+                    hint: `${selectedTournament.categories.reduce((acc, c) => acc + c.maxTeams, 0)} plazas máx.`,
+                    tone: 'delta',
+                  },
+                  {
+                    label: 'Categorías',
+                    value: `${selectedTournament.categories.length}`,
+                    hint: 'divisiones oficiales',
+                    tone: 'neutral',
+                  },
+                  {
+                    label: 'Formato',
+                    value: selectedTournament.format ? FORMAT_LABELS[selectedTournament.format] : 'Eliminación',
+                    hint: selectedTournament.officialBall || 'Bola oficial',
+                    tone: 'accent',
+                  },
+                ]}
+              />
 
               {/* Estado de categorías y campeones (coherente sin campeones si inscripción abierta) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -2807,10 +2880,20 @@ export const AdminTournaments: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in duration-150 motion-reduce:animate-none">
               <div className="md:col-span-2 space-y-5">
                 <div className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 shadow-xs space-y-4`}>
-                  <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                    <Award className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229]" />
-                    <span>Bases técnicas y reglamento</span>
-                  </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                      <Award className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229]" />
+                      <span>Bases técnicas y reglamento</span>
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={handleOpenBasesViewer}
+                      className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>Abrir documento completo</span>
+                    </button>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                     <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1">
                       <span className="text-[#64748B] dark:text-slate-400 text-[10px] uppercase font-bold">Formato oficial</span>

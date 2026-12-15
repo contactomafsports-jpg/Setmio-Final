@@ -31,6 +31,8 @@ import {
   CalendarDays,
   Eye,
   EyeOff,
+  FileText,
+  History,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -52,6 +54,14 @@ import {
 } from './AdminUI';
 import { formatEuro, formatTime24h } from '../../lib/format';
 
+export interface SchoolNoteEntry {
+  id: string;
+  date: string;
+  author: string;
+  text: string;
+  sessionLabel?: string;
+}
+
 export interface SchoolStudent {
   id: string;
   name: string;
@@ -64,6 +74,8 @@ export interface SchoolStudent {
   attendancesCount: number;
   joinDate: string;
   avatarUrl?: string;
+  notes?: string;
+  individualNotes?: SchoolNoteEntry[];
 }
 
 export interface SchoolAbsenceNotice {
@@ -94,6 +106,7 @@ export interface SchoolGroupSession {
   topic: string;
   status: 'scheduled' | 'completed' | 'in_progress' | 'cancelled';
   attendedCount?: number;
+  attendanceRecords?: Record<string, 'present' | 'absent' | 'excused'>;
   absences?: SchoolAbsenceNotice[];
   holdClassAnyway?: boolean;
   notes?: string;
@@ -120,6 +133,7 @@ export interface SchoolGroupItem {
   students: string[];
   publishedAsOpen?: boolean;
   notes?: string;
+  groupNotes?: SchoolNoteEntry[];
   classesPerWeek?: number;
   totalWeeks?: number;
   startDate?: string;
@@ -249,6 +263,15 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     totalWeeks: 12,
     holdClassAnywayGlobal: true,
     sessions: generateSessionsForGroup('Iniciación Técnica Adultos', 'course_quarterly', ['Martes', 'Jueves'], '19:00 - 20:00', 'Pista 2 Panorámica', 'Mateo Varela', 2, 12),
+    groupNotes: [
+      {
+        id: 'gn-1',
+        date: '09/10/2026',
+        author: 'Mateo Varela',
+        text: 'El grupo consolida la posición de espera en la red. Próxima semana pasamos a bandeja de control y lectura de globo.',
+        sessionLabel: 'Sesión #2',
+      },
+    ],
     clubNotices: [
       {
         id: 'not-1',
@@ -283,6 +306,15 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     totalWeeks: 4,
     holdClassAnywayGlobal: true,
     sessions: generateSessionsForGroup('Perfeccionamiento y Táctica de Paredes', 'course_monthly', ['Lunes', 'Miércoles'], '18:30 - 19:30', 'Pista 1 — Panorámica WPT', 'Laura Senra', 2, 4),
+    groupNotes: [
+      {
+        id: 'gn-2',
+        date: '08/10/2026',
+        author: 'Laura Senra',
+        text: 'Buena coordinación en salida de doble pared. Reforzar chiquita en parejas cruzadas.',
+        sessionLabel: 'Sesión #1',
+      },
+    ],
     clubNotices: []
   },
   {
@@ -455,11 +487,49 @@ const INITIAL_COACHES_DATA: SchoolCoachItem[] = [
 ];
 
 const INITIAL_STUDENTS_DATA: SchoolStudent[] = [
-  { id: 'st-1', name: 'Lucas Ramos', phone: '+34 611 11 22 33', email: 'lucas.ramos@email.es', level: '2.2', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'paid', attendancesCount: 12, joinDate: '15/11/2026' },
+  {
+    id: 'st-1',
+    name: 'Lucas Ramos',
+    phone: '+34 611 11 22 33',
+    email: 'lucas.ramos@email.es',
+    level: '2.2',
+    type: 'regular',
+    groupName: 'Iniciación Técnica Adultos',
+    paymentStatus: 'paid',
+    attendancesCount: 12,
+    joinDate: '15/11/2026',
+    individualNotes: [
+      {
+        id: 'sn-1',
+        date: '09/10/2026',
+        author: 'Mateo Varela',
+        text: 'Mejorando armado corto de derecha; trabajar split-step al subir a la red.',
+      },
+    ],
+  },
   { id: 'st-2', name: 'Sonia Gómez', phone: '+34 622 22 33 44', email: 'sonia.g@email.es', level: '2.4', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'paid', attendancesCount: 11, joinDate: '15/11/2026' },
   { id: 'st-3', name: 'Pedro Míguez', phone: '+34 633 33 44 55', email: 'pedro.miguez@email.es', level: '2.0', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'pending', attendancesCount: 9, joinDate: '20/11/2026' },
   { id: 'st-4', name: 'Beatriz Castro', phone: '+34 644 44 55 66', email: 'b.castro@email.es', level: '2.5', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'paid', attendancesCount: 12, joinDate: '15/11/2026' },
-  { id: 'st-5', name: 'Carlos Méndez', phone: '+34 611 22 33 44', email: 'carlos.mendez@galiciapadel.com', level: '3.85', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'paid', attendancesCount: 14, joinDate: '01/11/2026' },
+  {
+    id: 'st-5',
+    name: 'Carlos Méndez',
+    phone: '+34 611 22 33 44',
+    email: 'carlos.mendez@galiciapadel.com',
+    level: '3.85',
+    type: 'regular',
+    groupName: 'Perfeccionamiento y Táctica de Paredes',
+    paymentStatus: 'paid',
+    attendancesCount: 14,
+    joinDate: '01/11/2026',
+    individualNotes: [
+      {
+        id: 'sn-2',
+        date: '08/10/2026',
+        author: 'Laura Senra',
+        text: 'Excelente bajada de pared. Lista para probar juego paralelo con cambio de ritmo.',
+      },
+    ],
+  },
   { id: 'st-6', name: 'Diego Soto', phone: '+34 622 33 44 55', email: 'diego.soto@email.es', level: '3.90', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'paid', attendancesCount: 13, joinDate: '01/11/2026' },
   { id: 'st-7', name: 'Elena Permuy', phone: '+34 655 55 66 77', email: 'elena.permuy@email.es', level: '3.50', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'pending', attendancesCount: 10, joinDate: '05/11/2026' },
   { id: 'st-8', name: 'Javier Fraga', phone: '+34 644 55 66 77', email: 'javi.fraga@email.es', level: '4.10', type: 'single', groupName: 'Clínica de Salida de Pared & Bajada', paymentStatus: 'paid', attendancesCount: 4, joinDate: '03/12/2026' },
@@ -559,6 +629,18 @@ export const AdminSchool: React.FC = () => {
 
   // Group Details Sub-tabs: 'sessions' | 'students' | 'notices' | 'rates'
   const [activeGroupTab, setActiveGroupTab] = useState<'sessions' | 'students' | 'notices' | 'rates'>('sessions');
+  const [sessionHistoryFilter, setSessionHistoryFilter] = useState<'all' | 'history' | 'upcoming'>('all');
+
+  // Notas grupales e individuales + Pasar Lista interactivo
+  const [groupNoteDraft, setGroupNoteDraft] = useState('');
+  const [editingStudentNoteName, setEditingStudentNoteName] = useState<string | null>(null);
+  const [studentNoteDraft, setStudentNoteDraft] = useState('');
+  const [activeStudentNotesModal, setActiveStudentNotesModal] = useState<string | null>(null);
+
+  const [isRollCallModalOpen, setIsRollCallModalOpen] = useState(false);
+  const [rollCallSessionId, setRollCallSessionId] = useState<string>('');
+  const [rollCallRecords, setRollCallRecords] = useState<Record<string, 'present' | 'absent' | 'excused'>>({});
+  const [rollCallNote, setRollCallNote] = useState('');
 
   // Coach Calendar View & Filter
   const [coachCalendarView, setCoachCalendarView] = useState(false);
@@ -1254,6 +1336,211 @@ export const AdminSchool: React.FC = () => {
     setConfirmDeleteGroup(null);
   };
 
+  // Añadir nota grupal al curso seleccionado
+  const handleAddGroupNote = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedGroupDetail || !groupNoteDraft.trim()) return;
+    const entry: SchoolNoteEntry = {
+      id: `gn-${Date.now()}`,
+      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+      author: selectedGroupDetail.coachName,
+      text: groupNoteDraft.trim(),
+    };
+    const updatedGroup: SchoolGroupItem = {
+      ...selectedGroupDetail,
+      groupNotes: [entry, ...(selectedGroupDetail.groupNotes || [])],
+    };
+    setSelectedGroupDetail(updatedGroup);
+    setGroups((prev) => prev.map((g) => (g.id === updatedGroup.id ? updatedGroup : g)));
+    setGroupNoteDraft('');
+    triggerDemoToast('Nota grupal guardada', `Nota añadida al historial de ${selectedGroupDetail.name}.`, 'success');
+  };
+
+  // Guardar nota individual de un alumno (creando entrada si el alumno aún no está en studentsList)
+  const handleSaveStudentIndividualNote = (studentName: string, noteText: string) => {
+    const clean = noteText.trim();
+    if (!clean) return;
+    const entry: SchoolNoteEntry = {
+      id: `sn-${Date.now()}`,
+      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+      author: selectedGroupDetail?.coachName || 'Dirección Técnica',
+      text: clean,
+    };
+
+    setStudentsList((prev) => {
+      const exists = prev.some((st) => st.name.toLowerCase() === studentName.toLowerCase());
+      if (exists) {
+        return prev.map((st) =>
+          st.name.toLowerCase() === studentName.toLowerCase()
+            ? {
+                ...st,
+                notes: clean,
+                individualNotes: [entry, ...(st.individualNotes || [])],
+              }
+            : st
+        );
+      }
+      const fallbackStudent: SchoolStudent = {
+        id: `st-${Date.now()}`,
+        name: studentName,
+        phone: '+34 600 00 00 00',
+        email: `${studentName.toLowerCase().replace(/\s+/g, '.')}@email.es`,
+        level: '3.0',
+        type: 'regular',
+        groupName: selectedGroupDetail?.name || 'Escuela Club',
+        paymentStatus: 'paid',
+        attendancesCount: 1,
+        joinDate: entry.date,
+        notes: clean,
+        individualNotes: [entry],
+      };
+      return [fallbackStudent, ...prev];
+    });
+
+    setStudentNoteDraft('');
+    setEditingStudentNoteName(null);
+    triggerDemoToast('Nota individual guardada', `Seguimiento actualizado para ${studentName}.`, 'success');
+  };
+
+  // Abrir hoja interactiva de Pasar Lista para una sesión o la sesión activa del grupo
+  const openRollCallModal = (targetSessionId?: string) => {
+    if (!selectedGroupDetail) return;
+    const sessions = selectedGroupDetail.sessions || [];
+    const chosenSession =
+      sessions.find((s) => s.id === targetSessionId) ||
+      sessions.find((s) => s.status === 'in_progress') ||
+      sessions.find((s) => s.status === 'scheduled') ||
+      sessions[0];
+
+    const sessionId = chosenSession?.id || '';
+    const initialRecords: Record<string, 'present' | 'absent' | 'excused'> = {};
+    selectedGroupDetail.students.forEach((studentName) => {
+      if (chosenSession?.attendanceRecords?.[studentName]) {
+        initialRecords[studentName] = chosenSession.attendanceRecords[studentName];
+      } else if (
+        (chosenSession?.absences || []).some(
+          (ab) => ab.studentName.toLowerCase() === studentName.toLowerCase()
+        )
+      ) {
+        initialRecords[studentName] = 'excused';
+      } else {
+        initialRecords[studentName] = 'present';
+      }
+    });
+
+    setRollCallSessionId(sessionId);
+    setRollCallRecords(initialRecords);
+    setRollCallNote(chosenSession?.notes || '');
+    setIsRollCallModalOpen(true);
+  };
+
+  const handleSelectRollCallSession = (sessionId: string) => {
+    if (!selectedGroupDetail) return;
+    const chosenSession = (selectedGroupDetail.sessions || []).find((s) => s.id === sessionId);
+    const nextRecords: Record<string, 'present' | 'absent' | 'excused'> = {};
+    selectedGroupDetail.students.forEach((studentName) => {
+      if (chosenSession?.attendanceRecords?.[studentName]) {
+        nextRecords[studentName] = chosenSession.attendanceRecords[studentName];
+      } else if (
+        (chosenSession?.absences || []).some(
+          (ab) => ab.studentName.toLowerCase() === studentName.toLowerCase()
+        )
+      ) {
+        nextRecords[studentName] = 'excused';
+      } else {
+        nextRecords[studentName] = 'present';
+      }
+    });
+    setRollCallSessionId(sessionId);
+    setRollCallRecords(nextRecords);
+    setRollCallNote(chosenSession?.notes || '');
+  };
+
+  const handleSubmitRollCall = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedGroupDetail) return;
+
+    const presentNames = selectedGroupDetail.students.filter((st) => rollCallRecords[st] === 'present');
+    const presentCount = presentNames.length;
+    const cleanNote = rollCallNote.trim();
+
+    let targetSessionLabel = 'Sesión del grupo';
+    let wasAlreadyCompleted = false;
+
+    const existingSessions = selectedGroupDetail.sessions || [];
+    const updatedSessions: SchoolGroupSession[] =
+      existingSessions.length > 0
+        ? existingSessions.map((sess) => {
+            if (sess.id === rollCallSessionId) {
+              targetSessionLabel = `Clase #${sess.sessionNumber} (${sess.date})`;
+              wasAlreadyCompleted = sess.status === 'completed';
+              return {
+                ...sess,
+                status: 'completed' as const,
+                attendedCount: presentCount,
+                attendanceRecords: { ...rollCallRecords },
+                notes: cleanNote || sess.notes,
+              };
+            }
+            return sess;
+          })
+        : [
+            {
+              id: `sess-roll-${Date.now()}`,
+              sessionNumber: 1,
+              date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+              dayOfWeek: selectedGroupDetail.days[0] || 'Sesión',
+              time: selectedGroupDetail.schedule,
+              courtName: selectedGroupDetail.courtName,
+              coachName: selectedGroupDetail.coachName,
+              topic: selectedGroupDetail.name,
+              status: 'completed',
+              attendedCount: presentCount,
+              attendanceRecords: { ...rollCallRecords },
+              notes: cleanNote || undefined,
+            },
+          ];
+
+    const updatedGroupNotes = cleanNote
+      ? [
+          {
+            id: `gn-roll-${Date.now()}`,
+            date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+            author: selectedGroupDetail.coachName,
+            text: cleanNote,
+            sessionLabel: targetSessionLabel,
+          },
+          ...(selectedGroupDetail.groupNotes || []),
+        ]
+      : selectedGroupDetail.groupNotes;
+
+    const updatedGroup: SchoolGroupItem = {
+      ...selectedGroupDetail,
+      sessions: updatedSessions,
+      groupNotes: updatedGroupNotes,
+    };
+
+    setSelectedGroupDetail(updatedGroup);
+    setGroups((prev) => prev.map((g) => (g.id === updatedGroup.id ? updatedGroup : g)));
+
+    if (!wasAlreadyCompleted && presentNames.length > 0) {
+      setStudentsList((prev) =>
+        prev.map((st) =>
+          presentNames.some((n) => n.toLowerCase() === st.name.toLowerCase())
+            ? { ...st, attendancesCount: st.attendancesCount + 1 }
+            : st
+        )
+      );
+    }
+
+    setIsRollCallModalOpen(false);
+    triggerDemoToast(
+      'Asistencia Registrada',
+      `${targetSessionLabel}: ${presentCount} presente(s) de ${selectedGroupDetail.students.length}.`,
+      'success'
+    );
+  };
+
   // Venue-scoped groups, coaches & students
   const venueScopedGroups = groups.filter((g) => {
     if (isAllVenues) return true;
@@ -1385,14 +1672,8 @@ export const AdminSchool: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    triggerDemoToast(
-                      t('school.attendance', 'Pasar Lista de Asistencia'),
-                      `Asistencias y firmas guardadas para ${selectedGroupDetail.name}.`,
-                      'success'
-                    )
-                  }
-                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                  onClick={() => openRollCallModal()}
+                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{t('school.attendance', 'Pasar Lista')}</span>
@@ -1527,6 +1808,70 @@ export const AdminSchool: React.FC = () => {
             </div>
           </div>
 
+          {/* Notas grupales del curso (seguimiento técnico compartido del grupo) */}
+          <div className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 shadow-xs space-y-4`}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5E7EB] dark:border-[#1A314D] pb-3">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#8B5CF6]" />
+                <div>
+                  <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                    Notas grupales del curso
+                  </h3>
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400">
+                    Evolución técnica, objetivos semanales y anotaciones del profesorado
+                  </p>
+                </div>
+              </div>
+              <span className="text-[11px] font-bold tabular-nums text-[#64748B] dark:text-slate-400">
+                {(selectedGroupDetail.groupNotes || []).length} nota(s) registrada(s)
+              </span>
+            </div>
+
+            <form onSubmit={handleAddGroupNote} className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                value={groupNoteDraft}
+                onChange={(e) => setGroupNoteDraft(e.target.value)}
+                placeholder="Añadir nota técnica grupal (ej. trabajar salida de pared lateral la próxima sesión)..."
+                className={`${ADMIN_INPUT_CLASS} flex-1`}
+              />
+              <button
+                type="submit"
+                disabled={!groupNoteDraft.trim()}
+                className="min-h-[44px] px-5 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer whitespace-nowrap disabled:opacity-45 shrink-0"
+              >
+                Guardar nota grupal
+              </button>
+            </form>
+
+            {(selectedGroupDetail.groupNotes || []).length > 0 ? (
+              <div className="space-y-2">
+                {(selectedGroupDetail.groupNotes || []).map((gn) => (
+                  <div
+                    key={gn.id}
+                    className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-start justify-between gap-2 text-xs"
+                  >
+                    <p className="text-[#0B1A2D] dark:text-slate-200 leading-relaxed">{gn.text}</p>
+                    <div className="flex items-center gap-2 shrink-0 text-[10px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
+                      {gn.sessionLabel && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD]">
+                          {gn.sessionLabel}
+                        </span>
+                      )}
+                      <span>{gn.author}</span>
+                      <span>·</span>
+                      <span>{gn.date}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-[#64748B] dark:text-slate-400">
+                Todavía no hay notas grupales registradas para este curso.
+              </p>
+            )}
+          </div>
+
           {/* Sub-navegador de Pestañas del Grupo */}
           <div className={`${ADMIN_TABS_TRACK} text-xs font-bold max-w-full`}>
             <button
@@ -1561,20 +1906,42 @@ export const AdminSchool: React.FC = () => {
             </button>
           </div>
 
-          {/* CONTENIDO SUBPESTAÑA 1: SESIONES & CLASES DEL CURSO */}
-          {activeGroupTab === 'sessions' && (
+          {/* CONTENIDO SUBPESTAÑA 1: SESIONES & HISTORIAL DEL CURSO */}
+          {activeGroupTab === 'sessions' && (() => {
+            const allSessions = selectedGroupDetail.sessions || [];
+            const completedSessions = allSessions.filter((s) => s.status === 'completed');
+            const inProgressCount = allSessions.filter((s) => s.status === 'in_progress').length;
+            const upcomingCount = allSessions.filter((s) => s.status === 'scheduled').length;
+            const avgAttendancePct =
+              completedSessions.length > 0 && selectedGroupDetail.students.length > 0
+                ? Math.round(
+                    (completedSessions.reduce(
+                      (acc, s) => acc + (s.attendedCount ?? selectedGroupDetail.students.length),
+                      0
+                    ) /
+                      (completedSessions.length * selectedGroupDetail.students.length)) *
+                      100
+                  )
+                : 100;
+            const visibleSessions = allSessions.filter((s) => {
+              if (sessionHistoryFilter === 'history') return s.status === 'completed' || s.status === 'in_progress';
+              if (sessionHistoryFilter === 'upcoming') return s.status === 'scheduled';
+              return true;
+            });
+
+            return (
             <div className="space-y-4">
               <div className={`${ADMIN_CARD_CLASS} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs`}>
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-xl bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]">
-                    <Calendar className="w-4 h-4" />
+                    <History className="w-4 h-4" />
                   </div>
                   <div>
                     <span className="font-bold text-[#0B1A2D] dark:text-white block">
-                      Programación Semanal Automatizada ({selectedGroupDetail.classesPerWeek || 2} clases por semana)
+                      Historial del curso y clases ({completedSessions.length}/{allSessions.length} impartidas)
                     </span>
                     <span className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                      Frecuencia: {selectedGroupDetail.days.join(' y ')} · Total curso: {selectedGroupDetail.sessions?.length || 0} sesiones
+                      {selectedGroupDetail.days.join(' y ')} · {inProgressCount} en curso · {upcomingCount} programadas · Asistencia media {avgAttendancePct}%
                     </span>
                   </div>
                 </div>
@@ -1614,6 +1981,42 @@ export const AdminSchool: React.FC = () => {
                 </div>
               </div>
 
+              <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSessionHistoryFilter('all')}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+                    sessionHistoryFilter === 'all'
+                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  }`}
+                >
+                  Todas las clases ({allSessions.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSessionHistoryFilter('history')}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+                    sessionHistoryFilter === 'history'
+                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  }`}
+                >
+                  Historial impartidas ({completedSessions.length + inProgressCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSessionHistoryFilter('upcoming')}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+                    sessionHistoryFilter === 'upcoming'
+                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  }`}
+                >
+                  Próximas clases ({upcomingCount})
+                </button>
+              </AdminHorizontalScroll>
+
               <div className={`${ADMIN_CARD_CLASS} overflow-hidden shadow-xs`}>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs text-[#0B1A2D] dark:text-slate-200">
@@ -1629,8 +2032,11 @@ export const AdminSchool: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
-                      {(selectedGroupDetail.sessions || []).map((session) => {
+                      {visibleSessions.map((session) => {
                         const hasAbsences = (session.absences || []).length > 0;
+                        const recordedPresent = session.attendanceRecords
+                          ? Object.values(session.attendanceRecords).filter((v) => v === 'present').length
+                          : session.attendedCount;
                         return (
                           <tr
                             key={session.id}
@@ -1708,6 +2114,11 @@ export const AdminSchool: React.FC = () => {
                               <div className="font-medium text-[#0B1A2D] dark:text-slate-200 line-clamp-2">
                                 {session.topic}
                               </div>
+                              {session.notes && (
+                                <p className="text-[10px] text-[#8B5CF6] dark:text-[#C4B5FD] mt-0.5 line-clamp-1">
+                                  Nota: {session.notes}
+                                </p>
+                              )}
                             </td>
 
                             <td className="py-3 px-4">
@@ -1735,7 +2146,11 @@ export const AdminSchool: React.FC = () => {
                               ) : (
                                 <div className="flex items-center gap-1.5 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[11px]">
                                   <CheckCircle2 className="w-3.5 h-3.5" />
-                                  <span className="tabular-nums">Pleno Asistencia ({selectedGroupDetail.students.length} alumnos)</span>
+                                  <span className="tabular-nums">
+                                    {recordedPresent !== undefined
+                                      ? `${recordedPresent}/${selectedGroupDetail.students.length} asistentes`
+                                      : `Pleno (${selectedGroupDetail.students.length} alumnos)`}
+                                  </span>
                                 </div>
                               )}
                             </td>
@@ -1745,7 +2160,7 @@ export const AdminSchool: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleToggleSessionHold(session.id)}
-                                  className={`min-h-[36px] px-3 py-1 rounded-full text-[10px] font-bold transition cursor-pointer border ${
+                                  className={`min-h-[36px] px-3 py-1 rounded-full text-[10px] font-bold transition cursor-pointer border whitespace-nowrap ${
                                     session.holdClassAnyway
                                       ? 'bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]'
                                       : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
@@ -1756,17 +2171,12 @@ export const AdminSchool: React.FC = () => {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    triggerDemoToast(
-                                      'Lista Registrada',
-                                      `Asistencia pasada para la Sesión #${session.sessionNumber} (${session.date}).`,
-                                      'success'
-                                    )
-                                  }
-                                  className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer border border-[#E5E7EB] dark:border-[#1A314D]"
+                                  onClick={() => openRollCallModal(session.id)}
+                                  className="min-h-[36px] px-3 py-1 rounded-full inline-flex items-center justify-center gap-1 shrink-0 bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#B7F229]/25 text-[#0B1A2D] dark:text-slate-200 text-[10px] font-bold transition cursor-pointer border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap"
                                   title="Pasar Lista en esta clase"
                                 >
                                   <Check className="w-3.5 h-3.5" />
+                                  <span>Lista</span>
                                 </button>
                               </div>
                             </td>
@@ -1778,7 +2188,8 @@ export const AdminSchool: React.FC = () => {
                 </div>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* CONTENIDO SUBPESTAÑA 2: ALUMNOS MATRICULADOS */}
           {activeGroupTab === 'students' && (
@@ -1804,14 +2215,8 @@ export const AdminSchool: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      triggerDemoToast(
-                        t('school.attendance', 'Pasar Lista'),
-                        `Asistencias registradas para ${selectedGroupDetail.name}.`,
-                        'success'
-                      )
-                    }
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
+                    onClick={() => openRollCallModal()}
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer whitespace-nowrap"
                   >
                     {t('school.attendance', 'Pasar Lista')}
                   </button>
@@ -1823,56 +2228,130 @@ export const AdminSchool: React.FC = () => {
                   const customerMatch = customers.find(
                     (c) => c.name.toLowerCase() === studentName.toLowerCase()
                   );
+                  const studentRecord = studentsList.find(
+                    (s) => s.name.toLowerCase() === studentName.toLowerCase()
+                  );
+                  const individualNotes = studentRecord?.individualNotes || [];
+                  const latestNote = individualNotes[0]?.text || studentRecord?.notes;
+                  const isEditingNote = editingStudentNoteName === studentName;
                   const avatar =
                     customerMatch?.avatarUrl ||
                     `https://images.unsplash.com/photo-${1534528741775 + idx * 200}?auto=format&fit=crop&w=120&q=80`;
 
                   return (
-                    <div key={idx} className="py-3 flex items-center justify-between gap-3 group">
-                      <button
-                        type="button"
-                        onClick={() => navigateToPlayerProfile(studentName, 'academy')}
-                        className="flex items-center gap-3 text-left cursor-pointer transition"
-                        title="Ver Perfil de Usuario en CRM"
-                      >
-                        <img
-                          src={avatar}
-                          alt={studentName}
-                          className="w-9 h-9 rounded-full object-cover ring-2 ring-[#E5E7EB] dark:ring-[#1A314D] shrink-0"
-                        />
-                        <div>
-                          <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition flex items-center gap-1.5">
-                            <span>{studentName}</span>
-                          </div>
-                          <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                            {customerMatch?.isMember ? 'Socio Oficial' : 'Alumno Regular'} · Nivel {customerMatch?.level?.toFixed(2) || '3.50'}
-                          </div>
-                        </div>
-                      </button>
-
-                      <div className="flex items-center gap-2 flex-wrap justify-end">
-                        <span className="text-[10px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/25 dark:bg-[#B7F229]/15 px-2.5 py-1 rounded-full">
-                          {t('school.studentPaid', 'Al Día')}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAbsenceStudentName(studentName);
-                            setIsReportAbsenceModalOpen(true);
-                          }}
-                          className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#8B5CF6]/10 hover:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-[#C4B5FD] text-[11px] font-bold transition cursor-pointer"
-                        >
-                          Avisar Ausencia
-                        </button>
+                    <div key={idx} className="py-3.5 space-y-2.5 group">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <button
                           type="button"
                           onClick={() => navigateToPlayerProfile(studentName, 'academy')}
-                          className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold transition flex items-center gap-1 cursor-pointer"
+                          className="flex items-center gap-3 text-left cursor-pointer transition"
+                          title="Ver Perfil de Usuario en CRM"
                         >
-                          <span>Perfil</span>
-                          <ChevronRight className="w-3.5 h-3.5" />
+                          <img
+                            src={avatar}
+                            alt={studentName}
+                            className="w-9 h-9 rounded-full object-cover ring-2 ring-[#E5E7EB] dark:ring-[#1A314D] shrink-0"
+                          />
+                          <div>
+                            <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition flex items-center gap-1.5">
+                              <span>{studentName}</span>
+                              {individualNotes.length > 0 && (
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD] tabular-nums">
+                                  {individualNotes.length} nota{individualNotes.length > 1 ? 's' : ''}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                              {customerMatch?.isMember ? 'Socio Oficial' : 'Alumno Regular'} · Nivel {customerMatch?.level?.toFixed(2) || studentRecord?.level || '3.50'}
+                              {studentRecord ? ` · ${studentRecord.attendancesCount} asistencias` : ''}
+                            </div>
+                          </div>
                         </button>
+
+                        <div className="flex items-center gap-2 flex-wrap justify-end">
+                          <span className="text-[10px] font-bold text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/25 dark:bg-[#B7F229]/15 px-2.5 py-1 rounded-full">
+                            {t('school.studentPaid', 'Al Día')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isEditingNote) {
+                                setEditingStudentNoteName(null);
+                                setStudentNoteDraft('');
+                              } else {
+                                setEditingStudentNoteName(studentName);
+                                setStudentNoteDraft('');
+                              }
+                            }}
+                            className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          >
+                            <FileText className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                            <span>Nota individual</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAbsenceStudentName(studentName);
+                              setIsReportAbsenceModalOpen(true);
+                            }}
+                            className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#8B5CF6]/10 hover:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-[#C4B5FD] text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+                          >
+                            Avisar Ausencia
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => navigateToPlayerProfile(studentName, 'academy')}
+                            className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          >
+                            <span>Perfil</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
+
+                      {latestNote && !isEditingNote && (
+                        <div className="pl-12 text-[11px] text-[#64748B] dark:text-slate-300">
+                          <span className="font-bold text-[#0B1A2D] dark:text-white">Última nota: </span>
+                          {latestNote}
+                        </div>
+                      )}
+
+                      {isEditingNote && (
+                        <div className="pl-0 sm:pl-12 pt-1 space-y-2.5">
+                          {individualNotes.length > 0 && (
+                            <div className="space-y-1.5">
+                              {individualNotes.map((entry) => (
+                                <div
+                                  key={entry.id}
+                                  className="px-3 py-2 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] flex items-start justify-between gap-2"
+                                >
+                                  <span className="text-[#0B1A2D] dark:text-slate-200">{entry.text}</span>
+                                  <span className="text-[10px] text-[#64748B] dark:text-slate-400 shrink-0 tabular-nums">
+                                    {entry.date}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <input
+                              type="text"
+                              value={studentNoteDraft}
+                              onChange={(e) => setStudentNoteDraft(e.target.value)}
+                              placeholder={`Escribe una nota individual para ${studentName}...`}
+                              className={`${ADMIN_INPUT_CLASS} flex-1`}
+                            />
+                            <button
+                              type="button"
+                              disabled={!studentNoteDraft.trim()}
+                              onClick={() => handleSaveStudentIndividualNote(studentName, studentNoteDraft)}
+                              className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-[11px] transition cursor-pointer whitespace-nowrap disabled:opacity-45 shrink-0"
+                            >
+                              Guardar nota
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -2635,8 +3114,20 @@ export const AdminSchool: React.FC = () => {
                               <div className="flex items-center justify-end gap-1.5">
                                 <button
                                   type="button"
+                                  onClick={() => {
+                                    setActiveStudentNotesModal(st.name);
+                                    setStudentNoteDraft('');
+                                  }}
+                                  className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap"
+                                  title="Ver y añadir notas individuales"
+                                >
+                                  <FileText className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                                  <span>Notas ({st.individualNotes?.length || 0})</span>
+                                </button>
+                                <button
+                                  type="button"
                                   onClick={() => navigateToPlayerProfile(st.name, 'academy')}
-                                  className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer border border-[#E5E7EB] dark:border-[#1A314D]"
+                                  className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap"
                                   title="Ver Perfil de Usuario"
                                 >
                                   <span>Perfil</span>
@@ -4099,6 +4590,213 @@ export const AdminSchool: React.FC = () => {
             </div>
           </div>
         </form>
+      </AdminTaskSheet>
+
+      {/* =====================================================================
+          SHEET: PASAR LISTA DE ASISTENCIA INTERACTIVO
+          ===================================================================== */}
+      <AdminTaskSheet
+        isOpen={Boolean(isRollCallModalOpen && selectedGroupDetail)}
+        onClose={() => setIsRollCallModalOpen(false)}
+        title="Pasar Lista de Asistencia"
+        subtitle={selectedGroupDetail ? `${selectedGroupDetail.name} · ${selectedGroupDetail.coachName}` : undefined}
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setIsRollCallModalOpen(false)}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              Cancelar
+            </button>
+            <button type="submit" form="school-roll-call-form" className={ADMIN_BTN_PRIMARY}>
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Guardar Lista</span>
+            </button>
+          </div>
+        }
+      >
+        <form id="school-roll-call-form" onSubmit={handleSubmitRollCall} className="space-y-4 text-xs">
+          {(selectedGroupDetail?.sessions || []).length > 0 && (
+            <div>
+              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+                Sesión / Clase del Curso
+              </label>
+              <select
+                value={rollCallSessionId}
+                onChange={(e) => handleSelectRollCallSession(e.target.value)}
+                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
+              >
+                {(selectedGroupDetail?.sessions || []).slice(0, 12).map((sess) => (
+                  <option key={sess.id} value={sess.id}>
+                    Clase #{sess.sessionNumber} · {sess.date} ({sess.time}) — {sess.status === 'completed' ? 'Impartida' : sess.status === 'in_progress' ? 'En curso' : 'Programada'}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#0B1A2D] dark:text-slate-200">
+                Alumnado ({selectedGroupDetail?.students.length || 0})
+              </span>
+              <span className="text-[11px] font-bold tabular-nums text-[#64748B] dark:text-slate-400">
+                Presentes: {selectedGroupDetail?.students.filter((st) => rollCallRecords[st] === 'present').length || 0}
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {(selectedGroupDetail?.students || []).map((studentName) => {
+                const status = rollCallRecords[studentName] || 'present';
+                return (
+                  <div
+                    key={studentName}
+                    className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  >
+                    <span className="font-bold text-[#0B1A2D] dark:text-white">{studentName}</span>
+                    <div className="flex items-center gap-1.5">
+                      {(
+                        [
+                          { id: 'present', label: 'Presente' },
+                          { id: 'absent', label: 'Falta' },
+                          { id: 'excused', label: 'Justificada' },
+                        ] as const
+                      ).map((opt) => {
+                        const active = status === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              setRollCallRecords((prev) => ({
+                                ...prev,
+                                [studentName]: opt.id,
+                              }))
+                            }
+                            className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                              active
+                                ? opt.id === 'present'
+                                  ? 'bg-[#B7F229] text-[#0B1A2D]'
+                                  : opt.id === 'excused'
+                                  ? 'bg-[#8B5CF6] text-white'
+                                  : 'bg-rose-600 text-white'
+                                : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              Nota de clase / observaciones (opcional)
+            </label>
+            <textarea
+              rows={2}
+              value={rollCallNote}
+              onChange={(e) => setRollCallNote(e.target.value)}
+              placeholder="Ej. Excelente ritmo en volea; repasar salida de pared lateral en la próxima clase."
+              className={`${ADMIN_INPUT_CLASS} min-h-[72px]`}
+            />
+          </div>
+        </form>
+      </AdminTaskSheet>
+
+      {/* =====================================================================
+          SHEET: NOTAS INDIVIDUALES DEL ALUMNO (DESDE DIRECTORIO)
+          ===================================================================== */}
+      <AdminTaskSheet
+        isOpen={Boolean(activeStudentNotesModal)}
+        onClose={() => {
+          setActiveStudentNotesModal(null);
+          setStudentNoteDraft('');
+        }}
+        title={activeStudentNotesModal ? `Notas individuales · ${activeStudentNotesModal}` : 'Notas del alumno'}
+        subtitle="Seguimiento técnico y observaciones privadas del profesorado"
+        maxWidthClass="sm:max-w-md"
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveStudentNotesModal(null);
+                setStudentNoteDraft('');
+              }}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              Cerrar
+            </button>
+            <button
+              type="button"
+              disabled={!studentNoteDraft.trim() || !activeStudentNotesModal}
+              onClick={() => {
+                if (activeStudentNotesModal) {
+                  handleSaveStudentIndividualNote(activeStudentNotesModal, studentNoteDraft);
+                }
+              }}
+              className={`${ADMIN_BTN_PRIMARY} disabled:opacity-45`}
+            >
+              <Check className="w-4 h-4" />
+              <span>Guardar nota</span>
+            </button>
+          </div>
+        }
+      >
+        {activeStudentNotesModal && (() => {
+          const st = studentsList.find(
+            (s) => s.name.toLowerCase() === activeStudentNotesModal.toLowerCase()
+          );
+          const entries = st?.individualNotes || [];
+          return (
+            <div className="space-y-4 text-xs">
+              <div>
+                <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+                  Nueva nota individual
+                </label>
+                <textarea
+                  rows={3}
+                  value={studentNoteDraft}
+                  onChange={(e) => setStudentNoteDraft(e.target.value)}
+                  placeholder="Progreso técnico, objetivos individuales, material recomendado..."
+                  className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <span className="font-bold text-[#0B1A2D] dark:text-white block">
+                  Historial de notas ({entries.length})
+                </span>
+                {entries.length > 0 ? (
+                  entries.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-1"
+                    >
+                      <div className="flex items-center justify-between text-[10px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
+                        <span>{entry.author}</span>
+                        <span>{entry.date}</span>
+                      </div>
+                      <p className="text-[#0B1A2D] dark:text-slate-200 leading-relaxed">{entry.text}</p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-[#64748B] dark:text-slate-400">
+                    Este alumno todavía no tiene notas individuales registradas.
+                  </p>
+                )}
+              </div>
+            </div>
+          );
+        })()}
       </AdminTaskSheet>
     </div>
   );

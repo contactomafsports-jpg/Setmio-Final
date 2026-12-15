@@ -128,7 +128,7 @@ export const PT_SOLUTIONS: SolutionsCopy = {
       contextTag: 'Aulas, pacotes e evolução',
     },
     administraciones: {
-      domain: 'desporto.municipio-exemplo.pt',
+      domain: 'desporto.municipio-norte.pt',
       label: 'Portal Municipal · Taxas, Residentes e PIN',
       contextTag: 'Residentes, PIN e focos',
     },

@@ -128,7 +128,7 @@ export const FR_SOLUTIONS: SolutionsCopy = {
       contextTag: 'Cours, carnets & suivi',
     },
     administraciones: {
-      domain: 'sports.mairie-exemple.fr',
+      domain: 'sports.mairie-atlantique.fr',
       label: 'Portail Municipal · Tarifs Résidents & PIN',
       contextTag: 'Résidents, PIN & éclairage',
     },

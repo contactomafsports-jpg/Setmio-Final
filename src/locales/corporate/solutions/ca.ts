@@ -128,7 +128,7 @@ export const CA_SOLUTIONS: SolutionsCopy = {
       contextTag: 'Classes, bons i seguiment',
     },
     administraciones: {
-      domain: 'esports.ajuntamentexemple.cat',
+      domain: 'esports.ajuntament-maresme.cat',
       label: 'Portal Municipal · Taxes, Empadronats i PIN',
       contextTag: 'Empadronats, PIN i focus',
     },

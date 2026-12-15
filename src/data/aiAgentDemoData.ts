@@ -6,6 +6,7 @@ import {
   AiConocimientoItem,
   AiConversacion,
   AiMensaje,
+  AiPendingAction,
   AiRevisionItem,
 } from '../types/aiAgent';
 import { AI_CHANNEL_ORDER, AI_CHANNEL_REGISTRY } from '../services/aiChannelsConnector';
@@ -15,6 +16,7 @@ export interface ClubAiAgentDataset {
   conversaciones: AiConversacion[];
   mensajes: AiMensaje[];
   acciones_del_agente: AiAccionAgente[];
+  acciones_pendientes: AiPendingAction[];
   ajustes_del_agente: AiAjustesAgente;
   conocimiento: AiConocimientoItem[];
   para_revisar: AiRevisionItem[];
@@ -574,7 +576,7 @@ export function buildDemoDatasetForClub(
       conversacion_id: `conv-${clubId}-2`,
       club_id: clubId,
       tipo: 'creo_reserva',
-      etiqueta: 'Creó reserva (Demo)',
+      etiqueta: 'Creó reserva',
       detalle: 'Reserva generada tras confirmación explícita del socio.',
       hora: '10:19',
     },
@@ -601,7 +603,7 @@ export function buildDemoDatasetForClub(
       conversacion_id: `conv-${clubId}-4`,
       club_id: clubId,
       tipo: 'creo_reserva',
-      etiqueta: 'Creó reserva (Demo)',
+      etiqueta: 'Creó reserva',
       detalle: 'Confirmada Pista 1 Panorámica con tarifa de socio.',
       hora: '09:17',
     },
@@ -616,6 +618,35 @@ export function buildDemoDatasetForClub(
     },
   ];
 
+  const todayIso = new Date().toISOString().split('T')[0];
+
+  const acciones_pendientes: AiPendingAction[] = [
+    {
+      id: `pend-${clubId}-1`,
+      conversacion_id: `conv-${clubId}-3`,
+      club_id: clubId,
+      tipo: 'crear_reserva',
+      titulo: 'Reserva de prueba · Pista 3 Indoor',
+      resumen: 'Bloquear 60 min hoy a las 18:30 para clase de prueba nivel 3.0 (Lucía Vázquez).',
+      courtName: 'Pista 3 Indoor',
+      fecha: todayIso,
+      horaInicio: '18:30',
+      duracionMin: 60,
+      importe: 18,
+      status: 'pendiente',
+    },
+    {
+      id: `pend-${clubId}-2`,
+      conversacion_id: `conv-${clubId}-1`,
+      club_id: clubId,
+      tipo: 'aplicar_descuento',
+      titulo: 'Ajuste saldo monedero socio',
+      resumen: 'Aplicar bono compensación de 4,00 € tras incidencia de reserva duplicada.',
+      importe: 4,
+      status: 'pendiente',
+    },
+  ];
+
   const ajustes_del_agente: AiAjustesAgente = {
     club_id: clubId,
     nombre_agente: `Asistente ${clubShortName}`,
@@ -626,11 +657,32 @@ export function buildDemoDatasetForClub(
     aviso_privacidad_primer_mensaje: `Aviso de privacidad: tratamos únicamente los datos mínimos necesarios para atender tu solicitud o reserva en ${clubName}.`,
     horario: 'siempre_activo',
     horario_club_resumen: 'Lunes a Domingo · 08:30 a 23:30',
+    motor_ia: 'setmio_cloud',
+    ia_propia: {
+      proveedor: 'openai',
+      modelo: 'gpt-4o-mini',
+      endpoint: 'https://api.openai.com/v1/chat/completions',
+      tono: 'cercano',
+      apiKeyConfigured: false,
+    },
     capacidades: {
       responder_dudas: true,
       consultar_disponibilidad: true,
       crear_reservas_con_confirmacion: true,
       tomar_datos_contacto: true,
+    },
+    permisos: {
+      consultar_disponibilidad: true,
+      crear_reservas: true,
+      modificar_reservas: false,
+      aplicar_descuentos: false,
+      enviar_avisos: true,
+    },
+    limites: {
+      max_dias_antelacion: 14,
+      max_descuento_pct: 10,
+      max_reservas_auto_dia: 20,
+      solo_socios_bonos: true,
     },
     escalado: {
       cliente_enfadado: true,
@@ -761,6 +813,7 @@ export function buildDemoDatasetForClub(
     conversaciones,
     mensajes,
     acciones_del_agente,
+    acciones_pendientes,
     ajustes_del_agente,
     conocimiento,
     para_revisar,

@@ -18,6 +18,14 @@ import {
 import { AI_CHANNEL_ORDER } from '../../../services/aiChannelsConnector';
 import { CHANNEL_META } from './ChannelBadge';
 
+export interface AiLiveClubContext {
+  courtsCount: number;
+  todayBookingsCount: number;
+  academyGroupsCount: number;
+  tournamentsCount: number;
+  productsCount: number;
+}
+
 interface AiSummaryTabProps {
   conversaciones: AiConversacion[];
   period: AiPeriodFilter;
@@ -25,6 +33,7 @@ interface AiSummaryTabProps {
   selectedChannel: AiChannelId | 'all';
   onSelectChannel: (c: AiChannelId | 'all') => void;
   waitingCount: number;
+  liveContext: AiLiveClubContext;
   onOpenWaitingInbox: () => void;
   onOpenChannelInInbox: (c: AiChannelId) => void;
 }
@@ -42,6 +51,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
   selectedChannel,
   onSelectChannel,
   waitingCount,
+  liveContext,
   onOpenWaitingInbox,
   onOpenChannelInInbox,
 }) => {
@@ -175,7 +185,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
             {totalCount}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-            Datos Demo · multicanal
+            Actividad multicanal
           </div>
         </div>
 
@@ -240,10 +250,45 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
             {avgRating === '—' ? '—' : `${avgRating} / 5`}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400 tracking-normal mt-1">
-            {rated.length}{' '}encuestas Demo
+            {rated.length} valoraciones
           </div>
         </div>
       </div>
+
+      {/* Lectura de datos reales del club desde la web de gestión */}
+      <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+              Datos del club conectados al agente
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              El agente consulta en directo la disponibilidad y catálogo de tu gestión web antes de proponer acciones.
+            </p>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]">
+            Lectura en vivo
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 tabular-nums text-xs">
+          {[
+            { label: 'Pistas activas', value: liveContext.courtsCount },
+            { label: 'Reservas hoy', value: liveContext.todayBookingsCount },
+            { label: 'Grupos escuela', value: liveContext.academyGroupsCount },
+            { label: 'Torneos', value: liveContext.tournamentsCount },
+            { label: 'Productos tienda', value: liveContext.productsCount },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="px-3.5 py-2.5 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D]"
+            >
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{item.label}</div>
+              <div className="text-base font-extrabold text-[#0B1A2D] dark:text-white mt-0.5">{item.value}</div>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* Distribución por canal (una fila por canal con barra de proporción; pulsar filtra todo) */}
       <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
@@ -257,7 +302,7 @@ export const AiSummaryTab: React.FC<AiSummaryTabProps> = ({
             </p>
           </div>
           <span className="text-[11px] font-semibold text-slate-400">
-            Demo
+            Multicanal
           </span>
         </div>
 

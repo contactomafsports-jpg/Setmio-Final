@@ -3,14 +3,16 @@ import {
   ArrowLeft,
   Bot,
   CalendarPlus,
+  Check,
   CheckCircle2,
   Lock,
+  Plus,
   Search,
   Send,
-  Sparkles,
   User,
   UserCheck,
   Wrench,
+  X,
 } from 'lucide-react';
 import {
   AiAccionAgente,
@@ -18,6 +20,7 @@ import {
   AiConversacion,
   AiConversationStatus,
   AiMensaje,
+  AiPendingAction,
   AiPeriodFilter,
 } from '../../../types/aiAgent';
 import { ClubVenue } from '../../../context/AppContext';
@@ -29,6 +32,7 @@ interface AiConversationsTabProps {
   conversaciones: AiConversacion[];
   mensajes: AiMensaje[];
   acciones: AiAccionAgente[];
+  pendingActions: AiPendingAction[];
   venues: ClubVenue[];
   selectedChannelFilter: AiChannelId | 'all';
   onChangeChannelFilter: (c: AiChannelId | 'all') => void;
@@ -46,6 +50,9 @@ interface AiConversationsTabProps {
   onSendStaffReply: (convId: string, text: string) => void;
   onCreateBookingFromConv: (conv: AiConversacion) => void;
   onViewCustomerProfile: (customerId: string) => void;
+  onConfirmPendingAction: (actionId: string) => void;
+  onDiscardPendingAction: (actionId: string) => void;
+  onCreateInboxThread: (payload: { canal: AiChannelId; nombre: string; consulta: string }) => void;
 }
 
 export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
@@ -53,6 +60,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
   conversaciones,
   mensajes,
   acciones,
+  pendingActions,
   venues,
   selectedChannelFilter,
   onChangeChannelFilter,
@@ -70,9 +78,16 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
   onSendStaffReply,
   onCreateBookingFromConv,
   onViewCustomerProfile,
+  onConfirmPendingAction,
+  onDiscardPendingAction,
+  onCreateInboxThread,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [replyText, setReplyText] = useState('');
+  const [newThreadOpen, setNewThreadOpen] = useState(false);
+  const [newThreadChannel, setNewThreadChannel] = useState<AiChannelId>('whatsapp');
+  const [newThreadName, setNewThreadName] = useState('');
+  const [newThreadQuery, setNewThreadQuery] = useState('');
 
   const filteredConversations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -148,6 +163,9 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
   const activeActions = activeConv
     ? acciones.filter((a) => a.conversacion_id === activeConv.id)
     : [];
+  const activePendingActions = activeConv
+    ? pendingActions.filter((a) => a.conversacion_id === activeConv.id)
+    : [];
 
   const getVenueShortName = (sedeId: string) => {
     const v = venues.find((item) => item.id === sedeId);
@@ -160,6 +178,19 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
     if (!activeConv || !replyText.trim()) return;
     onSendStaffReply(activeConv.id, replyText.trim());
     setReplyText('');
+  };
+
+  const handleCreateThreadSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newThreadQuery.trim()) return;
+    onCreateInboxThread({
+      canal: newThreadChannel,
+      nombre: newThreadName.trim() || 'Nuevo jugador',
+      consulta: newThreadQuery.trim(),
+    });
+    setNewThreadName('');
+    setNewThreadQuery('');
+    setNewThreadOpen(false);
   };
 
   return (
@@ -232,7 +263,66 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
           <option value="7d">Últimos 7 días</option>
           <option value="30d">Últimos 30 días</option>
         </select>
+
+        <button
+          type="button"
+          onClick={() => setNewThreadOpen((v) => !v)}
+          className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Nueva conversación</span>
+        </button>
       </div>
+
+      {newThreadOpen && (
+        <form
+          onSubmit={handleCreateThreadSubmit}
+          className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
+        >
+          <select
+            value={newThreadChannel}
+            onChange={(e) => setNewThreadChannel(e.target.value as AiChannelId)}
+            className="sm:col-span-3 min-h-[42px] px-3 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white"
+          >
+            {AI_CHANNEL_ORDER.map((c) => (
+              <option key={c} value={c}>
+                {CHANNEL_META[c].label}
+              </option>
+            ))}
+          </select>
+          <input
+            type="text"
+            value={newThreadName}
+            onChange={(e) => setNewThreadName(e.target.value)}
+            placeholder="Nombre jugador o socio"
+            className="sm:col-span-3 min-h-[42px] px-3 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white"
+          />
+          <input
+            type="text"
+            required
+            value={newThreadQuery}
+            onChange={(e) => setNewThreadQuery(e.target.value)}
+            placeholder="Ej. ¿Hay pista libre hoy a las 20:00 o clase en escuela?"
+            className="sm:col-span-4 min-h-[42px] px-3 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white"
+          />
+          <div className="sm:col-span-2 flex items-center gap-1.5">
+            <button
+              type="submit"
+              className="flex-1 min-h-[42px] px-3 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] text-xs font-bold cursor-pointer"
+            >
+              Crear
+            </button>
+            <button
+              type="button"
+              onClick={() => setNewThreadOpen(false)}
+              className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+              aria-label="Cerrar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Layout maestro-detalle: lista limpia + hilo completo */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -244,10 +334,10 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
         >
           <div className="px-4 py-3 border-b border-slate-100 dark:border-white/5 flex items-center justify-between text-xs">
             <span className="font-bold text-[#0B1A2D] dark:text-white">
-              Conversaciones ({filteredConversations.length})
+              Bandeja multicanal ({filteredConversations.length})
             </span>
-            <span className="text-[11px] font-semibold text-slate-400">
-              Demo
+            <span className="text-[11px] font-semibold text-[#8B5CF6] tabular-nums">
+              {pendingActions.filter((p) => p.status === 'pendiente').length} por confirmar
             </span>
           </div>
 
@@ -312,12 +402,12 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
         >
           {!activeConv ? (
             <div className="p-10 text-center space-y-2">
-              <Sparkles className="w-6 h-6 text-[#8B5CF6] mx-auto" />
+              <Bot className="w-6 h-6 text-[#8B5CF6] mx-auto" />
               <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                 Selecciona una conversación
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Aquí verás el hilo completo, las acciones ejecutadas por la IA y los controles de atención humana.
+                Aquí verás el hilo completo, las acciones que requieren confirmación y los controles de atención humana.
               </p>
             </div>
           ) : (
@@ -463,13 +553,13 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                           </span>
                         ) : isAi ? (
                           <span className="text-[#8B5CF6] inline-flex items-center gap-1">
-                            <Sparkles className="w-3 h-3" />
+                            <Bot className="w-3 h-3" />
                             IA del club
                           </span>
                         ) : (
                           <span className="text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
                             <UserCheck className="w-3 h-3" />
-                            Persona del club · {msg.autor_nombre || 'Equipo'}
+                            Equipo del club · {msg.autor_nombre || 'Recepción'}
                           </span>
                         )}
                         <span>· {msg.hora}</span>
@@ -491,6 +581,59 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                 })}
               </div>
 
+              {/* Acciones propuestas por la IA con confirmación */}
+              {activePendingActions.length > 0 && (
+                <div className="px-4 sm:px-5 py-3 bg-[#F5F7F8] dark:bg-[#071220] border-t border-slate-200/80 dark:border-[#1A314D] space-y-2.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#6D28D9] dark:text-[#C4B5FD]">
+                    Acciones propuestas por la IA (requieren confirmación)
+                  </div>
+                  {activePendingActions.map((act) => (
+                    <div
+                      key={act.id}
+                      className="p-3.5 rounded-[18px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="text-xs font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2 flex-wrap">
+                          <span>{act.titulo}</span>
+                          {act.status !== 'pendiente' && (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                act.status === 'confirmada'
+                                  ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                  : 'bg-slate-100 dark:bg-[#071220] text-slate-500'
+                              }`}
+                            >
+                              {act.status === 'confirmada' ? 'Confirmada' : 'Descartada'}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">{act.resumen}</p>
+                      </div>
+
+                      {act.status === 'pendiente' && (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => onDiscardPendingAction(act.id)}
+                            className="min-h-[36px] px-3.5 rounded-full bg-slate-100 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#132A45] cursor-pointer"
+                          >
+                            Descartar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onConfirmPendingAction(act.id)}
+                            className="min-h-[36px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Confirmar acción</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {/* Respuesta manual del equipo del club */}
               <form
                 onSubmit={handleSend}
@@ -498,7 +641,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
               >
                 {activeConv.ia_pausada ? (
                   <p className="text-[11px] font-medium text-[#6D28D9] dark:text-[#C4B5FD]">
-                    IA detenida en esta conversación: tus mensajes se envían como persona del club (modo Demo local).
+                    IA detenida en esta conversación: tus mensajes se envían como equipo del club.
                   </p>
                 ) : (
                   <p className="text-[11px] text-slate-400">
@@ -510,7 +653,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                     type="text"
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
-                    placeholder="Escribe una respuesta como persona del club (Demo)..."
+                    placeholder="Escribe una respuesta como equipo del club..."
                     className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
                   />
                   <button

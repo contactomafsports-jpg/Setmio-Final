@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import {
   BookOpen,
+  Bot,
   Check,
   Clock,
+  KeyRound,
   Lock,
   Plus,
   ShieldAlert,
-  Sparkles,
+  Sliders,
   Trash2,
   X,
 } from 'lucide-react';
@@ -79,13 +81,18 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
     idioma: ajustes.idioma,
   });
 
+  const [ownAiDraft, setOwnAiDraft] = useState(ajustes.ia_propia);
+  const [limitsDraft, setLimitsDraft] = useState(ajustes.limites);
+
   React.useEffect(() => {
     setIdentityDraft({
       nombre_agente: ajustes.nombre_agente,
       saludo_inicial: ajustes.saludo_inicial,
       idioma: ajustes.idioma,
     });
-  }, [ajustes.nombre_agente, ajustes.saludo_inicial, ajustes.idioma]);
+    setOwnAiDraft(ajustes.ia_propia);
+    setLimitsDraft(ajustes.limites);
+  }, [ajustes.nombre_agente, ajustes.saludo_inicial, ajustes.idioma, ajustes.ia_propia, ajustes.limites]);
 
   const filteredKnowledge =
     knowledgeFilter === 'all'
@@ -141,7 +148,161 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
         </div>
       )}
 
-      {/* 1. Canales */}
+      {/* 1. Motor de IA Propia o Setmio Cloud */}
+      <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Bot className="w-4 h-4 text-[#8B5CF6]" />
+            <div>
+              <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
+                Motor de IA (Setmio o IA propia)
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Usa el asistente integrado de Setmio o conecta tu propio proveedor y clave API/webhook.
+              </p>
+            </div>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]">
+            {ajustes.motor_ia === 'ia_propia' ? 'IA Propia activa' : 'Setmio IA Cloud'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {[
+            {
+              id: 'setmio_cloud' as const,
+              title: 'Setmio IA integrada',
+              desc: 'Configuración lista con lectura directa de pistas, precios y escuela sin credenciales extra.',
+            },
+            {
+              id: 'ia_propia' as const,
+              title: 'IA propia del club',
+              desc: 'Conecta tu cuenta de OpenAI, Anthropic o un endpoint/webhook propio con modelo personalizado.',
+            },
+          ].map((mode) => {
+            const active = ajustes.motor_ia === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                disabled={!canManageSettings}
+                onClick={() =>
+                  onUpdateAjustes(
+                    { motor_ia: mode.id },
+                    `Cambió motor de IA a "${mode.title}"`
+                  )
+                }
+                className={`p-3.5 rounded-[18px] border text-left transition cursor-pointer disabled:opacity-60 ${
+                  active
+                    ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-slate-50 dark:bg-[#071220]'
+                    : 'border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-50/70 dark:hover:bg-white/[0.02]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#0B1A2D] dark:text-white">
+                    {mode.title}
+                  </span>
+                  {active && <Check className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />}
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{mode.desc}</p>
+              </button>
+            );
+          })}
+        </div>
+
+        {ajustes.motor_ia === 'ia_propia' && (
+          <div className="p-4 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
+                  Proveedor
+                </label>
+                <select
+                  disabled={!canManageSettings}
+                  value={ownAiDraft.proveedor}
+                  onChange={(e) =>
+                    setOwnAiDraft((prev) => ({
+                      ...prev,
+                      proveedor: e.target.value as 'openai' | 'anthropic' | 'webhook',
+                    }))
+                  }
+                  className="w-full min-h-[40px] px-3 rounded-[14px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] font-semibold"
+                >
+                  <option value="openai">OpenAI (API propia)</option>
+                  <option value="anthropic">Anthropic Claude</option>
+                  <option value="webhook">Webhook / Servidor propio</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
+                  Modelo
+                </label>
+                <input
+                  type="text"
+                  disabled={!canManageSettings}
+                  value={ownAiDraft.modelo}
+                  onChange={(e) => setOwnAiDraft((prev) => ({ ...prev, modelo: e.target.value }))}
+                  placeholder="gpt-4o-mini"
+                  className="w-full min-h-[40px] px-3 rounded-[14px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
+                  Tono de respuesta
+                </label>
+                <select
+                  disabled={!canManageSettings}
+                  value={ownAiDraft.tono}
+                  onChange={(e) =>
+                    setOwnAiDraft((prev) => ({
+                      ...prev,
+                      tono: e.target.value as 'cercano' | 'formal' | 'directo',
+                    }))
+                  }
+                  className="w-full min-h-[40px] px-3 rounded-[14px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] font-semibold"
+                >
+                  <option value="cercano">Cercano y deportivo</option>
+                  <option value="formal">Formal institucional</option>
+                  <option value="directo">Directo y breve</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+              <div className="sm:col-span-8">
+                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
+                  Endpoint / Webhook del modelo
+                </label>
+                <input
+                  type="url"
+                  disabled={!canManageSettings}
+                  value={ownAiDraft.endpoint}
+                  onChange={(e) => setOwnAiDraft((prev) => ({ ...prev, endpoint: e.target.value }))}
+                  className="w-full min-h-[40px] px-3 rounded-[14px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] font-mono text-[11px]"
+                />
+              </div>
+              <div className="sm:col-span-4 flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!canManageSettings}
+                  onClick={() =>
+                    onUpdateAjustes(
+                      { ia_propia: { ...ownAiDraft, apiKeyConfigured: true } },
+                      `Configuró IA propia (${ownAiDraft.proveedor} · ${ownAiDraft.modelo})`
+                    )
+                  }
+                  className="w-full min-h-[40px] px-4 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Guardar IA propia</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 2. Canales */}
       <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
           <div>
@@ -149,11 +310,11 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               Canales de atención
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Los canales aún no están conectados. Al pulsar Conectar verás los pasos necesarios para integrarlos más adelante.
+              Activa o pausa cada canal y revisa los pasos de conexión técnica.
             </p>
           </div>
           <span className="text-[11px] font-semibold text-slate-400 shrink-0">
-            Demo
+            Canales
           </span>
         </div>
 
@@ -361,47 +522,52 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
 
           <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/5 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#8B5CF6]" />
+              <Bot className="w-4 h-4 text-[#8B5CF6]" />
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                Qué puede hacer el agente
+                Permisos operativos del agente
               </h2>
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-white/5">
               {[
                 {
-                  key: 'responder_dudas' as const,
-                  label: 'Responder dudas',
-                  desc: 'Usa el conocimiento del club para resolver preguntas habituales.',
-                },
-                {
                   key: 'consultar_disponibilidad' as const,
-                  label: 'Consultar disponibilidad',
-                  desc: 'Comprueba pistas libres por sede, fecha y franja horaria.',
+                  label: 'Consultar disponibilidad en vivo',
+                  desc: 'Lee pistas libres, horarios de escuela y stock de tienda.',
                 },
                 {
-                  key: 'crear_reservas_con_confirmacion' as const,
-                  label: 'Crear reservas (con confirmación del cliente)',
-                  desc: 'Siempre pide confirmación explícita antes de bloquear la pista.',
+                  key: 'crear_reservas' as const,
+                  label: 'Proponer y crear reservas',
+                  desc: 'Genera pre-reservas sujetas a confirmación en bandeja.',
                 },
                 {
-                  key: 'tomar_datos_contacto' as const,
-                  label: 'Tomar datos de contacto',
-                  desc: 'Recoge nombre, teléfono y preferencia si aún no es socio.',
+                  key: 'modificar_reservas' as const,
+                  label: 'Modificar o reprogramar turnos',
+                  desc: 'Permite proponer cambios de pista u hora dentro del límite.',
                 },
-              ].map((cap) => {
-                const enabled = ajustes.capacidades[cap.key];
+                {
+                  key: 'aplicar_descuentos' as const,
+                  label: 'Aplicar bonos y descuentos',
+                  desc: 'Habilita compensaciones o cupones hasta el tope configurado.',
+                },
+                {
+                  key: 'enviar_avisos' as const,
+                  label: 'Enviar recordatorios y avisos',
+                  desc: 'Notifica confirmaciones o cambios de pista por el mismo canal.',
+                },
+              ].map((perm) => {
+                const enabled = ajustes.permisos[perm.key];
                 return (
                   <div
-                    key={cap.key}
+                    key={perm.key}
                     className="px-5 py-3 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-[#0B1A2D] dark:text-white">
-                        {cap.label}
+                        {perm.label}
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {cap.desc}
+                        {perm.desc}
                       </div>
                     </div>
                     <button
@@ -412,12 +578,12 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                       onClick={() =>
                         onUpdateAjustes(
                           {
-                            capacidades: {
-                              ...ajustes.capacidades,
-                              [cap.key]: !enabled,
+                            permisos: {
+                              ...ajustes.permisos,
+                              [perm.key]: !enabled,
                             },
                           },
-                          `${!enabled ? 'Activó' : 'Pausó'} capacidad: ${cap.label}`
+                          `${!enabled ? 'Activó' : 'Pausó'} permiso: ${perm.label}`
                         )
                       }
                       className={`w-9 h-5 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer disabled:opacity-50 ${
@@ -435,6 +601,102 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                   </div>
                 );
               })}
+            </div>
+          </section>
+
+          <section className="bg-white dark:bg-[#0E2239] rounded-[22px] p-5 border border-slate-200/80 dark:border-[#1A314D] space-y-3.5 text-xs">
+            <div className="flex items-center gap-2">
+              <Sliders className="w-4 h-4 text-[#8B5CF6]" />
+              <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
+                Límites de seguridad
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 tabular-nums">
+              <div>
+                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
+                  Máx. días antelación
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={60}
+                  disabled={!canManageSettings}
+                  value={limitsDraft.max_dias_antelacion}
+                  onChange={(e) =>
+                    setLimitsDraft((p) => ({
+                      ...p,
+                      max_dias_antelacion: Math.max(1, Number(e.target.value) || 1),
+                    }))
+                  }
+                  className="w-full min-h-[40px] px-3 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-bold"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
+                  Descuento máx. (%)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={50}
+                  disabled={!canManageSettings}
+                  value={limitsDraft.max_descuento_pct}
+                  onChange={(e) =>
+                    setLimitsDraft((p) => ({
+                      ...p,
+                      max_descuento_pct: Math.max(0, Number(e.target.value) || 0),
+                    }))
+                  }
+                  className="w-full min-h-[40px] px-3 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-bold"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
+                  Máx. reservas auto / día
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={200}
+                  disabled={!canManageSettings}
+                  value={limitsDraft.max_reservas_auto_dia}
+                  onChange={(e) =>
+                    setLimitsDraft((p) => ({
+                      ...p,
+                      max_reservas_auto_dia: Math.max(1, Number(e.target.value) || 1),
+                    }))
+                  }
+                  className="w-full min-h-[40px] px-3 rounded-[14px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] font-bold"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  disabled={!canManageSettings}
+                  checked={limitsDraft.solo_socios_bonos}
+                  onChange={(e) =>
+                    setLimitsDraft((p) => ({ ...p, solo_socios_bonos: e.target.checked }))
+                  }
+                  className="rounded border-slate-300"
+                />
+                <span>Restringir tarifas con bono a socios verificados</span>
+              </label>
+
+              {canManageSettings && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateAjustes({ limites: limitsDraft }, 'Actualizó límites operativos del Agente IA')
+                  }
+                  className="min-h-[38px] px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white text-xs font-bold cursor-pointer"
+                >
+                  Guardar límites
+                </button>
+              )}
             </div>
           </section>
         </div>

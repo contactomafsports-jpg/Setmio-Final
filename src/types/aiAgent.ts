@@ -93,6 +93,22 @@ export type AiActionType =
   | 'paso_a_persona'
   | 'aviso_privacidad';
 
+export interface AiPendingAction {
+  id: string;
+  conversacion_id: string;
+  club_id: string;
+  tipo: 'crear_reserva' | 'inscribir_prueba' | 'aplicar_descuento';
+  titulo: string;
+  resumen: string;
+  courtId?: string;
+  courtName?: string;
+  fecha?: string;
+  horaInicio?: string;
+  duracionMin?: number;
+  importe?: number;
+  status: 'pendiente' | 'confirmada' | 'descartada';
+}
+
 /**
  * Tabla separada: `acciones_del_agente`
  */
@@ -119,11 +135,32 @@ export interface AiAjustesAgente {
   aviso_privacidad_primer_mensaje: string;
   horario: 'siempre_activo' | 'solo_fuera_horario';
   horario_club_resumen: string;
+  motor_ia: 'setmio_cloud' | 'ia_propia';
+  ia_propia: {
+    proveedor: 'openai' | 'anthropic' | 'webhook';
+    modelo: string;
+    endpoint: string;
+    tono: 'cercano' | 'formal' | 'directo';
+    apiKeyConfigured: boolean;
+  };
   capacidades: {
     responder_dudas: boolean;
     consultar_disponibilidad: boolean;
     crear_reservas_con_confirmacion: boolean;
     tomar_datos_contacto: boolean;
+  };
+  permisos: {
+    consultar_disponibilidad: boolean;
+    crear_reservas: boolean;
+    modificar_reservas: boolean;
+    aplicar_descuentos: boolean;
+    enviar_avisos: boolean;
+  };
+  limites: {
+    max_dias_antelacion: number;
+    max_descuento_pct: number;
+    max_reservas_auto_dia: number;
+    solo_socios_bonos: boolean;
   };
   escalado: {
     cliente_enfadado: boolean;

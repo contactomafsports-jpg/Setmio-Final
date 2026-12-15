@@ -1168,7 +1168,7 @@ export function App() {
       case 'web_editor':
         return <AdminWebEditor />;
       case 'domains':
-        return <AdminDomains />;
+        return <AdminWebEditor initialSection="domain" />;
       case 'subscription':
         return <AdminSubscription />;
       case 'settings':
