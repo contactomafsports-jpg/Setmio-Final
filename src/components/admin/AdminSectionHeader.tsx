@@ -123,8 +123,10 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       ([entry]) => {
+        const isScrolledDown = typeof window === 'undefined' || window.scrollY > 8;
         setHeaderSync({
-          isTitleCollapsed: !entry.isIntersecting && entry.boundingClientRect.top < 64,
+          isTitleCollapsed:
+            isScrolledDown && !entry.isIntersecting && entry.boundingClientRect.top < 56,
         });
       },
       {

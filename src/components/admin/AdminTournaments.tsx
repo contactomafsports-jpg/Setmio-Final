@@ -72,6 +72,7 @@ import { AdminDocumentPayload, AdminDocumentViewer } from './AdminDocumentViewer
 import { formatEuro, formatIntegerEs, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import sanmateoTournamentImg from '../../assets/images/sanmateo_advantage_tournament_1796951140225.jpg';
+import sanmateoHeroCourtImg from '../../assets/images/sanmateo_hero_court_1796951141150.jpg';
 
 type DetailTabId = 'resumen' | 'inscripciones' | 'cuadros' | 'partidos' | 'bases' | 'ajustes';
 
@@ -680,6 +681,7 @@ export const AdminTournaments: React.FC = () => {
     if (!selectedTournamentId || !selectedTournament) {
       setHeaderSync({
         pageArchetypeOverride: null,
+        heroOverlayHeader: false,
         stickyTitle: '',
         isTitleCollapsed: false,
         backAction: null,
@@ -697,6 +699,7 @@ export const AdminTournaments: React.FC = () => {
 
     setHeaderSync({
       pageArchetypeOverride: 'detalle',
+      heroOverlayHeader: true,
       stickyTitle: selectedTournament.title,
       isTitleCollapsed: false,
       backAction: () => {
@@ -727,8 +730,10 @@ export const AdminTournaments: React.FC = () => {
     if (target && typeof IntersectionObserver !== 'undefined') {
       observer = new IntersectionObserver(
         ([entry]) => {
+          const isScrolledDown = typeof window === 'undefined' || window.scrollY > 8;
           setHeaderSync({
-            isTitleCollapsed: !entry.isIntersecting && entry.boundingClientRect.top < 64,
+            isTitleCollapsed:
+              isScrolledDown && !entry.isIntersecting && entry.boundingClientRect.top < 56,
           });
         },
         {
@@ -748,6 +753,7 @@ export const AdminTournaments: React.FC = () => {
     return () => {
       setHeaderSync({
         pageArchetypeOverride: null,
+        heroOverlayHeader: false,
         stickyTitle: '',
         isTitleCollapsed: false,
         backAction: null,
@@ -2000,61 +2006,64 @@ export const AdminTournaments: React.FC = () => {
         </div>
       ) : (
         /* ======================================================================
-           VISTA 2: PÁGINA DETALLE DEL TORNEO (FULL-BLEED SIN CONTENEDOR ESTILO PRO/PLAYER)
+           VISTA 2: PÁGINA DETALLE DEL TORNEO (BARRA INTEGRADA EN IMAGEN + PESTAÑAS GLOBALES FUERA)
            ====================================================================== */
         <div className="space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
-          {/* Hero full-bleed estilo Pro/Player sin contenedor ni bordes */}
-          <div className="relative -mx-4 sm:-mx-7 lg:-mx-9 -mt-5 sm:-mt-7 lg:-mt-9 bg-[#0B1A2D] overflow-hidden text-white">
+          {/* Primera sección: Hero full-bleed con barra atrás integrada en la imagen */}
+          <div className="relative -mx-4 sm:-mx-7 lg:-mx-9 -mt-5 sm:-mt-7 lg:-mt-9 bg-[#071220] overflow-hidden text-white">
             <img
-              src={selectedTournament.bannerUrl}
+              src={
+                selectedTournament.bannerUrl === sanmateoTournamentImg
+                  ? sanmateoHeroCourtImg
+                  : selectedTournament.bannerUrl || sanmateoHeroCourtImg
+              }
               alt={selectedTournament.title}
               referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover opacity-50"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-75 brightness-[0.82] contrast-[1.06]"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#0B1A2D]/78 via-[#0B1A2D]/58 to-[#0B1A2D]/96" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#071220]/82 via-[#0B1A2D]/58 to-[#071220]/96" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#071220]/92 via-[#0B1A2D]/60 to-[#071220]/35" />
 
-            <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-7 lg:px-9 pt-6 sm:pt-8 pb-4 sm:pb-5 space-y-5">
-              {/* Estado, formato del torneo y fechas */}
+            <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-7 lg:px-9 pt-16 sm:pt-20 pb-6 sm:pb-7 space-y-4">
+              {/* Estado y fechas (sin etiqueta de formato arriba) */}
               <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`px-3 py-1 rounded-full font-extrabold text-[11px] uppercase tracking-wide whitespace-nowrap ${
-                      selectedTournament.status === 'registration_open'
-                        ? 'bg-[#B7F229] text-[#0B1A2D]'
-                        : selectedTournament.status === 'in_progress'
-                        ? 'bg-[#8B5CF6] text-white'
-                        : 'bg-white/15 text-white border border-white/20'
-                    }`}
-                  >
-                    {STATUS_LABELS[selectedTournament.status]}
-                  </span>
-                  <span className="px-3 py-1 rounded-full bg-white/12 text-[11px] font-bold text-[#B7F229] whitespace-nowrap">
-                    {FORMAT_LABELS[activeTournamentFormat]}
-                  </span>
-                </div>
+                <span
+                  className={`px-3 py-1 rounded-full font-extrabold text-[11px] uppercase tracking-wide whitespace-nowrap shadow-xs ${
+                    selectedTournament.status === 'registration_open'
+                      ? 'bg-[#B7F229] text-[#0B1A2D]'
+                      : selectedTournament.status === 'in_progress'
+                      ? 'bg-[#8B5CF6] text-white'
+                      : 'bg-white/15 text-white border border-white/25 backdrop-blur-sm'
+                  }`}
+                >
+                  {STATUS_LABELS[selectedTournament.status]}
+                </span>
 
-                <span className="text-[12px] font-bold text-slate-200 tabular-nums whitespace-nowrap">
+                <span className="px-2.5 py-1 rounded-full bg-[#071220]/55 border border-white/15 backdrop-blur-sm text-[12px] font-bold text-slate-100 tabular-nums whitespace-nowrap">
                   {selectedTournament.dates}
                 </span>
               </div>
 
               {/* Título editorial + club y acciones */}
-              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pt-2 sm:pt-4">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pt-1 sm:pt-2">
                 <div className="space-y-1.5 min-w-0 max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-200 drop-shadow-xs">
                     <span className="text-[#B7F229]">
                       {selectedTournament.venueName || currentTenant.name}
                     </span>
-                    <span>·</span>
+                    <span aria-hidden="true">·</span>
                     <span>{selectedTournament.rankingCategory || 'Circuito oficial'}</span>
                   </div>
                   <h1
                     ref={detailHeroHeadingRef}
-                    className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight"
+                    className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight drop-shadow-sm"
                   >
                     {selectedTournament.title}
                   </h1>
-                  <p className="text-xs sm:text-[13px] text-slate-200/90 line-clamp-2">
+                  <p className="text-xs sm:text-[13px] text-slate-100/95 line-clamp-2 drop-shadow-xs">
                     {selectedTournament.description}
                   </p>
                 </div>
@@ -2063,7 +2072,7 @@ export const AdminTournaments: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleOpenPoster(selectedTournament.bannerUrl)}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-white/12 hover:bg-white/22 text-white font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#071220]/60 hover:bg-[#071220]/85 border border-white/20 backdrop-blur-md text-white font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <ImageIcon className="w-3.5 h-3.5 text-[#B7F229]" />
                     <span>Ver cartel</span>
@@ -2072,7 +2081,7 @@ export const AdminTournaments: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleOpenBasesViewer}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-white/12 hover:bg-white/22 text-white font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#071220]/60 hover:bg-[#071220]/85 border border-white/20 backdrop-blur-md text-white font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <FileText className="w-3.5 h-3.5 text-[#C4B5FD]" />
                     <span>Visor bases</span>
@@ -2086,7 +2095,7 @@ export const AdminTournaments: React.FC = () => {
                         setPairCategory(selectedTournament.categories[0]?.name || '');
                         setIsInscriptionModalOpen(true);
                       }}
-                      className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm"
                     >
                       <Users className="w-3.5 h-3.5" />
                       <span>Inscribir pareja</span>
@@ -2094,45 +2103,44 @@ export const AdminTournaments: React.FC = () => {
                   )}
                 </div>
               </div>
-
-              {/* Barra scroll horizontal de pestañas integrada */}
-              <div className="pt-3 border-t border-white/12">
-                <AdminHorizontalScroll
-                  fadeSurface="deep"
-                  activeKey={detailSubTab}
-                  trackClassName="flex items-center gap-1.5 text-xs font-bold"
-                >
-                  {[
-                    { id: 'resumen' as const, label: 'Resumen', icon: Award },
-                    { id: 'inscripciones' as const, label: `Inscripciones (${realTotalPairs})`, icon: Users },
-                    { id: 'cuadros' as const, label: 'Cuadros', icon: GitBranch },
-                    { id: 'partidos' as const, label: `Partidos (${tournamentBrackets.length})`, icon: Clock },
-                    { id: 'bases' as const, label: 'Bases', icon: FileText },
-                    { id: 'ajustes' as const, label: 'Ajustes', icon: Settings },
-                  ].map((tab) => {
-                    const Icon = tab.icon;
-                    const isActive = detailSubTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => setDetailSubTab(tab.id)}
-                        className={`min-h-[38px] px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0 tabular-nums ${
-                          isActive
-                            ? 'bg-[#B7F229] text-[#0B1A2D]'
-                            : 'bg-white/10 hover:bg-white/20 text-slate-200'
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5 shrink-0" />
-                        <span>{tab.label}</span>
-                      </button>
-                    );
-                  })}
-                </AdminHorizontalScroll>
-              </div>
             </div>
+          </div>
+
+          {/* Pestañas globales fuera de la primera sección, sin contenedor y directamente sobre la información */}
+          <div className="w-full sm:w-fit max-w-full">
+            <AdminHorizontalScroll
+              fadeSurface="track"
+              activeKey={detailSubTab}
+              className={`${ADMIN_TABS_TRACK} w-full sm:w-fit max-w-full overflow-hidden text-xs sm:text-sm`}
+              trackClassName="flex items-center gap-1"
+            >
+              {[
+                { id: 'resumen' as const, label: 'Resumen', icon: Award },
+                { id: 'inscripciones' as const, label: `Inscripciones (${realTotalPairs})`, icon: Users },
+                { id: 'cuadros' as const, label: 'Cuadros', icon: GitBranch },
+                { id: 'partidos' as const, label: `Partidos (${tournamentBrackets.length})`, icon: Clock },
+                { id: 'bases' as const, label: 'Bases', icon: FileText },
+                { id: 'ajustes' as const, label: 'Ajustes', icon: Settings },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = detailSubTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setDetailSubTab(tab.id)}
+                    className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-full font-bold transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0 tabular-nums ${
+                      isActive ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </AdminHorizontalScroll>
           </div>
 
           {/* 1. RESUMEN */}

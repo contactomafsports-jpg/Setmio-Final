@@ -1557,7 +1557,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
           onBack={onClose}
           badge={
             <span
-              className={`inline-flex items-center px-2.5 py-1 rounded-full border text-[11.5px] font-bold shrink-0 ${unifiedBookingStatus.badgeClass}`}
+              className={`inline-flex items-center px-2.5 py-1 rounded-full border text-[11.5px] font-bold shrink-0 whitespace-nowrap ${unifiedBookingStatus.badgeClass}`}
             >
               {unifiedBookingStatus.label}
             </span>

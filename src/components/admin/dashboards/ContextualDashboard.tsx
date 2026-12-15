@@ -25,11 +25,16 @@ import {
   Plus,
   ShoppingBag,
   Package,
+  GraduationCap,
+  Receipt,
+  Globe,
+  Building2,
 } from 'lucide-react';
 
 export const ContextualDashboard: React.FC = () => {
   const { currentTenant, currentUser, setAdminTab, triggerDemoToast } = useApp();
 
+  const [showAllQuickActions, setShowAllQuickActions] = useState(false);
   const [isCoachClassSheetOpen, setIsCoachClassSheetOpen] = useState(false);
   const [coachPrivateClasses, setCoachPrivateClasses] = useState([
     {
@@ -162,8 +167,8 @@ export const ContextualDashboard: React.FC = () => {
           rightSlot={settingsRightButton}
         />
 
-        {/* Acciones rápidas 48px */}
-        <section className="space-y-4">
+        {/* Acciones rápidas 48px + 4 accesos circulares coherentes con Inicio */}
+        <section className="space-y-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
               Acciones rápidas
@@ -188,6 +193,32 @@ export const ContextualDashboard: React.FC = () => {
               <Calendar className="w-4 h-4 text-[#B7F229] shrink-0" />
               <span>Ver agenda</span>
             </button>
+          </div>
+
+          <div className="grid grid-cols-4 gap-3.5 text-center pt-1.5">
+            {[
+              { tab: 'academy' as const, path: '/gestion/escuela', icon: GraduationCap, label: 'Mis clases' },
+              { tab: 'customers' as const, path: '/gestion/socios', icon: Users, label: 'Alumnos' },
+              { tab: 'agenda' as const, path: '/gestion/reservas', icon: Calendar, label: 'Calendario' },
+              { tab: 'invoicing' as const, path: '/gestion/facturacion', icon: Receipt, label: 'Cobros' },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.tab}
+                  type="button"
+                  onClick={() => navigateAdmin(item.tab, item.path)}
+                  className="flex flex-col items-center group cursor-pointer select-none"
+                >
+                  <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 motion-reduce:transition-none group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-2 tracking-tight">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
 
@@ -267,7 +298,11 @@ export const ContextualDashboard: React.FC = () => {
               </div>
             </button>
 
-            <div className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 flex flex-col justify-between gap-3.5`}>
+            <button
+              type="button"
+              onClick={() => navigateAdmin('customers', '/gestion/socios')}
+              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+            >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Valoración media
@@ -284,7 +319,7 @@ export const ContextualDashboard: React.FC = () => {
                   Feedback alumnos verificados
                 </p>
               </div>
-            </div>
+            </button>
           </div>
         </section>
 
@@ -319,7 +354,7 @@ export const ContextualDashboard: React.FC = () => {
                     <span className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">{cls.time}</span>
                   </div>
                   <div className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">{cls.student}</div>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400 leading-snug break-words">{cls.topic}</p>
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 leading-snug line-clamp-1">{cls.topic}</p>
                 </div>
                 <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
                   <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
@@ -545,8 +580,8 @@ export const ContextualDashboard: React.FC = () => {
           rightSlot={settingsRightButton}
         />
 
-        {/* Acciones rápidas 48px */}
-        <section className="space-y-4">
+        {/* Acciones rápidas 48px + 4 accesos circulares coherentes con Inicio */}
+        <section className="space-y-5">
           <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
             Acciones rápidas
           </h2>
@@ -569,6 +604,32 @@ export const ContextualDashboard: React.FC = () => {
               <ShoppingBag className="w-4 h-4 text-[#B7F229] shrink-0" />
               <span>Ver pedidos</span>
             </button>
+          </div>
+
+          <div className="grid grid-cols-4 gap-3.5 text-center pt-1.5">
+            {[
+              { tab: 'shop' as const, path: '/gestion/tienda/pedidos', icon: ShoppingBag, label: 'Pedidos' },
+              { tab: 'shop' as const, path: '/gestion/tienda', icon: Package, label: 'Catálogo', keyId: 'catalog' },
+              { tab: 'customers' as const, path: '/gestion/socios', icon: Users, label: 'Clientes' },
+              { tab: 'invoicing' as const, path: '/gestion/facturacion', icon: Receipt, label: 'Facturas' },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.keyId || item.tab}
+                  type="button"
+                  onClick={() => navigateAdmin(item.tab, item.path)}
+                  className="flex flex-col items-center group cursor-pointer select-none"
+                >
+                  <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 motion-reduce:transition-none group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-2 tracking-tight">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
 
@@ -837,11 +898,25 @@ export const ContextualDashboard: React.FC = () => {
           rightSlot={settingsRightButton}
         />
 
-        {/* Acciones rápidas 48px */}
-        <section className="space-y-4">
-          <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-            Acciones rápidas
-          </h2>
+        {/* Acciones rápidas 48px + accesos circulares coherentes con Inicio */}
+        <section className="space-y-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Acciones rápidas
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowAllQuickActions((prev) => !prev)}
+              className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>{showAllQuickActions ? 'Ver menos' : 'Ver más'}</span>
+              <ArrowRight
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  showAllQuickActions ? 'rotate-90' : ''
+                }`}
+              />
+            </button>
+          </div>
 
           <div className="grid grid-cols-2 gap-3.5">
             <button
@@ -862,6 +937,60 @@ export const ContextualDashboard: React.FC = () => {
               <span>Ligas y cuadros</span>
             </button>
           </div>
+
+          <div className="grid grid-cols-4 gap-3.5 text-center pt-1.5">
+            {[
+              { tab: 'tournaments' as const, path: '/gestion/torneos', icon: Trophy, label: 'Torneos' },
+              { tab: 'matches' as const, path: '/gestion/partidas', icon: TrendingUp, label: 'Cuadros' },
+              { tab: 'customers' as const, path: '/gestion/socios', icon: Users, label: 'Marcas' },
+              { tab: 'courts_management' as const, path: '/gestion/pistas', icon: Building2, label: 'Sedes' },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.tab}
+                  type="button"
+                  onClick={() => navigateAdmin(item.tab, item.path)}
+                  className="flex flex-col items-center group cursor-pointer select-none"
+                >
+                  <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 motion-reduce:transition-none group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-2 tracking-tight">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {showAllQuickActions && (
+            <div className="grid grid-cols-4 gap-3.5 text-center mt-3 pt-4 border-t border-slate-200/80 dark:border-[#1A314D] animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
+              {[
+                { tab: 'agenda' as const, path: '/gestion/reservas', icon: Calendar, label: 'Calendario' },
+                { tab: 'invoicing' as const, path: '/gestion/facturacion', icon: Receipt, label: 'Premios' },
+                { tab: 'web_editor' as const, path: '/gestion/web', icon: Globe, label: 'Mi Web' },
+                { tab: 'settings' as const, path: '/gestion/ajustes', icon: Zap, label: 'Ajustes' },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.tab}
+                    type="button"
+                    onClick={() => navigateAdmin(item.tab, item.path)}
+                    className="flex flex-col items-center group cursor-pointer select-none"
+                  >
+                    <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all duration-200">
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
+                      {item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* Rendimiento circuito: jerarquía protagonista + secundarios */}
@@ -914,7 +1043,11 @@ export const ContextualDashboard: React.FC = () => {
               </div>
             </button>
 
-            <div className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 flex flex-col justify-between gap-3.5`}>
+            <button
+              type="button"
+              onClick={() => navigateAdmin('invoicing', '/gestion/facturacion')}
+              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+            >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Bolsa premios
@@ -931,9 +1064,13 @@ export const ContextualDashboard: React.FC = () => {
                   Distribuida en 14 pruebas
                 </p>
               </div>
-            </div>
+            </button>
 
-            <div className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 flex flex-col justify-between gap-3.5`}>
+            <button
+              type="button"
+              onClick={() => navigateAdmin('courts_management', '/gestion/pistas')}
+              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+            >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Sedes activas
@@ -950,38 +1087,7 @@ export const ContextualDashboard: React.FC = () => {
                   42 pistas homologadas
                 </p>
               </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Accesos directos directamente sobre lienzo (sin contenedor envolvente) */}
-        <section className="space-y-4">
-          <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-            Gestión operativa
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {[
-              { tab: 'tournaments' as const, path: '/gestion/torneos', icon: Trophy, title: 'Competiciones', desc: 'Inscripciones, categorías y premios oficiales.' },
-              { tab: 'matches' as const, path: '/gestion/partidas', icon: TrendingUp, title: 'Ligas y cuadros', desc: 'Cuadros eliminatorios y fases de grupos.' },
-              { tab: 'customers' as const, path: '/gestion/socios', icon: Users, title: 'Patrocinadores', desc: 'Marcas colaboradoras y acuerdos comerciales.' },
-              { tab: 'courts_management' as const, path: '/gestion/pistas', icon: Zap, title: 'Sedes de evento', desc: 'Clubes colaboradores y asignación de pistas.' },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.tab}
-                  type="button"
-                  onClick={() => navigateAdmin(item.tab, item.path)}
-                  className={`${ADMIN_CARD_CLASS} p-5 text-left space-y-2.5 hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 transition cursor-pointer`}
-                >
-                  <div className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white">{item.title}</div>
-                  <div className="text-xs text-[#64748B] dark:text-slate-400">{item.desc}</div>
-                </button>
-              );
-            })}
+            </button>
           </div>
         </section>
 

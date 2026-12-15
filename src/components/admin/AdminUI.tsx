@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, ArrowLeft, CheckCircle2, X } from 'lucide-react';
 import type { AdminTab } from '../../context/AppContext';
@@ -62,9 +62,9 @@ export function getAdminPageArchetype(
  * Resets window scroll cleanly to top (instant) whenever an embedded detail or full-screen subview opens.
  */
 export function useScrollResetOnOpen(isOpen: boolean) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isOpen && typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     }
   }, [isOpen]);
 }
@@ -141,6 +141,7 @@ interface AdminShellState {
   pageArchetype: AdminPageArchetype;
   pageArchetypeOverride: AdminPageArchetype | null;
   hasEmbeddedDetail: boolean;
+  heroOverlayHeader: boolean;
   backAction: (() => void) | null;
   statusBadge: React.ReactNode | null;
 }
@@ -160,6 +161,7 @@ const DEFAULT_SHELL_STATE: AdminShellState = {
   pageArchetype: 'principal',
   pageArchetypeOverride: null,
   hasEmbeddedDetail: false,
+  heroOverlayHeader: false,
   backAction: null,
   statusBadge: null,
 };
@@ -208,13 +210,14 @@ export const AdminShellProvider: React.FC<{
     });
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setState((prev) => {
       const nextArchetype = getAdminPageArchetype(adminTab, false, null, primaryTabIdsRef.current);
       if (
         prev.stickyTitle === '' &&
         !prev.isTitleCollapsed &&
         !prev.hasEmbeddedDetail &&
+        !prev.heroOverlayHeader &&
         prev.pageArchetypeOverride === null &&
         prev.backAction === null &&
         prev.statusBadge === null &&
@@ -227,6 +230,7 @@ export const AdminShellProvider: React.FC<{
         stickyTitle: '',
         isTitleCollapsed: false,
         hasEmbeddedDetail: false,
+        heroOverlayHeader: false,
         pageArchetypeOverride: null,
         backAction: null,
         statusBadge: null,
@@ -254,6 +258,7 @@ export const AdminShellProvider: React.FC<{
           prev.pageArchetype === next.pageArchetype &&
           prev.pageArchetypeOverride === next.pageArchetypeOverride &&
           prev.hasEmbeddedDetail === next.hasEmbeddedDetail &&
+          prev.heroOverlayHeader === next.heroOverlayHeader &&
           (prev.backAction === null) === (next.backAction === null) &&
           badgeUnchanged
         ) {
@@ -349,6 +354,7 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
   useEffect(() => {
     setHeaderSync({
       stickyTitle: compactTitle || title,
+      isTitleCollapsed: false,
       backAction: hasBack ? stableBackAction : null,
       hasEmbeddedDetail: variant === 'detalle',
       statusBadge: variant === 'detalle' ? (badgeRef.current ?? null) : null,
@@ -369,8 +375,10 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       ([entry]) => {
+        const isScrolledDown = typeof window === 'undefined' || window.scrollY > 8;
         setHeaderSync({
-          isTitleCollapsed: !entry.isIntersecting && entry.boundingClientRect.top < 64,
+          isTitleCollapsed:
+            isScrolledDown && !entry.isIntersecting && entry.boundingClientRect.top < 56,
         });
       },
       {
@@ -387,13 +395,13 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
     <div
       className={`flex ${!eyebrow && !badge && rightSlot ? 'items-center' : 'items-start'} justify-between gap-3 ${className}`}
     >
-      <div ref={titleTriggerRef} className="min-w-0 flex-1 space-y-1.5">
+      <div className="min-w-0 flex-1 space-y-1.5">
         {eyebrow && (
           <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
             {eyebrow}
           </span>
         )}
-        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+        <div ref={titleTriggerRef} className="flex flex-wrap items-center gap-2.5 min-w-0">
           <h1 className="text-[24px] sm:text-[28px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white break-words">
             {title}
           </h1>
@@ -595,7 +603,7 @@ export const AdminHorizontalScroll: React.FC<{
       <div
         ref={containerRef}
         className={`overflow-x-auto hide-scrollbar overscroll-x-contain ${
-          bleedOnMobile ? 'pl-4 pr-12 sm:pl-0 sm:pr-14' : 'pr-12'
+          bleedOnMobile ? 'pl-4 pr-12 sm:pl-0 sm:pr-14' : canScrollRight ? 'pr-10' : ''
         } ${trackClassName}`}
       >
         {children}

@@ -57,7 +57,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     activeDemoAccount,
   } = useApp();
 
-  const { pageArchetype, isSidebarCollapsed, toggleSidebarCollapsed } = useAdminShell();
+  const { pageArchetype, heroOverlayHeader, isSidebarCollapsed, toggleSidebarCollapsed } = useAdminShell();
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   useEffect(() => {
@@ -435,11 +435,19 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
 
       {/* CONTENEDOR PRINCIPAL */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Cabecera Superior Unificada en todas las pantallas */}
-        <AdminHeader
-          onOpenProfileModal={() => setIsProfileModalOpen(true)}
-          onSelectTab={handleSelectTab}
-        />
+        {/* Cabecera Superior Unificada (o superpuesta sobre hero si heroOverlayHeader) */}
+        <div
+          className={
+            heroOverlayHeader
+              ? 'sticky top-0 z-40 h-0 overflow-visible pointer-events-none shrink-0'
+              : 'contents'
+          }
+        >
+          <AdminHeader
+            onOpenProfileModal={() => setIsProfileModalOpen(true)}
+            onSelectTab={handleSelectTab}
+          />
+        </div>
 
         {/* Contenido Dinámico */}
         <main className="flex-1 px-4 py-5 sm:p-7 lg:p-9 max-w-7xl w-full mx-auto">

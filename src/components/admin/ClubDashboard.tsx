@@ -16,6 +16,7 @@ import { AdminSectionHeader } from './AdminSectionHeader';
 import { AdminHorizontalScroll } from './AdminUI';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
+import { getAdminNavConfig } from '../../lib/adminNavigation';
 import {
   buildClubAdminPath,
   cleanCourtDisplayName,
@@ -42,9 +43,21 @@ export const ClubDashboard: React.FC = () => {
     selectedVenueId,
     selectedVenue,
     isConsolidatedView,
+    isMultiVenue,
   } = useApp();
 
   const [showAllQuickActions, setShowAllQuickActions] = useState(false);
+
+  const navConfig = React.useMemo(
+    () => getAdminNavConfig(currentTenant, currentUser, isMultiVenue, venues),
+    [currentTenant, currentUser, isMultiVenue, venues]
+  );
+  const allowedTabs = React.useMemo(
+    () => new Set(navConfig.allItems.map((item) => item.id)),
+    [navConfig]
+  );
+  const canOpenSettings = allowedTabs.has('settings');
+  const canOpenMatches = allowedTabs.has('matches');
 
   const nonConsolidatedVenues = venues.filter((v) => v.id !== 'all');
   const todayIso = getTodayIso();
@@ -246,20 +259,22 @@ export const ClubDashboard: React.FC = () => {
         variant="principal"
         allowAllVenues={true}
         rightSlot={
-          <button
-            type="button"
-            onClick={() => navigateAdmin('settings', '/gestion/ajustes')}
-            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
-            title="Configuración"
-            aria-label="Configuración"
-          >
-            <Settings className="w-5 h-5" />
-          </button>
+          canOpenSettings ? (
+            <button
+              type="button"
+              onClick={() => navigateAdmin('settings', '/gestion/ajustes')}
+              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center justify-center shrink-0 transition cursor-pointer active:scale-95"
+              title="Configuración"
+              aria-label="Configuración"
+            >
+              <Settings className="w-5 h-5" />
+            </button>
+          ) : undefined
         }
       />
 
       {/* ======================================================================
-          2. ACCIONES RÁPIDAS (AIRE Y PROPORCIONES EQUILIBRADAS)
+          2. ACCIONES RÁPIDAS (AIRE Y PROPORCIONES EQUILIBRADAS · SOLO MÓDULOS EXISTENTES)
           ====================================================================== */}
       <section className="space-y-5">
         <div className="flex items-center justify-between gap-2">
@@ -299,133 +314,108 @@ export const ClubDashboard: React.FC = () => {
             <span>Nueva reserva</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              openNewMatchSheet({
-                defaultDate: todayIso,
-                defaultVenueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
-              })
-            }
-            className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4 stroke-2 text-[#B7F229] shrink-0" />
-            <span>Nueva partida</span>
-          </button>
+          {canOpenMatches ? (
+            <button
+              type="button"
+              onClick={() =>
+                openNewMatchSheet({
+                  defaultDate: todayIso,
+                  defaultVenueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
+                })
+              }
+              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 stroke-2 text-[#B7F229] shrink-0" />
+              <span>Nueva partida</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigateAdmin('academy', '/gestion/escuela')}
+              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#0E2239] dark:hover:bg-[#132A45] active:scale-[0.98] text-white font-bold text-[14px] shadow-2xs border border-[#0B1A2D] dark:border-[#1A314D] transition-all duration-200 motion-reduce:transition-none cursor-pointer tracking-tight whitespace-nowrap"
+            >
+              <GraduationCap className="w-4 h-4 stroke-2 text-[#B7F229] shrink-0" />
+              <span>Ver cursos</span>
+            </button>
+          )}
         </div>
 
         {/* 4 Accesos Circulares 56px con icono 24px */}
         <div className="grid grid-cols-4 gap-3.5 text-center pt-1.5">
-          <button
-            type="button"
-            onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-            className="flex flex-col items-center group cursor-pointer select-none"
-          >
-            <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 motion-reduce:transition-none group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
-              <Calendar className="w-6 h-6" />
-            </div>
-            <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-2 tracking-tight">
-              Reservas
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigateAdmin('matches', '/gestion/partidas')}
-            className="flex flex-col items-center group cursor-pointer select-none"
-          >
-            <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 motion-reduce:transition-none group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
-              <Trophy className="w-6 h-6" />
-            </div>
-            <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-2 tracking-tight">
-              Partidas
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigateAdmin('tournaments', '/gestion/torneos')}
-            className="flex flex-col items-center group cursor-pointer select-none"
-          >
-            <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 motion-reduce:transition-none group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
-              <Award className="w-6 h-6" />
-            </div>
-            <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-2 tracking-tight">
-              Torneos
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigateAdmin('academy', '/gestion/escuela')}
-            className="flex flex-col items-center group cursor-pointer select-none"
-          >
-            <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 motion-reduce:transition-none group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
-              <GraduationCap className="w-6 h-6" />
-            </div>
-            <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-2 tracking-tight">
-              Escuela
-            </span>
-          </button>
+          {[
+            { tab: 'agenda' as const, path: '/gestion/reservas', icon: Calendar, label: navConfig.isAcademy ? 'Horarios' : 'Reservas' },
+            { tab: 'matches' as const, path: '/gestion/partidas', icon: Trophy, label: 'Partidas' },
+            { tab: 'tournaments' as const, path: '/gestion/torneos', icon: Award, label: 'Torneos' },
+            { tab: 'academy' as const, path: '/gestion/escuela', icon: GraduationCap, label: navConfig.isAcademy ? 'Cursos' : 'Escuela' },
+            { tab: 'pos_cafe' as const, path: '/gestion/tpv', icon: CreditCard, label: 'TPV' },
+            { tab: 'customers' as const, path: '/gestion/socios', icon: Users, label: navConfig.isAcademy ? 'Alumnos' : 'Clientes' },
+            { tab: 'teams' as const, path: '/gestion/equipos', icon: Shield, label: 'Equipos' },
+            { tab: 'courts_management' as const, path: '/gestion/pistas', icon: Settings, label: 'Pistas' },
+          ]
+            .filter((item) => allowedTabs.has(item.tab))
+            .slice(0, 4)
+            .map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.tab}
+                  type="button"
+                  onClick={() => {
+                    if (item.tab === 'customers') setSelectedCustomerId(null);
+                    navigateAdmin(item.tab, item.path);
+                  }}
+                  className="flex flex-col items-center group cursor-pointer select-none"
+                >
+                  <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 motion-reduce:transition-none group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-2 tracking-tight">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
         </div>
 
         {/* Módulos Adicionales si se pulsa "Ver más" */}
         {showAllQuickActions && (
           <div className="grid grid-cols-4 gap-3.5 text-center mt-3 pt-4 border-t border-slate-200/80 dark:border-[#1A314D] animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
-            <button
-              type="button"
-              onClick={() => navigateAdmin('pos_cafe', '/gestion/tpv')}
-              className="flex flex-col items-center group cursor-pointer select-none"
-            >
-              <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all duration-200 motion-reduce:transition-none">
-                <CreditCard className="w-6 h-6" />
-              </div>
-              <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
-                TPV
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCustomerId(null);
-                navigateAdmin('customers', '/gestion/socios');
-              }}
-              className="flex flex-col items-center group cursor-pointer select-none"
-            >
-              <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all duration-200 motion-reduce:transition-none">
-                <Users className="w-6 h-6" />
-              </div>
-              <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
-                Clientes
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateAdmin('teams', '/gestion/equipos')}
-              className="flex flex-col items-center group cursor-pointer select-none"
-            >
-              <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all duration-200 motion-reduce:transition-none">
-                <Shield className="w-6 h-6" />
-              </div>
-              <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
-                Equipos
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateAdmin('courts_management', '/gestion/pistas')}
-              className="flex flex-col items-center group cursor-pointer select-none"
-            >
-              <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all duration-200 motion-reduce:transition-none">
-                <Settings className="w-6 h-6" />
-              </div>
-              <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
-                Pistas
-              </span>
-            </button>
+            {[
+              { tab: 'agenda' as const, path: '/gestion/reservas', icon: Calendar, label: 'Reservas' },
+              { tab: 'matches' as const, path: '/gestion/partidas', icon: Trophy, label: 'Partidas' },
+              { tab: 'tournaments' as const, path: '/gestion/torneos', icon: Award, label: 'Torneos' },
+              { tab: 'academy' as const, path: '/gestion/escuela', icon: GraduationCap, label: 'Escuela' },
+              { tab: 'pos_cafe' as const, path: '/gestion/tpv', icon: CreditCard, label: 'TPV' },
+              { tab: 'customers' as const, path: '/gestion/socios', icon: Users, label: 'Clientes' },
+              { tab: 'teams' as const, path: '/gestion/equipos', icon: Shield, label: 'Equipos' },
+              { tab: 'courts_management' as const, path: '/gestion/pistas', icon: Settings, label: 'Pistas' },
+              { tab: 'invoicing' as const, path: '/gestion/facturacion', icon: CreditCard, label: 'Pagos' },
+              { tab: 'shop' as const, path: '/gestion/tienda', icon: Award, label: 'Tienda' },
+              { tab: 'web_editor' as const, path: '/gestion/web', icon: Settings, label: 'Mi Web' },
+            ]
+              .filter((item) => allowedTabs.has(item.tab))
+              .slice(4, 8)
+              .map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.tab}
+                    type="button"
+                    onClick={() => {
+                      if (item.tab === 'customers') setSelectedCustomerId(null);
+                      navigateAdmin(item.tab, item.path);
+                    }}
+                    className="flex flex-col items-center group cursor-pointer select-none"
+                  >
+                    <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all duration-200 motion-reduce:transition-none">
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
+                      {item.label}
+                    </span>
+                  </button>
+                );
+              })}
           </div>
         )}
       </section>
@@ -556,7 +546,7 @@ export const ClubDashboard: React.FC = () => {
       {/* ======================================================================
           4. PARTIDAS INCOMPLETAS CON PLAZAS LIBRES (PEEK DEGRADADO SIN BARRA VISIBLE)
           ====================================================================== */}
-      {incompleteOpenMatches.length > 0 && (
+      {canOpenMatches && incompleteOpenMatches.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">
