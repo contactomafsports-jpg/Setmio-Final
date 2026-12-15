@@ -40,6 +40,11 @@ import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
+  ADMIN_FORM_ERROR_CLASS,
+  ADMIN_FORM_HELPER_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
+  ADMIN_FORM_SECTION_CLASS,
+  ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
   ADMIN_TABS_TRACK,
   ADMIN_TAB_ACTIVE,
@@ -202,13 +207,13 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
         onSubmit={handleCreatePlayer}
         className="space-y-4 text-[#0B1A2D] dark:text-slate-100 antialiased"
       >
-        <section className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
-          <h2 className="text-[18px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+        <section className={ADMIN_FORM_SECTION_CLASS}>
+          <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
             Datos personales y contacto
           </h2>
 
           <div>
-            <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Nombre y apellidos *
             </label>
             <input
@@ -221,12 +226,12 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
               }}
               className={ADMIN_INPUT_CLASS}
             />
-            {errors.name && <span className="text-rose-600 dark:text-rose-400 text-xs mt-1 block">{errors.name}</span>}
+            {errors.name && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{errors.name}</span>}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Email *
               </label>
               <input
@@ -239,11 +244,11 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                 }}
                 className={ADMIN_INPUT_CLASS}
               />
-              {errors.email && <span className="text-rose-600 dark:text-rose-400 text-xs mt-1 block">{errors.email}</span>}
+              {errors.email && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{errors.email}</span>}
             </div>
 
             <div>
-              <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Teléfono *
               </label>
               <input
@@ -256,13 +261,13 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                 }}
                 className={`${ADMIN_INPUT_CLASS} tabular-nums`}
               />
-              {errors.phone && <span className="text-rose-600 dark:text-rose-400 text-xs mt-1 block">{errors.phone}</span>}
+              {errors.phone && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{errors.phone}</span>}
             </div>
           </div>
 
           {isMultiVenue && concreteVenues.length > 1 && (
             <div>
-              <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Sede habitual
               </label>
               <select
@@ -280,14 +285,14 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
           )}
         </section>
 
-        <section className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
-          <h2 className="text-[18px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+        <section className={ADMIN_FORM_SECTION_CLASS}>
+          <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
             Perfil deportivo
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
-              <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Nivel FEP (1.0 - 7.0)
               </label>
               <input
@@ -299,11 +304,11 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                 onChange={(e) => setNewPlayerForm({ ...newPlayerForm, level: parseFloat(e.target.value) || 3.5 })}
                 className={`${ADMIN_INPUT_CLASS} tabular-nums`}
               />
-              {errors.level && <span className="text-rose-600 dark:text-rose-400 text-xs mt-1 block">{errors.level}</span>}
+              {errors.level && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{errors.level}</span>}
             </div>
 
             <div>
-              <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Posición
               </label>
               <select
@@ -318,7 +323,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
             </div>
 
             <div>
-              <label className="block text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Mano hábil
               </label>
               <select
@@ -333,7 +338,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
           </div>
         </section>
 
-        <section className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
+        <section className={ADMIN_FORM_SECTION_CLASS}>
           <label className="flex items-center gap-2.5 cursor-pointer font-bold text-[14px] text-[#0B1A2D] dark:text-white">
             <input
               type="checkbox"
@@ -348,7 +353,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
             <div className="space-y-4 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300 mb-1">
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
                     Número de socio
                   </label>
                   <input
@@ -359,7 +364,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                   />
                 </div>
                 <div>
-                  <label className="block text-[13px] font-semibold text-[#64748B] dark:text-slate-300 mb-1">
+                  <label className={ADMIN_FORM_LABEL_CLASS}>
                     Saldo inicial de monedero (€)
                   </label>
                   <input
@@ -373,7 +378,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+              <label className="flex items-center gap-2.5 cursor-pointer text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
                 <input
                   type="checkbox"
                   checked={newPlayerForm.isZeroFee}
@@ -387,7 +392,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                 <div className="space-y-3.5 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
                   <div className="grid grid-cols-2 gap-3.5">
                     <div>
-                      <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-300 mb-1">
+                      <label className={ADMIN_FORM_LABEL_CLASS}>
                         {t('crm.initialFee', 'Cuota inicial (€)')}
                       </label>
                       <input
@@ -400,7 +405,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#0B1A2D] dark:text-slate-300 mb-1">
+                      <label className={ADMIN_FORM_LABEL_CLASS}>
                         {t('crm.recurringInterval', 'Periodicidad')}
                       </label>
                       <select
@@ -416,7 +421,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                   </div>
 
                   <div className="space-y-2">
-                    <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+                    <label className="flex items-center gap-2.5 cursor-pointer text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
                       <input
                         type="checkbox"
                         checked={newPlayerForm.chargeInitialFeeInPOS}
@@ -437,7 +442,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                             key={method.id}
                             type="button"
                             onClick={() => setNewPlayerForm({ ...newPlayerForm, initialFeePaymentMethod: method.id })}
-                            className={`min-h-[42px] px-3 rounded-full text-xs font-bold border transition cursor-pointer ${
+                            className={`min-h-[42px] px-3 rounded-full text-[13px] font-bold border transition cursor-pointer ${
                               newPlayerForm.initialFeePaymentMethod === method.id
                                 ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                                 : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
@@ -451,7 +456,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                   </div>
 
                   <div className="space-y-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-                    <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#0B1A2D] dark:text-slate-200">
+                    <label className="flex items-center gap-2.5 cursor-pointer text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
                       <input
                         type="checkbox"
                         checked={newPlayerForm.recurringBilling}
@@ -466,7 +471,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                         <button
                           type="button"
                           onClick={() => setNewPlayerForm({ ...newPlayerForm, recurringBillingType: 'stripe' })}
-                          className={`min-h-[42px] px-3 rounded-full text-xs font-bold border transition cursor-pointer ${
+                          className={`min-h-[42px] px-3 rounded-full text-[13px] font-bold border transition cursor-pointer ${
                             newPlayerForm.recurringBillingType === 'stripe'
                               ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                               : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
@@ -477,7 +482,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
                         <button
                           type="button"
                           onClick={() => setNewPlayerForm({ ...newPlayerForm, recurringBillingType: 'manual' })}
-                          className={`min-h-[42px] px-3 rounded-full text-xs font-bold border transition cursor-pointer ${
+                          className={`min-h-[42px] px-3 rounded-full text-[13px] font-bold border transition cursor-pointer ${
                             newPlayerForm.recurringBillingType === 'manual'
                               ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                               : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
@@ -1811,10 +1816,11 @@ export const AdminCustomers: React.FC<{
           newGroupCategory === 'level' ? `Nivel ${newGroupMinLevel} – ${newGroupMaxLevel}` : undefined
         }
       >
-        <form id="new-group-form" onSubmit={handleCreateGroupSubmit} className="space-y-4 text-xs">
-          <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
+        <form id="new-group-form" onSubmit={handleCreateGroupSubmit} className="space-y-4">
+          <div className={ADMIN_FORM_SECTION_CLASS}>
+            <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Datos del grupo</h3>
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Nombre del Grupo / Lista *
               </label>
               <input
@@ -1827,9 +1833,9 @@ export const AdminCustomers: React.FC<{
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Categoría del Grupo
                 </label>
                 <select
@@ -1845,7 +1851,7 @@ export const AdminCustomers: React.FC<{
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Rango de Nivel (Min - Max)
                 </label>
                 <div className="flex items-center gap-2">
@@ -1881,7 +1887,7 @@ export const AdminCustomers: React.FC<{
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Descripción / Objetivo de la Lista
               </label>
               <textarea
@@ -1889,15 +1895,15 @@ export const AdminCustomers: React.FC<{
                 value={newGroupDescription}
                 onChange={(e) => setNewGroupDescription(e.target.value)}
                 placeholder="Describe el propósito del grupo para las convocatorias..."
-                className="w-full px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} min-h-[72px]`}
               />
             </div>
           </div>
 
           {/* Selección de Jugadores (sin scroll interno anidado) */}
-          <div className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
+          <div className={ADMIN_FORM_SECTION_CLASS}>
             <div className="flex items-center justify-between gap-2">
-              <label className="font-bold text-[#0B1A2D] dark:text-slate-200">
+              <label className={`${ADMIN_FORM_SECTION_TITLE_CLASS} mb-0`}>
                 Socios incluidos ({selectedPlayerNamesForGroup.length})
               </label>
               <button
@@ -1979,9 +1985,9 @@ export const AdminCustomers: React.FC<{
         }
       >
         {selectedGroupForAction && (
-          <form onSubmit={handleSendConvocatoriaSubmit} className="space-y-4 text-xs">
+          <form onSubmit={handleSendConvocatoriaSubmit} className="space-y-4">
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Tipo de Convocatoria
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -1994,7 +2000,7 @@ export const AdminCustomers: React.FC<{
                     key={tOption.id}
                     type="button"
                     onClick={() => setConvocatoriaType(tOption.id as any)}
-                    className={`min-h-[40px] px-3 py-2 rounded-full text-xs font-bold border transition text-center cursor-pointer ${
+                    className={`min-h-[42px] px-3 py-2 rounded-full text-[13px] font-bold border transition text-center cursor-pointer ${
                       convocatoriaType === tOption.id
                         ? 'bg-[#0B1A2D] border-[#0B1A2D] text-white dark:bg-[#B7F229] dark:border-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
                         : 'bg-white dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
@@ -2007,7 +2013,7 @@ export const AdminCustomers: React.FC<{
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Asunto / Titular de la Convocatoria *
               </label>
               <input
@@ -2020,7 +2026,7 @@ export const AdminCustomers: React.FC<{
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Mensaje Detallado
               </label>
               <textarea
@@ -2028,12 +2034,12 @@ export const AdminCustomers: React.FC<{
                 required
                 value={convocatoriaMessage}
                 onChange={(e) => setConvocatoriaMessage(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} min-h-[88px]`}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Enlace Directo de Reserva o Pago Individual
               </label>
               <input
@@ -2046,7 +2052,7 @@ export const AdminCustomers: React.FC<{
 
             {/* Canales */}
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Canales de Notificación Simultáneos
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -2346,9 +2352,9 @@ export const AdminCustomers: React.FC<{
         title="Editar Socio / Cliente"
       >
         {editingCustomer && (
-          <form onSubmit={handleSaveEditCustomer} className="space-y-3.5 text-xs">
+          <form onSubmit={handleSaveEditCustomer} className="space-y-4">
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Nombre Completo
               </label>
               <input
@@ -2360,9 +2366,9 @@ export const AdminCustomers: React.FC<{
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Email
                 </label>
                 <input
@@ -2375,7 +2381,7 @@ export const AdminCustomers: React.FC<{
               </div>
 
               <div>
-                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Teléfono
                 </label>
                 <input
@@ -2388,9 +2394,9 @@ export const AdminCustomers: React.FC<{
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Tipo de Usuario
                 </label>
                 <select
@@ -2404,7 +2410,7 @@ export const AdminCustomers: React.FC<{
               </div>
 
               <div>
-                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Nº de Socio
                 </label>
                 <input
@@ -2417,9 +2423,9 @@ export const AdminCustomers: React.FC<{
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Nivel Play! (1.00 - 7.00)
                 </label>
                 <input
@@ -2434,7 +2440,7 @@ export const AdminCustomers: React.FC<{
               </div>
 
               <div>
-                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Saldo Monedero (€)
                 </label>
                 <input
@@ -2447,9 +2453,9 @@ export const AdminCustomers: React.FC<{
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Posición en Pista
                 </label>
                 <select
@@ -2464,7 +2470,7 @@ export const AdminCustomers: React.FC<{
               </div>
 
               <div>
-                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Mano Hábil
                 </label>
                 <select
@@ -2538,9 +2544,9 @@ export const AdminCustomers: React.FC<{
         title="Editar Grupo de Jugadores"
       >
         {editingGroup && (
-          <form onSubmit={handleSaveEditGroup} className="space-y-3.5 text-xs">
+          <form onSubmit={handleSaveEditGroup} className="space-y-4">
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Nombre del Grupo
               </label>
               <input
@@ -2553,7 +2559,7 @@ export const AdminCustomers: React.FC<{
             </div>
 
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Categoría
               </label>
               <select
@@ -2569,20 +2575,20 @@ export const AdminCustomers: React.FC<{
             </div>
 
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Descripción
               </label>
               <textarea
                 rows={2}
                 value={editGroupForm.description}
                 onChange={(e) => setEditGroupForm({ ...editGroupForm, description: e.target.value })}
-                className="w-full bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} min-h-[72px]`}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Nivel Mínimo ELO
                 </label>
                 <input
@@ -2596,7 +2602,7 @@ export const AdminCustomers: React.FC<{
                 />
               </div>
               <div>
-                <label className="block text-[#0B1A2D] dark:text-slate-200 mb-1 font-bold">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Nivel Máximo ELO
                 </label>
                 <input

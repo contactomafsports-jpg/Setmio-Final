@@ -18,6 +18,7 @@ import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
   ADMIN_CARD_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
   ADMIN_TABS_TRACK,
   ADMIN_TAB_ACTIVE,
@@ -388,9 +389,9 @@ export const AdminSmartCourts: React.FC = () => {
           </div>
         }
       >
-        <form id="add-smart-device-form" onSubmit={handleAddDeviceSubmit} className="space-y-3.5 text-xs">
+        <form id="add-smart-device-form" onSubmit={handleAddDeviceSubmit} className="space-y-4">
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 mb-1.5 font-bold">Nombre del dispositivo</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Nombre del dispositivo</label>
             <input
               type="text"
               required
@@ -402,7 +403,7 @@ export const AdminSmartCourts: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 mb-1.5 font-bold">Proveedor / Protocolo</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Proveedor / Protocolo</label>
             <select
               value={newProvider}
               onChange={(e) => setNewProvider(e.target.value as 'Shelly Cloud Pro' | 'Salto KS Cloud' | 'Sonoff IoT' | 'Tuya Pro')}
@@ -416,7 +417,7 @@ export const AdminSmartCourts: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 mb-1.5 font-bold">Pista asignada</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Pista asignada</label>
             <select
               value={newCourtId}
               onChange={(e) => setNewCourtId(e.target.value)}

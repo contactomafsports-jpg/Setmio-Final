@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Clock, Calendar, Check } from 'lucide-react';
+import { Building2, Clock, Calendar, Check, Users } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Booking } from '../../types/database';
 import { formatDateDdMmYyyy, formatEuro } from '../../lib/format';
@@ -190,6 +190,22 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
     bookingStatus.code !== 'canceled' &&
     (paymentStatus.code === 'pending' || paymentStatus.code === 'partially_paid');
 
+  const displayedPlayers =
+    booking.category === 'maintenance'
+      ? []
+      : booking.participants && booking.participants.length > 0
+      ? booking.participants
+      : booking.creatorName &&
+        !booking.creatorName.startsWith('BLOQUEO:') &&
+        !booking.creatorName.startsWith('CLUB:')
+      ? [
+          {
+            name: booking.creatorName,
+            paid: paymentStatus.code === 'paid',
+          },
+        ]
+      : [];
+
   return (
     <article
       role="button"
@@ -288,6 +304,44 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
           </div>
         </div>
       </div>
+
+      {displayedPlayers.length > 0 && (
+        <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-[#1A314D] space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+              <span>
+                {displayedPlayers.length === 1
+                  ? '1 jugador'
+                  : `${displayedPlayers.length} jugadores`}
+                {booking.category === 'match' && displayedPlayers.length < 4
+                  ? ` (${displayedPlayers.length}/4)`
+                  : ''}
+              </span>
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {displayedPlayers.map((p, idx) => (
+              <span
+                key={`${p.name}-${idx}`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[10px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 max-w-full"
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    p.paid ? 'bg-[#65A30D] dark:bg-[#B7F229]' : 'bg-[#8B5CF6]'
+                  }`}
+                />
+                <span className="truncate max-w-[135px]">{p.name}</span>
+                {typeof p.level === 'number' && !Number.isNaN(p.level) && (
+                  <span className="text-[10.5px] font-bold tabular-nums text-[#64748B] dark:text-slate-400 shrink-0">
+                    {p.level.toFixed(2)}
+                  </span>
+                )}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </article>
   );
 };

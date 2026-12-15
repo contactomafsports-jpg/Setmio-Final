@@ -28,6 +28,9 @@ import {
   ADMIN_CHIP_BASE,
   ADMIN_CHIP_INACTIVE,
   ADMIN_DIVIDER_LIST_CLASS,
+  ADMIN_FORM_ERROR_CLASS,
+  ADMIN_FORM_HELPER_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
   ADMIN_TABS_TRACK,
   ADMIN_TAB_ACTIVE,
@@ -981,10 +984,10 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
         submitLabel={editingCourt ? 'Guardar cambios' : 'Crear pista'}
         maxWidthClass="sm:max-w-2xl"
       >
-        <form id="court-management-form" onSubmit={handleFormSubmit} className="space-y-4 text-xs">
+        <form id="court-management-form" onSubmit={handleFormSubmit} className="space-y-4">
           {isMultiVenueActive && (
             <div>
-              <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5 text-xs">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Sede asignada <span className="text-rose-500">*</span>
               </label>
               <select
@@ -1000,13 +1003,13 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 ))}
               </select>
               {formErrors.venueId && (
-                <span className="text-rose-500 text-[11px] font-bold mt-1 block">{formErrors.venueId}</span>
+                <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.venueId}</span>
               )}
             </div>
           )}
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5 text-xs">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Nombre de la pista <span className="text-rose-500">*</span>
             </label>
             <input
@@ -1016,12 +1019,12 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               placeholder="Ej: Pista 9 (Panorámica Pro)"
               className={ADMIN_INPUT_CLASS}
             />
-            {formErrors.name && <span className="text-rose-500 text-[11px] mt-1 block font-bold">{formErrors.name}</span>}
+            {formErrors.name && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.name}</span>}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5 text-xs">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Tipo de pista
               </label>
               <select
@@ -1036,7 +1039,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             </div>
 
             <div>
-              <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5 text-xs">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Tarifa horaria (€/h) <span className="text-rose-500">*</span>
               </label>
               <input
@@ -1047,13 +1050,13 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 onChange={(e) => setFormData({ ...formData, hourlyRate: parseFloat(e.target.value) || 0 })}
                 className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
               />
-              {formErrors.hourlyRate && <span className="text-rose-500 text-[11px] mt-1 block font-bold">{formErrors.hourlyRate}</span>}
+              {formErrors.hourlyRate && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.hourlyRate}</span>}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5 text-xs">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Superficie de juego <span className="text-rose-500">*</span>
               </label>
               <input
@@ -1063,11 +1066,11 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 placeholder="Mondo Supercourt WPT"
                 className={ADMIN_INPUT_CLASS}
               />
-              {formErrors.surface && <span className="text-rose-500 text-[11px] mt-1 block font-bold">{formErrors.surface}</span>}
+              {formErrors.surface && <span className={`${ADMIN_FORM_ERROR_CLASS} block`}>{formErrors.surface}</span>}
             </div>
 
             <div>
-              <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5 text-xs">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Código PIN torno / acceso
               </label>
               <div className="relative flex items-center">
@@ -1092,7 +1095,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5 text-xs">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Fotografía de la pista
             </label>
             {formData.photoUrl ? (
@@ -1103,13 +1106,13 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   className="w-full h-36 object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent flex items-end justify-between p-3">
-                  <span className="text-[11px] text-white font-medium truncate">
+                  <span className="text-[12px] text-white font-medium truncate">
                     Imagen seleccionada
                   </span>
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, photoUrl: '' })}
-                    className="px-3 py-1.5 rounded-full bg-rose-600/90 text-white font-bold text-[10px] hover:bg-rose-500 transition cursor-pointer"
+                    className="px-3 py-1.5 rounded-full bg-rose-600/90 text-white font-bold text-[11px] hover:bg-rose-500 transition cursor-pointer"
                   >
                     Cambiar / Quitar
                   </button>
@@ -1118,7 +1121,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             ) : (
               <label className="flex flex-col items-center justify-center p-5 border border-dashed border-slate-300 dark:border-[#1A314D] hover:border-[#8B5CF6] rounded-[20px] cursor-pointer bg-slate-50 dark:bg-[#071220] transition text-center">
                 <Upload className="w-5 h-5 text-slate-400 mb-1" />
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <span className="text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                   Seleccionar imagen para la pista
                 </span>
                 <input
@@ -1150,7 +1153,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 onChange={(e) => setFormData({ ...formData, isPanoramic: e.target.checked })}
                 className="w-4 h-4 rounded text-[#0B1A2D] accent-[#0B1A2D] dark:accent-[#B7F229] focus:ring-[#B7F229]"
               />
-              <span className="font-semibold text-slate-800 dark:text-slate-200">
+              <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">
                 Estructura panorámica WPT Pro (Sin marcos intermedios)
               </span>
             </label>
@@ -1162,7 +1165,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 onChange={(e) => setFormData({ ...formData, hasLights: e.target.checked })}
                 className="w-4 h-4 rounded text-[#0B1A2D] accent-[#0B1A2D] dark:accent-[#B7F229] focus:ring-[#B7F229]"
               />
-              <span className="font-semibold text-slate-800 dark:text-slate-200">
+              <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">
                 Focos LED y relé Shelly IoT conectado
               </span>
             </label>
@@ -1197,13 +1200,13 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           </div>
         }
       >
-        <form id="add-court-iot-form" onSubmit={handleAddDeviceSubmit} className="space-y-4 text-xs">
+        <form id="add-court-iot-form" onSubmit={handleAddDeviceSubmit} className="space-y-4">
           {isMultiVenueActive && !isAllVenuesSelected && (
             <div>
-              <label className="block text-slate-700 dark:text-slate-300 mb-1.5 font-bold text-xs">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Sede asignada
               </label>
-              <div className="p-3.5 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-xs">
+              <div className="p-3.5 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-[13px]">
                 <span className="text-slate-600 dark:text-slate-300 font-medium">Sede activa:</span>
                 <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                   {activeVenueObj?.name}
@@ -1213,7 +1216,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           )}
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 mb-1.5 font-bold text-xs">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Nombre del dispositivo / canal <span className="text-rose-500">*</span>
             </label>
             <input
@@ -1227,7 +1230,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 mb-1.5 font-bold text-xs">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Proveedor / Protocolo
             </label>
             <select
@@ -1243,7 +1246,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           </div>
 
           <div>
-            <label className="block text-slate-700 dark:text-slate-300 mb-1.5 font-bold text-xs">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Pista asignada {isMultiVenueActive && !isAllVenuesSelected ? `(${activeVenueObj?.shortName || 'Sede'}) *` : '*'}
             </label>
             <select
@@ -1261,7 +1264,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               })}
             </select>
             {venueCourts.length === 0 && (
-              <p className="text-[11px] text-[#6D28D9] dark:text-[#C4B5FD] mt-1 font-semibold">
+              <p className={`${ADMIN_FORM_HELPER_CLASS} text-[#6D28D9] dark:text-[#C4B5FD] mt-1 font-semibold`}>
                 No hay pistas dadas de alta en esta sede. Da de alta una pista primero.
               </p>
             )}

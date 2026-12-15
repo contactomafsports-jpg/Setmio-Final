@@ -80,7 +80,26 @@ export const ADMIN_DIVIDER_LIST_CLASS =
   'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[20px] divide-y divide-[#E5E7EB] dark:divide-[#1A314D] overflow-hidden';
 
 export const ADMIN_INPUT_CLASS =
-  'w-full min-h-[46px] px-3.5 py-2.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[14px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors';
+  'w-full min-h-[46px] px-3.5 py-2.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[14px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors';
+
+export const ADMIN_FORM_SECTION_CLASS =
+  'p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] space-y-4 shadow-2xs';
+
+export const ADMIN_FORM_SECTION_TITLE_CLASS =
+  'text-[15px] leading-snug font-bold text-[#0B1A2D] dark:text-white tracking-tight';
+
+export const ADMIN_FORM_LABEL_CLASS =
+  'block text-[13px] leading-snug font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1.5';
+
+export const ADMIN_FORM_HELPER_CLASS =
+  'text-[12px] leading-relaxed font-medium text-[#64748B] dark:text-slate-400';
+
+export const ADMIN_FORM_ERROR_CLASS =
+  'text-[12px] font-medium text-rose-600 dark:text-rose-400 mt-1';
+
+export const ADMIN_FORM_CHOICE_TITLE_CLASS = 'text-[13px] leading-snug font-bold';
+
+export const ADMIN_FORM_CHOICE_SUB_CLASS = 'text-[11.5px] leading-snug';
 
 export const ADMIN_SEARCH_INPUT_CLASS =
   'w-full min-h-[44px] pl-10 pr-9 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors';
@@ -918,6 +937,37 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
   footer,
   maxWidthClass = 'sm:max-w-lg',
 }) => {
+  const savedScrollYRef = useRef<number | null>(null);
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (isOpen && !wasOpenRef.current) {
+      savedScrollYRef.current = window.scrollY;
+      wasOpenRef.current = true;
+    } else if (!isOpen && wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const targetY = savedScrollYRef.current;
+      savedScrollYRef.current = null;
+      if (targetY !== null) {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+        });
+      }
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (wasOpenRef.current && savedScrollYRef.current !== null && typeof window !== 'undefined') {
+        const targetY = savedScrollYRef.current;
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+        });
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -939,18 +989,18 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[105] flex items-end sm:items-center justify-center bg-[#071220]/70 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-[105] flex items-end justify-center bg-[#071220]/70 backdrop-blur-xs p-0 sm:px-4 sm:pt-6"
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidthClass} max-h-[90dvh] bg-white dark:bg-[#0E2239] border-t sm:border border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] sm:rounded-[24px] shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none`}
+        className={`w-full ${maxWidthClass} max-h-[90dvh] bg-white dark:bg-[#0E2239] border-t sm:border-x border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] border-b-0 shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D] mx-auto mt-2.5 shrink-0" />
 
         <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[17px] leading-snug font-bold text-[#0B1A2D] dark:text-white break-words">
+            <h2 className="text-[18px] leading-snug font-bold text-[#0B1A2D] dark:text-white break-words">
               {title}
             </h2>
             {subtitle && (
@@ -1204,6 +1254,37 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
   disabled = false,
   maxWidthClass = 'sm:max-w-2xl lg:max-w-3xl',
 }) => {
+  const savedScrollYRef = useRef<number | null>(null);
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (isOpen && !wasOpenRef.current) {
+      savedScrollYRef.current = window.scrollY;
+      wasOpenRef.current = true;
+    } else if (!isOpen && wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const targetY = savedScrollYRef.current;
+      savedScrollYRef.current = null;
+      if (targetY !== null) {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+        });
+      }
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (wasOpenRef.current && savedScrollYRef.current !== null && typeof window !== 'undefined') {
+        const targetY = savedScrollYRef.current;
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+        });
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -1225,11 +1306,11 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[105] flex items-end sm:items-center justify-center bg-[#071220]/70 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-[105] flex items-end justify-center bg-[#071220]/70 backdrop-blur-xs p-0 sm:px-4 sm:pt-6"
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidthClass} h-[94dvh] max-h-[96dvh] sm:h-auto sm:max-h-[92dvh] bg-[#F5F7F8] dark:bg-[#071220] border-t sm:border border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] sm:rounded-[24px] shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none`}
+        className={`w-full ${maxWidthClass} h-[94dvh] max-h-[96dvh] sm:h-auto sm:max-h-[92dvh] bg-[#F5F7F8] dark:bg-[#071220] border-t sm:border-x border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] border-b-0 shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Asa */}

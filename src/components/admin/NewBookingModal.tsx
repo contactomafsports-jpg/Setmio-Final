@@ -19,7 +19,20 @@ import {
   Calendar,
   Clock,
 } from 'lucide-react';
-import { AdminFormFooter, AdminFormHeader, AdminFormSheet, useScrollResetOnOpen } from './AdminUI';
+import {
+  ADMIN_FORM_CHOICE_SUB_CLASS,
+  ADMIN_FORM_CHOICE_TITLE_CLASS,
+  ADMIN_FORM_ERROR_CLASS,
+  ADMIN_FORM_HELPER_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
+  ADMIN_FORM_SECTION_CLASS,
+  ADMIN_FORM_SECTION_TITLE_CLASS,
+  ADMIN_INPUT_CLASS,
+  AdminFormFooter,
+  AdminFormHeader,
+  AdminFormSheet,
+  useScrollResetOnOpen,
+} from './AdminUI';
 
 export interface NewBookingModalProps {
   isOpen: boolean;
@@ -60,7 +73,7 @@ const formatMinsToHm = (mins: number): string => {
 export const NewBookingModal: React.FC<NewBookingModalProps> = ({
   isOpen,
   onClose,
-  variant = 'page',
+  variant = 'sheet',
   syncAgendaDate = true,
   editingBooking = null,
   defaultDate,
@@ -601,16 +614,16 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
     >
         {/* 1. Sede (Multi-sede) */}
         {hasMultipleVenues && (
-          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-2.5 shadow-2xs">
+          <section className={`${ADMIN_FORM_SECTION_CLASS} space-y-2.5`}>
             <label
               htmlFor="nb-venue"
-              className="flex items-center justify-between text-[13px] font-bold text-[#0B1A2D] dark:text-slate-200"
+              className="flex items-center justify-between text-[13px] leading-snug font-semibold text-[#0B1A2D] dark:text-slate-200"
             >
               <span className="flex items-center gap-2">
                 <Building2 className="w-4 h-4 text-[#0B1A2D] dark:text-slate-300" />
                 <span>Sede de la instalación</span>
               </span>
-              <span className="text-[12px] font-medium text-[#64748B] dark:text-slate-400">
+              <span className={ADMIN_FORM_HELPER_CLASS}>
                 {availableCourts.length} pistas disponibles
               </span>
             </label>
@@ -627,7 +640,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   setFormCourtId(matchingCourts[0].id);
                 }
               }}
-              className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] focus:border-[#0B1A2D] transition"
+              className={ADMIN_INPUT_CLASS}
             >
               {activeVenues.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -640,10 +653,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
         {/* 2. Titular (modo edición) o Tipo de operación + Titular (modo creación) */}
         {isEditing ? (
-          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+          <section className={ADMIN_FORM_SECTION_CLASS}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label htmlFor="eb-titular" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                <label htmlFor="eb-titular" className={ADMIN_FORM_LABEL_CLASS}>
                   Titular de la reserva <span className="text-rose-600">*</span>
                 </label>
                 <input
@@ -655,25 +668,25 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                     setEditTitularName(e.target.value);
                     setFormErrors((prev) => ({ ...prev, editTitularName: '' }));
                   }}
-                  className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-[15px] px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] ${
-                    formErrors.editTitularName ? 'border-rose-500' : 'border-slate-200/90 dark:border-[#1A314D]'
+                  className={`${ADMIN_INPUT_CLASS} ${
+                    formErrors.editTitularName ? 'border-rose-500' : ''
                   }`}
                 />
                 {formErrors.editTitularName && (
-                  <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400 mt-1">
+                  <p className={ADMIN_FORM_ERROR_CLASS}>
                     {formErrors.editTitularName}
                   </p>
                 )}
               </div>
               <div>
-                <label htmlFor="eb-status" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                <label htmlFor="eb-status" className={ADMIN_FORM_LABEL_CLASS}>
                   Estado de la reserva
                 </label>
                 <select
                   id="eb-status"
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value as Booking['status'])}
-                  className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                  className={ADMIN_INPUT_CLASS}
                 >
                   <option value="confirmed">Confirmada</option>
                   <option value="completed">Finalizada</option>
@@ -684,9 +697,9 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             </div>
           </section>
         ) : (
-        <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className={ADMIN_FORM_SECTION_CLASS}>
           <div className="space-y-2.5">
-            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
               Tipo de operación
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 bg-slate-100 dark:bg-[#071220] rounded-[22px] sm:rounded-full border border-slate-200/80 dark:border-[#1A314D]">
@@ -705,7 +718,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                       setClientType(opt.id);
                       setFormErrors({});
                     }}
-                    className={`min-h-[48px] px-3 rounded-full font-bold text-[13.5px] transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                    className={`min-h-[44px] px-3 rounded-full font-bold text-[13px] transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                       isActive
                         ? opt.id === 'club'
                           ? 'bg-[#8B5CF6] text-white shadow-xs'
@@ -724,10 +737,10 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
           </div>
 
           {clientType === 'existing' && (
-            <div className="space-y-1.5">
+            <div>
               <label
                 htmlFor="nb-existing-member"
-                className="block text-[14px] font-bold text-[#0B1A2D] dark:text-slate-200"
+                className={ADMIN_FORM_LABEL_CLASS}
               >
                 Titular de la reserva
               </label>
@@ -735,7 +748,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 id="nb-existing-member"
                 value={selectedMember}
                 onChange={(e) => setSelectedMember(e.target.value)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition"
+                className={ADMIN_INPUT_CLASS}
               >
                 {clubRegisteredPlayers.map((player) => (
                   <option key={player.id} value={player.label}>
@@ -749,17 +762,17 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
           {clientType === 'new' && (
             <div className="space-y-3.5 pt-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[14px] font-bold text-[#0B1A2D] dark:text-white">
+                <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white">
                   Datos del nuevo usuario
                 </span>
-                <span className="text-[12px] font-semibold text-[#0B1A2D] dark:text-slate-200 bg-slate-100 dark:bg-[#132A45] px-2.5 py-0.5 rounded-full">
+                <span className="text-[11.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 bg-slate-100 dark:bg-[#132A45] px-2.5 py-0.5 rounded-full">
                   Crea ficha CRM
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label htmlFor="nb-new-name" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  <label htmlFor="nb-new-name" className={ADMIN_FORM_LABEL_CLASS}>
                     Nombre completo <span className="text-rose-600">*</span>
                   </label>
                   <div className="relative">
@@ -775,22 +788,20 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                           setFormErrors((prev) => ({ ...prev, newClientName: '' }));
                         }
                       }}
-                      className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-[15px] pl-10 pr-3.5 py-2.5 text-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition ${
-                        formErrors.newClientName
-                          ? 'border-rose-500'
-                          : 'border-slate-200/90 dark:border-[#1A314D]'
+                      className={`${ADMIN_INPUT_CLASS} pl-10 ${
+                        formErrors.newClientName ? 'border-rose-500' : ''
                       }`}
                     />
                   </div>
                   {formErrors.newClientName && (
-                    <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400 mt-1">
+                    <p className={ADMIN_FORM_ERROR_CLASS}>
                       {formErrors.newClientName}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="nb-new-phone" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  <label htmlFor="nb-new-phone" className={ADMIN_FORM_LABEL_CLASS}>
                     Teléfono <span className="text-rose-600">*</span>
                   </label>
                   <div className="relative">
@@ -806,15 +817,13 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                           setFormErrors((prev) => ({ ...prev, newClientPhone: '' }));
                         }
                       }}
-                      className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-[15px] pl-10 pr-3.5 py-2.5 text-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition ${
-                        formErrors.newClientPhone
-                          ? 'border-rose-500'
-                          : 'border-slate-200/90 dark:border-[#1A314D]'
+                      className={`${ADMIN_INPUT_CLASS} pl-10 tabular-nums ${
+                        formErrors.newClientPhone ? 'border-rose-500' : ''
                       }`}
                     />
                   </div>
                   {formErrors.newClientPhone && (
-                    <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400 mt-1">
+                    <p className={ADMIN_FORM_ERROR_CLASS}>
                       {formErrors.newClientPhone}
                     </p>
                   )}
@@ -822,7 +831,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               </div>
 
               <div>
-                <label htmlFor="nb-new-email" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                <label htmlFor="nb-new-email" className={ADMIN_FORM_LABEL_CLASS}>
                   Correo electrónico <span className="text-[#64748B] dark:text-slate-400 font-normal">(opcional)</span>
                 </label>
                 <div className="relative">
@@ -833,7 +842,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                     placeholder="ejemplo@correo.com"
                     value={newClientEmail}
                     onChange={(e) => setNewClientEmail(e.target.value)}
-                    className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] pl-10 pr-3.5 py-2.5 text-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition"
+                    className={`${ADMIN_INPUT_CLASS} pl-10`}
                   />
                 </div>
               </div>
@@ -844,14 +853,14 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             <div className="space-y-3 pt-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label htmlFor="nb-club-reason" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  <label htmlFor="nb-club-reason" className={ADMIN_FORM_LABEL_CLASS}>
                     Motivo / actividad
                   </label>
                   <select
                     id="nb-club-reason"
                     value={clubReasonPreset}
                     onChange={(e) => setClubReasonPreset(e.target.value)}
-                    className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                    className={ADMIN_INPUT_CLASS}
                   >
                     <option value="Entrenamiento de Equipo Federado">Entrenamiento de Equipo Federado</option>
                     <option value="Clase Magistral / Clinic Oficial">Clase Magistral / Clinic Oficial</option>
@@ -862,7 +871,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="nb-club-resp" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  <label htmlFor="nb-club-resp" className={ADMIN_FORM_LABEL_CLASS}>
                     Responsable
                   </label>
                   <input
@@ -870,7 +879,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                     type="text"
                     value={clubResponsible}
                     onChange={(e) => setClubResponsible(e.target.value)}
-                    className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                    className={ADMIN_INPUT_CLASS}
                   />
                 </div>
               </div>
@@ -881,16 +890,16 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                     placeholder="Escribe el motivo oficial de la reserva..."
                     value={customClubReason}
                     onChange={(e) => setCustomClubReason(e.target.value)}
-                    className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                    className={ADMIN_INPUT_CLASS}
                   />
                   {formErrors.customClubReason && (
-                    <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400 mt-1">
+                    <p className={ADMIN_FORM_ERROR_CLASS}>
                       {formErrors.customClubReason}
                     </p>
                   )}
                 </div>
               )}
-              <p className="text-[13px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] p-3 rounded-[16px] flex items-center gap-2">
+              <p className="text-[12px] text-[#64748B] dark:text-slate-300 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] p-3 rounded-[15px] flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                 <span>Se registrará a tarifa 0,00 € con control domótico y código de acceso activo.</span>
               </p>
@@ -901,14 +910,14 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             <div className="space-y-3 pt-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label htmlFor="nb-block-reason" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  <label htmlFor="nb-block-reason" className={ADMIN_FORM_LABEL_CLASS}>
                     Motivo de bloqueo
                   </label>
                   <select
                     id="nb-block-reason"
                     value={blockReasonPreset}
                     onChange={(e) => setBlockReasonPreset(e.target.value)}
-                    className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                    className={ADMIN_INPUT_CLASS}
                   >
                     <option value="Mantenimiento y limpieza de césped">Mantenimiento y limpieza de césped</option>
                     <option value="Reparación de red y postes">Reparación de red y postes</option>
@@ -920,7 +929,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="nb-block-resp" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                  <label htmlFor="nb-block-resp" className={ADMIN_FORM_LABEL_CLASS}>
                     Responsable
                   </label>
                   <input
@@ -928,7 +937,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                     type="text"
                     value={blockResponsible}
                     onChange={(e) => setBlockResponsible(e.target.value)}
-                    className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                    className={ADMIN_INPUT_CLASS}
                   />
                 </div>
               </div>
@@ -939,16 +948,16 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                     placeholder="Ej. Torneo express o arreglo urgente"
                     value={customBlockReason}
                     onChange={(e) => setCustomBlockReason(e.target.value)}
-                    className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                    className={ADMIN_INPUT_CLASS}
                   />
                   {formErrors.customBlockReason && (
-                    <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400 mt-1">
+                    <p className={ADMIN_FORM_ERROR_CLASS}>
                       {formErrors.customBlockReason}
                     </p>
                   )}
                 </div>
               )}
-              <div className="flex items-center gap-2 text-[13px] text-[#64748B] dark:text-slate-300">
+              <div className={`flex items-center gap-2 ${ADMIN_FORM_HELPER_CLASS}`}>
                 <Lock className="w-4 h-4 shrink-0" />
                 <span>La pista quedará bloqueada en el cuadrante y no se ofrecerá en la web pública.</span>
               </div>
@@ -958,12 +967,12 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
         )}
 
         {/* 3. Fecha, Hora, Duración y Pista (con comprobación real de disponibilidad) */}
-        <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className={ADMIN_FORM_SECTION_CLASS}>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+            <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
               Fecha, horario y pista
             </h2>
-            <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#6D28D9] dark:text-[#C4B5FD] bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 px-2.5 py-0.5 rounded-full tabular-nums">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#6D28D9] dark:text-[#C4B5FD] bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 px-2.5 py-0.5 rounded-full tabular-nums">
               <Clock className="w-3.5 h-3.5 text-[#8B5CF6]" />
               <span>{formTime}–{formatMinsToHm(selectedEndMins)}</span>
             </span>
@@ -971,7 +980,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label htmlFor="nb-date" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label htmlFor="nb-date" className={ADMIN_FORM_LABEL_CLASS}>
                 Fecha de reserva <span className="text-rose-600">*</span>
               </label>
               <div className="relative">
@@ -986,20 +995,20 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                     setFormDate(e.target.value);
                     setFormErrors((prev) => ({ ...prev, date: '', time: '', court: '' }));
                   }}
-                  className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-[15px] pl-10 pr-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition ${
-                    formErrors.date ? 'border-rose-500' : 'border-slate-200/90 dark:border-[#1A314D]'
+                  className={`${ADMIN_INPUT_CLASS} pl-10 tabular-nums ${
+                    formErrors.date ? 'border-rose-500' : ''
                   }`}
                 />
               </div>
               {formErrors.date && (
-                <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400 mt-1">
+                <p className={ADMIN_FORM_ERROR_CLASS}>
                   {formErrors.date}
                 </p>
               )}
             </div>
 
             <div>
-              <label htmlFor="nb-court" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label htmlFor="nb-court" className={ADMIN_FORM_LABEL_CLASS}>
                 Pista asignada <span className="text-rose-600">*</span>
               </label>
               <select
@@ -1009,10 +1018,8 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   setFormCourtId(e.target.value);
                   setFormErrors((prev) => ({ ...prev, court: '' }));
                 }}
-                className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-[15px] px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition ${
-                  currentCourtConflict || formErrors.court
-                    ? 'border-rose-500'
-                    : 'border-slate-200/90 dark:border-[#1A314D]'
+                className={`${ADMIN_INPUT_CLASS} ${
+                  currentCourtConflict || formErrors.court ? 'border-rose-500' : ''
                 }`}
               >
                 {availableCourts.map((court) => {
@@ -1031,7 +1038,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             </div>
 
             <div>
-              <label htmlFor="nb-time" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label htmlFor="nb-time" className={ADMIN_FORM_LABEL_CLASS}>
                 Hora de inicio <span className="text-rose-600">*</span>
               </label>
               <select
@@ -1041,10 +1048,8 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   setFormTime(e.target.value);
                   setFormErrors((prev) => ({ ...prev, time: '', court: '' }));
                 }}
-                className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-[15px] px-3.5 py-2.5 text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition ${
-                  isSlotInPast || formErrors.time
-                    ? 'border-rose-500'
-                    : 'border-slate-200/90 dark:border-[#1A314D]'
+                className={`${ADMIN_INPUT_CLASS} font-semibold tabular-nums ${
+                  isSlotInPast || formErrors.time ? 'border-rose-500' : ''
                 }`}
               >
                 {timeOptionsForSelect.map((opt) => {
@@ -1058,26 +1063,26 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 })}
               </select>
               {formErrors.time && (
-                <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400 mt-1">
+                <p className={ADMIN_FORM_ERROR_CLASS}>
                   {formErrors.time}
                 </p>
               )}
               {noSlotsLeftToday && (
-                <p className="text-[12.5px] font-medium text-[#6D28D9] dark:text-[#C4B5FD] mt-1">
+                <p className="text-[12px] font-medium text-[#6D28D9] dark:text-[#C4B5FD] mt-1">
                   No quedan franjas futuras disponibles hoy. Selecciona mañana u otra fecha.
                 </p>
               )}
             </div>
 
             <div>
-              <label htmlFor="nb-duration" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label htmlFor="nb-duration" className={ADMIN_FORM_LABEL_CLASS}>
                 Duración
               </label>
               <select
                 id="nb-duration"
                 value={formDuration}
                 onChange={(e) => setFormDuration(Number(e.target.value) as 60 | 90 | 120)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition"
+                className={ADMIN_INPUT_CLASS}
               >
                 <option value={60}>60 min (1 hora)</option>
                 <option value={90}>90 min (1,5 horas)</option>
@@ -1092,20 +1097,20 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
               role="alert"
               className="p-3.5 rounded-[16px] bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 space-y-2.5"
             >
-              <div className="flex items-start gap-2.5 text-[13.5px] text-rose-800 dark:text-rose-200 font-semibold">
+              <div className="flex items-start gap-2.5 text-[13px] text-rose-800 dark:text-rose-200 font-semibold">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
                 <div>
                   <span>
                     {courtLabel} ya está ocupada de {currentCourtConflict.rangeLabel} ({currentCourtConflict.booking.creatorName}).
                   </span>
                   {formErrors.court && (
-                    <span className="block text-[12.5px] font-normal mt-0.5">{formErrors.court}</span>
+                    <span className="block text-[12px] font-normal mt-0.5">{formErrors.court}</span>
                   )}
                 </div>
               </div>
               {freeCourtsForSlot.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  <span className="text-[12.5px] font-medium text-rose-800 dark:text-rose-200 mr-1">
+                  <span className="text-[12px] font-medium text-rose-800 dark:text-rose-200 mr-1">
                     Pistas libres a las {formTime}:
                   </span>
                   {freeCourtsForSlot.slice(0, 4).map((freeCourt) => (
@@ -1116,27 +1121,27 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                         setFormCourtId(freeCourt.id);
                         setFormErrors((prev) => ({ ...prev, court: '' }));
                       }}
-                      className="min-h-[36px] px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-rose-200 dark:border-rose-500/40 text-[12.5px] font-bold text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] transition cursor-pointer"
+                      className="min-h-[36px] px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-rose-200 dark:border-rose-500/40 text-[12px] font-bold text-[#0B1A2D] dark:text-white hover:border-[#0B1A2D] transition cursor-pointer"
                     >
                       {cleanCourtDisplayName(freeCourt.name)} ({formatEuro(freeCourt.hourlyRate)}/h)
                     </button>
                   ))}
                 </div>
               ) : (
-                <p className="text-[12.5px] text-rose-700 dark:text-rose-300">
+                <p className="text-[12px] text-rose-700 dark:text-rose-300">
                   Todas las pistas de {venueLabel} están ocupadas en esta franja. Prueba otro horario.
                 </p>
               )}
             </div>
           ) : (
             <div className="p-3 rounded-[16px] bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 dark:border-[#B7F229]/40 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[13px] font-bold text-[#0B1A2D] dark:text-[#B7F229] min-w-0">
+              <div className="flex items-center gap-2 text-[12.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] min-w-0">
                 <Check className="w-4 h-4 shrink-0 text-[#0B1A2D] dark:text-[#B7F229] stroke-[2.5]" />
                 <span className="truncate">
                   {courtLabel} disponible · {formatDateDdMmYyyy(formDate)} · {formTime}–{formatMinsToHm(selectedEndMins)}
                 </span>
               </div>
-              <span className="text-[12.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums whitespace-nowrap shrink-0">
+              <span className="text-[12px] font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums whitespace-nowrap shrink-0">
                 {freeCourtsForSlot.length}/{availableCourts.length} libres
               </span>
             </div>
@@ -1145,31 +1150,31 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
 
         {/* 4. Detalles / Pago dividido según modo */}
         {isEditing ? (
-          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+          <section className={ADMIN_FORM_SECTION_CLASS}>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
-                <label htmlFor="eb-mode" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                <label htmlFor="eb-mode" className={ADMIN_FORM_LABEL_CLASS}>
                   Carácter
                 </label>
                 <select
                   id="eb-mode"
                   value={editMode}
                   onChange={(e) => setEditMode(e.target.value as 'friendly' | 'competitive')}
-                  className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                  className={ADMIN_INPUT_CLASS}
                 >
                   <option value="friendly">Amistoso</option>
                   <option value="competitive">Competitivo (ELO)</option>
                 </select>
               </div>
               <div>
-                <label htmlFor="eb-gender" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                <label htmlFor="eb-gender" className={ADMIN_FORM_LABEL_CLASS}>
                   Género
                 </label>
                 <select
                   id="eb-gender"
                   value={editGender}
                   onChange={(e) => setEditGender(e.target.value as 'male' | 'female' | 'mixed')}
-                  className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                  className={ADMIN_INPUT_CLASS}
                 >
                   <option value="mixed">Mixto</option>
                   <option value="male">Masculino</option>
@@ -1177,7 +1182,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 </select>
               </div>
               <div>
-                <label htmlFor="eb-price" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                <label htmlFor="eb-price" className={ADMIN_FORM_LABEL_CLASS}>
                   Importe pista (€)
                 </label>
                 <input
@@ -1187,12 +1192,12 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                   min="0"
                   value={editPrice}
                   onChange={(e) => setEditPrice(e.target.value)}
-                  className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                  className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
                 />
               </div>
             </div>
             <div>
-              <label htmlFor="eb-notes" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label htmlFor="eb-notes" className={ADMIN_FORM_LABEL_CLASS}>
                 Notas internas
               </label>
               <textarea
@@ -1201,13 +1206,13 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
                 placeholder="Observaciones de recepción..."
-                className="w-full bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[14px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] resize-none"
+                className={`${ADMIN_INPUT_CLASS} min-h-[84px] resize-none`}
               />
             </div>
           </section>
         ) : (
         clientType !== 'block' && clientType !== 'club' && (
-          <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+          <section className={ADMIN_FORM_SECTION_CLASS}>
             <label className="flex items-start gap-3 cursor-pointer select-none min-h-[44px] py-1">
               <input
                 type="checkbox"
@@ -1216,23 +1221,23 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 className="w-5 h-5 mt-0.5 rounded text-[#0B1A2D] accent-[#0B1A2D] dark:accent-[#B7F229] cursor-pointer shrink-0"
               />
               <div>
-                <span className="font-bold text-[#0B1A2D] dark:text-white text-[14.5px] block">
+                <span className="font-bold text-[#0B1A2D] dark:text-white text-[13.5px] block">
                   Activar pago dividido (4 jugadores)
                 </span>
-                <span className="text-[13px] text-[#64748B] dark:text-slate-400">
+                <span className={ADMIN_FORM_HELPER_CLASS}>
                   Cada jugador abona su cuota de 1/4 de pista
                 </span>
               </div>
             </label>
 
             {clientType === 'existing' && isSplitPayment && (
-              <div className="pt-3 border-t border-slate-200/80 dark:border-[#1A314D] space-y-3">
+              <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
+                  <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white flex items-center gap-1.5">
                     <Users className="w-4 h-4 text-[#0B1A2D] dark:text-slate-300" />
                     <span>Invitar a otros socios del club</span>
                   </span>
-                  <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400">
+                  <span className={ADMIN_FORM_HELPER_CLASS}>
                     3 plazas
                   </span>
                 </div>
@@ -1244,13 +1249,13 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                     { label: 'Plaza 4 (Socio convocado)', value: invitedMember4, setter: setInvitedMember4, prefix: 'p4' },
                   ].map((slot) => (
                     <div key={slot.prefix}>
-                      <label className="block text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 mb-1">
+                      <label className={ADMIN_FORM_LABEL_CLASS}>
                         {slot.label}
                       </label>
                       <select
                         value={slot.value}
                         onChange={(e) => slot.setter(e.target.value)}
-                        className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2 text-[14px] text-[#0B1A2D] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                        className={ADMIN_INPUT_CLASS}
                       >
                         {clubRegisteredPlayers.map((p) => (
                           <option key={`${slot.prefix}-${p.id}`} value={p.label}>
@@ -1265,12 +1270,12 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
             )}
 
             {/* Configuración de cobro */}
-            <div className="pt-2 border-t border-slate-200/80 dark:border-[#1A314D] space-y-2.5">
+            <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                <span className="text-[12px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Configuración de cobro
                 </span>
-                <span className="text-[12.5px] text-[#64748B] dark:text-slate-400">
+                <span className={ADMIN_FORM_HELPER_CLASS}>
                   Vía de pago inicial
                 </span>
               </div>
@@ -1287,16 +1292,16 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => setPaymentConfig(opt.id)}
-                      className={`min-h-[56px] p-3 rounded-[20px] border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
+                      className={`min-h-[54px] p-3 rounded-[16px] border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
                         active
                           ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
-                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="text-[14px] font-bold">{opt.title}</div>
+                        <div className={ADMIN_FORM_CHOICE_TITLE_CLASS}>{opt.title}</div>
                         <div
-                          className={`text-[12.5px] ${
+                          className={`${ADMIN_FORM_CHOICE_SUB_CLASS} ${
                             active ? 'text-slate-200 dark:text-slate-300' : 'text-[#64748B] dark:text-slate-400'
                           }`}
                         >

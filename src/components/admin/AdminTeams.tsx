@@ -32,6 +32,9 @@ import {
   ADMIN_CHIP_ACTIVE,
   ADMIN_CHIP_BASE,
   ADMIN_CHIP_INACTIVE,
+  ADMIN_FORM_CHOICE_SUB_CLASS,
+  ADMIN_FORM_CHOICE_TITLE_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
   ADMIN_SEARCH_INPUT_CLASS,
   AdminCollapsibleTitle,
@@ -1740,9 +1743,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </div>
           }
         >
-          <form id="team-add-player-form" onSubmit={handleAddPlayer} className="space-y-3.5 text-xs">
+          <form id="team-add-player-form" onSubmit={handleAddPlayer} className="space-y-4">
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Nombre completo del jugador *
               </label>
               <input
@@ -1755,9 +1758,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Nivel de juego (1.0 - 7.0)
                 </label>
                 <input
@@ -1772,7 +1775,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Lado habitual
                 </label>
                 <select
@@ -1787,9 +1790,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Teléfono móvil
                 </label>
                 <input
@@ -1797,12 +1800,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                   placeholder="+34 600..."
                   value={newPlayerForm.phone}
                   onChange={(e) => setNewPlayerForm({ ...newPlayerForm, phone: e.target.value })}
-                  className={ADMIN_INPUT_CLASS}
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums`}
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Nº licencia FGP
                 </label>
                 <input
@@ -1815,14 +1818,14 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               </div>
             </div>
 
-            <label className="flex items-center gap-2 pt-1 cursor-pointer">
+            <label className="flex items-center gap-2.5 pt-1 cursor-pointer">
               <input
                 type="checkbox"
                 checked={newPlayerForm.isCaptain}
                 onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isCaptain: e.target.checked })}
                 className="rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
               />
-              <span className="font-bold text-slate-700 dark:text-slate-300">
+              <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
                 Designar directamente como capitán del equipo
               </span>
             </label>
@@ -1854,9 +1857,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </div>
           }
         >
-          <form id="team-new-callout-form" onSubmit={handleCreateCallout} className="space-y-3.5 text-xs">
+          <form id="team-new-callout-form" onSubmit={handleCreateCallout} className="space-y-4">
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Competición oficial
               </label>
               <input
@@ -1868,9 +1871,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Club rival
                 </label>
                 <input
@@ -1884,7 +1887,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Equipo específico
                 </label>
                 <input
@@ -1898,9 +1901,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Fecha del encuentro
                 </label>
                 <input
@@ -1914,7 +1917,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Hora de citación
                 </label>
                 <input
@@ -1929,7 +1932,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Dirección / ubicación de la instalación
               </label>
               <input
@@ -2016,10 +2019,10 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </div>
           }
         >
-          <form id="team-new-training-form" onSubmit={handleCreateTraining} className="space-y-3.5 text-xs">
-            <div className="grid grid-cols-2 gap-3">
+          <form id="team-new-training-form" onSubmit={handleCreateTraining} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Día de la semana
                 </label>
                 <select
@@ -2036,7 +2039,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Horario
                 </label>
                 <input
@@ -2051,7 +2054,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Pista asignada
               </label>
               <select
@@ -2068,7 +2071,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Enfoque técnico / táctico
               </label>
               <textarea
@@ -2076,18 +2079,18 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 required
                 value={newTrainingForm.focus}
                 onChange={(e) => setNewTrainingForm({ ...newTrainingForm, focus: e.target.value })}
-                className={ADMIN_INPUT_CLASS}
+                className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
               />
             </div>
 
             <div className="p-3.5 rounded-[18px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] space-y-2.5">
               <div className="flex items-center justify-between">
-                <label className="font-bold text-[#0B1A2D] dark:text-slate-200 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                <label className="font-bold text-[#0B1A2D] dark:text-slate-200 text-[12px] flex items-center gap-1.5">
                   <Target className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                   <span>Sistema de posiciones y parejas</span>
                 </label>
                 <span
-                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                  className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                     newTrainingForm.positionMode === 'fixed'
                       ? 'bg-[#8B5CF6]/15 text-[#6d28d9] dark:text-[#c4b5fd]'
                       : 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
@@ -2107,8 +2110,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       : 'bg-slate-100 dark:bg-[#0E2239]/50 border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
                   }`}
                 >
-                  <div className="text-xs font-bold">Modo Recomendado</div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5 leading-snug">
+                  <div className={ADMIN_FORM_CHOICE_TITLE_CLASS}>Modo Recomendado</div>
+                  <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} text-slate-500 dark:text-slate-400 font-normal mt-0.5`}>
                     Los jugadores rotan lado (Drive/Revés) y pareja de entrenamiento.
                   </div>
                 </button>
@@ -2122,11 +2125,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                       : 'bg-slate-100 dark:bg-[#0E2239]/50 border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
                   }`}
                 >
-                  <div className="text-xs font-bold flex items-center gap-1">
+                  <div className={`${ADMIN_FORM_CHOICE_TITLE_CLASS} flex items-center gap-1`}>
                     <Lock className="w-3 h-3 text-[#8B5CF6]" />
                     <span>Posiciones Fijas</span>
                   </div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5 leading-snug">
+                  <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} text-slate-500 dark:text-slate-400 font-normal mt-0.5`}>
                     Posición estricta asignada por el entrenador sin cambio.
                   </div>
                 </button>
@@ -2482,9 +2485,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         submitLabel="Crear equipo"
         maxWidthClass="sm:max-w-lg"
       >
-        <form id="team-new-team-form" onSubmit={handleCreateTeam} className="space-y-3.5 text-xs">
+        <form id="team-new-team-form" onSubmit={handleCreateTeam} className="space-y-4">
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Nombre del equipo *
             </label>
             <input
@@ -2498,7 +2501,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Categoría o liga oficial
             </label>
             <input
@@ -2511,9 +2514,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Género / modalidad
               </label>
               <select
@@ -2533,7 +2536,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Grupo de edad
               </label>
               <select
@@ -2553,9 +2556,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Capitán designado
               </label>
               <input
@@ -2568,7 +2571,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Entrenador
               </label>
               <input
@@ -2582,7 +2585,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
 
           {isMultiVenueActive && (
             <div>
-              <label className="font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+              <label className={`${ADMIN_FORM_LABEL_CLASS} flex items-center gap-1.5`}>
                 <MapPin className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>Sede del equipo *</span>
               </label>
@@ -2601,7 +2604,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           )}
 
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               URL de imagen representativa
             </label>
             <input
@@ -2609,12 +2612,12 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               placeholder="https://images.unsplash.com/photo-..."
               value={newTeamForm.photoUrl}
               onChange={(e) => setNewTeamForm({ ...newTeamForm, photoUrl: e.target.value })}
-              className={`${ADMIN_INPUT_CLASS} text-[11px]`}
+              className={ADMIN_INPUT_CLASS}
             />
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Jugadores iniciales (uno por línea)
             </label>
             <textarea
@@ -2622,7 +2625,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               placeholder={'Carlos Méndez\nDiego Soto\nMateo Varela'}
               value={newTeamForm.initialPlayersText}
               onChange={(e) => setNewTeamForm({ ...newTeamForm, initialPlayersText: e.target.value })}
-              className={ADMIN_INPUT_CLASS}
+              className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
             />
           </div>
         </form>

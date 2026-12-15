@@ -24,6 +24,11 @@ import {
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
+  ADMIN_FORM_ERROR_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
+  ADMIN_FORM_SECTION_CLASS,
+  ADMIN_FORM_SECTION_TITLE_CLASS,
+  ADMIN_INPUT_CLASS,
   AdminCollapsibleTitle,
   AdminConfirmModal,
   AdminFormSheet,
@@ -2307,15 +2312,15 @@ export const AdminStaff: React.FC<{
           </div>
         }
       >
-        <form id="staff-shift-form" onSubmit={handleSaveShift} className="space-y-3 text-xs">
+        <form id="staff-shift-form" onSubmit={handleSaveShift} className="space-y-4">
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Empleado / Profesor Asignado
             </label>
             <select
               value={shiftStaffId}
               onChange={(e) => setShiftStaffId(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white"
+              className={ADMIN_INPUT_CLASS}
             >
               {staffList.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -2327,13 +2332,13 @@ export const AdminStaff: React.FC<{
 
           {isMultiVenue && (
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Sede del Turno
               </label>
               <select
                 value={shiftVenueId}
                 onChange={(e) => setShiftVenueId(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white"
+                className={ADMIN_INPUT_CLASS}
               >
                 {realVenues.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -2344,41 +2349,41 @@ export const AdminStaff: React.FC<{
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Fecha</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>Fecha</label>
               <input
                 type="date"
                 required
                 value={shiftDate}
                 onChange={(e) => setShiftDate(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white tabular-nums"
+                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
               />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Inicio</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>Inicio</label>
               <input
                 type="time"
                 required
                 value={shiftStartTime}
                 onChange={(e) => setShiftStartTime(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs tabular-nums font-bold text-[#0B1A2D] dark:text-white"
+                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
               />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Fin</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>Fin</label>
               <input
                 type="time"
                 required
                 value={shiftEndTime}
                 onChange={(e) => setShiftEndTime(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs tabular-nums font-bold text-[#0B1A2D] dark:text-white"
+                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Función / Puesto Asignado
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -2392,7 +2397,7 @@ export const AdminStaff: React.FC<{
                   key={f.id}
                   type="button"
                   onClick={() => setShiftType(f.id as any)}
-                  className={`min-h-[44px] p-2.5 rounded-[15px] text-xs font-bold transition border text-left cursor-pointer ${
+                  className={`min-h-[44px] p-2.5 rounded-[15px] text-[13px] font-bold transition border text-left cursor-pointer ${
                     shiftType === f.id
                       ? 'bg-[#0B1A2D] dark:bg-[#B7F229] border-[#0B1A2D] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
                       : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400'
@@ -2406,13 +2411,13 @@ export const AdminStaff: React.FC<{
 
           {editingShiftId && (
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Estado del Turno
               </label>
               <select
                 value={shiftStatus}
                 onChange={(e) => setShiftStatus(e.target.value as StaffShift['status'])}
-                className="w-full min-h-[44px] px-3.5 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-bold text-[#0B1A2D] dark:text-white"
+                className={ADMIN_INPUT_CLASS}
               >
                 <option value="scheduled">Programado</option>
                 <option value="active">En Curso</option>
@@ -2422,7 +2427,7 @@ export const AdminStaff: React.FC<{
           )}
 
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Notas / Instrucciones del Turno
             </label>
             <input
@@ -2430,7 +2435,7 @@ export const AdminStaff: React.FC<{
               placeholder="Ej. Revisar luces pista 4 y arqueo de caja..."
               value={shiftNotes}
               onChange={(e) => setShiftNotes(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs text-[#0B1A2D] dark:text-white"
+              className={ADMIN_INPUT_CLASS}
             />
           </div>
         </form>
@@ -2772,9 +2777,10 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
         className="space-y-4 text-[#0B1A2D] dark:text-slate-100"
       >
         {/* 1. Datos personales */}
-        <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className={ADMIN_FORM_SECTION_CLASS}>
+          <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Datos personales</h3>
           <div>
-            <label htmlFor="ns-name" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+            <label htmlFor="ns-name" className={ADMIN_FORM_LABEL_CLASS}>
               Nombre completo <span className="text-rose-600">*</span>
             </label>
             <input
@@ -2787,18 +2793,18 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                 setNewStaffName(e.target.value);
                 setFormErrors((prev) => ({ ...prev, name: '' }));
               }}
-              className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-[15px] px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] ${
-                formErrors.name ? 'border-rose-500' : 'border-slate-200/90 dark:border-[#1A314D]'
+              className={`${ADMIN_INPUT_CLASS} font-semibold ${
+                formErrors.name ? 'border-rose-500' : ''
               }`}
             />
             {formErrors.name && (
-              <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400 mt-1">{formErrors.name}</p>
+              <p className={ADMIN_FORM_ERROR_CLASS}>{formErrors.name}</p>
             )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label htmlFor="ns-email" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label htmlFor="ns-email" className={ADMIN_FORM_LABEL_CLASS}>
                 Email corporativo <span className="text-rose-600">*</span>
               </label>
               <input
@@ -2811,16 +2817,16 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                   setNewStaffEmail(e.target.value);
                   setFormErrors((prev) => ({ ...prev, email: '' }));
                 }}
-                className={`w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border rounded-[15px] px-3.5 py-2.5 text-[15px] text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] ${
-                  formErrors.email ? 'border-rose-500' : 'border-slate-200/90 dark:border-[#1A314D]'
+                className={`${ADMIN_INPUT_CLASS} ${
+                  formErrors.email ? 'border-rose-500' : ''
                 }`}
               />
               {formErrors.email && (
-                <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400 mt-1">{formErrors.email}</p>
+                <p className={ADMIN_FORM_ERROR_CLASS}>{formErrors.email}</p>
               )}
             </div>
             <div>
-              <label htmlFor="ns-phone" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label htmlFor="ns-phone" className={ADMIN_FORM_LABEL_CLASS}>
                 Teléfono móvil
               </label>
               <input
@@ -2828,17 +2834,18 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                 type="tel"
                 value={newStaffPhone}
                 onChange={(e) => setNewStaffPhone(e.target.value)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
               />
             </div>
           </div>
         </section>
 
         {/* 2. Rol y Sedes */}
-        <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className={ADMIN_FORM_SECTION_CLASS}>
+          <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Rol, sedes y permisos</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label htmlFor="ns-role" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label htmlFor="ns-role" className={ADMIN_FORM_LABEL_CLASS}>
                 Rol / Departamento
               </label>
               <select
@@ -2854,7 +2861,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                   else if (r === 'ACADEMY_MANAGER') setNewStaffRoleTitle('Coordinador Escuela');
                   else setNewStaffRoleTitle('Personal del Club');
                 }}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} font-semibold`}
               >
                 <option value="COACH">Profesor / Monitor</option>
                 <option value="RECEPTION">Recepción y Caja</option>
@@ -2864,7 +2871,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
               </select>
             </div>
             <div>
-              <label htmlFor="ns-role-title" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label htmlFor="ns-role-title" className={ADMIN_FORM_LABEL_CLASS}>
                 Cargo visible
               </label>
               <input
@@ -2873,18 +2880,18 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                 required
                 value={newStaffRoleTitle}
                 onChange={(e) => setNewStaffRoleTitle(e.target.value)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} font-semibold`}
               />
             </div>
           </div>
 
           {isMultiVenueActive && (
             <div className="space-y-2 pt-1">
-              <span className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200">
+              <span className={ADMIN_FORM_LABEL_CLASS}>
                 Sedes asignadas (1, varias o todas)
               </span>
-              <div className="space-y-2 rounded-[16px] border border-slate-200/90 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] p-3">
-                <label className="flex items-center gap-2.5 text-[14px] font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer py-1">
+              <div className="space-y-2 rounded-[16px] border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] p-3">
+                <label className="flex items-center gap-2.5 text-[13px] font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer py-1">
                   <input
                     type="checkbox"
                     checked={newStaffVenueIds.includes('all')}
@@ -2899,13 +2906,13 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                   />
                   <span>Todas las sedes ({realVenues.length})</span>
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2 border-t border-slate-200/70 dark:border-[#1A314D]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
                   {realVenues.map((v) => {
                     const checked = newStaffVenueIds.includes('all') || newStaffVenueIds.includes(v.id);
                     return (
                       <label
                         key={v.id}
-                        className="flex items-center gap-2.5 text-[13.5px] font-medium text-slate-700 dark:text-slate-300 cursor-pointer py-1"
+                        className="flex items-center gap-2.5 text-[13px] font-medium text-slate-700 dark:text-slate-300 cursor-pointer py-1"
                       >
                         <input
                           type="checkbox"
@@ -2930,12 +2937,12 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
             </div>
           )}
 
-          <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-[#1A314D]">
+          <div className="space-y-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200">
+              <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
                 Permisos de acceso en gestión
               </span>
-              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-[12px] font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={newStaffShowOnWeb}
@@ -2960,7 +2967,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                     className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
                       enabled
                         ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                        : 'bg-slate-50 dark:bg-[#071220] text-slate-500 dark:text-slate-400 border-slate-200/90 dark:border-[#1A314D]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
                     }`}
                   >
                     {mod.label}
@@ -2972,10 +2979,11 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
         </section>
 
         {/* 3. Condiciones */}
-        <section className="bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className={ADMIN_FORM_SECTION_CLASS}>
+          <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Condiciones laborales</h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
-              <label htmlFor="ns-rate" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label htmlFor="ns-rate" className={ADMIN_FORM_LABEL_CLASS}>
                 Tarifa hora (€)
               </label>
               <input
@@ -2984,18 +2992,18 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                 step="1"
                 value={newStaffHourlyRate}
                 onChange={(e) => setNewStaffHourlyRate(e.target.value)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] tabular-nums font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
               />
             </div>
             <div>
-              <label htmlFor="ns-contract" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label htmlFor="ns-contract" className={ADMIN_FORM_LABEL_CLASS}>
                 Contrato
               </label>
               <select
                 id="ns-contract"
                 value={newStaffContract}
                 onChange={(e) => setNewStaffContract(e.target.value as StaffMember['contractType'])}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[14.5px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} font-semibold`}
               >
                 <option value="indefinido">Indefinido</option>
                 <option value="temporal">Temporal</option>
@@ -3004,7 +3012,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
               </select>
             </div>
             <div>
-              <label htmlFor="ns-hours" className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label htmlFor="ns-hours" className={ADMIN_FORM_LABEL_CLASS}>
                 Horas / semana
               </label>
               <input
@@ -3012,7 +3020,7 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                 type="number"
                 value={newStaffWeeklyHours}
                 onChange={(e) => setNewStaffWeeklyHours(e.target.value)}
-                className="w-full min-h-[48px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] px-3.5 py-2.5 text-[15px] tabular-nums font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
               />
             </div>
           </div>

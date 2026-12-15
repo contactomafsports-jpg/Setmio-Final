@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { NewMatchModal } from './NewMatchModal';
+import { AdminMatches } from './AdminMatches';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 
 export interface NewMatchPageProps {
@@ -30,14 +31,17 @@ export const NewMatchPage: React.FC<NewMatchPageProps> = ({
   };
 
   return (
-    <NewMatchModal
-      isOpen={true}
-      variant="page"
-      onClose={handleBack}
-      defaultDate={defaultDate}
-      defaultCourtId={defaultCourtId}
-      defaultVenueId={defaultVenueId}
-    />
+    <>
+      <AdminMatches />
+      <NewMatchModal
+        isOpen={true}
+        variant="sheet"
+        onClose={handleBack}
+        defaultDate={defaultDate}
+        defaultCourtId={defaultCourtId}
+        defaultVenueId={defaultVenueId}
+      />
+    </>
   );
 };
 

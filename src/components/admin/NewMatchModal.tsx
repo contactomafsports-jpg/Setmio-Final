@@ -9,7 +9,18 @@ import {
   UserCheck,
   Check,
 } from 'lucide-react';
-import { AdminFormFooter, AdminFormHeader, AdminFormSheet, useScrollResetOnOpen } from './AdminUI';
+import {
+  ADMIN_FORM_CHOICE_SUB_CLASS,
+  ADMIN_FORM_CHOICE_TITLE_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
+  ADMIN_FORM_SECTION_CLASS,
+  ADMIN_FORM_SECTION_TITLE_CLASS,
+  ADMIN_INPUT_CLASS,
+  AdminFormFooter,
+  AdminFormHeader,
+  AdminFormSheet,
+  useScrollResetOnOpen,
+} from './AdminUI';
 
 export interface NewMatchModalProps {
   isOpen: boolean;
@@ -24,7 +35,7 @@ export interface NewMatchModalProps {
 export const NewMatchModal: React.FC<NewMatchModalProps> = ({
   isOpen,
   onClose,
-  variant = 'page',
+  variant = 'sheet',
   editingMatch = null,
   defaultDate,
   defaultCourtId,
@@ -275,9 +286,9 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
       >
         {/* 1. Modalidad de Apertura: Creado por Club vs Socio (solo en creación) */}
         {!isEditing && (
-        <section className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
+        <section className={ADMIN_FORM_SECTION_CLASS}>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight flex items-center gap-2">
+            <h2 className={`${ADMIN_FORM_SECTION_TITLE_CLASS} flex items-center gap-2`}>
               <Shield className="w-4 h-4 text-[#8B5CF6] shrink-0" />
               <span>Organizador</span>
             </h2>
@@ -288,7 +299,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 onChange={(e) => setIsClubCreator(e.target.checked)}
                 className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229] cursor-pointer accent-[#0B1A2D] dark:accent-[#B7F229]"
               />
-              <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+              <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
                 Creado por el club
               </span>
             </label>
@@ -299,18 +310,18 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
               <button
                 type="button"
                 onClick={() => setAdminCreationMode('empty')}
-                className={`min-h-[56px] p-3.5 rounded-[20px] border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
+                className={`min-h-[54px] p-3.5 rounded-[16px] border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
                   adminCreationMode === 'empty'
                     ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
-                    : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
                 }`}
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-[14px] font-bold">
+                  <div className={`flex items-center gap-1.5 ${ADMIN_FORM_CHOICE_TITLE_CLASS}`}>
                     <Users className={`w-4 h-4 shrink-0 ${adminCreationMode === 'empty' ? 'text-[#B7F229]' : 'text-[#8B5CF6]'}`} />
                     <span>Partida abierta (0/4)</span>
                   </div>
-                  <div className={`text-[12.5px] mt-0.5 ${adminCreationMode === 'empty' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
+                  <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} mt-0.5 ${adminCreationMode === 'empty' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
                     4 plazas libres para jugadores
                   </div>
                 </div>
@@ -320,18 +331,18 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
               <button
                 type="button"
                 onClick={() => setAdminCreationMode('assign_titular')}
-                className={`min-h-[56px] p-3.5 rounded-[20px] border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
+                className={`min-h-[54px] p-3.5 rounded-[16px] border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
                   adminCreationMode === 'assign_titular'
                     ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
-                    : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-300'
                 }`}
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-[14px] font-bold">
+                  <div className={`flex items-center gap-1.5 ${ADMIN_FORM_CHOICE_TITLE_CLASS}`}>
                     <UserCheck className={`w-4 h-4 shrink-0 ${adminCreationMode === 'assign_titular' ? 'text-[#B7F229]' : 'text-[#8B5CF6]'}`} />
                     <span>Con titular (1/4)</span>
                   </div>
-                  <div className={`text-[12.5px] mt-0.5 ${adminCreationMode === 'assign_titular' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
+                  <div className={`${ADMIN_FORM_CHOICE_SUB_CLASS} mt-0.5 ${adminCreationMode === 'assign_titular' ? 'text-slate-300' : 'text-[#64748B] dark:text-slate-400'}`}>
                     Asigna capitán inicial con reserva
                   </div>
                 </div>
@@ -340,29 +351,29 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
             </div>
           ) : (
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Nombre del socio u organizador
               </label>
               <input
                 type="text"
                 value={creatorName}
                 onChange={(e) => setCreatorName(e.target.value)}
-                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className={ADMIN_INPUT_CLASS}
                 placeholder="Ej. Carlos Méndez"
               />
             </div>
           )}
 
           {isClubCreator && adminCreationMode === 'assign_titular' && (
-            <div className="pt-3 border-t border-slate-200/80 dark:border-[#1A314D] space-y-2.5">
+            <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
               <div>
-                <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Socio titular inicial
                 </label>
                 <select
                   value={titularCustomerId}
                   onChange={(e) => setTitularCustomerId(e.target.value)}
-                  className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                  className={ADMIN_INPUT_CLASS}
                 >
                   {customers.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -385,7 +396,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                       className={`min-h-[44px] px-3 rounded-full border text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                         active
                           ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white'
-                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {active && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
@@ -400,21 +411,21 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
         )}
 
         {/* 2. Sede, Pista, Fecha, Hora y Duración */}
-        <section className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
-          <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+        <section className={ADMIN_FORM_SECTION_CLASS}>
+          <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
             Pista y horario
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {isMultiVenue && (
               <div>
-                <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Sede
                 </label>
                 <select
                   value={modalVenueId}
                   onChange={(e) => setModalVenueId(e.target.value)}
-                  className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                  className={ADMIN_INPUT_CLASS}
                 >
                   {venues
                     .filter((v) => v.id !== 'all')
@@ -428,13 +439,13 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
             )}
 
             <div className={isMultiVenue ? '' : 'sm:col-span-2'}>
-              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Pista asignada
               </label>
               <select
                 value={selectedCourtId}
                 onChange={(e) => setSelectedCourtId(e.target.value)}
-                className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className={ADMIN_INPUT_CLASS}
               >
                 {availableCourts.map((c) => {
                   const cv = activeVenues.find((v) => v.id === (c.venueId || modalVenueId));
@@ -451,31 +462,31 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Fecha
               </label>
               <input
                 type="date"
                 value={matchDate}
                 onChange={(e) => setMatchDate(e.target.value)}
-                className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-[15px] font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
               />
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Hora de inicio
               </label>
               <input
                 type="time"
                 value={matchTime}
                 onChange={(e) => setMatchTime(e.target.value)}
-                className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} font-semibold tabular-nums`}
               />
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Duración
               </label>
               <div className="grid grid-cols-3 gap-1.5">
@@ -486,10 +497,10 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                       key={dur}
                       type="button"
                       onClick={() => setMatchDuration(dur)}
-                      className={`min-h-[48px] rounded-full text-[13.5px] font-bold tabular-nums transition cursor-pointer inline-flex items-center justify-center gap-1 border ${
+                      className={`min-h-[46px] rounded-full text-[13px] font-bold tabular-nums transition cursor-pointer inline-flex items-center justify-center gap-1 border ${
                         active
                           ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
-                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {active && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
@@ -503,21 +514,21 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
         </section>
 
         {/* 3. Modo, Visibilidad, Nivel y Tarifas */}
-        <section className="p-4 sm:p-5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
-          <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+        <section className={ADMIN_FORM_SECTION_CLASS}>
+          <h2 className={ADMIN_FORM_SECTION_TITLE_CLASS}>
             Nivel, formato y tarifas
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Modo de juego
               </label>
-              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-[#071220] rounded-full border border-slate-200/80 dark:border-[#1A314D]">
+              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-[#071220] rounded-full border border-[#E5E7EB] dark:border-[#1A314D]">
                 <button
                   type="button"
                   onClick={() => setMatchMode('competitive')}
-                  className={`min-h-[44px] rounded-full text-[13.5px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     matchMode === 'competitive'
                       ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
                       : 'text-slate-600 dark:text-slate-400'
@@ -529,7 +540,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setMatchMode('friendly')}
-                  className={`min-h-[44px] rounded-full text-[13.5px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     matchMode === 'friendly'
                       ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
                       : 'text-slate-600 dark:text-slate-400'
@@ -542,14 +553,14 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Visibilidad
               </label>
-              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-[#071220] rounded-full border border-slate-200/80 dark:border-[#1A314D]">
+              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-[#071220] rounded-full border border-[#E5E7EB] dark:border-[#1A314D]">
                 <button
                   type="button"
                   onClick={() => setVisibility('public')}
-                  className={`min-h-[44px] rounded-full text-[13.5px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     visibility === 'public'
                       ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
                       : 'text-slate-600 dark:text-slate-400'
@@ -561,7 +572,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setVisibility('group')}
-                  className={`min-h-[44px] rounded-full text-[13.5px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[42px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     visibility === 'group'
                       ? 'bg-[#8B5CF6] text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-400'
@@ -576,7 +587,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Rango de nivel (Mín – Máx)
               </label>
               <div className="flex items-center gap-2">
@@ -587,7 +598,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                   max="7"
                   value={minLevel}
                   onChange={(e) => setMinLevel(parseFloat(e.target.value) || 1)}
-                  className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                  className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
                 />
                 <span className="text-slate-400 font-bold">–</span>
                 <input
@@ -597,13 +608,13 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                   max="7"
                   value={maxLevel}
                   onChange={(e) => setMaxLevel(parseFloat(e.target.value) || 7)}
-                  className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                  className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Modalidad y género
               </label>
               <div className="grid grid-cols-3 gap-1.5">
@@ -614,10 +625,10 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                       key={g}
                       type="button"
                       onClick={() => setGender(g)}
-                      className={`min-h-[48px] rounded-full text-[13.5px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1 border ${
+                      className={`min-h-[46px] rounded-full text-[13px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1 border ${
                         active
                           ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white shadow-xs'
-                          : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {active && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />}
@@ -631,7 +642,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Precio / Plaza (€)
               </label>
               <input
@@ -639,11 +650,11 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 step="0.50"
                 value={pricePerPlayer}
                 onChange={(e) => setPricePerPlayer(parseFloat(e.target.value) || 0)}
-                className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
               />
             </div>
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Precio socio (€)
               </label>
               <input
@@ -651,7 +662,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 step="0.50"
                 value={memberPricePerPlayer}
                 onChange={(e) => setMemberPricePerPlayer(parseFloat(e.target.value) || 0)}
-                className="w-full min-h-[48px] px-3.5 py-2.5 bg-slate-50 dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] rounded-[15px] text-[15px] font-bold tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
               />
             </div>
           </div>

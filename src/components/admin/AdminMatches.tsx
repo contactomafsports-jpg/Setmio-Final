@@ -2212,6 +2212,7 @@ export const AdminMatches: React.FC = () => {
       <NewMatchModal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
+        variant="sheet"
         defaultVenueId={concreteVenueId !== 'all' ? concreteVenueId : undefined}
       />
 

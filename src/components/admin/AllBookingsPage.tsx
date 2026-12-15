@@ -66,6 +66,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
   const {
     bookings,
     courts,
+    customers,
     venues,
     currentTenant,
     selectedVenueId,
@@ -266,12 +267,16 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
       sport: 'Pádel Indoor WPT',
       mode: b.mode || 'competitive',
       gender: b.gender || 'mixed',
-      participants: b.participants?.map((p) => ({
-        name: p.name,
-        paid: p.paid,
-        amount: p.amount,
-        statusText: p.paid ? 'Pagado' : 'Pendiente de cobro',
-      })),
+      participants: b.participants?.map((p) => {
+        const pCustomer = customers.find((c) => c.name.toLowerCase() === p.name.toLowerCase());
+        return {
+          name: p.name,
+          level: p.level ?? pCustomer?.level,
+          paid: p.paid,
+          amount: p.amount,
+          statusText: p.paid ? 'Pagado' : 'Pendiente de cobro',
+        };
+      }),
       notes: b.notes,
     };
   };

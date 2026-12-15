@@ -21,6 +21,8 @@ import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
   ADMIN_CARD_CLASS,
+  ADMIN_FORM_HELPER_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
   AdminTaskSheet,
 } from './AdminUI';
@@ -501,9 +503,9 @@ export const AdminDomains: React.FC = () => {
           </div>
         }
       >
-        <form id="add-domain-form" onSubmit={handleAddCustomDomain} className="space-y-4 text-xs">
+        <form id="add-domain-form" onSubmit={handleAddCustomDomain} className="space-y-4">
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Dominio o subdominio *
             </label>
             <input
@@ -513,9 +515,9 @@ export const AdminDomains: React.FC = () => {
               value={newHostname}
               onChange={(e) => setNewHostname(e.target.value)}
               placeholder="padelsanmateo.es"
-              className={`${ADMIN_INPUT_CLASS} font-mono text-xs`}
+              className={`${ADMIN_INPUT_CLASS} font-mono`}
             />
-            <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-1.5">
+            <p className={`${ADMIN_FORM_HELPER_CLASS} mt-1.5`}>
               Formato habitual: <code className="font-mono">padelsanmateo.es</code> o{' '}
               <code className="font-mono">reservas.miclub.com</code>
             </p>

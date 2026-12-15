@@ -37,6 +37,13 @@ import {
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
+  ADMIN_FORM_CHOICE_SUB_CLASS,
+  ADMIN_FORM_CHOICE_TITLE_CLASS,
+  ADMIN_FORM_HELPER_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
+  ADMIN_FORM_SECTION_CLASS,
+  ADMIN_FORM_SECTION_TITLE_CLASS,
+  ADMIN_INPUT_CLASS,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -428,10 +435,11 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
       <form
         id="new-shop-product-sheet-form"
         onSubmit={handleSubmit}
-        className="p-5 sm:p-6 rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4 text-xs"
+        className={ADMIN_FORM_SECTION_CLASS}
       >
+        <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Ficha del producto</h3>
         <div>
-          <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+          <label className={ADMIN_FORM_LABEL_CLASS}>
             Nombre del Producto *
           </label>
           <input
@@ -440,27 +448,27 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
             placeholder="Ej: Siux Diablo Revolution 3 Pro"
             value={form.name}
             onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-            className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            className={`${ADMIN_INPUT_CLASS} font-semibold`}
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Marca</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Marca</label>
             <input
               type="text"
               required
               value={form.brand}
               onChange={(e) => setForm((prev) => ({ ...prev, brand: e.target.value }))}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              className={ADMIN_INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Categoría</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Categoría</label>
             <select
               value={form.category}
               onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value as Product['category'] }))}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              className={ADMIN_INPUT_CLASS}
             >
               <option value="palas">Palas</option>
               <option value="zapatillas">Calzado</option>
@@ -473,46 +481,46 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">PVP (€)</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>PVP (€)</label>
             <input
               type="number"
               step="0.5"
               min="0"
               value={form.price}
               onChange={(e) => setForm((prev) => ({ ...prev, price: Number(e.target.value) }))}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-sm font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
             />
           </div>
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Coste (€)</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Coste (€)</label>
             <input
               type="number"
               step="0.5"
               min="0"
               value={form.costPrice}
               onChange={(e) => setForm((prev) => ({ ...prev, costPrice: Number(e.target.value) }))}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-sm font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
             />
           </div>
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Stock</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Stock</label>
             <input
               type="number"
               min="0"
               value={form.stock}
               onChange={(e) => setForm((prev) => ({ ...prev, stock: Number(e.target.value) }))}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-sm font-bold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
             />
           </div>
         </div>
 
         {isMultiVenue && realVenues.length > 0 && (
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Sede Inicial</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Sede Inicial</label>
             <select
               value={form.targetVenue}
               onChange={(e) => setForm((prev) => ({ ...prev, targetVenue: e.target.value }))}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-medium text-[#0B1A2D] dark:text-white"
+              className={ADMIN_INPUT_CLASS}
             >
               {realVenues.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -524,12 +532,12 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
         )}
 
         <div>
-          <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Descripción</label>
+          <label className={ADMIN_FORM_LABEL_CLASS}>Descripción</label>
           <textarea
             rows={3}
             value={form.description}
             onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-            className="w-full px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
           />
         </div>
 
@@ -1187,7 +1195,7 @@ export const AdminShopOrders: React.FC<{
     setLastCreatedOrderId(null);
     setOrderCart([]);
     setOrderDiscount(0);
-    setIsNewOrderSheetOpen(false);
+    handleCloseNewOrderSheet();
     triggerDemoToast(
       'Venta Completada',
       `Ticket #${orderId} registrado por ${formatEuro(total)}. Stock actualizado.`,
@@ -2321,46 +2329,46 @@ export const AdminShopOrders: React.FC<{
           }}
           className="space-y-4"
         >
-          <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
-            <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+          <div className={ADMIN_FORM_SECTION_CLASS}>
+            <h3 className={`${ADMIN_FORM_SECTION_TITLE_CLASS} flex items-center gap-2`}>
               <User className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
               <span>1. Identificación del Cliente</span>
             </h3>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => {
                   setOrderCustomerType('walk_in');
                   setSelectedCustomer(null);
                 }}
-                className={`p-3 rounded-[16px] border text-left font-bold transition cursor-pointer ${
+                className={`p-3 rounded-[16px] border text-left transition cursor-pointer ${
                   orderCustomerType === 'walk_in'
                     ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/15 dark:border-[#B7F229] dark:text-[#B7F229]'
-                    : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1">
+                <div className={`flex items-center justify-between mb-1 ${ADMIN_FORM_CHOICE_TITLE_CLASS}`}>
                   <span>Cliente Mostrador</span>
                   {orderCustomerType === 'walk_in' && <Check className="w-4 h-4 text-[#B7F229]" />}
                 </div>
-                <span className="text-[10px] font-normal opacity-80 block">Venta rápida sin ficha</span>
+                <span className={`${ADMIN_FORM_CHOICE_SUB_CLASS} opacity-80 block`}>Venta rápida sin ficha</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setOrderCustomerType('member')}
-                className={`p-3 rounded-[16px] border text-left font-bold transition cursor-pointer ${
+                className={`p-3 rounded-[16px] border text-left transition cursor-pointer ${
                   orderCustomerType === 'member'
                     ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/15 dark:border-[#B7F229] dark:text-[#B7F229]'
-                    : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
+                    : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1">
+                <div className={`flex items-center justify-between mb-1 ${ADMIN_FORM_CHOICE_TITLE_CLASS}`}>
                   <span>Socio del Club</span>
                   {orderCustomerType === 'member' && <Check className="w-4 h-4 text-[#B7F229]" />}
                 </div>
-                <span className="text-[10px] font-normal opacity-80 block">Permite cargo en monedero</span>
+                <span className={`${ADMIN_FORM_CHOICE_SUB_CLASS} opacity-80 block`}>Permite cargo en monedero</span>
               </button>
             </div>
 
@@ -2371,7 +2379,7 @@ export const AdminShopOrders: React.FC<{
                   const found = shopCustomers.find((c) => c.id === e.target.value);
                   setSelectedCustomer(found || null);
                 }}
-                className="w-full min-h-[44px] px-3 py-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className={ADMIN_INPUT_CLASS}
               >
                 <option value="">-- Elige un socio del club --</option>
                 {shopCustomers.map((c) => (
@@ -2383,13 +2391,13 @@ export const AdminShopOrders: React.FC<{
             )}
           </div>
 
-          <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
+          <div className={ADMIN_FORM_SECTION_CLASS}>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+              <h3 className={`${ADMIN_FORM_SECTION_TITLE_CLASS} flex items-center gap-2`}>
                 <ShoppingBag className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>2. Seleccionar Artículos</span>
               </h3>
-              <span className="text-xs text-slate-400">Pulsa + para añadir</span>
+              <span className={ADMIN_FORM_HELPER_CLASS}>Pulsa + para añadir</span>
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-[#1A314D] max-h-64 overflow-y-auto">
@@ -2398,7 +2406,7 @@ export const AdminShopOrders: React.FC<{
                 return (
                   <div
                     key={product.id}
-                    className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                    className="py-2.5 flex items-center justify-between gap-3 text-[13px]"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <ProductThumb
@@ -2411,7 +2419,7 @@ export const AdminShopOrders: React.FC<{
                         <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
                           {product.name}
                         </div>
-                        <div className="text-[11px] text-[#64748B] tabular-nums">
+                        <div className="text-[11.5px] text-[#64748B] tabular-nums">
                           {formatEuro(product.price)} · Stock: {product.stock}
                         </div>
                       </div>
@@ -2447,13 +2455,13 @@ export const AdminShopOrders: React.FC<{
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 rounded-[22px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-3">
-            <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+          <div className={ADMIN_FORM_SECTION_CLASS}>
+            <h3 className={`${ADMIN_FORM_SECTION_TITLE_CLASS} flex items-center gap-2`}>
               <CreditCard className="w-4 h-4 text-[#8B5CF6]" />
               <span>3. Método de Cobro</span>
             </h3>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
                 { id: 'card', label: 'Tarjeta / TPV', icon: CreditCard },
                 { id: 'cash', label: 'Efectivo', icon: Banknote },
@@ -2470,11 +2478,11 @@ export const AdminShopOrders: React.FC<{
                     className={`p-3 rounded-[16px] border text-center font-bold flex flex-col items-center gap-1.5 transition cursor-pointer ${
                       isSelected
                         ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229]/15 dark:border-[#B7F229] dark:text-[#B7F229]'
-                        : 'bg-slate-50 dark:bg-[#071220] border-slate-200 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
-                    <span className="text-[11px]">{m.label}</span>
+                    <span className="text-[12px]">{m.label}</span>
                   </button>
                 );
               })}
@@ -2482,13 +2490,13 @@ export const AdminShopOrders: React.FC<{
 
             {isMultiVenueActive && realVenues.length > 0 && (
               <div>
-                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Sede de cobro y stock
                 </label>
                 <select
                   value={orderVenue}
                   onChange={(e) => setOrderVenue(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white"
+                  className={ADMIN_INPUT_CLASS}
                 >
                   {realVenues.map((v) => (
                     <option key={v.id} value={v.id}>
@@ -2687,9 +2695,9 @@ export const AdminShopOrders: React.FC<{
         }
       >
         {stockModalProduct && (
-          <div className="space-y-3 text-xs">
-            <div className="p-3 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between">
-              <span className="text-[#64748B] truncate pr-2">{stockModalProduct.name}</span>
+          <div className="space-y-4">
+            <div className="p-3.5 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between">
+              <span className="text-[13px] font-medium text-[#64748B] truncate pr-2">{stockModalProduct.name}</span>
               <span className="tabular-nums font-bold text-sm text-[#0B1A2D] dark:text-white shrink-0">
                 {stockModalProduct.stock} uds
               </span>
@@ -2697,11 +2705,11 @@ export const AdminShopOrders: React.FC<{
 
             {isMultiVenue && (
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Sede</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Sede</label>
                 <select
                   value={stockAdjustmentVenue}
                   onChange={(e) => setStockAdjustmentVenue(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-[#0B1A2D] dark:text-white"
+                  className={ADMIN_INPUT_CLASS}
                 >
                   {realVenues.map((v) => (
                     <option key={v.id} value={v.id}>
@@ -2712,20 +2720,20 @@ export const AdminShopOrders: React.FC<{
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Unidades (+ / -)
                 </label>
                 <input
                   type="number"
                   value={stockAdjustment}
                   onChange={(e) => setStockAdjustment(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-[#0B1A2D] dark:text-white"
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
                 />
               </div>
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Alerta mínima
                 </label>
                 <input
@@ -2733,7 +2741,7 @@ export const AdminShopOrders: React.FC<{
                   min="1"
                   value={stockMinAlert}
                   onChange={(e) => setStockMinAlert(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] tabular-nums text-[#0B1A2D] dark:text-white"
+                  className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
                 />
               </div>
             </div>

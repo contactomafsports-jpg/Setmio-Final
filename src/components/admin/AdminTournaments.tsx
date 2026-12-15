@@ -54,6 +54,7 @@ import {
   ADMIN_CHIP_BASE,
   ADMIN_CHIP_INACTIVE,
   ADMIN_DIVIDER_LIST_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
   ADMIN_SEARCH_INPUT_CLASS,
   ADMIN_TABS_TRACK,
@@ -3507,7 +3508,7 @@ export const AdminTournaments: React.FC = () => {
 
           {/* 6. AJUSTES */}
           {detailSubTab === 'ajustes' && (
-            <form onSubmit={handleSaveSettings} className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 space-y-5 text-xs shadow-xs`}>
+            <form onSubmit={handleSaveSettings} className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 space-y-5 shadow-xs`}>
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229]" />
@@ -3523,7 +3524,7 @@ export const AdminTournaments: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Título</label>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>Título</label>
                   <input
                     type="text"
                     required
@@ -3533,7 +3534,7 @@ export const AdminTournaments: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Fechas</label>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>Fechas</label>
                   <input
                     type="text"
                     required
@@ -3543,7 +3544,7 @@ export const AdminTournaments: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Estado</label>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>Estado</label>
                   <select
                     value={settingsForm.status}
                     onChange={(e) => setSettingsForm({ ...settingsForm, status: e.target.value as Tournament['status'] })}
@@ -3556,7 +3557,7 @@ export const AdminTournaments: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Formato</label>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>Formato</label>
                   <select
                     value={settingsForm.format}
                     onChange={(e) => setSettingsForm({ ...settingsForm, format: e.target.value as NonNullable<Tournament['format']> })}
@@ -3569,7 +3570,7 @@ export const AdminTournaments: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Inscripción (€ / jugador)</label>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>Inscripción (€ / jugador)</label>
                   <input
                     type="number"
                     min="0"
@@ -3580,7 +3581,7 @@ export const AdminTournaments: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Ranking vinculado</label>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>Ranking vinculado</label>
                   <input
                     type="text"
                     value={settingsForm.rankingCategory}
@@ -3589,7 +3590,7 @@ export const AdminTournaments: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Bola oficial</label>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>Bola oficial</label>
                   <input
                     type="text"
                     value={settingsForm.officialBall}
@@ -3598,7 +3599,7 @@ export const AdminTournaments: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Welcome pack</label>
+                  <label className={ADMIN_FORM_LABEL_CLASS}>Welcome pack</label>
                   <input
                     type="text"
                     value={settingsForm.welcomePack}
@@ -3609,7 +3610,7 @@ export const AdminTournaments: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Premios y dotación</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Premios y dotación</label>
                 <input
                   type="text"
                   value={settingsForm.prizes}
@@ -3619,12 +3620,12 @@ export const AdminTournaments: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Descripción pública</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Descripción pública</label>
                 <textarea
                   rows={3}
                   value={settingsForm.description}
                   onChange={(e) => setSettingsForm({ ...settingsForm, description: e.target.value })}
-                  className="w-full p-3.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                  className="w-full p-3.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[14px] font-medium text-[#0B1A2D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors"
                 />
               </div>
             </form>
@@ -3658,19 +3659,19 @@ export const AdminTournaments: React.FC = () => {
         }
       >
         {editingScoreMatch && (
-          <form id="tournament-score-form" onSubmit={handleSaveScore} className="space-y-4 text-xs">
+          <form id="tournament-score-form" onSubmit={handleSaveScore} className="space-y-4">
             <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
-              <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">
+              <div className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
                 Pareja 1: <strong className="text-[#0B1A2D] dark:text-white">{editingScoreMatch.team1}</strong>
               </div>
-              <div className="text-xs font-medium text-[#64748B] dark:text-slate-400">
+              <div className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
                 Pareja 2: <strong className="text-[#0B1A2D] dark:text-white">{editingScoreMatch.team2}</strong>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 text-center">
               <div className="space-y-1.5">
-                <span className="text-[10px] font-bold text-[#64748B] dark:text-slate-400 block uppercase">Set 1</span>
+                <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 block uppercase">Set 1</span>
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
@@ -3693,7 +3694,7 @@ export const AdminTournaments: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <span className="text-[10px] font-bold text-[#64748B] dark:text-slate-400 block uppercase">Set 2</span>
+                <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 block uppercase">Set 2</span>
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
@@ -3716,7 +3717,7 @@ export const AdminTournaments: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <span className="text-[10px] font-bold text-[#64748B] dark:text-slate-400 block uppercase">Set 3 / STB</span>
+                <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 block uppercase">Set 3 / STB</span>
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
@@ -3741,7 +3742,7 @@ export const AdminTournaments: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Estado del Partido</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Estado del Partido</label>
                 <select
                   value={scoreForm.status}
                   onChange={(e) => setScoreForm({ ...scoreForm, status: e.target.value as 'live' | 'completed' | 'scheduled' })}
@@ -3754,7 +3755,7 @@ export const AdminTournaments: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Pareja Ganadora</label>
+                <label className={ADMIN_FORM_LABEL_CLASS}>Pareja Ganadora</label>
                 <select
                   value={scoreForm.winner}
                   onChange={(e) => setScoreForm({ ...scoreForm, winner: Number(e.target.value) as 1 | 2 })}
@@ -3789,9 +3790,9 @@ export const AdminTournaments: React.FC = () => {
           </div>
         }
       >
-        <form id="tournament-inscription-form" onSubmit={handleRegisterPair} className="space-y-4 text-xs">
+        <form id="tournament-inscription-form" onSubmit={handleRegisterPair} className="space-y-4">
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Torneo / Competición *
             </label>
             <select
@@ -3814,7 +3815,7 @@ export const AdminTournaments: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Categoría *</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Categoría *</label>
             <select
               value={pairCategory}
               onChange={(e) => setPairCategory(e.target.value)}
@@ -3829,7 +3830,7 @@ export const AdminTournaments: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Jugador 1 (Capitán)</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Jugador 1 (Capitán)</label>
             <select
               value={player1Name}
               onChange={(e) => setPlayer1Name(e.target.value)}
@@ -3844,7 +3845,7 @@ export const AdminTournaments: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Jugador 2 (Compañero)</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Jugador 2 (Compañero)</label>
             <select
               value={player2Name}
               onChange={(e) => setPlayer2Name(e.target.value)}
@@ -3859,7 +3860,7 @@ export const AdminTournaments: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Método de pago</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Método de pago</label>
             <select
               value={pairPaymentMethod}
               onChange={(e) => setPairPaymentMethod(e.target.value as 'online' | 'club' | 'wallet')}
@@ -3887,9 +3888,9 @@ export const AdminTournaments: React.FC = () => {
         submitLabel="Publicar Competición"
         maxWidthClass="sm:max-w-xl"
       >
-        <form id="tournament-create-form" onSubmit={handleCreateTournamentSubmit} className="space-y-4 text-xs">
+        <form id="tournament-create-form" onSubmit={handleCreateTournamentSubmit} className="space-y-4">
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Título del Torneo *</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Título del Torneo *</label>
             <input
               type="text"
               required
@@ -3902,7 +3903,7 @@ export const AdminTournaments: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Fechas</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>Fechas</label>
               <input
                 type="text"
                 value={newDates}
@@ -3911,7 +3912,7 @@ export const AdminTournaments: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Categoría inicial</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>Categoría inicial</label>
               <input
                 type="text"
                 value={newCategoryName}
@@ -3923,7 +3924,7 @@ export const AdminTournaments: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Formato</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>Formato</label>
               <select
                 value={newFormat}
                 onChange={(e) => setNewFormat(e.target.value as NonNullable<Tournament['format']>)}
@@ -3936,7 +3937,7 @@ export const AdminTournaments: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Tarifa inscripción (€)</label>
+              <label className={ADMIN_FORM_LABEL_CLASS}>Tarifa inscripción (€)</label>
               <input
                 type="number"
                 value={newEntryFee}
@@ -3947,7 +3948,7 @@ export const AdminTournaments: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">Premios</label>
+            <label className={ADMIN_FORM_LABEL_CLASS}>Premios</label>
             <input
               type="text"
               value={newPrizes}
@@ -3978,9 +3979,9 @@ export const AdminTournaments: React.FC = () => {
           </div>
         }
       >
-        <form id="tournament-create-ranking-form" onSubmit={handleCreateRankingSubmit} className="space-y-4 text-xs">
+        <form id="tournament-create-ranking-form" onSubmit={handleCreateRankingSubmit} className="space-y-4">
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               {t('tournaments.rankingName', 'Nombre del Ranking')} *
             </label>
             <input
@@ -3995,7 +3996,7 @@ export const AdminTournaments: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 {t('tournaments.rankingCategory', 'Categoría')}
               </label>
               <select
@@ -4012,7 +4013,7 @@ export const AdminTournaments: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-200 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 {t('tournaments.rankingSeason', 'Temporada / Edición')}
               </label>
               <input

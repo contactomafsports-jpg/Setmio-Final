@@ -43,6 +43,11 @@ import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
+  ADMIN_FORM_HELPER_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
+  ADMIN_FORM_SECTION_CLASS,
+  ADMIN_FORM_SECTION_TITLE_CLASS,
+  ADMIN_INPUT_CLASS,
   AdminConfirmModal,
   AdminFormSheet,
   AdminHorizontalScroll,
@@ -255,10 +260,11 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
       <form
         id="new-cafe-product-sheet-form"
         onSubmit={handleSubmit}
-        className="p-5 sm:p-6 rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4 sm:space-y-5 text-xs"
+        className={ADMIN_FORM_SECTION_CLASS}
       >
+        <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Ficha de producto TPV</h3>
         <div>
-          <label className="block text-[#0B1A2D] dark:text-slate-200 font-bold mb-1.5 text-xs">
+          <label className={ADMIN_FORM_LABEL_CLASS}>
             Nombre del Producto <span className="text-rose-500">*</span>
           </label>
           <input
@@ -267,19 +273,19 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
             value={productFormData.name}
             onChange={(e) => setProductFormData({ ...productFormData, name: e.target.value })}
             placeholder="Ej: Zumo de Naranja Natural"
-            className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-semibold text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+            className={`${ADMIN_INPUT_CLASS} font-semibold`}
           />
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-[#0B1A2D] dark:text-slate-200 font-bold text-xs">
+            <label className={`${ADMIN_FORM_LABEL_CLASS} mb-0`}>
               Categoría <span className="text-rose-500">*</span>
             </label>
             <button
               type="button"
               onClick={() => setShowInlineNewCategory(!showInlineNewCategory)}
-              className="min-h-[36px] px-3 rounded-full text-[11px] font-bold text-[#8B5CF6] hover:bg-[#8B5CF6]/10 flex items-center gap-1 cursor-pointer transition"
+              className="min-h-[36px] px-3 rounded-full text-[12px] font-bold text-[#8B5CF6] hover:bg-[#8B5CF6]/10 flex items-center gap-1 cursor-pointer transition"
             >
               {showInlineNewCategory ? (
                 <span>Cancelar</span>
@@ -299,12 +305,12 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
                 placeholder="Nombre de la nueva categoría..."
                 value={inlineCategoryName}
                 onChange={(e) => setInlineCategoryName(e.target.value)}
-                className="flex-1 min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#8B5CF6] rounded-[15px] text-xs font-semibold text-[#0B1A2D] dark:text-white focus:outline-none"
+                className={`${ADMIN_INPUT_CLASS} flex-1 border-[#8B5CF6] font-semibold`}
               />
               <button
                 type="button"
                 onClick={handleCreateInlineCategory}
-                className="min-h-[44px] px-5 py-2.5 bg-[#0B1A2D] hover:bg-[#132A45] text-white rounded-full font-bold text-xs flex items-center gap-1.5 cursor-pointer shrink-0 transition"
+                className="min-h-[46px] px-5 py-2.5 bg-[#0B1A2D] hover:bg-[#132A45] text-white rounded-full font-bold text-[13px] flex items-center gap-1.5 cursor-pointer shrink-0 transition"
               >
                 <Check className="w-3.5 h-3.5 text-[#B7F229]" />
                 <span>Crear</span>
@@ -315,7 +321,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
               required
               value={productFormData.category}
               onChange={(e) => setProductFormData({ ...productFormData, category: e.target.value })}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              className={`${ADMIN_INPUT_CLASS} font-semibold`}
             >
               {categoryOptions.map((c) => (
                 <option key={c} value={c}>
@@ -328,7 +334,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
 
         <div className="grid grid-cols-2 gap-3.5">
           <div>
-            <label className="block text-[#0B1A2D] dark:text-slate-200 font-bold mb-1.5 text-xs">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Precio (€) <span className="text-rose-500">*</span>
             </label>
             <input
@@ -338,12 +344,12 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
               required
               value={productFormData.price}
               onChange={(e) => setProductFormData({ ...productFormData, price: parseFloat(e.target.value) || 0 })}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-bold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
             />
           </div>
 
           <div>
-            <label className="block text-[#0B1A2D] dark:text-slate-200 font-bold mb-1.5 text-xs">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Stock Inicial (uds)
             </label>
             <input
@@ -351,20 +357,20 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
               min="0"
               value={productFormData.stock}
               onChange={(e) => setProductFormData({ ...productFormData, stock: parseInt(e.target.value, 10) || 0 })}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-bold text-[#0B1A2D] dark:text-white tabular-nums focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              className={`${ADMIN_INPUT_CLASS} font-bold tabular-nums`}
             />
           </div>
         </div>
 
         {concreteVenues.length > 0 && (
           <div>
-            <label className="block text-[#0B1A2D] dark:text-slate-200 font-bold mb-1.5 text-xs">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Sede Asignada
             </label>
             <select
               value={productFormData.venueId}
               onChange={(e) => setProductFormData({ ...productFormData, venueId: e.target.value })}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-sm font-semibold text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              className={`${ADMIN_INPUT_CLASS} font-semibold`}
             >
               {concreteVenues.map((v) => (
                 <option key={`prod-form-venue-${v.id}`} value={v.id}>
@@ -376,7 +382,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
         )}
 
         <div className="space-y-2.5">
-          <label className="block text-[#0B1A2D] dark:text-slate-200 font-bold text-xs">
+          <label className={ADMIN_FORM_LABEL_CLASS}>
             Imagen del Producto
           </label>
 
@@ -403,7 +409,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
           )}
 
           <div>
-            <span className="text-[10px] text-[#64748B] font-bold uppercase tracking-wider block mb-1.5">
+            <span className={`${ADMIN_FORM_HELPER_CLASS} block mb-1.5`}>
               Presets de imagen recomendados
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -412,7 +418,7 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
                   key={imgItem.label}
                   type="button"
                   onClick={() => setProductFormData({ ...productFormData, imageUrl: imgItem.url })}
-                  className={`min-h-[36px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                  className={`min-h-[36px] px-3 py-1 rounded-full text-[12px] font-bold border transition cursor-pointer ${
                     productFormData.imageUrl === imgItem.url
                       ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] border-transparent shadow-xs'
                       : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
@@ -430,9 +436,9 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
               value={productFormData.imageUrl}
               onChange={(e) => setProductFormData({ ...productFormData, imageUrl: e.target.value })}
               placeholder="URL de imagen (https://...)"
-              className="flex-1 min-h-[44px] px-3.5 py-2.5 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+              className={`${ADMIN_INPUT_CLASS} flex-1`}
             />
-            <label className="min-h-[44px] px-4 py-2.5 bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold rounded-full cursor-pointer flex items-center gap-1.5 shrink-0 transition text-xs border border-[#E5E7EB] dark:border-[#1A314D]">
+            <label className="min-h-[46px] px-4 py-2.5 bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold rounded-full cursor-pointer flex items-center gap-1.5 shrink-0 transition text-[13px] border border-[#E5E7EB] dark:border-[#1A314D]">
               <Upload className="w-3.5 h-3.5 text-[#8B5CF6]" />
               <span>Subir</span>
               <input
@@ -1064,19 +1070,6 @@ export const AdminCafePOS: React.FC<{
   };
 
   const getFallbackProductImage = (cat?: string) => getSetmioProductPlaceholder(cat);
-
-  // Prevenir scroll global únicamente cuando un modal clásico está abierto
-  useEffect(() => {
-    const isAnyModalOpen = catalogModalOpen;
-
-    if (isAnyModalOpen) {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = originalOverflow;
-      };
-    }
-  }, [catalogModalOpen]);
 
   // Club members synchronized from unified customers store
   const walletMembers = useMemo(
@@ -3012,112 +3005,97 @@ export const AdminCafePOS: React.FC<{
       </AdminTaskSheet>
 
       {/* ======================================================================
-          4. MODAL: GESTIÓN DE CATÁLOGO DE PRODUCTOS (CRUD)
+          4. SHEET: GESTIÓN DE CATÁLOGO DE PRODUCTOS (CRUD)
           ====================================================================== */}
-      {catalogModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0B1A2D]/75 backdrop-blur-sm p-4 overflow-hidden animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] rounded-3xl p-6 shadow-2xl text-slate-900 dark:text-slate-100 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-[#8B5CF6]/10 text-[#8B5CF6]">
-                  <Package className="w-5 h-5 text-[#8B5CF6]" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-[#0B1A2D] dark:text-white">
-                    Catálogo de Productos y Existencias TPV
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Administra productos, precios, stock y fotos de cafetería
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={openNewProductModal}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6e61f] text-[#0B1A2D] font-black text-xs shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95"
-                >
-                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Nuevo Producto</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setCatalogModalOpen(false)}
-                  className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Listado de Productos */}
-            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-              {cafeProducts.map((p) => (
-                <div
-                  key={p.id}
-                  className="p-3 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between gap-3 text-xs hover:border-[#8B5CF6]/50 transition cursor-pointer"
-                  onClick={() => setSelectedProductDetail(p)}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={p.imageUrl || getFallbackProductImage(p.category)}
-                      alt={p.name}
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = getFallbackProductImage(p.category);
-                      }}
-                      className="w-10 h-10 rounded-[14px] object-cover bg-slate-200 dark:bg-slate-800 shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
-                        {p.name}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {p.category} · Stock: <strong className="text-slate-700 dark:text-slate-300 tabular-nums">{p.stock} uds</strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <span className="font-black text-sm text-[#0B1A2D] dark:text-white mr-1 tabular-nums">
-                      {formatEuro(p.price)}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProductDetail(p)}
-                      className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-200 dark:bg-[#132A45] text-slate-700 dark:text-slate-200 hover:bg-slate-300 transition cursor-pointer"
-                      title="Ver detalle del producto"
-                    >
-                      <Info className="w-3.5 h-3.5" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openEditProductModal(p)}
-                      className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-200 dark:bg-[#132A45] text-slate-700 dark:text-slate-200 hover:bg-[#8B5CF6] hover:text-white transition cursor-pointer"
-                      title="Editar producto"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setProductToDelete(p)}
-                      className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-200 dark:bg-[#132A45] text-rose-500 hover:bg-rose-600 hover:text-white transition cursor-pointer"
-                      title="Eliminar producto"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+      <AdminTaskSheet
+        isOpen={catalogModalOpen}
+        onClose={() => setCatalogModalOpen(false)}
+        title="Catálogo de Productos y Existencias TPV"
+        subtitle="Administra productos, precios, stock y fotos de cafetería"
+        maxWidthClass="sm:max-w-2xl"
+        footer={
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={openNewProductModal}
+              className={ADMIN_BTN_PRIMARY}
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span>Nuevo Producto</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCatalogModalOpen(false)}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              Cerrar
+            </button>
           </div>
+        }
+      >
+        <div className="space-y-2">
+          {cafeProducts.map((p) => (
+            <div
+              key={p.id}
+              className="p-3 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between gap-3 text-xs hover:border-[#8B5CF6]/50 transition cursor-pointer"
+              onClick={() => setSelectedProductDetail(p)}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={p.imageUrl || getFallbackProductImage(p.category)}
+                  alt={p.name}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = getFallbackProductImage(p.category);
+                  }}
+                  className="w-10 h-10 rounded-[14px] object-cover bg-slate-200 dark:bg-slate-800 shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="font-bold text-[#0B1A2D] dark:text-white truncate">
+                    {p.name}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {p.category} · Stock: <strong className="text-slate-700 dark:text-slate-300 tabular-nums">{p.stock} uds</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                <span className="font-black text-sm text-[#0B1A2D] dark:text-white mr-1 tabular-nums">
+                  {formatEuro(p.price)}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedProductDetail(p)}
+                  className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-200 dark:bg-[#132A45] text-slate-700 dark:text-slate-200 hover:bg-slate-300 transition cursor-pointer"
+                  title="Ver detalle del producto"
+                >
+                  <Info className="w-3.5 h-3.5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openEditProductModal(p)}
+                  className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-200 dark:bg-[#132A45] text-slate-700 dark:text-slate-200 hover:bg-[#8B5CF6] hover:text-white transition cursor-pointer"
+                  title="Editar producto"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setProductToDelete(p)}
+                  className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-200 dark:bg-[#132A45] text-rose-500 hover:bg-rose-600 hover:text-white transition cursor-pointer"
+                  title="Eliminar producto"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
-      )}
+      </AdminTaskSheet>
 
 
 
@@ -3568,296 +3546,279 @@ export const AdminCafePOS: React.FC<{
       </AdminTaskSheet>
 
       {/* ======================================================================
-          MODAL: GESTIÓN DE CATEGORÍAS (ALTA CON BOTÓN DE MARCA AZUL/LIMA, EDICIÓN Y AÑADIR PRODUCTOS ÁGIL)
+          SHEET: GESTIÓN DE CATEGORÍAS (ALTA, EDICIÓN Y AÑADIR PRODUCTOS ÁGIL)
           ====================================================================== */}
-      {isCategoryModalOpen && (
-        <div className="fixed inset-0 z-[60] bg-[#0B1A2D]/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-hidden animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#0E2239] rounded-3xl max-w-lg w-full border border-slate-200 dark:border-[#1A314D] shadow-2xl flex flex-col max-h-[88vh] overflow-hidden">
-            {/* Header Limpio y homogéneo con el Design System global */}
-            <div className="p-5 border-b border-slate-100 dark:border-[#1A314D] flex items-center justify-between shrink-0">
-              <h3 className="text-base sm:text-lg font-black text-[#0B1A2D] dark:text-white">
-                Categorías de Productos
-              </h3>
-
+      <AdminTaskSheet
+        isOpen={isCategoryModalOpen}
+        onClose={() => {
+          setIsCategoryModalOpen(false);
+          setEditingCategoryOld(null);
+          setNewCategoryName('');
+          setAddingProductToCat(null);
+        }}
+        title="Categorías de Productos"
+        subtitle="Organiza familias de TPV y añade artículos directamente"
+        maxWidthClass="sm:max-w-lg"
+        footer={
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setIsCategoryModalOpen(false);
+                setEditingCategoryOld(null);
+                setNewCategoryName('');
+                setAddingProductToCat(null);
+              }}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              Cerrar
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <form onSubmit={handleAddCategory} className="p-3.5 rounded-[18px] border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] space-y-2">
+            <label className="block text-[13px] leading-snug font-semibold text-[#0B1A2D] dark:text-slate-200">
+              Crear Nueva Categoría
+            </label>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Tag className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-slate-400" />
+                <input
+                  type="text"
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  placeholder="Ej. Batidos, Cervezas, Ropa..."
+                  className={`${ADMIN_INPUT_CLASS} pl-9`}
+                />
+              </div>
               <button
-                type="button"
-                onClick={() => {
-                  setIsCategoryModalOpen(false);
-                  setEditingCategoryOld(null);
-                  setNewCategoryName('');
-                  setAddingProductToCat(null);
-                }}
-                className="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
+                type="submit"
+                disabled={!newCategoryName.trim()}
+                className="min-h-[46px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] disabled:opacity-50 text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs shrink-0"
               >
-                <X className="w-5 h-5" />
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>Añadir</span>
               </button>
             </div>
+          </form>
 
-            {/* Formulario para Añadir Categoría con Botón Oficial de Marca (Azul Profundo #0B1A2D y Letras Blancas/Limas) */}
-            <form onSubmit={handleAddCategory} className="p-4 border-b border-slate-100 dark:border-[#1A314D] bg-slate-50/60 dark:bg-[#071220]/60 shrink-0">
-              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1.5">
-                Crear Nueva Categoría
-              </label>
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <Tag className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    value={newCategoryName}
-                    onChange={(e) => setNewCategoryName(e.target.value)}
-                    placeholder="Ej. Batidos, Cervezas, Ropa..."
-                    className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#8B5CF6]"
-                  />
-                </div>
-                {/* Botón con Fondo Azul #0B1A2D y Letras Blancas / Acento Verde Lima #B7F229 */}
-                <button
-                  type="submit"
-                  disabled={!newCategoryName.trim()}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs shrink-0 border border-[#0B1A2D]"
-                >
-                  <Plus className="w-3.5 h-3.5 text-[#B7F229]" />
-                  <span className="text-white">Añadir Categoría</span>
-                </button>
+          <div className="space-y-2.5">
+            <div className="text-[11.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+              Categorías Activas ({customCategories.length})
+            </div>
+
+            {customCategories.length === 0 ? (
+              <div className="text-center py-6 text-[13px] text-[#64748B] dark:text-slate-400">
+                No hay categorías configuradas. Añade una para comenzar.
               </div>
-            </form>
+            ) : (
+              customCategories.map((cat) => {
+                const isEditing = editingCategoryOld === cat;
+                const catProducts = cafeProducts.filter((p) => p.category === cat);
+                const isAddingProduct = addingProductToCat === cat;
 
-            {/* Lista de categorías con edición, borrado y botón ágil para añadir productos a cada una */}
-            <div className="p-4 overflow-y-auto space-y-3 flex-1 overscroll-contain">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Categorías Activas ({customCategories.length})
-              </div>
-
-              {customCategories.length === 0 ? (
-                <div className="text-center py-6 text-xs text-slate-400">
-                  No hay categorías configuradas. Añade una para comenzar.
-                </div>
-              ) : (
-                customCategories.map((cat) => {
-                  const isEditing = editingCategoryOld === cat;
-                  const catProducts = cafeProducts.filter((p) => p.category === cat);
-                  const isAddingProduct = addingProductToCat === cat;
-
-                  return (
-                    <div
-                      key={cat}
-                      className="rounded-[20px] bg-white dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs overflow-hidden transition"
-                    >
-                      {/* Cabecera de la categoría */}
-                      <div className="flex items-center justify-between p-3 gap-2">
-                        {isEditing ? (
-                          <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                            <input
-                              type="text"
-                              value={editingCategoryNew}
-                              onChange={(e) => setEditingCategoryNew(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') handleSaveEditCategory(cat);
-                                if (e.key === 'Escape') setEditingCategoryOld(null);
-                              }}
-                              autoFocus
-                              className="w-full min-h-[38px] px-3 py-1 rounded-[12px] bg-slate-50 dark:bg-[#0E2239] border border-[#8B5CF6] text-xs font-bold text-[#0B1A2D] dark:text-white focus:outline-none"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => handleSaveEditCategory(cat)}
-                              className="w-9 h-9 rounded-full flex items-center justify-center bg-[#B7F229] text-[#0B1A2D] hover:bg-[#a5e01b] transition cursor-pointer shrink-0"
-                              title="Guardar nombre"
-                            >
-                              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingCategoryOld(null)}
-                              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer shrink-0"
-                              title="Cancelar"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="w-2 h-2 rounded-full bg-[#8B5CF6] shrink-0"></span>
-                              <span className="text-xs font-bold text-[#0B1A2D] dark:text-white truncate">
-                                {cat}
-                              </span>
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold tabular-nums shrink-0">
-                                {catProducts.length} {catProducts.length === 1 ? 'artículo' : 'artículos'}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-1 shrink-0">
-                              {/* Botón ágil añadir producto a esta categoría */}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (isAddingProduct) {
-                                    setAddingProductToCat(null);
-                                  } else {
-                                    setAddingProductToCat(cat);
-                                    setCatProductForm({ name: '', price: 2.5, stock: 50, imageUrl: '' });
-                                  }
-                                }}
-                                className="min-h-[36px] px-3 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/55 hover:scale-102 text-[10px] font-black flex items-center gap-1 transition cursor-pointer"
-                                title="Añadir producto directamente a esta categoría"
-                              >
-                                <Plus className="w-3 h-3 stroke-[2.5]" />
-                                <span>Añadir Producto</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingCategoryOld(cat);
-                                  setEditingCategoryNew(cat);
-                                }}
-                                className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                                title="Editar nombre de categoría"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteCategory(cat)}
-                                className="w-9 h-9 rounded-full flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
-                                title="Eliminar categoría"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </>
-                        )}
-                      </div>
-
-                      {/* Formulario desplegable ágil para añadir producto directamente a esta categoría */}
-                      {isAddingProduct && (
-                        <form
-                          onSubmit={(e) => handleAddProductToCategorySubmit(e, cat)}
-                          className="p-3 bg-slate-50 dark:bg-[#0E2239] border-t border-slate-100 dark:border-[#1A314D] space-y-2.5 text-xs animate-in fade-in duration-150"
-                        >
-                          <div className="font-bold text-[#0B1A2D] dark:text-white text-[11px] flex items-center justify-between">
-                            <span>Nuevo producto para "{cat}":</span>
-                            <button
-                              type="button"
-                              onClick={() => setAddingProductToCat(null)}
-                              className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 dark:hover:bg-slate-800"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <input
-                              type="text"
-                              required
-                              placeholder="Nombre (ej. Café Doble)"
-                              value={catProductForm.name}
-                              onChange={(e) => setCatProductForm({ ...catProductForm, name: e.target.value })}
-                              className="sm:col-span-1 min-h-[40px] px-3 py-1.5 rounded-[14px] bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-semibold"
-                            />
-                            <div className="flex gap-2">
-                              <input
-                                type="number"
-                                step="0.10"
-                                required
-                                placeholder="Precio €"
-                                value={catProductForm.price}
-                                onChange={(e) => setCatProductForm({ ...catProductForm, price: parseFloat(e.target.value) || 0 })}
-                                className="w-1/2 min-h-[40px] px-3 py-1.5 rounded-[14px] bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold tabular-nums"
-                              />
-                              <input
-                                type="number"
-                                placeholder="Stock"
-                                value={catProductForm.stock}
-                                onChange={(e) => setCatProductForm({ ...catProductForm, stock: parseInt(e.target.value) || 0 })}
-                                className="w-1/2 min-h-[40px] px-3 py-1.5 rounded-[14px] bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold tabular-nums"
-                              />
-                            </div>
-                            <input
-                              type="url"
-                              placeholder="URL imagen (opcional)"
-                              value={catProductForm.imageUrl}
-                              onChange={(e) => setCatProductForm({ ...catProductForm, imageUrl: e.target.value })}
-                              className="sm:col-span-1 min-h-[40px] px-3 py-1.5 rounded-[14px] bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs"
-                            />
-                          </div>
-
-                          <div className="flex items-center justify-between pt-1">
-                            {/* Presets rápidos */}
-                            <AdminHorizontalScroll
-                              fadeSurface="card"
-                              activeKey={catProductForm.imageUrl}
-                              className="min-w-0 flex-1 mr-2"
-                              trackClassName="flex items-center gap-1.5"
-                            >
-                              {CAFE_PRESET_PRODUCT_IMAGES.slice(0, 3).map((p) => {
-                                const isSelected = catProductForm.imageUrl === p.url;
-                                return (
-                                  <button
-                                    key={p.label}
-                                    type="button"
-                                    aria-pressed={isSelected}
-                                    onClick={() => setCatProductForm({ ...catProductForm, imageUrl: p.url })}
-                                    className={`text-[10px] px-2.5 py-1 rounded-full shrink-0 font-semibold cursor-pointer transition ${
-                                      isSelected
-                                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                                        : 'bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300'
-                                    }`}
-                                  >
-                                    {p.label}
-                                  </button>
-                                );
-                              })}
-                            </AdminHorizontalScroll>
-
-                            <button
-                              type="submit"
-                              className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white font-black text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
-                            >
-                              <Plus className="w-3.5 h-3.5 text-[#B7F229]" />
-                              <span>Crear Producto</span>
-                            </button>
-                          </div>
-                        </form>
-                      )}
-
-                      {/* Mini listado de productos existentes en esta categoría */}
-                      {catProducts.length > 0 && (
-                        <div className="px-3 pb-2.5 pt-1 border-t border-slate-100/60 dark:border-slate-800 flex flex-wrap gap-1.5">
-                          {catProducts.map((p) => (
-                            <span
-                              key={p.id}
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/80 text-[10px] text-slate-700 dark:text-slate-300"
-                            >
-                              <span className="font-semibold">{p.name}</span>
-                              <span className="text-slate-400 tabular-nums">({formatEuro(p.price)})</span>
-                            </span>
-                          ))}
+                return (
+                  <div
+                    key={cat}
+                    className="rounded-[20px] bg-white dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs overflow-hidden transition"
+                  >
+                    <div className="flex items-center justify-between p-3 gap-2">
+                      {isEditing ? (
+                        <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                          <input
+                            type="text"
+                            value={editingCategoryNew}
+                            onChange={(e) => setEditingCategoryNew(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleSaveEditCategory(cat);
+                              if (e.key === 'Escape') setEditingCategoryOld(null);
+                            }}
+                            autoFocus
+                            className={`${ADMIN_INPUT_CLASS} min-h-[40px] py-1.5`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSaveEditCategory(cat)}
+                            className="w-9 h-9 rounded-full flex items-center justify-center bg-[#B7F229] text-[#0B1A2D] hover:bg-[#a5e01b] transition cursor-pointer shrink-0"
+                            title="Guardar nombre"
+                          >
+                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingCategoryOld(null)}
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer shrink-0"
+                            title="Cancelar"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
                         </div>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-2 h-2 rounded-full bg-[#8B5CF6] shrink-0" />
+                            <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white truncate">
+                              {cat}
+                            </span>
+                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 font-bold tabular-nums shrink-0">
+                              {catProducts.length} {catProducts.length === 1 ? 'artículo' : 'artículos'}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isAddingProduct) {
+                                  setAddingProductToCat(null);
+                                } else {
+                                  setAddingProductToCat(cat);
+                                  setCatProductForm({ name: '', price: 2.5, stock: 50, imageUrl: '' });
+                                }
+                              }}
+                              className="min-h-[36px] px-3 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/55 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                              title="Añadir producto directamente a esta categoría"
+                            >
+                              <Plus className="w-3 h-3 stroke-[2.5]" />
+                              <span>Añadir Producto</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingCategoryOld(cat);
+                                setEditingCategoryNew(cat);
+                              }}
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                              title="Editar nombre de categoría"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCategory(cat)}
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                              title="Eliminar categoría"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </>
                       )}
                     </div>
-                  );
-                })
-              )}
-            </div>
 
-            {/* Footer */}
-            <div className="p-4 border-t border-[#E5E7EB] dark:border-[#1A314D] flex justify-end bg-[#F5F7F8] dark:bg-[#071220] shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsCategoryModalOpen(false);
-                  setAddingProductToCat(null);
-                }}
-                className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#0B1A2D] dark:bg-white text-white dark:text-[#0B1A2D] text-xs font-bold hover:bg-[#132A45] transition cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
+                    {isAddingProduct && (
+                      <form
+                        onSubmit={(e) => handleAddProductToCategorySubmit(e, cat)}
+                        className="p-3 bg-[#F5F7F8] dark:bg-[#0E2239] border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5 animate-in fade-in duration-150"
+                      >
+                        <div className="font-bold text-[#0B1A2D] dark:text-white text-[12px] flex items-center justify-between">
+                          <span>Nuevo producto para &quot;{cat}&quot;</span>
+                          <button
+                            type="button"
+                            onClick={() => setAddingProductToCat(null)}
+                            className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 dark:hover:bg-slate-800 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input
+                            type="text"
+                            required
+                            placeholder="Nombre (ej. Café Doble)"
+                            value={catProductForm.name}
+                            onChange={(e) => setCatProductForm({ ...catProductForm, name: e.target.value })}
+                            className={ADMIN_INPUT_CLASS}
+                          />
+                          <div className="flex gap-2">
+                            <input
+                              type="number"
+                              step="0.10"
+                              required
+                              placeholder="Precio €"
+                              value={catProductForm.price}
+                              onChange={(e) => setCatProductForm({ ...catProductForm, price: parseFloat(e.target.value) || 0 })}
+                              className={`${ADMIN_INPUT_CLASS} w-1/2 tabular-nums`}
+                            />
+                            <input
+                              type="number"
+                              placeholder="Stock"
+                              value={catProductForm.stock}
+                              onChange={(e) => setCatProductForm({ ...catProductForm, stock: parseInt(e.target.value) || 0 })}
+                              className={`${ADMIN_INPUT_CLASS} w-1/2 tabular-nums`}
+                            />
+                          </div>
+                          <input
+                            type="url"
+                            placeholder="URL imagen (opcional)"
+                            value={catProductForm.imageUrl}
+                            onChange={(e) => setCatProductForm({ ...catProductForm, imageUrl: e.target.value })}
+                            className={ADMIN_INPUT_CLASS}
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1">
+                          <AdminHorizontalScroll
+                            fadeSurface="card"
+                            activeKey={catProductForm.imageUrl}
+                            className="min-w-0 flex-1 mr-2"
+                            trackClassName="flex items-center gap-1.5"
+                          >
+                            {CAFE_PRESET_PRODUCT_IMAGES.slice(0, 3).map((p) => {
+                              const isSelected = catProductForm.imageUrl === p.url;
+                              return (
+                                <button
+                                  key={p.label}
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  onClick={() => setCatProductForm({ ...catProductForm, imageUrl: p.url })}
+                                  className={`text-[11px] px-2.5 py-1 rounded-full shrink-0 font-semibold cursor-pointer transition ${
+                                    isSelected
+                                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                                      : 'bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300'
+                                  }`}
+                                >
+                                  {p.label}
+                                </button>
+                              );
+                            })}
+                          </AdminHorizontalScroll>
+
+                          <button
+                            type="submit"
+                            className="min-h-[42px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Crear Producto</span>
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {catProducts.length > 0 && (
+                      <div className="px-3 pb-2.5 pt-1 border-t border-[#E5E7EB]/60 dark:border-[#1A314D] flex flex-wrap gap-1.5">
+                        {catProducts.map((p) => (
+                          <span
+                            key={p.id}
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] text-[11px] text-[#0B1A2D] dark:text-slate-300"
+                          >
+                            <span className="font-semibold">{p.name}</span>
+                            <span className="text-[#64748B] dark:text-slate-400 tabular-nums">({formatEuro(p.price)})</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
-      )}
+      </AdminTaskSheet>
 
       {/* TICKET TÉRMICO OCULTO EN PANTALLA, VISIBLE EN IMPRESIÓN (80MM / 58MM) */}
       <div className="hidden thermal-ticket-print">

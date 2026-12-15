@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { NewBookingModal } from './NewBookingModal';
+import { AdminAgenda } from './AdminAgenda';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 
 export interface NewBookingPageProps {
@@ -60,18 +61,21 @@ export const NewBookingPage: React.FC<NewBookingPageProps> = ({
   const initialCustomerNameProp = newBookingDraft?.customerName;
 
   return (
-    <NewBookingModal
-      isOpen={true}
-      variant="page"
-      editingBooking={editingBooking}
-      onClose={handleBack}
-      defaultDate={initialDateProp}
-      defaultTime={initialTimeProp}
-      defaultCourtId={initialCourtProp}
-      defaultVenueId={initialVenueProp}
-      defaultCustomerId={initialCustomerIdProp}
-      defaultCustomerName={initialCustomerNameProp}
-    />
+    <>
+      <AdminAgenda />
+      <NewBookingModal
+        isOpen={true}
+        variant="sheet"
+        editingBooking={editingBooking}
+        onClose={handleBack}
+        defaultDate={initialDateProp}
+        defaultTime={initialTimeProp}
+        defaultCourtId={initialCourtProp}
+        defaultVenueId={initialVenueProp}
+        defaultCustomerId={initialCustomerIdProp}
+        defaultCustomerName={initialCustomerNameProp}
+      />
+    </>
   );
 };
 

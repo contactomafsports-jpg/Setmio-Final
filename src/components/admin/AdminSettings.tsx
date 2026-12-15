@@ -23,7 +23,14 @@ import {
 } from 'lucide-react';
 import { AdminNotificationSettings } from './AdminNotificationSettings';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminConfirmModal, AdminHorizontalScroll, AdminTaskSheet } from './AdminUI';
+import {
+  ADMIN_FORM_HELPER_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
+  ADMIN_INPUT_CLASS,
+  AdminConfirmModal,
+  AdminHorizontalScroll,
+  AdminTaskSheet,
+} from './AdminUI';
 
 export interface DaySchedule {
   day: string;
@@ -42,14 +49,11 @@ const DEFAULT_WEEKLY_SCHEDULE: DaySchedule[] = [
   { day: 'Domingo', isOpen: true, openTime: '09:00', closeTime: '21:30' },
 ];
 
-const INPUT_CLASS =
-  'w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#071220] border border-slate-200/90 dark:border-[#1A314D] text-sm sm:text-xs text-[#0B1A2D] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition';
+const INPUT_CLASS = ADMIN_INPUT_CLASS;
 
-const LABEL_CLASS =
-  'block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2';
+const LABEL_CLASS = ADMIN_FORM_LABEL_CLASS;
 
-const SUBTEXT_CLASS =
-  'text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed';
+const SUBTEXT_CLASS = `${ADMIN_FORM_HELPER_CLASS} mt-1.5`;
 
 export const AdminSettings: React.FC = () => {
   const {
@@ -2665,7 +2669,7 @@ export const AdminSettings: React.FC = () => {
           </div>
         }
       >
-        <form id="settings-lockout-form" onSubmit={handleCreateCourtBlock} className="space-y-4 text-xs">
+        <form id="settings-lockout-form" onSubmit={handleCreateCourtBlock} className="space-y-4">
           <div>
             <label className={LABEL_CLASS}>Pistas Afectadas</label>
             <select
@@ -2770,7 +2774,7 @@ export const AdminSettings: React.FC = () => {
           </div>
         }
       >
-        <form id="settings-coupon-form" onSubmit={handleCreateCoupon} className="space-y-4 text-xs">
+        <form id="settings-coupon-form" onSubmit={handleCreateCoupon} className="space-y-4">
           <div>
             <label className={LABEL_CLASS}>Código</label>
             <input
@@ -2860,7 +2864,7 @@ export const AdminSettings: React.FC = () => {
           </div>
         }
       >
-        <form id="settings-voucher-form" onSubmit={handleCreateVoucher} className="space-y-4 text-xs">
+        <form id="settings-voucher-form" onSubmit={handleCreateVoucher} className="space-y-4">
           <div>
             <label className={LABEL_CLASS}>Título del Bono</label>
             <input
@@ -2958,7 +2962,7 @@ export const AdminSettings: React.FC = () => {
           </div>
         }
       >
-        <form id="settings-venue-form" onSubmit={handleSaveVenueForm} className="space-y-4 text-xs">
+        <form id="settings-venue-form" onSubmit={handleSaveVenueForm} className="space-y-4">
           <div>
             <label className={LABEL_CLASS}>Nombre oficial de la sede *</label>
             <input

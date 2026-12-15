@@ -26,7 +26,16 @@ import {
 } from 'lucide-react';
 import { cleanVenueShortName } from '../../lib/bookingStatus';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminConfirmModal, AdminFormSheet, AdminHorizontalScroll, AdminKPIStrip, AdminTaskSheet } from './AdminUI';
+import {
+  ADMIN_FORM_HELPER_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
+  ADMIN_INPUT_CLASS,
+  AdminConfirmModal,
+  AdminFormSheet,
+  AdminHorizontalScroll,
+  AdminKPIStrip,
+  AdminTaskSheet,
+} from './AdminUI';
 import { AdminDocumentViewer, AdminDocumentKind, AdminDocumentPayload } from './AdminDocumentViewer';
 import {
   formatEuro,
@@ -1204,9 +1213,9 @@ export const AdminInvoices: React.FC = () => {
               <strong>{showRectifyModal.number}</strong> (Importe: {formatEuro(showRectifyModal.total)}). Se emitirá una nueva serie con signo negativo{isSpainClub ? ' y reporte Veri*factu' : ''}.
             </div>
 
-            <form id="rectify-invoice-form" onSubmit={handleRectifySubmit} className="space-y-4 text-xs">
+            <form id="rectify-invoice-form" onSubmit={handleRectifySubmit} className="space-y-4">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className={ADMIN_FORM_LABEL_CLASS}>
                   Motivo de la Rectificación (Exigido por normativa)
                 </label>
                 <textarea
@@ -1215,7 +1224,7 @@ export const AdminInvoices: React.FC = () => {
                   value={rectifyReason}
                   onChange={(e) => setRectifyReason(e.target.value)}
                   placeholder="Ej: Anulación de reserva por inclemencias meteorológicas / Error en tarifa aplicada"
-                  className="w-full p-3 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-rose-500"
+                  className={`${ADMIN_INPUT_CLASS} min-h-[84px]`}
                 />
               </div>
             </form>
@@ -1237,10 +1246,10 @@ export const AdminInvoices: React.FC = () => {
         submitLabel="Emitir y Registrar Factura"
         maxWidthClass="sm:max-w-xl"
       >
-        <form id="new-invoice-form" onSubmit={handleCreateInvoiceSubmit} className="space-y-4 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <form id="new-invoice-form" onSubmit={handleCreateInvoiceSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Nombre o Razón Social Cliente *
               </label>
               <input
@@ -1249,12 +1258,12 @@ export const AdminInvoices: React.FC = () => {
                 value={newCustomerName}
                 onChange={(e) => setNewCustomerName(e.target.value)}
                 placeholder="Ej. Carlos Méndez"
-                className="w-full min-h-[44px] p-2.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className={ADMIN_INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 NIF / CIF Receptor
               </label>
               <input
@@ -1262,14 +1271,14 @@ export const AdminInvoices: React.FC = () => {
                 value={newCustomerNif}
                 onChange={(e) => setNewCustomerNif(e.target.value)}
                 placeholder="Ej. 32849102K"
-                className="w-full min-h-[44px] p-2.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] tabular-nums"
+                className={`${ADMIN_INPUT_CLASS} tabular-nums`}
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Concepto Principal *
               </label>
               <input
@@ -1278,18 +1287,18 @@ export const AdminInvoices: React.FC = () => {
                 value={newConcept}
                 onChange={(e) => setNewConcept(e.target.value)}
                 placeholder="Ej. Alquiler Pista 1 Panorámica"
-                className="w-full min-h-[44px] p-2.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className={ADMIN_INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Categoría
               </label>
               <select
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value as Invoice['category'])}
-                className="w-full min-h-[44px] p-2.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className={ADMIN_INPUT_CLASS}
               >
                 <option value="courts">Alquiler de Pistas</option>
                 <option value="academy">Escuela & Clases</option>
@@ -1301,9 +1310,9 @@ export const AdminInvoices: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Importe Total (€ con IVA) *
               </label>
               <input
@@ -1313,18 +1322,18 @@ export const AdminInvoices: React.FC = () => {
                 required
                 value={newAmount}
                 onChange={(e) => setNewAmount(parseFloat(e.target.value) || 0)}
-                className="w-full min-h-[44px] p-2.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white tabular-nums font-bold focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className={`${ADMIN_INPUT_CLASS} tabular-nums font-bold`}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Canal de Cobro
               </label>
               <select
                 value={newPaymentMethod}
                 onChange={(e) => setNewPaymentMethod(e.target.value as Invoice['paymentMethod'])}
-                className="w-full min-h-[44px] p-2.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className={ADMIN_INPUT_CLASS}
               >
                 <option value="online">Online (Pasarela Stripe)</option>
                 <option value="pos_terminal">TPV Datáfono</option>
@@ -1335,13 +1344,13 @@ export const AdminInvoices: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Estado
               </label>
               <select
                 value={newStatus}
                 onChange={(e) => setNewStatus(e.target.value as Invoice['status'])}
-                className="w-full min-h-[44px] p-2.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className={ADMIN_INPUT_CLASS}
               >
                 <option value="paid">Cobrada / Pagada</option>
                 <option value="pending">Pendiente de Cobro</option>
@@ -1351,13 +1360,13 @@ export const AdminInvoices: React.FC = () => {
 
           {isMultiVenueActive && realVenues.length > 0 && (
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Sede de emisión
               </label>
               <select
                 value={newVenueId}
                 onChange={(e) => setNewVenueId(e.target.value)}
-                className="w-full min-h-[44px] p-2.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                className={ADMIN_INPUT_CLASS}
               >
                 {realVenues.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -1369,7 +1378,7 @@ export const AdminInvoices: React.FC = () => {
           )}
 
           {isSpainClub && (
-            <div className="p-3 rounded-[16px] bg-[#B7F229]/15 dark:bg-[#B7F229]/10 border border-[#B7F229]/45 text-[11px] text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2">
+            <div className={`${ADMIN_FORM_HELPER_CLASS} p-3 rounded-[16px] bg-[#B7F229]/15 dark:bg-[#B7F229]/10 border border-[#B7F229]/45 text-[#0B1A2D] dark:text-slate-200 flex items-center gap-2`}>
               <ShieldCheck className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
                 Al emitir esta factura se generará automáticamente el registro contable inalterable con numeración correlativa y preparación Veri*factu.

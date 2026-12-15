@@ -42,6 +42,8 @@ import {
   ADMIN_BTN_SECONDARY,
   ADMIN_CARD_CLASS,
   ADMIN_DIVIDER_LIST_CLASS,
+  ADMIN_FORM_HELPER_CLASS,
+  ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
   ADMIN_SEARCH_INPUT_CLASS,
   ADMIN_TABS_TRACK,
@@ -3825,9 +3827,9 @@ export const AdminSchool: React.FC = () => {
         submitLabel={editingGroup ? 'Guardar Cambios' : 'Crear Curso'}
         maxWidthClass="sm:max-w-xl"
       >
-        <form id="school-group-form" onSubmit={handleGroupSubmit} className="space-y-4 text-xs">
+        <form id="school-group-form" onSubmit={handleGroupSubmit} className="space-y-4">
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Nombre del Curso *
             </label>
             <input
@@ -3840,9 +3842,9 @@ export const AdminSchool: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Periodicidad del Curso
               </label>
               <select
@@ -3861,7 +3863,7 @@ export const AdminSchool: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Nivel Recomendado
               </label>
               <input
@@ -3873,9 +3875,9 @@ export const AdminSchool: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Profesor Asignado
               </label>
               <select
@@ -3892,7 +3894,7 @@ export const AdminSchool: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Pista Asignada
               </label>
               <select
@@ -3909,9 +3911,9 @@ export const AdminSchool: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Horario de Clase
               </label>
               <input
@@ -3924,7 +3926,7 @@ export const AdminSchool: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Cupo Máximo Alumnos
               </label>
               <input
@@ -3939,12 +3941,12 @@ export const AdminSchool: React.FC = () => {
           </div>
 
           <div className="p-3.5 rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] space-y-2.5">
-            <span className="font-extrabold text-[11px] uppercase tracking-wider text-[#64748B] dark:text-slate-400 block">
+            <span className="font-bold text-[12px] text-[#64748B] dark:text-slate-400 block">
               Matrícula y Cuotas Periódicas
             </span>
             <div className="grid grid-cols-3 gap-2.5">
               <div>
-                <label className="block font-bold text-[#64748B] dark:text-slate-400 mb-1 text-[10px]">
+                <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
                   Matrícula (€)
                 </label>
                 <input
@@ -3952,11 +3954,11 @@ export const AdminSchool: React.FC = () => {
                   step="1"
                   value={groupFormData.registrationFee}
                   onChange={(e) => setGroupFormData({ ...groupFormData, registrationFee: Number(e.target.value) })}
-                  className={`${ADMIN_INPUT_CLASS} min-h-[40px] px-2.5 py-1.5 bg-white dark:bg-[#0E2239] tabular-nums`}
+                  className={`${ADMIN_INPUT_CLASS} min-h-[42px] px-2.5 py-1.5 bg-white dark:bg-[#0E2239] tabular-nums`}
                 />
               </div>
               <div>
-                <label className="block font-bold text-[#64748B] dark:text-slate-400 mb-1 text-[10px]">
+                <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
                   Cuota Socio (€)
                 </label>
                 <input
@@ -3964,11 +3966,11 @@ export const AdminSchool: React.FC = () => {
                   step="1"
                   value={groupFormData.memberFee}
                   onChange={(e) => setGroupFormData({ ...groupFormData, memberFee: Number(e.target.value) })}
-                  className={`${ADMIN_INPUT_CLASS} min-h-[40px] px-2.5 py-1.5 bg-white dark:bg-[#0E2239] tabular-nums font-bold`}
+                  className={`${ADMIN_INPUT_CLASS} min-h-[42px] px-2.5 py-1.5 bg-white dark:bg-[#0E2239] tabular-nums font-bold`}
                 />
               </div>
               <div>
-                <label className="block font-bold text-[#64748B] dark:text-slate-400 mb-1 text-[10px]">
+                <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
                   Cuota No Socio (€)
                 </label>
                 <input
@@ -3976,7 +3978,7 @@ export const AdminSchool: React.FC = () => {
                   step="1"
                   value={groupFormData.nonMemberFee}
                   onChange={(e) => setGroupFormData({ ...groupFormData, nonMemberFee: Number(e.target.value) })}
-                  className={`${ADMIN_INPUT_CLASS} min-h-[40px] px-2.5 py-1.5 bg-white dark:bg-[#0E2239] tabular-nums`}
+                  className={`${ADMIN_INPUT_CLASS} min-h-[42px] px-2.5 py-1.5 bg-white dark:bg-[#0E2239] tabular-nums`}
                 />
               </div>
             </div>
@@ -3998,9 +4000,9 @@ export const AdminSchool: React.FC = () => {
         submitLabel="Publicar Clase Suelta"
         maxWidthClass="sm:max-w-xl"
       >
-        <form id="school-class-form" onSubmit={handleClassSubmit} className="space-y-4 text-xs">
+        <form id="school-class-form" onSubmit={handleClassSubmit} className="space-y-4">
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Temática o Título de la Clase *
             </label>
             <input
@@ -4013,9 +4015,9 @@ export const AdminSchool: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Fecha de la Sesión
               </label>
               <input
@@ -4027,7 +4029,7 @@ export const AdminSchool: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Horario de Sesión (minutos)
               </label>
               <input
@@ -4039,9 +4041,9 @@ export const AdminSchool: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Profesor Asignado
               </label>
               <select
@@ -4058,7 +4060,7 @@ export const AdminSchool: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Pista Asignada
               </label>
               <select
@@ -4075,9 +4077,9 @@ export const AdminSchool: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-2 gap-3">
+          <div className="p-3.5 rounded-[18px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] grid grid-cols-2 gap-3.5">
             <div>
-              <label className="block font-bold text-[#64748B] dark:text-slate-400 mb-1 text-[11px]">
+              <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
                 Precio Sesión Socio (€)
               </label>
               <input
@@ -4085,12 +4087,12 @@ export const AdminSchool: React.FC = () => {
                 step="0.5"
                 value={classFormData.memberFee}
                 onChange={(e) => setClassFormData({ ...classFormData, memberFee: Number(e.target.value) })}
-                className={`${ADMIN_INPUT_CLASS} min-h-[40px] px-3 py-2 bg-white dark:bg-[#0E2239] tabular-nums font-bold`}
+                className={`${ADMIN_INPUT_CLASS} min-h-[42px] px-3 py-2 bg-white dark:bg-[#0E2239] tabular-nums font-bold`}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-[#64748B] dark:text-slate-400 mb-1 text-[11px]">
+              <label className="block font-semibold text-[#64748B] dark:text-slate-400 mb-1 text-[12px]">
                 Precio Sesión No Socio (€)
               </label>
               <input
@@ -4098,7 +4100,7 @@ export const AdminSchool: React.FC = () => {
                 step="0.5"
                 value={classFormData.nonMemberFee}
                 onChange={(e) => setClassFormData({ ...classFormData, nonMemberFee: Number(e.target.value) })}
-                className={`${ADMIN_INPUT_CLASS} min-h-[40px] px-3 py-2 bg-white dark:bg-[#0E2239] tabular-nums`}
+                className={`${ADMIN_INPUT_CLASS} min-h-[42px] px-3 py-2 bg-white dark:bg-[#0E2239] tabular-nums`}
               />
             </div>
           </div>
@@ -4111,7 +4113,7 @@ export const AdminSchool: React.FC = () => {
                 onChange={(e) => setClassFormData({ ...classFormData, publishedAsOpen: e.target.checked })}
                 className="w-4 h-4 rounded text-[#0B1A2D] accent-[#B7F229] focus:ring-[#B7F229]"
               />
-              <span className="font-bold text-xs">Publicar plazas abiertas en la app para jugadores externos</span>
+              <span className="font-semibold text-[13px]">Publicar plazas abiertas en la app para jugadores externos</span>
             </label>
           </div>
         </form>
@@ -4146,9 +4148,9 @@ export const AdminSchool: React.FC = () => {
           </div>
         }
       >
-        <form id="school-invite-form" onSubmit={handleSendDirectInvite} className="space-y-4 text-xs">
+        <form id="school-invite-form" onSubmit={handleSendDirectInvite} className="space-y-4">
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Seleccionar Socio / Cliente Registrado
             </label>
             <select
@@ -4166,14 +4168,14 @@ export const AdminSchool: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Canal de Envío
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => setInviteChannel('push')}
-                className={`min-h-[42px] py-2 px-2 rounded-[16px] text-[11px] font-bold border transition text-center cursor-pointer ${
+                className={`min-h-[42px] py-2 px-2 rounded-[16px] text-[12px] font-bold border transition text-center cursor-pointer ${
                   inviteChannel === 'push'
                     ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
@@ -4184,7 +4186,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setInviteChannel('whatsapp')}
-                className={`min-h-[42px] py-2 px-2 rounded-[16px] text-[11px] font-bold border transition text-center cursor-pointer ${
+                className={`min-h-[42px] py-2 px-2 rounded-[16px] text-[12px] font-bold border transition text-center cursor-pointer ${
                   inviteChannel === 'whatsapp'
                     ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
@@ -4195,7 +4197,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setInviteChannel('email')}
-                className={`min-h-[42px] py-2 px-2 rounded-[16px] text-[11px] font-bold border transition text-center cursor-pointer ${
+                className={`min-h-[42px] py-2 px-2 rounded-[16px] text-[12px] font-bold border transition text-center cursor-pointer ${
                   inviteChannel === 'email'
                     ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
@@ -4251,8 +4253,8 @@ export const AdminSchool: React.FC = () => {
         }
       >
         {notifyGroupSchoolItem && (
-          <form id="school-notify-group-form" onSubmit={handleSendClassConvocatoria} className="space-y-4 text-xs">
-            <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs space-y-2">
+          <form id="school-notify-group-form" onSubmit={handleSendClassConvocatoria} className="space-y-4">
+            <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[13px] space-y-2">
               <div className="flex items-center justify-between gap-2 font-bold text-[#0B1A2D] dark:text-white">
                 <span className="flex items-center gap-1.5 min-w-0 truncate">
                   <Clock className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
@@ -4263,7 +4265,7 @@ export const AdminSchool: React.FC = () => {
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-[#64748B] dark:text-slate-300 pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+              <div className="flex items-center justify-between text-[12px] text-[#64748B] dark:text-slate-300 pt-1.5 border-t border-[#E5E7EB] dark:border-[#1A314D]">
                 <span>Profesor: <strong className="text-[#0B1A2D] dark:text-white">{notifyGroupSchoolItem.coachName}</strong> ({notifyGroupSchoolItem.courtName})</span>
                 <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
                   {formatEuro(notifyGroupSchoolItem.memberFee)}/sesión
@@ -4272,7 +4274,7 @@ export const AdminSchool: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Seleccionar Grupo de Jugadores Destinatario *
               </label>
               <select
@@ -4286,13 +4288,13 @@ export const AdminSchool: React.FC = () => {
                   </option>
                 ))}
               </select>
-              <span className="text-[11px] text-[#64748B] dark:text-slate-400 mt-1 block">
+              <span className={`${ADMIN_FORM_HELPER_CLASS} mt-1 block`}>
                 El sistema pre-selecciona automáticamente la lista más afín a la escuela o nivel de la clase.
               </span>
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Asunto de la Notificación *
               </label>
               <input
@@ -4305,7 +4307,7 @@ export const AdminSchool: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Mensaje para los Alumnos / Socios *
               </label>
               <textarea
@@ -4318,19 +4320,19 @@ export const AdminSchool: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Enlace Directo de Inscripción / Pago
               </label>
               <input
                 type="text"
                 readOnly
                 value={`https://${currentTenant.domains?.find((d) => d.isPrimary)?.hostname || currentTenant.domains?.[0]?.hostname || `${currentTenant.slug || 'club'}.es`}/clase/${notifyGroupSchoolItem.id}`}
-                className={`${ADMIN_INPUT_CLASS} font-mono text-xs select-all`}
+                className={`${ADMIN_INPUT_CLASS} font-mono text-[13px] select-all`}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Canales de Envío Simultáneos
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -4398,9 +4400,9 @@ export const AdminSchool: React.FC = () => {
         submitLabel="Matricular Alumno"
         maxWidthClass="sm:max-w-lg"
       >
-        <form id="school-student-form" onSubmit={handleStudentSubmit} className="space-y-3.5 text-xs">
+        <form id="school-student-form" onSubmit={handleStudentSubmit} className="space-y-4">
           <div>
-            <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Nombre Completo *
             </label>
             <input
@@ -4413,9 +4415,9 @@ export const AdminSchool: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Teléfono / WhatsApp
               </label>
               <input
@@ -4427,7 +4429,7 @@ export const AdminSchool: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Correo Electrónico
               </label>
               <input
@@ -4440,9 +4442,9 @@ export const AdminSchool: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Nivel de Juego (Escala ELO)
               </label>
               <select
@@ -4459,7 +4461,7 @@ export const AdminSchool: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Modalidad
               </label>
               <select
@@ -4478,9 +4480,9 @@ export const AdminSchool: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Curso o Clase Asignada
               </label>
               <select
@@ -4498,7 +4500,7 @@ export const AdminSchool: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Estado de Cuota
               </label>
               <select
@@ -4534,9 +4536,9 @@ export const AdminSchool: React.FC = () => {
         submitLabel="Dar de Alta Profesor"
         maxWidthClass="sm:max-w-lg"
       >
-        <form id="school-coach-form" onSubmit={handleCoachSubmit} className="space-y-3.5 text-xs">
+        <form id="school-coach-form" onSubmit={handleCoachSubmit} className="space-y-4">
           <div>
-            <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Nombre Completo del Profesor *
             </label>
             <input
@@ -4549,9 +4551,9 @@ export const AdminSchool: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Cargo / Especialidad
               </label>
               <input
@@ -4563,7 +4565,7 @@ export const AdminSchool: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Titulación Oficial
               </label>
               <input
@@ -4576,9 +4578,9 @@ export const AdminSchool: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Teléfono de Contacto
               </label>
               <input
@@ -4590,7 +4592,7 @@ export const AdminSchool: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Correo Electrónico
               </label>
               <input
@@ -4603,9 +4605,9 @@ export const AdminSchool: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Tarifa Horaria (€/hora)
               </label>
               <input
@@ -4618,7 +4620,7 @@ export const AdminSchool: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+              <label className={ADMIN_FORM_LABEL_CLASS}>
                 Horas Semanales Asignadas
               </label>
               <input
@@ -4633,7 +4635,7 @@ export const AdminSchool: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[#0B1A2D] dark:text-slate-300 mb-1.5 font-bold">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Biografía & Trayectoria
             </label>
             <textarea
@@ -4672,9 +4674,9 @@ export const AdminSchool: React.FC = () => {
           </div>
         }
       >
-        <form id="school-absence-form" onSubmit={handleSubmitAbsence} className="space-y-3.5 text-xs">
+        <form id="school-absence-form" onSubmit={handleSubmitAbsence} className="space-y-4">
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Alumno que no asistirá *
             </label>
             <select
@@ -4691,7 +4693,7 @@ export const AdminSchool: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Sesión afectada *
             </label>
             <select
@@ -4708,7 +4710,7 @@ export const AdminSchool: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Motivo de la Ausencia *
             </label>
             <select
@@ -4723,7 +4725,7 @@ export const AdminSchool: React.FC = () => {
             </select>
           </div>
 
-          <div className="p-3 bg-[#F5F7F8] dark:bg-[#071220] rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] text-[#64748B] dark:text-slate-300">
+          <div className={`${ADMIN_FORM_HELPER_CLASS} p-3 bg-[#F5F7F8] dark:bg-[#071220] rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D]`}>
             Al registrar la ausencia, la clase permanecerá activa y el monitor podrá dictar la clase con los alumnos restantes.
           </div>
         </form>
@@ -4754,9 +4756,9 @@ export const AdminSchool: React.FC = () => {
           </div>
         }
       >
-        <form id="school-notice-form" onSubmit={handleSubmitClubNotice} className="space-y-3.5 text-xs">
+        <form id="school-notice-form" onSubmit={handleSubmitClubNotice} className="space-y-4">
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Título del Comunicado *
             </label>
             <input
@@ -4770,7 +4772,7 @@ export const AdminSchool: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Mensaje *
             </label>
             <textarea
@@ -4784,7 +4786,7 @@ export const AdminSchool: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-[#0B1A2D] dark:text-slate-300 mb-1.5">
+            <label className={ADMIN_FORM_LABEL_CLASS}>
               Canal de Notificación
             </label>
             <div className="grid grid-cols-3 gap-2">
