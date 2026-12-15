@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ClubVenue, useApp } from '../../context/AppContext';
 import { DiscountCoupon, ClassVoucher, VenueSettingsOverride } from '../../types/database';
-import { formatEuro, formatDateDdMmYyyy } from '../../lib/format';
+import { formatEuro, formatDateDdMmYyyy, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 import {
   Save,
@@ -70,56 +70,73 @@ export const AdminSettings: React.FC = () => {
     t,
   } = useApp();
 
+  const resolveSectionFromPath = ():
+    | 'general'
+    | 'venues'
+    | 'payments'
+    | 'promos'
+    | 'ai'
+    | 'shipping'
+    | 'notifications' => {
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+    if (
+      pathname === '/admin/ajustes/notificaciones' ||
+      pathname === '/gestion/ajustes/notificaciones' ||
+      pathname.includes('/notificaciones') ||
+      pathname.includes('/notifications') ||
+      pathname.includes('/avisos')
+    ) {
+      return 'notifications';
+    }
+    if (pathname.includes('/sedes')) return 'venues';
+    if (pathname === '/gestion/ajustes/ia' || pathname.endsWith('/ia')) return 'ai';
+    if (
+      pathname.includes('/pagos') ||
+      pathname.includes('/payments') ||
+      pathname.includes('/metodos-pago')
+    ) {
+      return 'payments';
+    }
+    if (
+      pathname.includes('/cupones') ||
+      pathname.includes('/bonos') ||
+      pathname.includes('/promociones')
+    ) {
+      return 'promos';
+    }
+    if (
+      pathname.includes('/envios') ||
+      pathname.includes('/shipping') ||
+      pathname.includes('/logistica')
+    ) {
+      return 'shipping';
+    }
+    return 'general';
+  };
+
   const [activeSection, setActiveSection] = useState<
     'general' | 'venues' | 'payments' | 'promos' | 'ai' | 'shipping' | 'notifications'
-  >('general');
+  >(resolveSectionFromPath);
+
+  const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   // Sync URL subroutes
   useEffect(() => {
     const handleUrlSettings = () => {
-      const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
-      if (
-        pathname === '/admin/ajustes/notificaciones' ||
-        pathname === '/gestion/ajustes/notificaciones' ||
-        pathname.includes('/notificaciones') ||
-        pathname.includes('/notifications') ||
-        pathname.includes('/avisos')
-      ) {
-        setActiveSection('notifications');
-      } else if (pathname.includes('/sedes')) {
-        setActiveSection('venues');
-      } else if (pathname === '/gestion/ajustes/ia' || pathname.endsWith('/ia')) {
-        setActiveSection('ai');
-      } else if (
-        pathname.includes('/pagos') ||
-        pathname.includes('/payments') ||
-        pathname.includes('/metodos-pago')
-      ) {
-        setActiveSection('payments');
-      } else if (
-        pathname.includes('/cupones') ||
-        pathname.includes('/bonos') ||
-        pathname.includes('/promociones')
-      ) {
-        setActiveSection('promos');
-      } else if (
-        pathname.includes('/envios') ||
-        pathname.includes('/shipping') ||
-        pathname.includes('/logistica')
-      ) {
-        setActiveSection('shipping');
-      } else if (
-        pathname === '/gestion/ajustes' ||
-        pathname === '/gestion/configuracion' ||
-        pathname === '/admin/ajustes'
-      ) {
-        setActiveSection('general');
-      }
+      setActiveSection(resolveSectionFromPath());
     };
-    handleUrlSettings();
     window.addEventListener('popstate', handleUrlSettings);
     return () => window.removeEventListener('popstate', handleUrlSettings);
   }, []);
+
+  // Ensure active tab pill is always scrolled into view cleanly on mobile & desktop
+  useEffect(() => {
+    const el = tabButtonRefs.current[activeSection];
+    if (!el) return;
+    requestAnimationFrame(() => {
+      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    });
+  }, [activeSection]);
 
   // Venues & Inheritance State
   const managedVenues = React.useMemo(
@@ -284,8 +301,8 @@ export const AdminSettings: React.FC = () => {
     {
       id: 'blk-1',
       courtName: 'Todas las Pistas',
-      startDate: '2026-10-15',
-      endDate: '2026-10-15',
+      startDate: getRelativeIsoDate(4),
+      endDate: getRelativeIsoDate(4),
       startTime: '08:00',
       endTime: '14:00',
       reason: 'Mantenimiento: Cepillado y reposición de arena sílice WPT',
@@ -293,12 +310,12 @@ export const AdminSettings: React.FC = () => {
     },
     {
       id: 'blk-2',
-      courtName: 'Pista 1 Central',
-      startDate: '2026-10-24',
-      endDate: '2026-10-25',
+      courtName: 'Pista 1 — Panorámica WPT',
+      startDate: getRelativeIsoDate(12),
+      endDate: getRelativeIsoDate(13),
       startTime: '09:00',
       endTime: '21:00',
-      reason: 'Torneo Oficial: I Open Primavera Pádel San Mateo',
+      reason: 'Torneo Oficial: Open Navidad Pádel San Mateo',
       notifyRefund: true,
     },
   ]);
@@ -449,7 +466,7 @@ export const AdminSettings: React.FC = () => {
       accountNumber: 'SETMIO-CX-8842',
       apiKey: 'cx_live_9f82d1c098e721a',
       connected: true,
-      pickupAddress: 'Pistas Centrales San Mateo, Narón',
+      pickupAddress: 'Pistas San Mateo, Narón',
       autoLabelGeneration: true,
       trackingSms: true,
     },
@@ -718,15 +735,20 @@ export const AdminSettings: React.FC = () => {
       {/* Pestañas limpias con desplazamiento horizontal en móvil */}
       <AdminHorizontalScroll
         fadeSurface="page"
+        bleedOnMobile={true}
         className="border-b border-slate-200/80 dark:border-[#1A314D]"
-        trackClassName="flex items-center gap-1 sm:gap-2 pb-3 min-w-max"
+        trackClassName="flex items-center gap-1.5 sm:gap-2 pb-3 min-w-max"
       >
           {tabs.map((tab) => {
             const active = activeSection === tab.id;
             return (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  tabButtonRefs.current[tab.id] = el;
+                }}
                 type="button"
+                aria-current={active ? 'page' : undefined}
                 onClick={() => {
                   setActiveSection(tab.id);
                   if (typeof window !== 'undefined') {
@@ -737,9 +759,9 @@ export const AdminSettings: React.FC = () => {
                     );
                   }
                 }}
-                className={`min-h-[38px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
+                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer snap-center ${
                   active
-                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#0E2239]'
                 }`}
               >

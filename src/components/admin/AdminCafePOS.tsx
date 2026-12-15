@@ -102,7 +102,7 @@ export const formatVenueDisplayName = (name?: string, venueId?: string): string 
   if (venueId === 'venue-vigo') return 'Vigo';
   if (!name) return 'Narón';
   let clean = name.replace(/\(Vista Consolidada\)/gi, '').replace(/Vista Consolidada/gi, '');
-  clean = clean.replace(/Sede Central\s*·\s*/gi, '').replace(/Sede\s+/gi, '').trim();
+  clean = clean.replace(/Sede\s+/gi, '').trim();
   if (clean.includes('San Mateo') || clean.includes('Narón')) return 'Narón';
   if (clean.includes('Matogrande') || clean.includes('Coruña')) return 'A Coruña';
   if (clean.includes('Santiago') || clean.includes('Compostela')) return 'Santiago';
@@ -200,7 +200,7 @@ export const NewCafeProductPage: React.FC = () => {
     }
 
     const assignedVenue = concreteVenues.find((v) => v.id === productFormData.venueId);
-    const venueName = assignedVenue?.name || selectedVenue?.name || 'Sede Central';
+    const venueName = assignedVenue?.name || selectedVenue?.name || 'Sede Narón';
     const resolvedImage =
       productFormData.imageUrl.trim() || getSetmioProductPlaceholder(productFormData.category);
 
@@ -547,7 +547,15 @@ export const AdminCafePOS: React.FC = () => {
   };
 
   // Navegación Nivel 2: Gestión Integral de Catálogo e Inventario
-  const [isCatalogManagementOpen, setIsCatalogManagementOpen] = useState(false);
+  const [isCatalogManagementOpen, setIsCatalogManagementOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const subview = window.sessionStorage.getItem('setmio_pos_return_subview');
+    if (subview === 'catalog') {
+      window.sessionStorage.removeItem('setmio_pos_return_subview');
+      return true;
+    }
+    return false;
+  });
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogCategoryFilter, setCatalogCategoryFilter] = useState('all');
   const [catalogVenueFilter, setCatalogVenueFilter] = useState(effectivePosVenueId);
@@ -573,7 +581,9 @@ export const AdminCafePOS: React.FC = () => {
     const saved = consumeScrollSnapshot('origin:pos_cafe_sub');
     if (saved !== null) {
       requestAnimationFrame(() => {
-        window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+        });
       });
     }
   };
@@ -588,7 +598,9 @@ export const AdminCafePOS: React.FC = () => {
     const saved = consumeScrollSnapshot('origin:pos_cafe_sub');
     if (saved !== null) {
       requestAnimationFrame(() => {
-        window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+        });
       });
     }
   };
@@ -858,7 +870,7 @@ export const AdminCafePOS: React.FC = () => {
     {
       id: 'TX-095',
       time: '11:05',
-      date: '28 Sep',
+      date: '12 Dic',
       shift: 'Turno Mañana',
       concept: '2x Bote Head Pro S + 1x Grip Perforado',
       amount: 15.0,
@@ -875,7 +887,7 @@ export const AdminCafePOS: React.FC = () => {
     {
       id: 'TX-094',
       time: '21:15',
-      date: '28 Sep',
+      date: '12 Dic',
       shift: 'Turno Noche',
       concept: 'Reserva Pista 4 (21:30) — Cuota 1/4',
       amount: 7.5,
@@ -1394,6 +1406,13 @@ export const AdminCafePOS: React.FC = () => {
   // Abrir página completa de creación/edición de producto TPV
   const openNewProductModal = () => {
     saveScrollSnapshot('origin:pos_cafe');
+    if (typeof window !== 'undefined') {
+      if (isCatalogManagementOpen) {
+        window.sessionStorage.setItem('setmio_pos_return_subview', 'catalog');
+      } else {
+        window.sessionStorage.removeItem('setmio_pos_return_subview');
+      }
+    }
     setCatalogModalOpen(false);
     setSelectedProductDetail(null);
     setEditingCafeProductId(null);
@@ -1405,6 +1424,13 @@ export const AdminCafePOS: React.FC = () => {
 
   const openEditProductModal = (prod: CafeProduct) => {
     saveScrollSnapshot('origin:pos_cafe');
+    if (typeof window !== 'undefined') {
+      if (isCatalogManagementOpen) {
+        window.sessionStorage.setItem('setmio_pos_return_subview', 'catalog');
+      } else {
+        window.sessionStorage.removeItem('setmio_pos_return_subview');
+      }
+    }
     setCatalogModalOpen(false);
     setSelectedProductDetail(null);
     setEditingCafeProductId(prod.id);
@@ -1638,16 +1664,17 @@ export const AdminCafePOS: React.FC = () => {
           ====================================================================== */}
       {isCatalogManagementOpen && (
         <div className="space-y-4 animate-in fade-in duration-150" data-level="2">
-          <div className="max-w-6xl mx-auto space-y-4">
-            <AdminCollapsibleTitle
-              variant="detalle"
+          <div className="max-w-6xl mx-auto space-y-5">
+            <AdminSectionHeader
+              variant="secondary"
               title="Productos"
+              allowAllVenues={false}
+              showVenueChip={true}
+              onVenueSelect={(venueId) => {
+                setPosVenueFilter(venueId);
+                setCatalogVenueFilter(venueId);
+              }}
               onBack={closeCatalogView}
-              badge={
-                <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-[#0B1A2D] dark:text-[#B7F229] text-xs font-bold tabular-nums shrink-0">
-                  {filteredCatalogProducts.length}
-                </span>
-              }
               rightSlot={
                 <button
                   type="button"
@@ -1688,10 +1715,10 @@ export const AdminCafePOS: React.FC = () => {
               ]}
             />
 
-            {/* Filtros Limpios de Catálogo: Búsqueda, Sede y Categoría (Sin caja exterior pesada) */}
+            {/* Filtros Limpios de Catálogo: Búsqueda y Categoría (sede única en cabecera secundaria) */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
               {/* Buscador */}
-              <div className="sm:col-span-6 relative">
+              <div className="sm:col-span-8 relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -1702,23 +1729,8 @@ export const AdminCafePOS: React.FC = () => {
                 />
               </div>
 
-              {/* Filtro por Sede (sede única operativa) */}
-              <div className="sm:col-span-3">
-                <select
-                  value={catalogVenueFilter}
-                  onChange={(e) => setCatalogVenueFilter(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#8B5CF6]"
-                >
-                  {concreteVenues.map((v) => (
-                    <option key={`venue-filter-${v.id}`} value={v.id}>
-                      {v.shortName || v.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
               {/* Filtro por Categoría */}
-              <div className="sm:col-span-3">
+              <div className="sm:col-span-4">
                 <select
                   value={catalogCategoryFilter}
                   onChange={(e) => setCatalogCategoryFilter(e.target.value)}
@@ -1737,7 +1749,7 @@ export const AdminCafePOS: React.FC = () => {
             {/* Listado de Artículos con Diseño Minimalista */}
             <div className="space-y-2">
               {filteredCatalogProducts.length === 0 ? (
-                <div className="p-12 text-center text-slate-400 text-xs bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D]">
+                <div className="p-12 text-center text-slate-400 text-xs bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D]">
                   <Package className="w-10 h-10 mx-auto mb-2 opacity-40 text-slate-400" />
                   No hay productos que coincidan con la búsqueda o filtros.
                 </div>
@@ -1749,7 +1761,7 @@ export const AdminCafePOS: React.FC = () => {
                     venues.find((v) => v.id === prod.venueId)?.name ||
                     selectedVenue?.shortName ||
                     selectedVenue?.name ||
-                    'Sede Central';
+                    'Sede Narón';
 
                   return (
                     <div
@@ -2265,21 +2277,19 @@ export const AdminCafePOS: React.FC = () => {
           ====================================================================== */}
       {transactionsModalOpen && (
         <div className="space-y-4 animate-in fade-in duration-150" data-level="2">
-          <div className="max-w-6xl mx-auto space-y-4">
-            <AdminCollapsibleTitle
-              variant="detalle"
+          <div className="max-w-6xl mx-auto space-y-5">
+            <AdminSectionHeader
+              variant="secondary"
               title="Pagos"
+              allowAllVenues={false}
+              showVenueChip={true}
+              onVenueSelect={(venueId) => setPosVenueFilter(venueId)}
               onBack={closeTransactionsView}
-              badge={
-                <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#152e4d] text-[#0B1A2D] dark:text-[#B7F229] text-xs font-bold tabular-nums shrink-0">
-                  {filteredGlobalPayments.length}
-                </span>
-              }
               rightSlot={
                 <button
                   type="button"
                   onClick={handleExportArqueoCSV}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs shrink-0"
+                  className="min-h-[48px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs shrink-0"
                 >
                   <Download className="w-3.5 h-3.5 text-[#8B5CF6]" />
                   <span className="hidden sm:inline">Exportar CSV</span>
@@ -2332,10 +2342,10 @@ export const AdminCafePOS: React.FC = () => {
               ]}
             />
 
-            {/* Barra de Filtros Compactos Integrados (Sin caja exterior pesada) */}
+            {/* Barra de Filtros Compactos Integrados (sede única en cabecera secundaria) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 text-xs">
               {/* 1. Buscador Rápido */}
-              <div className="lg:col-span-4 relative">
+              <div className="sm:col-span-2 lg:col-span-6 relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -2346,23 +2356,8 @@ export const AdminCafePOS: React.FC = () => {
                 />
               </div>
 
-              {/* 2. Sede Activa (cobro sede única) */}
+              {/* 2. Turno / Período */}
               <div className="lg:col-span-3">
-                <select
-                  value={posVenueFilter}
-                  onChange={(e) => setPosVenueFilter(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[15px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] font-bold text-xs text-[#0B1A2D] dark:text-white shadow-2xs focus:outline-none focus:border-[#8B5CF6]"
-                >
-                  {concreteVenues.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.shortName || v.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* 3. Turno / Período */}
-              <div className="lg:col-span-2">
                 <select
                   value={paymentShiftFilter}
                   onChange={(e) => setPaymentShiftFilter(e.target.value)}
@@ -2669,7 +2664,7 @@ export const AdminCafePOS: React.FC = () => {
                     <span className="text-xs font-bold text-[#0B1A2D] dark:text-white truncate">
                       {venues.find((v) => v.id === arqueoVenueFilter)?.shortName ||
                         venues.find((v) => v.id === arqueoVenueFilter)?.name ||
-                        'Sede Central'}
+                        'Sede Narón'}
                     </span>
                     {concreteVenues.length > 1 && (
                       <ChevronDown

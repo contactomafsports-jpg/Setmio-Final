@@ -70,21 +70,17 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
   const isSubPageMode = pageArchetype === 'detalle' || pageArchetype === 'formulario';
   const effectiveBackAction =
-    backAction || (isSubPageMode ? () => (onSelectTab ? onSelectTab('dashboard') : setAdminTab('dashboard')) : null);
-  const showCollapsedTitle =
-    (pageArchetype === 'principal' || pageArchetype === 'detalle') &&
-    isTitleCollapsed &&
-    Boolean(stickyTitle);
-  const showDetailOrFormTitle =
-    (pageArchetype === 'detalle' && Boolean(stickyTitle)) ||
-    (pageArchetype === 'formulario' && Boolean(stickyTitle));
+    pageArchetype === 'detalle'
+      ? backAction || (() => (onSelectTab ? onSelectTab('dashboard') : setAdminTab('dashboard')))
+      : null;
+  const showCollapsedTitle = isTitleCollapsed && Boolean(stickyTitle);
 
   return (
     <header className="flex sticky top-0 z-40 min-h-14 py-1.5 w-full px-3.5 sm:px-6 items-center justify-between gap-2.5 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] transition-colors shrink-0">
       {/* Left: fixed-height slot preventing layout jump when title collapses on scroll */}
       <div className="flex items-center gap-2.5 min-w-0 flex-1 min-h-10">
         {isSubPageMode ? (
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className="relative flex items-center gap-2.5 min-w-0 flex-1 min-h-10">
             {effectiveBackAction && (
               <button
                 type="button"
@@ -96,13 +92,18 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 <ArrowLeft className="w-4.5 h-4.5 stroke-[2.2]" />
               </button>
             )}
+            {pageArchetype === 'formulario' && !showCollapsedTitle && (
+              <div className="inline-flex min-w-0 max-w-[135px] items-center transition-opacity duration-200">
+                <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
+              </div>
+            )}
             <span
-              className={`text-[14.5px] sm:text-[15px] leading-tight font-bold text-[#0B1A2D] dark:text-white tracking-tight break-words transition-all duration-200 motion-reduce:transition-none ${
-                showCollapsedTitle || showDetailOrFormTitle
+              className={`text-[14.5px] sm:text-[15px] leading-tight font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate transition-all duration-200 motion-reduce:transition-none ${
+                showCollapsedTitle
                   ? 'opacity-100 translate-y-0'
-                  : 'opacity-0 translate-y-1 pointer-events-none'
+                  : 'opacity-0 translate-y-1 pointer-events-none absolute left-14'
               }`}
-              aria-hidden={!showCollapsedTitle && !showDetailOrFormTitle}
+              aria-hidden={!showCollapsedTitle}
             >
               {stickyTitle}
             </span>

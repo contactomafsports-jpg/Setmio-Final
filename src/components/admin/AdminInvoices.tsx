@@ -1248,7 +1248,7 @@ export const AdminInvoices: React.FC = () => {
                 required
                 value={newConcept}
                 onChange={(e) => setNewConcept(e.target.value)}
-                placeholder="Ej. Alquiler Pista 1 Central"
+                placeholder="Ej. Alquiler Pista 1 Panorámica"
                 className="w-full min-h-[44px] p-2.5 rounded-[15px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
               />
             </div>

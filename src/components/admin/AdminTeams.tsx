@@ -169,14 +169,14 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
     gender: 'masculino',
     ageGroup: 'absoluto',
     venueId: 'venue-san-mateo',
-    venueName: 'Sede Central · San Mateo',
+    venueName: 'Sede Narón · San Mateo',
     photoUrl: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
     captainName: 'Carlos Méndez',
     coachName: 'Mateo Varela',
     coachSpecialty: 'Alta Competición FIP & FGP',
     coachPhone: '+34 600 11 22 33',
     tacticalStyle: 'Presión alta en red, transición rápida desde fondo y juego agresivo por el centro.',
-    updatedAt: '03/10/2026',
+    updatedAt: '14/12/2026',
     players: [
       { id: 'p1', name: 'Carlos Méndez', level: 3.85, position: 'Revés', isCaptain: true, phone: '+34 611 22 33 44', avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-9924-M' },
       { id: 'p2', name: 'Diego Soto', level: 3.9, position: 'Drive', phone: '+34 622 33 44 55', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-8831-M' },
@@ -192,7 +192,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
         id: 'cal-1',
         rivalClub: 'Club Pádel Coruña Indoor',
         rivalTeam: 'Pádel Coruña Pro A',
-        date: 'Domingo 12 Octubre 2026',
+        date: 'Domingo 20 Diciembre 2026',
         time: '11:00',
         address: 'Rúa Severo Ochoa 24, Polígono A Grela, 15008 A Coruña',
         mapCoordinates: '43.3551,-8.4239',
@@ -211,7 +211,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       },
     ],
     trainings: [
-      { id: 'tr-1', day: 'Martes', time: '20:30 - 22:00', courtName: 'Pista 1 Central Pro', focus: 'Transición defensa-ataque y salidas de pared con bola rápida' },
+      { id: 'tr-1', day: 'Martes', time: '20:30 - 22:00', courtName: 'Pista 1 Panorámica Pro', focus: 'Transición defensa-ataque y salidas de pared con bola rápida' },
       { id: 'tr-2', day: 'Jueves', time: '20:30 - 22:00', courtName: 'Pista 2 Panorámica', focus: 'Defensa de dobles, bloqueo de remate rival y puntos bajo presión (Tie-Break)' },
     ],
     standings: [
@@ -226,13 +226,13 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-1',
         round: 'Jornada 1',
-        date: '14 Sep 2026',
+        date: '22 Nov 2026',
         time: '11:00',
         homeTeam: 'Pádel San Mateo A',
         awayTeam: 'Club Tenis Coruña Pádel',
         isHome: true,
-        court: 'Pistas Central & Panorámica',
-        location: 'Sede Central · Pádel San Mateo',
+        court: 'Pistas 1 & Panorámica',
+        location: 'Sede Narón · Pádel San Mateo',
         status: 'played',
         result: '5 - 0',
         pairs: [
@@ -244,7 +244,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-2',
         round: 'Jornada 2',
-        date: '21 Sep 2026',
+        date: '29 Nov 2026',
         time: '12:00',
         homeTeam: 'Squash Santiago Pádel',
         awayTeam: 'Pádel San Mateo A',
@@ -262,13 +262,13 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-3',
         round: 'Jornada 3',
-        date: '28 Sep 2026',
+        date: '06 Dic 2026',
         time: '18:00',
         homeTeam: 'Pádel San Mateo A',
         awayTeam: 'Ferrol Pádel Club 1ª',
         isHome: true,
         court: 'Pistas 1 y 2',
-        location: 'Sede Central · Pádel San Mateo',
+        location: 'Sede Narón · Pádel San Mateo',
         status: 'played',
         result: '4 - 1',
         pairs: [
@@ -280,12 +280,12 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-4',
         round: 'Jornada 4',
-        date: '12 Oct 2026',
+        date: '20 Dic 2026',
         time: '11:00',
         homeTeam: 'Pádel Coruña Pro A',
         awayTeam: 'Pádel San Mateo A',
         isHome: false,
-        court: 'Pista Central A Grela',
+        court: 'Pista 1 A Grela',
         location: 'Rúa Severo Ochoa 24, Polígono A Grela, 15008 A Coruña',
         mapCoordinates: '43.3551,-8.4239',
         status: 'scheduled',
@@ -293,13 +293,13 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-5',
         round: 'Jornada 5',
-        date: '25 Oct 2026',
+        date: '27 Dic 2026',
         time: '17:30',
         homeTeam: 'Pádel San Mateo A',
         awayTeam: 'Indoor Vigo Pádel Team',
         isHome: true,
-        court: 'Pista 1 Central Pro',
-        location: 'Sede Central · Pádel San Mateo',
+        court: 'Pista 1 Panorámica Pro',
+        location: 'Sede Narón · Pádel San Mateo',
         status: 'scheduled',
       },
     ],
@@ -311,14 +311,14 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
     gender: 'femenino',
     ageGroup: 'absoluto',
     venueId: 'venue-san-mateo',
-    venueName: 'Sede Central · San Mateo',
+    venueName: 'Sede Narón · San Mateo',
     photoUrl: 'https://images.unsplash.com/photo-1599586120429-48281b6f0ece?auto=format&fit=crop&w=800&q=80',
     captainName: 'Ana Belén Vázquez',
     coachName: 'Laura Senra',
     coachSpecialty: 'Técnica de Defensa & Dobles Femeninos',
     coachPhone: '+34 655 44 33 22',
     tacticalStyle: 'Juego de fondo paciente, bolas globadas profundas a la esquina y definición en red.',
-    updatedAt: '01/10/2026',
+    updatedAt: '12/12/2026',
     players: [
       { id: 'p201', name: 'Ana Belén Vázquez', level: 3.2, position: 'Drive', isCaptain: true, phone: '+34 633 44 55 66', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-7819-F' },
       { id: 'p202', name: 'Elena Permuy', level: 2.75, position: 'Drive', phone: '+34 655 66 77 88', avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80', federationLicense: 'GA-6512-F' },
@@ -331,7 +331,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
         id: 'cal-2',
         rivalClub: 'Ferrol Pádel Club',
         rivalTeam: 'Ferrol Pádel Femenino',
-        date: 'Sábado 18 Octubre 2026',
+        date: 'Sábado 19 Diciembre 2026',
         time: '17:00',
         address: 'Camiño da Malata s/n, 15405 Ferrol',
         mapCoordinates: '43.4900,-8.2400',
@@ -359,20 +359,20 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-f1',
         round: 'Jornada 1',
-        date: '20 Sep 2026',
+        date: '29 Nov 2026',
         time: '10:00',
         homeTeam: 'Pádel San Mateo Fem',
         awayTeam: 'Pádel Narón Fem B',
         isHome: true,
         court: 'Pista 3',
-        location: 'Sede Central · Pádel San Mateo',
+        location: 'Sede Narón · Pádel San Mateo',
         status: 'played',
         result: '4 - 1',
       },
       {
         id: 'mat-f2',
         round: 'Jornada 2',
-        date: '27 Sep 2026',
+        date: '06 Dic 2026',
         time: '12:00',
         homeTeam: 'Club Marítimo Oza',
         awayTeam: 'Pádel San Mateo Fem',
@@ -398,7 +398,7 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
     coachSpecialty: 'Estrategia Veteranos & Control de Juego',
     coachPhone: '+34 600 11 22 33',
     tacticalStyle: 'Puntos largos con mínimo error no forzado, juego al cuerpo y voleas anguladas.',
-    updatedAt: '28/09/2026',
+    updatedAt: '10/12/2026',
     players: [
       { id: 'p301', name: 'Marcos Blanco', level: 4.3, position: 'Revés', isCaptain: true, phone: '+34 688 99 00 11', federationLicense: 'GA-1102-V' },
       { id: 'p302', name: 'Sergio Ramos', level: 4.5, position: 'Drive', phone: '+34 699 00 11 22', federationLicense: 'GA-2204-V' },
@@ -418,13 +418,13 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-v1',
         round: 'Jornada 1',
-        date: '26 Sep 2026',
+        date: '05 Dic 2026',
         time: '19:00',
         homeTeam: 'Pádel San Mateo +40',
         awayTeam: 'Betanzos Padel Master',
         isHome: true,
         court: 'Pista 4',
-        location: 'Sede Central · Pádel San Mateo',
+        location: 'Sede Narón · Pádel San Mateo',
         status: 'played',
         result: '4 - 1',
       },
@@ -454,7 +454,7 @@ export const AdminTeams: React.FC = () => {
 
   const [teams, setTeams] = useState<ClubTeamFull[]>(() => {
     try {
-      const saved = localStorage.getItem('setmio_demo_teams_v4');
+      const saved = localStorage.getItem('setmio_demo_teams_v5');
       return saved ? JSON.parse(saved) : INITIAL_TEAMS;
     } catch {
       return INITIAL_TEAMS;
@@ -516,7 +516,7 @@ export const AdminTeams: React.FC = () => {
   const [newCalloutForm, setNewCalloutForm] = useState({
     rivalClub: 'Club Pádel Dársena',
     rivalTeam: 'Dársena Máster A',
-    date: 'Domingo 26 Octubre 2026',
+    date: 'Domingo 27 Diciembre 2026',
     time: '11:30',
     address: 'Paseo Marítimo s/n, A Coruña',
     mapCoordinates: '43.3680,-8.4010',
@@ -526,7 +526,7 @@ export const AdminTeams: React.FC = () => {
   const [newTrainingForm, setNewTrainingForm] = useState({
     day: 'Miércoles',
     time: '20:00 - 21:30',
-    courtName: 'Pista 1 Central Pro',
+    courtName: 'Pista 1 Panorámica Pro',
     focus: 'Estrategia de ataque con remate x3 y salida de pared',
     positionMode: 'recommended' as 'fixed' | 'recommended',
   });
@@ -534,7 +534,7 @@ export const AdminTeams: React.FC = () => {
   // Sync to local storage
   useEffect(() => {
     try {
-      localStorage.setItem('setmio_demo_teams_v4', JSON.stringify(teams));
+      localStorage.setItem('setmio_demo_teams_v5', JSON.stringify(teams));
     } catch {
       // Ignore local storage error
     }
@@ -598,7 +598,7 @@ export const AdminTeams: React.FC = () => {
           id: `tr-${Date.now()}`,
           day: 'Miércoles',
           time: '20:00 - 21:30',
-          courtName: 'Pista 1 Central Pro',
+          courtName: 'Pista 1 Panorámica Pro',
           focus: 'Preparación táctica de competición',
         },
       ],
@@ -866,23 +866,18 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
       <div className="max-w-7xl mx-auto pt-1 pb-12 space-y-6 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150 motion-reduce:animate-none">
         <AdminCollapsibleTitle
           variant="detalle"
-          eyebrow="Equipos"
+          eyebrow="Equipo federado"
           title={selectedTeam.name}
           onBack={closeTeamDetail}
           badge={
-            <span className="px-2.5 py-1 rounded-full bg-[#B7F229]/20 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[10px] uppercase border border-[#B7F229]/40">
-              Equipo Oficial FGP
-            </span>
-          }
-          rightSlot={
-            <span className="text-xs tabular-nums font-bold text-slate-400 whitespace-nowrap">
-              Act. {selectedTeam.updatedAt}
+            <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-bold text-[11px] shrink-0">
+              {selectedTeam.category}
             </span>
           }
         />
 
-        {/* HERO CARD DEL EQUIPO: PALETA SETMIO */}
-        <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#0B1A2D] via-[#0E2239] to-[#071220] text-white p-6 sm:p-8 border border-[#1A314D] shadow-xl space-y-6">
+        {/* HERO CARD DEL EQUIPO: PALETA SETMIO (sin duplicar categoría del header) */}
+        <div className="relative overflow-hidden rounded-[24px] bg-linear-to-br from-[#0B1A2D] via-[#0E2239] to-[#071220] text-white p-5 sm:p-7 border border-[#1A314D] shadow-xl space-y-5">
           {selectedTeam.photoUrl && (
             <div className="absolute inset-0 opacity-15 mix-blend-luminosity pointer-events-none">
               <TeamBannerImage src={selectedTeam.photoUrl} alt="" className="w-full h-full object-cover" />
@@ -894,9 +889,6 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3 max-w-3xl">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-xs font-extrabold uppercase tracking-wider">
-                  {selectedTeam.category}
-                </span>
                 <span className="px-3 py-1 rounded-full bg-white/10 text-slate-200 text-xs font-bold capitalize border border-white/15">
                   {selectedTeam.gender} · {selectedTeam.ageGroup}
                 </span>
@@ -1906,7 +1898,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <input
                   type="text"
                   required
-                  placeholder="Ej: Domingo 19 Octubre 2026"
+                  placeholder="Ej: Domingo 20 Diciembre 2026"
                   value={newCalloutForm.date}
                   onChange={(e) => setNewCalloutForm({ ...newCalloutForm, date: e.target.value })}
                   className={ADMIN_INPUT_CLASS}

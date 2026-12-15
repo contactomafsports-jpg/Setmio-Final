@@ -91,7 +91,7 @@ const INITIAL_ORDERS: ShopOrder[] = [
     status: 'entregado',
     createdAt: 'Hoy, 12:45',
     venueId: 'venue-san-mateo',
-    venueName: 'Sede Central Narón',
+    venueName: 'Sede Narón',
     notes: 'Recogido en mostrador de tienda.',
   },
   {
@@ -124,7 +124,7 @@ const INITIAL_ORDERS: ShopOrder[] = [
     status: 'entregado',
     createdAt: 'Ayer, 18:30',
     venueId: 'venue-san-mateo',
-    venueName: 'Sede Central Narón',
+    venueName: 'Sede Narón',
   },
   {
     id: 'PED-2026-801',
@@ -152,10 +152,10 @@ const INITIAL_ORDERS: ShopOrder[] = [
     totalAmount: 299.0,
     paymentMethod: 'card',
     status: 'pendiente',
-    createdAt: '02/10/2026',
+    createdAt: '10/12/2026',
     venueId: 'venue-san-mateo',
-    venueName: 'Sede Central Narón',
-    notes: 'Pendiente de llegada de almacén central.',
+    venueName: 'Sede Narón',
+    notes: 'Pendiente de llegada de almacén principal.',
   },
 ];
 
@@ -332,7 +332,7 @@ export const NewShopProductPage: React.FC = () => {
     <div className="max-w-3xl mx-auto pb-28 sm:pb-24 space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased animate-in fade-in duration-150">
       <AdminFormHeader
         title={editingProduct ? 'Editar producto' : 'Nuevo producto'}
-        eyebrow="Tienda"
+        eyebrow="Tienda y pedidos"
         onBack={handleBack}
       />
 
@@ -470,6 +470,7 @@ export const AdminShopOrders: React.FC = () => {
     setAdminTab,
     setEditingShopProductId,
     saveScrollSnapshot,
+    consumeScrollSnapshot,
   } = useApp();
   const realVenues = useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
@@ -493,12 +494,18 @@ export const AdminShopOrders: React.FC = () => {
   // Vista activa: 'tienda' | 'pedidos' | 'new_order'
   const [activeView, setActiveView] = useState<'tienda' | 'pedidos' | 'new_order'>(() => {
     if (typeof window !== 'undefined') {
+      const returnView = window.sessionStorage.getItem('setmio_shop_return_subview');
+      if (returnView === 'pedidos' || returnView === 'tienda') {
+        window.sessionStorage.removeItem('setmio_shop_return_subview');
+        return returnView;
+      }
       const p = window.location.pathname;
       if (p.includes('/pedidos/nuevo') || p.includes('/nuevo-pedido')) return 'new_order';
       if (p.includes('/pedidos')) return 'pedidos';
     }
     return 'tienda';
   });
+  const orderOriginViewRef = useRef<'tienda' | 'pedidos'>('tienda');
 
   // Menú desplegable "+"
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
@@ -600,11 +607,34 @@ export const AdminShopOrders: React.FC = () => {
   }, [effectiveVenueId]);
 
   const navigateTo = (view: 'tienda' | 'pedidos' | 'new_order', subRoute: string) => {
+    if (view === 'new_order' && activeView !== 'new_order') {
+      orderOriginViewRef.current = activeView === 'pedidos' ? 'pedidos' : 'tienda';
+      saveScrollSnapshot('origin:shop_embedded');
+    }
     setActiveView(view);
     if (typeof window !== 'undefined') {
       window.history.pushState({}, '', buildClubAdminPath(subRoute, currentTenant.slug));
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  };
+
+  const handleBackFromNewOrder = () => {
+    const returnView = orderOriginViewRef.current || 'tienda';
+    const subRoute = returnView === 'pedidos' ? '/gestion/tienda/pedidos' : '/gestion/tienda';
+    setActiveView(returnView);
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', buildClubAdminPath(subRoute, currentTenant.slug));
+    }
+    const saved = consumeScrollSnapshot('origin:shop_embedded');
+    if (saved !== null) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
+        });
+      });
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
   };
 
   // Datos de gráfico
@@ -819,7 +849,7 @@ export const AdminShopOrders: React.FC = () => {
       status: 'entregado',
       createdAt: 'Ahora mismo',
       venueId: orderVenue,
-      venueName: venueObj?.name || 'Sede Central Narón',
+      venueName: venueObj?.name || 'Sede Narón',
     };
 
     setVenueStockMap((prev) => {
@@ -873,13 +903,13 @@ export const AdminShopOrders: React.FC = () => {
       {activeView === 'new_order' ? (
         <AdminFormHeader
           title="Nuevo pedido"
-          eyebrow="Tienda"
-          onBack={() => navigateTo('tienda', '/gestion/tienda')}
+          eyebrow="Tienda y pedidos"
+          onBack={handleBackFromNewOrder}
         />
       ) : (
         <>
           <AdminSectionHeader
-            title="Tienda"
+            title="Tienda y pedidos"
             showVenueChip={activeView === 'pedidos'}
             allowAllVenues={activeView === 'pedidos'}
             rightSlot={
@@ -902,6 +932,9 @@ export const AdminShopOrders: React.FC = () => {
                       onClick={() => {
                         setIsActionMenuOpen(false);
                         saveScrollSnapshot('origin:shop');
+                        if (typeof window !== 'undefined') {
+                          window.sessionStorage.setItem('setmio_shop_return_subview', activeView === 'pedidos' ? 'pedidos' : 'tienda');
+                        }
                         setEditingShopProductId(null);
                         setAdminTab('new_product');
                         if (typeof window !== 'undefined') {
@@ -1480,7 +1513,7 @@ export const AdminShopOrders: React.FC = () => {
                           </div>
                         ))}
                         <div className="text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-[#E5E7EB] dark:border-[#1A314D]">
-                          {o.venueName || 'Sede Central'}
+                          {o.venueName || 'Sede Narón'}
                         </div>
                       </div>
 
@@ -1573,7 +1606,7 @@ export const AdminShopOrders: React.FC = () => {
                           </div>
                         </td>
                         <td className="py-3.5 px-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
-                          {o.venueName || 'Sede Central'}
+                          {o.venueName || 'Sede Narón'}
                         </td>
                         <td className="py-3.5 px-3 text-right tabular-nums font-extrabold text-[#0B1A2D] dark:text-white whitespace-nowrap">
                           {formatEuro(o.totalAmount)}
@@ -1831,7 +1864,7 @@ export const AdminShopOrders: React.FC = () => {
                       onChange={(e) => setOrderVenue(e.target.value)}
                       className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] rounded-[15px] text-xs font-medium text-[#0B1A2D] dark:text-white"
                     >
-                      <option value="venue-san-mateo">Sede Central Narón</option>
+                      <option value="venue-san-mateo">Sede Narón</option>
                       <option value="venue-coruna">Sede A Coruña</option>
                       <option value="venue-santiago">Sede Santiago</option>
                     </select>
@@ -1840,7 +1873,7 @@ export const AdminShopOrders: React.FC = () => {
               </div>
 
               {/* Derecha: Ticket */}
-              <div className="lg:col-span-5 p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4 lg:sticky lg:top-20">
+              <div className="lg:col-span-5 p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4 lg:sticky lg:top-20">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A314D] pb-3">
                   <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                     <Receipt className="w-4 h-4 text-[#8B5CF6]" />
@@ -1954,7 +1987,7 @@ export const AdminShopOrders: React.FC = () => {
                   orderCart.reduce((a, b) => a + b.product.price * b.quantity, 0) - orderDiscount
                 )
               )}
-              onCancel={() => navigateTo('tienda', '/gestion/tienda')}
+              onCancel={handleBackFromNewOrder}
               submitLabel="Cobrar y Emitir Ticket"
               onSubmitClick={handleCompleteOrder}
               disabled={orderCart.length === 0}
@@ -1980,6 +2013,9 @@ export const AdminShopOrders: React.FC = () => {
                   type="button"
                   onClick={() => {
                     saveScrollSnapshot('origin:shop');
+                    if (typeof window !== 'undefined') {
+                      window.sessionStorage.setItem('setmio_shop_return_subview', activeView === 'pedidos' ? 'pedidos' : 'tienda');
+                    }
                     setEditingShopProductId(selectedProductDetail.id);
                     setSelectedProductDetail(null);
                     setAdminTab('new_product');
@@ -2089,7 +2125,7 @@ export const AdminShopOrders: React.FC = () => {
                 </div>
                 <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] rounded-xl border border-[#E5E7EB] dark:border-[#1A314D] px-3">
                   {[
-                    { id: 'venue-san-mateo', name: 'Sede Central Narón', defaultVal: Math.ceil(selectedProductDetail.stock * 0.6) },
+                    { id: 'venue-san-mateo', name: 'Sede Narón', defaultVal: Math.ceil(selectedProductDetail.stock * 0.6) },
                     { id: 'venue-coruna', name: 'Sede A Coruña', defaultVal: Math.floor(selectedProductDetail.stock * 0.25) },
                     { id: 'venue-santiago', name: 'Sede Santiago', defaultVal: Math.max(0, selectedProductDetail.stock - Math.ceil(selectedProductDetail.stock * 0.6) - Math.floor(selectedProductDetail.stock * 0.25)) },
                   ].map((v) => (
@@ -2147,7 +2183,7 @@ export const AdminShopOrders: React.FC = () => {
                     : selectedOrderDetail.status === 'cancelado'
                     ? 'danger'
                     : 'pending',
-                venueName: selectedOrderDetail.venueName || 'Sede Central',
+                venueName: selectedOrderDetail.venueName || 'Sede Narón',
                 paymentMethodLabel:
                   selectedOrderDetail.paymentMethod === 'card'
                     ? 'Tarjeta / TPV'

@@ -142,7 +142,7 @@ export function getAdminNavConfig(
       },
       {
         id: 'customers',
-        label: 'Clientes',
+        label: 'Clientes y grupos',
         icon: Users,
         desc: 'Búsqueda rápida de socios y cobros de monedero',
         isPrimary: false,
@@ -156,7 +156,7 @@ export function getAdminNavConfig(
       },
       {
         id: 'shop',
-        label: 'Tienda',
+        label: 'Tienda y pedidos',
         icon: ShoppingBag,
         desc: 'Venta de pelotas, grips y bebidas en recepción',
         isPrimary: false,
@@ -571,7 +571,7 @@ export function getAdminNavConfig(
       },
       {
         id: 'customers',
-        label: 'Clientes',
+        label: 'Clientes y grupos',
         icon: Users,
         desc: 'Directorio de socios, cartera y niveles de juego',
         isPrimary: false,
@@ -607,7 +607,7 @@ export function getAdminNavConfig(
       },
       {
         id: 'shop',
-        label: 'Tienda',
+        label: 'Tienda y pedidos',
         icon: ShoppingBag,
         desc: 'Catálogo de palas, accesorios e inventario del club',
         isPrimary: false,

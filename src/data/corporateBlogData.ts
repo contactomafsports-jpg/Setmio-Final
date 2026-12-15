@@ -40,7 +40,7 @@ Automatizar encendido y cerraduras evita focos encendidos sin partido activo y p
     author: 'Equipo Técnico Setmio',
     category: 'Tecnología y Luces',
     readingTime: 5,
-    publishedAt: '2026-10-01T09:00:00Z',
+    publishedAt: '2026-12-09T09:00:00Z',
   },
   {
     id: 'corp-blog-2',
@@ -76,7 +76,7 @@ Al unificar reservas, escuela, partidos abiertos Play! y tienda oficial bajo la 
     author: 'Redacción Setmio',
     category: 'Gestión de Clubes',
     readingTime: 6,
-    publishedAt: '2026-09-24T10:30:00Z',
+    publishedAt: '2026-11-28T10:30:00Z',
   },
   {
     id: 'corp-blog-3',
@@ -113,7 +113,7 @@ Cuando a una reserva le faltan 1 o 2 jugadores, la función de partido abierto a
     author: 'Equipo Producto Setmio',
     category: 'Ocupación y Precios',
     readingTime: 4,
-    publishedAt: '2026-09-15T12:00:00Z',
+    publishedAt: '2026-11-16T12:00:00Z',
   },
   {
     id: 'corp-blog-4',
@@ -148,6 +148,6 @@ Organizar torneos y ligas con Setmio es ágil y profesional:
     author: 'Área de Formación Setmio',
     category: 'Escuelas y Competición',
     readingTime: 5,
-    publishedAt: '2026-09-08T15:30:00Z',
+    publishedAt: '2026-11-04T15:30:00Z',
   },
 ];

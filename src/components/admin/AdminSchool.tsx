@@ -269,7 +269,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     coachId: 'coach-2',
     schedule: '18:30 - 19:30',
     days: ['Lunes', 'Miércoles'],
-    courtName: 'Pista 1 Central',
+    courtName: 'Pista 1 — Panorámica WPT',
     courtAvailable: true,
     registrationFee: 20.0,
     memberFee: 55.0,
@@ -282,7 +282,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 2,
     totalWeeks: 4,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Perfeccionamiento y Táctica de Paredes', 'course_monthly', ['Lunes', 'Miércoles'], '18:30 - 19:30', 'Pista 1 Central', 'Laura Senra', 2, 4),
+    sessions: generateSessionsForGroup('Perfeccionamiento y Táctica de Paredes', 'course_monthly', ['Lunes', 'Miércoles'], '18:30 - 19:30', 'Pista 1 — Panorámica WPT', 'Laura Senra', 2, 4),
     clubNotices: []
   },
   {
@@ -343,7 +343,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     coachId: 'coach-2',
     schedule: 'Domingo 10:30 - 12:00',
     days: ['Domingo'],
-    courtName: 'Pista 1 Central',
+    courtName: 'Pista 1 — Panorámica WPT',
     courtAvailable: true,
     memberFee: 22.0,
     nonMemberFee: 28.0,
@@ -355,7 +355,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 1,
     totalWeeks: 1,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Masterclass de Víbora y Remate por 3', 'single_class', ['Domingo'], 'Domingo 10:30 - 12:00', 'Pista 1 Central', 'Laura Senra', 1, 1),
+    sessions: generateSessionsForGroup('Masterclass de Víbora y Remate por 3', 'single_class', ['Domingo'], 'Domingo 10:30 - 12:00', 'Pista 1 — Panorámica WPT', 'Laura Senra', 1, 1),
   },
 ];
 
@@ -380,19 +380,19 @@ const INITIAL_COACHES_DATA: SchoolCoachItem[] = [
     paymentHistory: [
       {
         id: 'pay-c1-1',
-        date: '30/09/2026',
+        date: '30/11/2026',
         amount: 840.0,
-        concept: 'Honorarios Escuela Septiembre 2026 (24h)',
+        concept: 'Honorarios Escuela Noviembre 2026 (24h)',
         method: 'Transferencia bancaria SEPA',
-        reference: 'TR-SEP-2026-04'
+        reference: 'TR-NOV-2026-04'
       },
       {
         id: 'pay-c1-2',
-        date: '31/08/2026',
+        date: '31/10/2026',
         amount: 770.0,
-        concept: 'Honorarios Escuela Agosto 2026 (22h)',
+        concept: 'Honorarios Escuela Octubre 2026 (22h)',
         method: 'Transferencia bancaria SEPA',
-        reference: 'TR-AGO-2026-11'
+        reference: 'TR-OCT-2026-11'
       }
     ]
   },
@@ -416,11 +416,11 @@ const INITIAL_COACHES_DATA: SchoolCoachItem[] = [
     paymentHistory: [
       {
         id: 'pay-c2-1',
-        date: '02/10/2026',
+        date: '04/12/2026',
         amount: 540.0,
         concept: 'Liquidación Quincenal Docencia',
         method: 'Transferencia bancaria SEPA',
-        reference: 'TR-OCT-2026-01'
+        reference: 'TR-DIC-2026-01'
       }
     ]
   },
@@ -444,28 +444,28 @@ const INITIAL_COACHES_DATA: SchoolCoachItem[] = [
     paymentHistory: [
       {
         id: 'pay-c3-1',
-        date: '30/09/2026',
+        date: '30/11/2026',
         amount: 512.0,
-        concept: 'Honorarios Competición Septiembre 2026',
+        concept: 'Honorarios Competición Noviembre 2026',
         method: 'Transferencia bancaria SEPA',
-        reference: 'TR-SEP-2026-08'
+        reference: 'TR-NOV-2026-08'
       }
     ]
   },
 ];
 
 const INITIAL_STUDENTS_DATA: SchoolStudent[] = [
-  { id: 'st-1', name: 'Lucas Ramos', phone: '+34 611 11 22 33', email: 'lucas.ramos@email.es', level: '2.2', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'paid', attendancesCount: 12, joinDate: '15/09/2026' },
-  { id: 'st-2', name: 'Sonia Gómez', phone: '+34 622 22 33 44', email: 'sonia.g@email.es', level: '2.4', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'paid', attendancesCount: 11, joinDate: '15/09/2026' },
-  { id: 'st-3', name: 'Pedro Míguez', phone: '+34 633 33 44 55', email: 'pedro.miguez@email.es', level: '2.0', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'pending', attendancesCount: 9, joinDate: '20/09/2026' },
-  { id: 'st-4', name: 'Beatriz Castro', phone: '+34 644 44 55 66', email: 'b.castro@email.es', level: '2.5', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'paid', attendancesCount: 12, joinDate: '15/09/2026' },
-  { id: 'st-5', name: 'Carlos Méndez', phone: '+34 611 22 33 44', email: 'carlos.mendez@galiciapadel.com', level: '3.85', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'paid', attendancesCount: 14, joinDate: '01/09/2026' },
-  { id: 'st-6', name: 'Diego Soto', phone: '+34 622 33 44 55', email: 'diego.soto@email.es', level: '3.90', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'paid', attendancesCount: 13, joinDate: '01/09/2026' },
-  { id: 'st-7', name: 'Elena Permuy', phone: '+34 655 55 66 77', email: 'elena.permuy@email.es', level: '3.50', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'pending', attendancesCount: 10, joinDate: '05/09/2026' },
-  { id: 'st-8', name: 'Javier Fraga', phone: '+34 644 55 66 77', email: 'javi.fraga@email.es', level: '4.10', type: 'single', groupName: 'Clínica de Salida de Pared & Bajada', paymentStatus: 'paid', attendancesCount: 4, joinDate: '03/10/2026' },
-  { id: 'st-9', name: 'Ana Belén Vázquez', phone: '+34 677 77 88 99', email: 'anabelen.v@email.es', level: '3.60', type: 'single', groupName: 'Clínica de Salida de Pared & Bajada', paymentStatus: 'paid', attendancesCount: 2, joinDate: '04/10/2026' },
-  { id: 'st-10', name: 'Manuel Permuy Jr.', phone: '+34 688 88 99 00', email: 'm.permuy.jr@email.es', level: '4.80', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'scholarship', attendancesCount: 16, joinDate: '01/09/2026' },
-  { id: 'st-11', name: 'Sara Fandiño', phone: '+34 699 99 00 11', email: 'sara.fandino@email.es', level: '4.50', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'paid', attendancesCount: 15, joinDate: '01/09/2026' },
+  { id: 'st-1', name: 'Lucas Ramos', phone: '+34 611 11 22 33', email: 'lucas.ramos@email.es', level: '2.2', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'paid', attendancesCount: 12, joinDate: '15/11/2026' },
+  { id: 'st-2', name: 'Sonia Gómez', phone: '+34 622 22 33 44', email: 'sonia.g@email.es', level: '2.4', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'paid', attendancesCount: 11, joinDate: '15/11/2026' },
+  { id: 'st-3', name: 'Pedro Míguez', phone: '+34 633 33 44 55', email: 'pedro.miguez@email.es', level: '2.0', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'pending', attendancesCount: 9, joinDate: '20/11/2026' },
+  { id: 'st-4', name: 'Beatriz Castro', phone: '+34 644 44 55 66', email: 'b.castro@email.es', level: '2.5', type: 'regular', groupName: 'Iniciación Técnica Adultos', paymentStatus: 'paid', attendancesCount: 12, joinDate: '15/11/2026' },
+  { id: 'st-5', name: 'Carlos Méndez', phone: '+34 611 22 33 44', email: 'carlos.mendez@galiciapadel.com', level: '3.85', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'paid', attendancesCount: 14, joinDate: '01/11/2026' },
+  { id: 'st-6', name: 'Diego Soto', phone: '+34 622 33 44 55', email: 'diego.soto@email.es', level: '3.90', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'paid', attendancesCount: 13, joinDate: '01/11/2026' },
+  { id: 'st-7', name: 'Elena Permuy', phone: '+34 655 55 66 77', email: 'elena.permuy@email.es', level: '3.50', type: 'regular', groupName: 'Perfeccionamiento y Táctica de Paredes', paymentStatus: 'pending', attendancesCount: 10, joinDate: '05/11/2026' },
+  { id: 'st-8', name: 'Javier Fraga', phone: '+34 644 55 66 77', email: 'javi.fraga@email.es', level: '4.10', type: 'single', groupName: 'Clínica de Salida de Pared & Bajada', paymentStatus: 'paid', attendancesCount: 4, joinDate: '03/12/2026' },
+  { id: 'st-9', name: 'Ana Belén Vázquez', phone: '+34 677 77 88 99', email: 'anabelen.v@email.es', level: '3.60', type: 'single', groupName: 'Clínica de Salida de Pared & Bajada', paymentStatus: 'paid', attendancesCount: 2, joinDate: '04/12/2026' },
+  { id: 'st-10', name: 'Manuel Permuy Jr.', phone: '+34 688 88 99 00', email: 'm.permuy.jr@email.es', level: '4.80', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'scholarship', attendancesCount: 16, joinDate: '10/11/2026' },
+  { id: 'st-11', name: 'Sara Fandiño', phone: '+34 699 99 00 11', email: 'sara.fandino@email.es', level: '4.50', type: 'regular', groupName: 'Escuela de Competición Juvenil Sub-16', paymentStatus: 'paid', attendancesCount: 15, joinDate: '12/11/2026' },
 ];
 
 export const AdminSchool: React.FC = () => {
@@ -593,9 +593,9 @@ export const AdminSchool: React.FC = () => {
   const [isAddSessionModalOpen, setIsAddSessionModalOpen] = useState(false);
   const [sessionFormData, setSessionFormData] = useState({
     topic: 'Clínica táctica de lectura y defensa en cruzado',
-    date: '15/10/2026',
+    date: '19/12/2026',
     time: '19:00 - 20:00',
-    courtName: courts[0]?.name || 'Pista 1 Central',
+    courtName: courts[0]?.name || 'Pista 1 — Panorámica WPT',
     coachName: coaches[0]?.name || 'Mateo Varela',
   });
 
@@ -618,7 +618,7 @@ export const AdminSchool: React.FC = () => {
     coachName: coaches[0]?.name || 'Mateo Varela',
     schedule: '19:00 - 20:00',
     days: ['Martes', 'Jueves'],
-    courtName: courts[0]?.name || 'Pista 1 Central',
+    courtName: courts[0]?.name || 'Pista 1 — Panorámica WPT',
     registrationFee: 20.0,
     memberFee: 55.0,
     nonMemberFee: 75.0,
@@ -631,7 +631,7 @@ export const AdminSchool: React.FC = () => {
   // Class Form State (para Clases sueltas / clínicas puntuales)
   const [classFormData, setClassFormData] = useState({
     name: '',
-    date: 'Sábado 18 Octubre',
+    date: 'Sábado 19 Diciembre',
     schedule: '11:00 - 12:30',
     levelCategory: 'Nivel Abierto (3.0+)',
     coachName: coaches[0]?.name || 'Mateo Varela',
@@ -1321,6 +1321,11 @@ export const AdminSchool: React.FC = () => {
             title={selectedGroupDetail.name}
             compactTitle={selectedGroupDetail.name}
             onBack={closeGroupDetail}
+            badge={
+              <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#6D28D9] dark:text-[#C4B5FD] text-[11px] font-bold shrink-0">
+                {selectedGroupDetail.levelCategory}
+              </span>
+            }
             rightSlot={
               <div className="flex items-center gap-2 flex-wrap">
                 <button
@@ -1396,16 +1401,13 @@ export const AdminSchool: React.FC = () => {
             }
           />
 
-          {/* Tarjeta Principal de Información Técnica */}
+          {/* Tarjeta Principal de Información Técnica (sin duplicar badge de nivel) */}
           <div className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 shadow-xs space-y-4`}>
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/25 dark:bg-[#B7F229]/15 px-2.5 py-0.5 rounded-md">
                     {selectedGroupDetail.durationLabel}
-                  </span>
-                  <span className="text-[10px] font-bold text-[#8B5CF6] dark:text-[#C4B5FD] bg-[#8B5CF6]/10 px-2.5 py-0.5 rounded-md">
-                    {selectedGroupDetail.levelCategory}
                   </span>
                   <span className="text-[10px] tabular-nums font-bold text-[#64748B] dark:text-slate-300 bg-[#F5F7F8] dark:bg-[#071220] px-2 py-0.5 rounded-md border border-[#E5E7EB] dark:border-[#1A314D]">
                     {selectedGroupDetail.days.join(' · ')}
@@ -1967,6 +1969,17 @@ export const AdminSchool: React.FC = () => {
             title={selectedCoachDetail.name}
             compactTitle={selectedCoachDetail.name}
             onBack={closeCoachDetail}
+            badge={
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
+                  selectedCoachDetail.paymentStatus === 'paid'
+                    ? 'bg-[#B7F229] text-[#0B1A2D]'
+                    : 'bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]'
+                }`}
+              >
+                {selectedCoachDetail.paymentStatus === 'paid' ? 'Honorarios al Día' : 'Pendiente de Liquidar'}
+              </span>
+            }
             rightSlot={
               <button
                 type="button"
@@ -1980,44 +1993,27 @@ export const AdminSchool: React.FC = () => {
           />
 
           <div className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 shadow-xs space-y-6`}>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                <img
-                  src={selectedCoachDetail.photoUrl}
-                  alt={selectedCoachDetail.name}
-                  className="w-20 h-20 rounded-2xl object-cover ring-2 ring-[#E5E7EB] dark:ring-[#1A314D]"
-                />
-                <div className="space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#8B5CF6] dark:text-[#C4B5FD] bg-[#8B5CF6]/10 px-2.5 py-0.5 rounded-md inline-block">
-                    {selectedCoachDetail.roleTitle}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+              <img
+                src={selectedCoachDetail.photoUrl}
+                alt={selectedCoachDetail.name}
+                className="w-20 h-20 rounded-2xl object-cover ring-2 ring-[#E5E7EB] dark:ring-[#1A314D]"
+              />
+              <div className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#8B5CF6] dark:text-[#C4B5FD] bg-[#8B5CF6]/10 px-2.5 py-0.5 rounded-md inline-block">
+                  {selectedCoachDetail.roleTitle}
+                </span>
+                <p className="text-xs text-[#64748B] dark:text-slate-400">
+                  {selectedCoachDetail.certification}
+                </p>
+                <div className="flex flex-wrap items-center gap-4 text-xs text-[#64748B] dark:text-slate-400 pt-1">
+                  <span className="flex items-center gap-1 tabular-nums">
+                    <Phone className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    {selectedCoachDetail.phone}
                   </span>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400">
-                    {selectedCoachDetail.certification}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-[#64748B] dark:text-slate-400 pt-1">
-                    <span className="flex items-center gap-1 tabular-nums">
-                      <Phone className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                      {selectedCoachDetail.phone}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Mail className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                      {selectedCoachDetail.email}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-right self-stretch sm:self-auto">
-                <div className="text-[10px] text-[#64748B] dark:text-slate-400 uppercase font-bold">Estado Liquidación</div>
-                <div className="mt-1 flex items-center justify-end gap-1.5">
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-bold ${
-                      selectedCoachDetail.paymentStatus === 'paid'
-                        ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
-                        : 'bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]'
-                    }`}
-                  >
-                    {selectedCoachDetail.paymentStatus === 'paid' ? 'Honorarios al Día' : 'Pendiente de Liquidar'}
+                  <span className="flex items-center gap-1">
+                    <Mail className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    {selectedCoachDetail.email}
                   </span>
                 </div>
               </div>

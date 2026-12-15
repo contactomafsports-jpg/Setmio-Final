@@ -223,10 +223,12 @@ export const AdminMatches: React.FC = () => {
     if (typeof window !== 'undefined') {
       window.history.pushState(null, '', buildClubAdminPath('/gestion/partidas', currentTenant.slug));
       window.requestAnimationFrame(() => {
-        const y = consumeScrollSnapshot('origin:matches_detail');
-        if (y !== null) {
-          window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
-        }
+        window.requestAnimationFrame(() => {
+          const y = consumeScrollSnapshot('origin:matches_detail');
+          if (y !== null) {
+            window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
+          }
+        });
       });
     }
   };
@@ -255,7 +257,7 @@ export const AdminMatches: React.FC = () => {
     mode: 'competitive' | 'friendly';
   }>({
     courtId: courts[0]?.id || '',
-    date: '2026-10-10',
+    date: getTodayIso(),
     time: '19:30',
     durationMinutes: 90,
     minLevel: 3.0,
@@ -277,7 +279,7 @@ export const AdminMatches: React.FC = () => {
     venues.find((v) => v.id !== 'all')?.id || 'venue-san-mateo'
   );
   const [selectedCourtId, setSelectedCourtId] = useState(courts[0]?.id || 'court-1');
-  const [matchDate, setMatchDate] = useState('2026-10-10');
+  const [matchDate, setMatchDate] = useState(() => getTodayIso());
   const [matchTime, setMatchTime] = useState('19:30');
   const [matchDuration, setMatchDuration] = useState<60 | 90 | 120>(90);
   const [allowPlayerCustomDurations, setAllowPlayerCustomDurations] = useState<boolean>(() => {
@@ -779,7 +781,7 @@ export const AdminMatches: React.FC = () => {
 
   const handleOpenEditMatch = (match: OpenMatch) => {
     setEditingMatch(match);
-    const datePart = match.startTime.split('T')[0] || '2026-10-10';
+    const datePart = match.startTime.split('T')[0] || getTodayIso();
     const timePart = match.startTime.includes('T') ? match.startTime.split('T')[1].slice(0, 5) : '19:30';
     setEditFormData({
       courtId: match.courtId,
@@ -1090,6 +1092,19 @@ export const AdminMatches: React.FC = () => {
               : Math.max(0, liveDetailMatch.pricePerPlayer - 1.5);
           const matchDetailRequests = liveDetailMatch.slotRequests || [];
           const pendingRequests = matchDetailRequests.filter((r) => r.status === 'pending');
+          const matchStatusLabel =
+            liveDetailMatch.status === 'canceled'
+              ? 'Cancelada'
+              : liveDetailMatch.players.length >= 4
+                ? 'Completa'
+                : 'Abierta';
+          const matchStatusToneClass =
+            liveDetailMatch.status === 'canceled'
+              ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/30'
+              : liveDetailMatch.players.length >= 4
+                ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
+                : 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] border-[#8B5CF6]/35';
+          const matchStartHour = extractTimeHmSafe(liveDetailMatch.startTime);
 
           return (
             <div className="max-w-3xl mx-auto space-y-6 pb-28">
@@ -1100,15 +1115,84 @@ export const AdminMatches: React.FC = () => {
                 compactTitle={liveDetailMatch.courtName}
                 onBack={closeMatchDetail}
                 badge={
-                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                    {liveDetailMatch.players.length}/4
+                  <span className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold shrink-0 ${matchStatusToneClass}`}>
+                    {matchStatusLabel}
                   </span>
                 }
               />
 
-              <p className="text-xs font-medium text-[#64748B] dark:text-slate-400">
-                {formatModalDateEs(liveDetailMatch.startTime)} · {formatMatchTimeWithDuration(liveDetailMatch.startTime, liveDetailMatch.durationMinutes)}
-              </p>
+              {/* Resumen único sin duplicación: Pista · Fecha · Hora · Duración · Jugadores · Estado */}
+              <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-[#64748B] dark:text-slate-400">
+                  {isMultiVenue && (liveDetailMatch.venueShortName || liveDetailMatch.venueName) && (
+                    <>
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#0B1A2D] dark:text-slate-200">
+                        <Building2 className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                        <span>{liveDetailMatch.venueShortName || liveDetailMatch.venueName}</span>
+                      </span>
+                      <span className="text-slate-300 dark:text-slate-700">·</span>
+                    </>
+                  )}
+                  <span>
+                    {liveDetailMatch.gender === 'female' ? 'Femenina' : liveDetailMatch.gender === 'mixed' ? 'Mixta' : 'Masculina'}
+                  </span>
+                  <span className="text-slate-300 dark:text-slate-700">·</span>
+                  <span className="font-medium text-slate-700 dark:text-slate-300">
+                    {liveDetailMatch.mode === 'friendly' ? 'Amistoso' : 'Competitivo (ELO)'}
+                  </span>
+                  <span className="text-slate-300 dark:text-slate-700">·</span>
+                  <span className="tabular-nums font-semibold text-[#0B1A2D] dark:text-slate-200">
+                    Nivel {liveDetailMatch.minLevel.toFixed(2)} – {liveDetailMatch.maxLevel.toFixed(2)}
+                  </span>
+                  {liveDetailMatch.visibility === 'group' && (
+                    <>
+                      <span className="text-slate-300 dark:text-slate-700">·</span>
+                      <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
+                        {liveDetailMatch.restrictedGroupName || 'Grupo'}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3.5 pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Fecha</span>
+                    <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
+                      {formatModalDateEs(liveDetailMatch.startTime)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Horario</span>
+                    <span className="text-sm tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
+                      {matchStartHour}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Duración</span>
+                    <span className="text-sm tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
+                      {liveDetailMatch.durationMinutes} min
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Jugadores</span>
+                    <span className="text-sm tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
+                      {liveDetailMatch.players.length} / 4
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Tarifa socio</span>
+                    <span className="text-sm tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 block">
+                      {formatEuro(matchDetailSocioPrice)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">No socio</span>
+                    <span className="text-sm tabular-nums font-extrabold text-slate-700 dark:text-slate-200 mt-0.5 block">
+                      {formatEuro(liveDetailMatch.pricePerPlayer)}
+                    </span>
+                  </div>
+                </div>
+              </div>
 
               <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-xs">
                 {pendingRequests.length > 0 && (
@@ -1183,66 +1267,10 @@ export const AdminMatches: React.FC = () => {
                   </section>
                 )}
 
-                <section className={`${pendingRequests.length > 0 ? 'py-4' : 'pb-4'} space-y-3`}>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B] dark:text-slate-400">
-                    {isMultiVenue && (liveDetailMatch.venueShortName || liveDetailMatch.venueName) && (
-                      <>
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#0B1A2D] dark:text-slate-200">
-                          <Building2 className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-                          <span>{liveDetailMatch.venueShortName || liveDetailMatch.venueName}</span>
-                        </span>
-                        <span className="text-slate-300 dark:text-slate-700">·</span>
-                      </>
-                    )}
-                    <span>
-                      {liveDetailMatch.gender === 'female' ? 'Femenina' : liveDetailMatch.gender === 'mixed' ? 'Mixta' : 'Masculina'}
-                    </span>
-                    <span className="text-slate-300 dark:text-slate-700">·</span>
-                    <span className="font-medium text-slate-700 dark:text-slate-300">
-                      {liveDetailMatch.mode === 'friendly' ? 'Amistoso' : 'Competitivo (ELO)'}
-                    </span>
-                    {liveDetailMatch.visibility === 'group' && (
-                      <>
-                        <span className="text-slate-300 dark:text-slate-700">·</span>
-                        <span className="font-semibold text-[#0B1A2D] dark:text-slate-200">
-                          {liveDetailMatch.restrictedGroupName || 'Grupo'}
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Plazas</span>
-                      <span className="text-base tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
-                        {liveDetailMatch.players.length} / 4
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Nivel ELO</span>
-                      <span className="text-base tabular-nums font-extrabold text-[#0B1A2D] dark:text-white mt-0.5 block">
-                        {liveDetailMatch.minLevel.toFixed(2)} – {liveDetailMatch.maxLevel.toFixed(2)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Precio Socio</span>
-                      <span className="text-base tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 block">
-                        {formatEuro(matchDetailSocioPrice)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Precio No socio</span>
-                      <span className="text-base tabular-nums font-extrabold text-slate-700 dark:text-slate-200 mt-0.5 block">
-                        {formatEuro(liveDetailMatch.pricePerPlayer)}
-                      </span>
-                    </div>
-                  </div>
-                </section>
-
-                <section className="py-4 space-y-2.5">
+                <section className={`${pendingRequests.length > 0 ? 'pt-4' : ''} space-y-2.5`}>
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
-                      Jugadores ({liveDetailMatch.players.length} / 4)
+                      Alineación
                     </span>
                     {liveDetailMatch.players.length < 4 && (
                       <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-300 tabular-nums">
@@ -1770,7 +1798,7 @@ export const AdminMatches: React.FC = () => {
               : m.startTime;
             const startDateFormatted = m.startTime.includes('T')
               ? m.startTime.split('T')[0]
-              : '2026-10-10';
+              : getTodayIso();
 
             const pendingReqsCount = (m.slotRequests || []).filter((r) => r.status === 'pending').length;
             const socioPrice = (m.memberPricePerPlayer !== undefined && m.memberPricePerPlayer > 0)

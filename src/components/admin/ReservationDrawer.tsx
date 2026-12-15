@@ -576,15 +576,22 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
   const heroSummaryCard = (
     <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 text-white shadow-[0_12px_30px_rgba(11,26,45,0.18)] space-y-4">
       <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#B7F229]">
-            <Building2 className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{venueShort}</span>
+        <div className="min-w-0 space-y-1.5">
+          {!isPage && (
+            <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#B7F229]">
+              <Building2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{venueShort}</span>
+            </div>
+          )}
+          <div className="flex items-center gap-2 text-[15px] font-bold text-white tabular-nums">
+            <Calendar className="w-4 h-4 text-[#B7F229] shrink-0" />
+            <span>{formattedExplicitDate}</span>
           </div>
-          <h2 className="text-[20px] leading-[26px] font-bold text-white break-words">
-            {courtShort}
-          </h2>
-          <p className="text-[12.5px] text-slate-300 truncate">
+          <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-200 tabular-nums">
+            <Clock className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
+            <span>{`${startClean}–${endRangeDisplay} · ${durationMins} min`}</span>
+          </div>
+          <p className="text-[12px] text-slate-300 truncate">
             {reservation.title || 'Reserva de pista'} · {reservation.courtType || 'Indoor Cristal Pro'}
           </p>
         </div>
@@ -598,34 +605,22 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
               {formatEuro(pricePerPlayer)} / jug.
             </div>
           )}
+          {!isCanceled && (
+            <div className="mt-2">
+              {isPaid ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11.5px] font-extrabold whitespace-nowrap">
+                  <Check className="w-3 h-3 shrink-0" strokeWidth={2.8} />
+                  <span>Pagado</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#8B5CF6]/25 border border-[#8B5CF6]/50 text-white text-[11.5px] font-bold whitespace-nowrap tabular-nums">
+                  <Clock className="w-3 h-3 text-[#C4B5FD] shrink-0" />
+                  <span>Pendiente · {formatEuro(remainingToCharge)}</span>
+                </span>
+              )}
+            </div>
+          )}
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[12px] font-bold text-white tabular-nums">
-            <Clock className="w-3.5 h-3.5 text-[#B7F229] shrink-0" />
-            <span>{`${startClean}–${endRangeDisplay} · ${durationMins} min`}</span>
-          </span>
-          <span className="text-[12px] font-medium text-slate-300 inline-flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span>{formattedExplicitDate}</span>
-          </span>
-        </div>
-
-        {!isCanceled && (
-          isPaid ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[11.5px] font-extrabold whitespace-nowrap">
-              <Check className="w-3 h-3 shrink-0" strokeWidth={2.8} />
-              <span>Pagado</span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#8B5CF6]/25 border border-[#8B5CF6]/50 text-white text-[11.5px] font-bold whitespace-nowrap tabular-nums">
-              <Clock className="w-3 h-3 text-[#C4B5FD] shrink-0" />
-              <span>Pendiente · {formatEuro(remainingToCharge)}</span>
-            </span>
-          )
-        )}
       </div>
     </section>
   );
@@ -1554,9 +1549,9 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
       <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 pb-28 sm:pb-24 space-y-4">
         <AdminCollapsibleTitle
           variant="detalle"
-          eyebrow={`${courtShort} · ${formattedExplicitDate} · ${cleanTimeSlot}`}
-          title={reservation.creatorName}
-          compactTitle={`${courtShort} · ${reservation.creatorName}`}
+          eyebrow={venueShort ? `${venueShort} · Detalle de reserva` : 'Detalle de reserva'}
+          title={courtShort}
+          compactTitle={`${courtShort} · ${startClean}`}
           onBack={onClose}
           badge={
             <span
@@ -1711,20 +1706,13 @@ export const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ bookingId,
 
   if (!booking) {
     return (
-      <div className="max-w-3xl mx-auto w-full py-6 space-y-5 text-[#0B1A2D] dark:text-slate-100">
-        <header className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={handleBack}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] -ml-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer shrink-0"
-            aria-label="Volver"
-          >
-            <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
-          </button>
-          <h1 className="text-[28px] leading-[34px] sm:text-[30px] sm:leading-[36px] font-bold tracking-tight">
-            Reserva no encontrada
-          </h1>
-        </header>
+      <div className="max-w-3xl mx-auto w-full py-4 space-y-5 text-[#0B1A2D] dark:text-slate-100">
+        <AdminCollapsibleTitle
+          variant="detalle"
+          eyebrow="Reserva"
+          title="Reserva no encontrada"
+          onBack={handleBack}
+        />
         <div className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] p-6 text-sm text-slate-500 dark:text-slate-400">
           La reserva seleccionada no está disponible o ha sido eliminada.
         </div>

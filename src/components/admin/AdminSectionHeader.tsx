@@ -17,6 +17,7 @@ export interface AdminSectionHeaderProps {
   variant?: 'principal' | 'primary' | 'secondary' | 'greeting';
   allowAllVenues?: boolean;
   showVenueChip?: boolean;
+  wrapActionsBelowOnMobile?: boolean;
   compact?: boolean;
 }
 
@@ -32,6 +33,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   variant,
   allowAllVenues = false,
   showVenueChip = true,
+  wrapActionsBelowOnMobile = false,
 }) => {
   const {
     currentTenant,
@@ -64,11 +66,21 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     currentUser.role === 'TENANT_OWNER' ||
     currentUser.role === 'TENANT_ADMIN';
 
-  const { pageArchetype } = useAdminShell();
+  const { pageArchetype, setHeaderSync } = useAdminShell();
   const isPrincipal =
     variant === 'principal' ||
     variant === 'greeting' ||
     (variant !== 'secondary' && pageArchetype === 'principal');
+
+  // Sincroniza subvistas secundarias embebidas (p.ej. TPV Pagos / Productos) con la carcasa única
+  useEffect(() => {
+    if (variant !== 'secondary') return;
+    setHeaderSync({ pageArchetypeOverride: 'secundaria' });
+    return () => {
+      setHeaderSync({ pageArchetypeOverride: null });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variant]);
 
   // Enforce single operational venue whenever 'Todas' is not allowed (e.g. TPV, Agenda, Partidas, etc.)
   useEffect(() => {
@@ -266,7 +278,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     ) : null;
 
   return (
-    <section className="space-y-3.5" data-purpose="header-section">
+    <section className="space-y-3" data-purpose="header-section">
       {isPrincipal ? (
         <>
           <AdminCollapsibleTitle
@@ -274,46 +286,63 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
             compactTitle={compactTitle || title}
             eyebrow={eyebrow}
             badge={titleBadge}
+            rightSlot={
+              rightSlot ? (
+                wrapActionsBelowOnMobile ? (
+                  <div className="hidden sm:flex items-center gap-2">{rightSlot}</div>
+                ) : (
+                  rightSlot
+                )
+              ) : undefined
+            }
             variant="principal"
           />
-          {(venueButtonNode || rightSlot) && (
-            <div className="flex items-center justify-between gap-3 min-w-0">
-              <div className="min-w-0 flex items-center gap-2 flex-wrap">
-                {venueButtonNode}
-              </div>
-              {rightSlot && (
-                <div className="shrink-0 flex items-center gap-2 ml-auto">{rightSlot}</div>
-              )}
+          {rightSlot && wrapActionsBelowOnMobile && (
+            <div className="flex sm:hidden items-center gap-2 flex-wrap">{rightSlot}</div>
+          )}
+          {venueButtonNode && (
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
+              {venueButtonNode}
             </div>
           )}
         </>
       ) : (
         <>
-          <div className="flex items-start gap-3 min-w-0">
-            {effectiveLeftSlot && <div className="shrink-0 pt-0.5">{effectiveLeftSlot}</div>}
-            <div className="min-w-0 flex-1 space-y-1">
-              {eyebrow && (
-                <span className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
-                  {eyebrow}
-                </span>
-              )}
-              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                <h1 className="text-[24px] sm:text-[28px] leading-[1.18] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight break-words">
-                  {title}
-                </h1>
-                {titleBadge && <div className="shrink-0">{titleBadge}</div>}
+          <div className="flex items-start justify-between gap-3 min-w-0">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
+              {effectiveLeftSlot && <div className="shrink-0 pt-0.5">{effectiveLeftSlot}</div>}
+              <div className="min-w-0 flex-1 space-y-1">
+                {eyebrow && (
+                  <span className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
+                    {eyebrow}
+                  </span>
+                )}
+                <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                  <h1 className="text-[24px] sm:text-[28px] leading-[1.18] font-extrabold text-[#0B1A2D] dark:text-white tracking-tight break-words">
+                    {title}
+                  </h1>
+                  {titleBadge && <div className="shrink-0">{titleBadge}</div>}
+                </div>
               </div>
             </div>
+            {rightSlot && (
+              <div
+                className={`shrink-0 items-center gap-2 ${
+                  wrapActionsBelowOnMobile ? 'hidden sm:flex' : 'flex'
+                }`}
+              >
+                {rightSlot}
+              </div>
+            )}
           </div>
 
-          {(venueButtonNode || rightSlot) && (
-            <div className="flex items-center justify-between gap-3 min-w-0">
-              <div className="min-w-0 flex items-center gap-2 flex-wrap">
-                {venueButtonNode}
-              </div>
-              {rightSlot && (
-                <div className="shrink-0 flex items-center gap-2 ml-auto">{rightSlot}</div>
-              )}
+          {rightSlot && wrapActionsBelowOnMobile && (
+            <div className="flex sm:hidden items-center gap-2 flex-wrap">{rightSlot}</div>
+          )}
+
+          {venueButtonNode && (
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
+              {venueButtonNode}
             </div>
           )}
         </>

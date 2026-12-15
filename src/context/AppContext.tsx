@@ -96,8 +96,8 @@ export const INITIAL_VENUES: ClubVenue[] = [
   },
   {
     id: 'venue-san-mateo',
-    name: 'Sede Central · Centro de Pádel San Mateo',
-    shortName: 'Sede Narón (Central)',
+    name: 'Sede Narón · Centro de Pádel San Mateo',
+    shortName: 'Sede Narón',
     city: 'Narón, A Coruña',
     address: 'Pol. Ind. Río do Pozo, Avda. dos Padelistas 14',
     courtsCount: 8,
@@ -1663,10 +1663,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const loaded = readDemoState<ClubVenue[]>('setmio_demo_venues_v2', INITIAL_VENUES);
     if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_VENUES;
     const loadedMap = new Map(loaded.map((v) => [v.id, v]));
-    const mergedInitial = INITIAL_VENUES.map((v) => ({
-      ...v,
-      ...(loadedMap.get(v.id) || {}),
-    }));
+    const mergedInitial = INITIAL_VENUES.map((v) => {
+      const persisted = loadedMap.get(v.id);
+      if (!persisted) return v;
+      const cleanName = (persisted.name || v.name).replace(/Sede Central\s*·\s*/gi, 'Sede Narón · ').replace(/\s*\(Central\)/gi, '');
+      const cleanShort = (persisted.shortName || v.shortName).replace(/\s*\(Central\)/gi, '').replace(/\bSede Central\b/gi, 'Sede Narón');
+      return {
+        ...v,
+        ...persisted,
+        name: cleanName,
+        shortName: cleanShort,
+      };
+    });
     const custom = loaded.filter((v) => !INITIAL_VENUES.some((iv) => iv.id === v.id));
     return [...mergedInitial, ...custom];
   });
@@ -1683,7 +1691,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const primaryActiveVenue =
     activeConcreteVenues.find((v) => v.isMain) || activeConcreteVenues[0] || INITIAL_VENUES[1];
 
-  // Si es Monosede, sólo existe la sede única (Central); si es Multi-Sede, existen todas las sedes activas
+  // Si es Monosede, sólo existe la sede principal; si es Multi-Sede, existen todas las sedes activas
   const venues = isMultiVenue
     ? activeAllVenues
     : [primaryActiveVenue];
@@ -2717,15 +2725,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Domain Business State
+  const stripCentralLabel = (val?: string) =>
+    (val || '')
+      .replace(/Sede Central\s*·\s*/gi, 'Sede Narón · ')
+      .replace(/\s*\(Central\)/gi, '')
+      .replace(/Central Panorámica/gi, 'Panorámica WPT')
+      .replace(/Compostela Central/gi, 'Compostela Pro')
+      .replace(/Rías Baixas Central/gi, 'Rías Baixas Pro')
+      .replace(/Pista 1 Central\b/gi, 'Pista 1 — Panorámica WPT');
+
   const [courts, setCourts] = useState<Court[]>(() => {
     const loaded = readDemoState<Court[]>('setmio_demo_courts_v3', INITIAL_COURTS);
     if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_COURTS;
     const existingIds = new Set(loaded.map((c) => c.id));
     const missingInitial = INITIAL_COURTS.filter((c) => !existingIds.has(c.id));
     const normalizedLoaded = loaded.map((c) => {
-      if (c.venueId) return c;
       const fallback = INITIAL_COURTS.find((ic) => ic.id === c.id);
-      return fallback ? { ...c, venueId: fallback.venueId, venueName: fallback.venueName } : { ...c, venueId: 'venue-san-mateo' };
+      const nextName = stripCentralLabel(c.name) || fallback?.name || c.name;
+      const nextVenueName = stripCentralLabel(c.venueName) || fallback?.venueName;
+      if (c.venueId) return { ...c, name: nextName, venueName: nextVenueName };
+      return fallback
+        ? { ...c, name: nextName, venueId: fallback.venueId, venueName: fallback.venueName }
+        : { ...c, name: nextName, venueId: 'venue-san-mateo' };
     });
     return missingInitial.length > 0 ? [...normalizedLoaded, ...missingInitial] : normalizedLoaded;
   });
@@ -2733,17 +2754,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const todayIso = getTodayIso();
     const loaded = readDemoState<Booking[]>('setmio_demo_bookings_v2', INITIAL_BOOKINGS);
     if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_BOOKINGS;
-    const hasTodayBooking = loaded.some(
+    const sanitizeBooking = (b: Booking): Booking => ({
+      ...b,
+      venueName: b.venueName ? stripCentralLabel(b.venueName) : b.venueName,
+      venueShortName: b.venueShortName ? stripCentralLabel(b.venueShortName) : b.venueShortName,
+      courtName: stripCentralLabel(b.courtName),
+    });
+    const cleanLoaded = loaded.map(sanitizeBooking);
+    const hasTodayBooking = cleanLoaded.some(
       (b) => b.status !== 'canceled' && (b.startTime || '').slice(0, 10) === todayIso
     );
-    if (hasTodayBooking) return loaded;
+    if (hasTodayBooking) return cleanLoaded;
     const seededIds = new Set(INITIAL_BOOKINGS.map((b) => b.id));
-    const customUserBookings = loaded.filter((b) => !seededIds.has(b.id));
+    const customUserBookings = cleanLoaded.filter((b) => !seededIds.has(b.id));
     return [...customUserBookings, ...INITIAL_BOOKINGS];
   });
   const [openMatches, setOpenMatches] = useState<OpenMatch[]>(() => {
     const loaded = readDemoState<OpenMatch[]>('setmio_demo_matches_v3', INITIAL_OPEN_MATCHES);
-    return Array.isArray(loaded) && loaded.length > 0 ? loaded : INITIAL_OPEN_MATCHES;
+    return Array.isArray(loaded) && loaded.length > 0
+      ? loaded.map((m) => ({ ...m, courtName: stripCentralLabel(m.courtName) }))
+      : INITIAL_OPEN_MATCHES;
   });
   const [coaches] = useState<Coach[]>(INITIAL_COACHES);
   const [academyGroups] = useState<AcademyGroup[]>(INITIAL_ACADEMY_GROUPS);
@@ -3241,7 +3271,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         target: `${newBooking.courtName} (${newBooking.startTime.split('T')[1] || ''})`,
         venueId: newBooking.venueId,
         venueName: newBooking.venueShortName || newBooking.venueName,
-        details: `Importe pista: ${formatEuro(newBooking.totalPrice)}. PIN de acceso: ${newBooking.accessPin}. Sede: ${newBooking.venueShortName || newBooking.venueName || 'Central'}`,
+        details: `Importe pista: ${formatEuro(newBooking.totalPrice)}. PIN de acceso: ${newBooking.accessPin}. Sede: ${newBooking.venueShortName || newBooking.venueName || 'Sede principal'}`,
       },
       ...prev,
     ]);
@@ -3705,19 +3735,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [notifications, setNotifications] = useState<NotificationItem[]>([
     {
       id: 'notif-1',
-      title: 'Reserva Confirmada: Pista Central #1',
-      message: 'Carlos Méndez ha reservado la Pista Central para hoy a las 18:30 (90 min).',
+      title: 'Reserva Confirmada: Pista 1 Narón',
+      message: 'Carlos Méndez ha reservado la Pista 1 para hoy a las 18:30 (90 min).',
       type: 'booking',
       timestamp: 'Hoy, 10:45',
       read: false,
       originSection: 'agenda',
       originLabel: 'Cuadrante de Reservas',
       metadata: {
-        'Pista': 'Pista 1 — Central World Padel Tour',
+        'Pista': 'Pista 1 — Panorámica WPT',
         'Horario': 'Hoy, 18:30 - 20:00 (90 min)',
         'Titular': 'Carlos Méndez (Socio #108)',
         'Tarifa': '28,00 € (Pago Online Confirmado)',
-        'Sede': 'Sede Central · San Mateo (Narón)',
+        'Sede': 'Sede Narón · San Mateo',
       },
     },
     {

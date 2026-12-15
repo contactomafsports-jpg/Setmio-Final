@@ -72,9 +72,9 @@ export const ContextualDashboard: React.FC = () => {
     ];
 
     const coachDirectReceipts = [
-      { id: 'rec-1', concept: 'Bono 4 Clases Individuales · Carlos Méndez', amount: 140.0, date: '01/10/2026', method: 'Transferencia Directa' },
-      { id: 'rec-2', concept: 'Clase Particular 60 min · Brais Quintana', amount: 48.0, date: '02/10/2026', method: 'Bizum Entrenador' },
-      { id: 'rec-3', concept: 'Clinic de Fin de Semana (4 alumnos)', amount: 240.0, date: '04/10/2026', method: 'Stripe Directo' },
+      { id: 'rec-1', concept: 'Bono 4 Clases Individuales · Carlos Méndez', amount: 140.0, date: '02/12/2026', method: 'Transferencia Directa' },
+      { id: 'rec-2', concept: 'Clase Particular 60 min · Brais Quintana', amount: 48.0, date: '06/12/2026', method: 'Bizum Entrenador' },
+      { id: 'rec-3', concept: 'Clinic de Fin de Semana (4 alumnos)', amount: 240.0, date: '12/12/2026', method: 'Stripe Directo' },
     ];
 
     return (

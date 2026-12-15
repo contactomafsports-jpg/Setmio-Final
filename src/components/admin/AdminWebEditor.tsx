@@ -144,7 +144,7 @@ const DEFAULT_PUBLIC_PAGES: PublicPageConfigItem[] = [
 ];
 
 const PRESET_SPORTS_IMAGES = [
-  { name: 'Pista Central Narón', url: SAN_MATEO_MEDIA.hero },
+  { name: 'Pista Panorámica Narón', url: SAN_MATEO_MEDIA.hero },
   { name: 'Panorámica Indoor', url: SAN_MATEO_MEDIA.indoor },
   { name: 'Pista Exterior LED', url: SAN_MATEO_MEDIA.outdoor },
   { name: 'Acceso Domótica PIN', url: SAN_MATEO_MEDIA.iot },

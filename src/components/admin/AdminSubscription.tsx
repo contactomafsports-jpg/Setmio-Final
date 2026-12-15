@@ -39,9 +39,9 @@ export const AdminSubscription: React.FC = () => {
   const currentPlan = plans.find((p) => p.id === currentTenant.planId) || plans[3] || plans[0];
 
   const invoices = [
-    { id: 'INV-2026-009', date: '01/09/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual`, status: 'Pagada' },
-    { id: 'INV-2026-008', date: '01/08/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual`, status: 'Pagada' },
-    { id: 'INV-2026-007', date: '01/07/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual`, status: 'Pagada' },
+    { id: 'INV-2026-012', date: '01/12/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual`, status: 'Pagada' },
+    { id: 'INV-2026-011', date: '01/11/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual`, status: 'Pagada' },
+    { id: 'INV-2026-010', date: '01/10/2026', amount: '159,00 €', plan: `${currentPlan.name} Mensual`, status: 'Pagada' },
   ];
 
   const activeVenuesCount = venues?.length || 1;
@@ -113,17 +113,17 @@ export const AdminSubscription: React.FC = () => {
       <AdminSectionHeader
         title="Suscripción"
         showVenueChip={false}
+        wrapActionsBelowOnMobile={true}
         rightSlot={
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setIsPaymentModalOpen(true)}
-              className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs whitespace-nowrap"
               title="Actualizar Método de Pago"
             >
               <CreditCard className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Actualizar Método de Pago</span>
-              <span className="sm:hidden">Método pago</span>
+              <span>Actualizar Método de Pago</span>
             </button>
 
             <button
@@ -132,8 +132,7 @@ export const AdminSubscription: React.FC = () => {
               className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs border border-[#B7F229] flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
               title="Cambiar Plan"
             >
-              <span className="hidden sm:inline">Cambiar Plan</span>
-              <span className="sm:hidden">Cambiar plan</span>
+              <span>Cambiar Plan</span>
               <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>
@@ -181,7 +180,7 @@ export const AdminSubscription: React.FC = () => {
             <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300">
               <Calendar className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
               <span>
-                Renovación: <strong className="text-[#0B1A2D] dark:text-white tabular-nums">01/10/2026</strong>
+                Renovación: <strong className="text-[#0B1A2D] dark:text-white tabular-nums">01/01/2027</strong>
               </span>
             </div>
             <div className="flex items-center gap-2 text-[#64748B] dark:text-slate-300">

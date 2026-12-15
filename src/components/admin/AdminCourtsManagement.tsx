@@ -993,7 +993,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="Ej: Pista 9 (Central Panorámica)"
+              placeholder="Ej: Pista 9 (Panorámica Pro)"
               className={ADMIN_INPUT_CLASS}
             />
             {formErrors.name && <span className="text-rose-500 text-[11px] mt-1 block font-bold">{formErrors.name}</span>}

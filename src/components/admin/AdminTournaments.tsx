@@ -65,7 +65,7 @@ import {
   useScrollResetOnOpen,
 } from './AdminUI';
 import { AdminDocumentPayload, AdminDocumentViewer } from './AdminDocumentViewer';
-import { formatEuro, formatIntegerEs } from '../../lib/format';
+import { formatEuro, formatIntegerEs, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
 import sanmateoTournamentImg from '../../assets/images/sanmateo_advantage_tournament_1796951140225.jpg';
 
@@ -111,7 +111,7 @@ const buildProvisionalBracketForCategory = (
         seed1: 'CS1',
         team1: labelFor(0),
         team2: labelFor(7),
-        courtName: 'Pista 1 Central',
+        courtName: 'Pista 1 — Panorámica WPT',
         scheduledTime: 'Por programar',
         status: 'scheduled',
         isCompleted: false,
@@ -137,7 +137,7 @@ const buildProvisionalBracketForCategory = (
         seed1: 'CS2',
         team1: labelFor(1),
         team2: labelFor(6),
-        courtName: 'Pista 1 Central',
+        courtName: 'Pista 1 — Panorámica WPT',
         scheduledTime: 'Por programar',
         status: 'scheduled',
         isCompleted: false,
@@ -162,7 +162,7 @@ const buildProvisionalBracketForCategory = (
         matchIndex: 1,
         team1: 'Ganador Cuartos 1',
         team2: 'Ganador Cuartos 2',
-        courtName: 'Pista 1 Central',
+        courtName: 'Pista 1 — Panorámica WPT',
         scheduledTime: 'Por programar',
         status: 'scheduled',
         isCompleted: false,
@@ -186,7 +186,7 @@ const buildProvisionalBracketForCategory = (
         matchIndex: 1,
         team1: 'Ganador Semifinal 1',
         team2: 'Ganador Semifinal 2',
-        courtName: 'Pista 1 Central',
+        courtName: 'Pista 1 — Panorámica WPT',
         scheduledTime: 'Por programar',
         status: 'scheduled',
         isCompleted: false,
@@ -203,7 +203,7 @@ const buildProvisionalBracketForCategory = (
       seed1: 'CS1',
       team1: labelFor(0),
       team2: labelFor(3),
-      courtName: 'Pista 1 Central',
+      courtName: 'Pista 1 — Panorámica WPT',
       scheduledTime: 'Por programar',
       status: 'scheduled',
       isCompleted: false,
@@ -228,7 +228,7 @@ const buildProvisionalBracketForCategory = (
       matchIndex: 1,
       team1: 'Ganador Semifinal 1',
       team2: 'Ganador Semifinal 2',
-      courtName: 'Pista 1 Central',
+      courtName: 'Pista 1 — Panorámica WPT',
       scheduledTime: 'Por programar',
       status: 'scheduled',
       isCompleted: false,
@@ -653,6 +653,7 @@ export const AdminTournaments: React.FC = () => {
       return;
     }
 
+    const blockDateIso = getRelativeIsoDate(2);
     matchesToBlock.forEach((match, index) => {
       const targetCourt =
         pool.find((c) => c.name === match.courtName) || pool[index % pool.length];
@@ -661,8 +662,8 @@ export const AdminTournaments: React.FC = () => {
         courtName: targetCourt.name,
         creatorId: 'sys-tournament-block',
         creatorName: `Competición: ${selectedTournament.title} (${match.round})`,
-        startTime: `2026-11-18T18:00:00Z`,
-        endTime: `2026-11-18T19:30:00Z`,
+        startTime: `${blockDateIso}T18:00:00`,
+        endTime: `${blockDateIso}T19:30:00`,
         status: 'confirmed',
         totalPrice: 0,
         paymentStatus: 'paid',
@@ -866,7 +867,7 @@ export const AdminTournaments: React.FC = () => {
         tournamentTitle: selectedTournament.title,
         category: match.category || activeCategoryName,
         round: match.round === 'Final' ? 'Gran Final' : match.round,
-        courtName: match.courtName || 'Pista Central',
+        courtName: match.courtName || 'Pista 1 — Panorámica WPT',
         scheduledTime: match.scheduledTime || 'Por confirmar',
         status,
         team1: match.team1,
@@ -2401,7 +2402,7 @@ export const AdminTournaments: React.FC = () => {
                                   <Clock className="w-3.5 h-3.5" />
                                   {m.scheduledTime || 'Por programar'}
                                 </span>
-                                <span>{m.courtName || 'Pista Central'}</span>
+                                <span>{m.courtName || 'Pista 1 — Panorámica WPT'}</span>
                               </div>
 
                               <div className="space-y-1.5 py-0.5 text-xs sm:text-sm">
@@ -3511,7 +3512,7 @@ export const AdminTournaments: React.FC = () => {
                 <span className="text-[10px] text-[#64748B] dark:text-slate-400 block">Pista</span>
                 <span className="font-bold inline-flex items-center gap-1 mt-0.5">
                   <MapPin className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                  {selectedBracketMatchForDetail.courtName || 'Pista Central'}
+                  {selectedBracketMatchForDetail.courtName || 'Pista 1 — Panorámica WPT'}
                 </span>
               </div>
               <div className="p-3 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">

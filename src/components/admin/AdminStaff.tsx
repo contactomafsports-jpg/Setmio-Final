@@ -135,7 +135,7 @@ const INITIAL_STAFF_MEMBERS: StaffMember[] = [
     roleTitle: 'Responsable Recepción & Caja TPV',
     venueId: 'venue-san-mateo',
     venueIds: ['venue-san-mateo'],
-    venueName: 'Sede Narón (Central)',
+    venueName: 'Sede Narón',
     status: 'active',
     avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
     hourlyRate: 14.5,
@@ -189,7 +189,7 @@ const INITIAL_SHIFTS: StaffShift[] = [
     staffName: 'Marcos Soto',
     roleTitle: 'Recepción & Caja TPV',
     venueId: 'venue-san-mateo',
-    venueName: 'Sede Narón (Central)',
+    venueName: 'Sede Narón',
     date: TODAY_SHIFT_ISO,
     startTime: '08:30',
     endTime: '15:30',
@@ -203,7 +203,7 @@ const INITIAL_SHIFTS: StaffShift[] = [
     staffName: 'Mateo Varela',
     roleTitle: 'Head Coach',
     venueId: 'venue-san-mateo',
-    venueName: 'Sede Narón (Central)',
+    venueName: 'Sede Narón',
     date: TODAY_SHIFT_ISO,
     startTime: '10:00',
     endTime: '14:00',
@@ -217,7 +217,7 @@ const INITIAL_SHIFTS: StaffShift[] = [
     staffName: 'Laura Senra',
     roleTitle: 'Entrenadora Competición',
     venueId: 'venue-san-mateo',
-    venueName: 'Sede Narón (Central)',
+    venueName: 'Sede Narón',
     date: TODAY_SHIFT_ISO,
     startTime: '16:00',
     endTime: '21:30',
@@ -259,7 +259,7 @@ const INITIAL_SHIFTS: StaffShift[] = [
     staffName: 'Marcos Soto',
     roleTitle: 'Recepción & Cierre',
     venueId: 'venue-san-mateo',
-    venueName: 'Sede Narón (Central)',
+    venueName: 'Sede Narón',
     date: TOMORROW_SHIFT_ISO,
     startTime: '15:30',
     endTime: '23:00',
@@ -719,6 +719,23 @@ export const AdminStaff: React.FC = () => {
                 eyebrow="Personal"
                 title={selectedStaffDetail.name}
                 onBack={closeStaffDetail}
+                badge={
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${
+                      selectedStaffDetail.status === 'active'
+                        ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
+                        : selectedStaffDetail.status === 'break'
+                          ? 'bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] border-[#8B5CF6]/35'
+                          : 'bg-slate-100 dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
+                    }`}
+                  >
+                    {selectedStaffDetail.status === 'active'
+                      ? 'En Turno'
+                      : selectedStaffDetail.status === 'break'
+                        ? 'Descanso'
+                        : 'Fuera'}
+                  </span>
+                }
                 rightSlot={
                   <div className="flex items-center gap-2">
                     <button
@@ -743,7 +760,7 @@ export const AdminStaff: React.FC = () => {
               />
 
               {/* Cabecera del Perfil */}
-              <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                 <div className="flex items-center gap-4 min-w-0">
                   <img
                     src={selectedStaffDetail.avatarUrl}
@@ -815,7 +832,7 @@ export const AdminStaff: React.FC = () => {
               {/* Detalles contractuales y grupos */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
                 {/* Información profesional y contacto */}
-                <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
+                <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4">
                   <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                     Información Profesional y Contacto
                   </h2>
@@ -853,7 +870,7 @@ export const AdminStaff: React.FC = () => {
                 </div>
 
                 {/* Grupos asignados */}
-                <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs space-y-4">
+                <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4">
                   <div className="flex items-center justify-between gap-3">
                     <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                       Grupos de Escuela ({detailGroups.length})

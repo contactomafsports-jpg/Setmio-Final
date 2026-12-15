@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatEuro, formatDateDdMmYyyy } from '../../lib/format';
+import { formatEuro, formatDateDdMmYyyy, getRelativeIsoDate } from '../../lib/format';
 import {
   GraduationCap,
   Calendar,
@@ -49,7 +49,7 @@ const INITIAL_CLASSES: PrivateClass[] = [
     type: 'individual',
     studentName: 'Carlos Méndez',
     studentPhone: '+34 644 55 66 77',
-    courtName: 'Pista 1 — Central Panorámica WPT',
+    courtName: 'Pista 1 — Panorámica WPT',
     date: 'Hoy',
     time: '17:00 - 18:00',
     durationMinutes: 60,
@@ -89,7 +89,7 @@ const INITIAL_CLASSES: PrivateClass[] = [
     studentName: 'Lucía Casal',
     studentPhone: '+34 688 22 33 44',
     courtName: 'Pista 7 — Individual 1 vs 1',
-    date: '2026-10-02',
+    date: getRelativeIsoDate(2),
     time: '11:00 - 12:00',
     durationMinutes: 60,
     price: 38.0,
@@ -208,7 +208,7 @@ export const CoachPortal: React.FC = () => {
   const [newPhone, setNewPhone] = useState('');
   const [newDate, setNewDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [newTime, setNewTime] = useState('16:00 - 17:00');
-  const [newCourt, setNewCourt] = useState('Pista 1 — Central Panorámica WPT');
+  const [newCourt, setNewCourt] = useState('Pista 1 — Panorámica WPT');
   const [newPrice, setNewPrice] = useState(38);
   const [newTopic, setNewTopic] = useState('');
 
@@ -363,13 +363,28 @@ export const CoachPortal: React.FC = () => {
         }`}>
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <img
-                src={currentUser.avatarUrl || 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80'}
-                alt={currentUser.name}
-                className={`w-16 h-16 rounded-2xl object-cover ring-2 shadow-md ${
-                  isClubCoach ? 'ring-emerald-400' : 'ring-indigo-400'
-                }`}
-              />
+              {currentUser.avatarUrl ? (
+                <img
+                  src={currentUser.avatarUrl}
+                  alt={currentUser.name}
+                  className={`w-16 h-16 rounded-2xl object-cover ring-2 shadow-md ${
+                    isClubCoach ? 'ring-emerald-400' : 'ring-indigo-400'
+                  }`}
+                />
+              ) : (
+                <div
+                  className={`w-16 h-16 rounded-2xl bg-[#0B1A2D] text-[#B7F229] font-black text-lg flex items-center justify-center ring-2 shadow-md select-none ${
+                    isClubCoach ? 'ring-emerald-400' : 'ring-indigo-400'
+                  }`}
+                >
+                  {currentUser.name
+                    .split(' ')
+                    .map((n) => n[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </div>
+              )}
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <h2 className="text-xl font-black">{currentUser.name}</h2>
@@ -899,7 +914,7 @@ export const CoachPortal: React.FC = () => {
                     onChange={(e) => setNewCourt(e.target.value)}
                     className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white"
                   >
-                    <option value="Pista 1 — Central Panorámica WPT">Pista 1 — Central WPT</option>
+                    <option value="Pista 1 — Panorámica WPT">Pista 1 — Panorámica WPT</option>
                     <option value="Pista 2 — Panorámica Pro">Pista 2 — Panorámica Pro</option>
                     <option value="Pista 3 — Panorámica Pro">Pista 3 — Panorámica Pro</option>
                     <option value="Pista 7 — Individual 1 vs 1">Pista 7 — Individual 1 vs 1</option>

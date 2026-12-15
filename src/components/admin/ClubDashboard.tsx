@@ -13,7 +13,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminHorizontalScroll, AdminTaskSheet } from './AdminUI';
+import { AdminHorizontalScroll } from './AdminUI';
 import { BookingListItem, BookingListItemData } from './BookingListItem';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
 import {
@@ -45,7 +45,6 @@ export const ClubDashboard: React.FC = () => {
   } = useApp();
 
   const [showAllQuickActions, setShowAllQuickActions] = useState(false);
-  const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false);
 
   const nonConsolidatedVenues = venues.filter((v) => v.id !== 'all');
   const todayIso = getTodayIso();
@@ -246,17 +245,6 @@ export const ClubDashboard: React.FC = () => {
         eyebrow={currentTenant?.name}
         variant="principal"
         allowAllVenues={true}
-        rightSlot={
-          <button
-            type="button"
-            onClick={() => setIsCreateSheetOpen(true)}
-            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
-            title="Crear"
-            aria-label="Crear"
-          >
-            <Plus className="w-5 h-5 stroke-2" />
-          </button>
-        }
       />
 
       {/* ======================================================================
@@ -449,7 +437,7 @@ export const ClubDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-            className="col-span-2 lg:col-span-6 rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 sm:p-6 text-left text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] hover:bg-[#132A45] transition cursor-pointer flex flex-col justify-between gap-4"
+            className="col-span-2 lg:col-span-6 rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 sm:p-6 text-left text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] hover:bg-[#132A45] transition cursor-pointer flex flex-col justify-between gap-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1.5">
@@ -600,7 +588,7 @@ export const ClubDashboard: React.FC = () => {
                   key={m.id}
                   type="button"
                   onClick={() => openMatchDetail(m.id)}
-                  className="w-[78vw] min-w-[264px] max-w-[296px] snap-start shrink-0 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 sm:p-5 text-left transition cursor-pointer space-y-3.5 shadow-2xs"
+                  className="w-[78vw] min-w-[264px] max-w-[296px] snap-start shrink-0 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 sm:p-5 text-left transition cursor-pointer space-y-3.5 shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -721,65 +709,6 @@ export const ClubDashboard: React.FC = () => {
           </div>
         )}
       </section>
-
-      {/* Sheet corta de creación desde +48 de cabecera */}
-      <AdminTaskSheet
-        isOpen={isCreateSheetOpen}
-        onClose={() => setIsCreateSheetOpen(false)}
-        title="Crear"
-        subtitle="Elige qué quieres registrar ahora"
-      >
-        <div className="space-y-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              setIsCreateSheetOpen(false);
-              openNewBookingSheet(
-                {
-                  date: todayIso,
-                  venueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
-                },
-                { syncAgendaDate: false }
-              );
-            }}
-            className="w-full min-h-[56px] p-4 rounded-2xl bg-[#B7F229]/20 hover:bg-[#B7F229]/30 border border-[#B7F229]/60 flex items-center justify-between gap-3 text-left transition cursor-pointer"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center shrink-0">
-                <Calendar className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Nueva reserva</div>
-                <div className="text-xs text-[#64748B] dark:text-slate-300">Asignar pista, fecha y jugadores</div>
-              </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setIsCreateSheetOpen(false);
-              openNewMatchSheet({
-                defaultDate: todayIso,
-                defaultVenueId: selectedVenueId !== 'all' ? selectedVenueId : undefined,
-              });
-            }}
-            className="w-full min-h-[56px] p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between gap-3 text-left transition cursor-pointer"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#132A45] text-[#B7F229] flex items-center justify-center shrink-0">
-                <Trophy className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-[#0B1A2D] dark:text-white">Nueva partida abierta</div>
-                <div className="text-xs text-[#64748B] dark:text-slate-300">Abrir convocatoria nivelada para socios</div>
-              </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
-          </button>
-        </div>
-      </AdminTaskSheet>
     </div>
   );
 };

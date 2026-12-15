@@ -16,7 +16,7 @@ export function getAdminPageArchetype(
   adminTab: AdminTab,
   hasEmbeddedDetail = false,
   override?: AdminPageArchetype | null,
-  primaryTabIds?: AdminTab[]
+  _primaryTabIds?: AdminTab[]
 ): AdminPageArchetype {
   if (override) return override;
   if (
@@ -36,13 +36,8 @@ export function getAdminPageArchetype(
   if (adminTab === 'all_bookings') {
     return 'secundaria';
   }
-  if (primaryTabIds && primaryTabIds.length > 0) {
-    return primaryTabIds.includes(adminTab) ? 'principal' : 'secundaria';
-  }
-  if (DEFAULT_PRIMARY_TABS.has(adminTab)) {
-    return 'principal';
-  }
-  return 'secundaria';
+  // Todos los módulos de navegación principal y de "Más" comparten la carcasa principal unificada.
+  return 'principal';
 }
 
 /**
@@ -357,6 +352,7 @@ export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
   rightSlot,
   className = '',
 }) => {
+  const sentinelRef = useRef<HTMLDivElement>(null);
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
   const { setHeaderSync } = useAdminShell();
@@ -378,6 +374,26 @@ export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title, compactTitle]);
 
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setHeaderSync({
+          isTitleCollapsed: !entry.isIntersecting && entry.boundingClientRect.top < 64,
+        });
+      },
+      {
+        root: null,
+        rootMargin: '-56px 0px 0px 0px',
+        threshold: 0,
+      }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div className={`space-y-2.5 ${className}`}>
       <div className="flex items-center justify-between gap-2">
@@ -393,7 +409,7 @@ export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
         {rightSlot && <div className="shrink-0 flex items-center gap-2">{rightSlot}</div>}
       </div>
 
-      <div className="min-w-0 space-y-1">
+      <div ref={sentinelRef} className="min-w-0 space-y-1">
         {eyebrow && (
           <span className="text-[12px] font-semibold text-[#64748B] dark:text-slate-400 block">
             {eyebrow}

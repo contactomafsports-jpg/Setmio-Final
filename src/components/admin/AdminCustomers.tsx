@@ -190,7 +190,7 @@ export const NewCustomerPage: React.FC<{ onBack?: () => void }> = ({ onBack }) =
     <div className="max-w-3xl mx-auto w-full space-y-5 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       <AdminFormHeader
         title="Nuevo cliente"
-        eyebrow="Clientes"
+        eyebrow="Clientes y grupos"
         onBack={handleBack}
       />
 
@@ -705,7 +705,7 @@ export const AdminCustomers: React.FC = () => {
   }, [customerList, selectedCustomerId, setSelectedCustomerId]);
 
   const handleSelectCustomer = (customer: CustomerItem) => {
-    saveScrollSnapshot('origin:customers');
+    saveScrollSnapshot('origin:customers_profile');
     setSelectedCustomer(customer);
     setSelectedCustomerId(customer.id);
     const slug = customer.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
@@ -1050,9 +1050,13 @@ export const AdminCustomers: React.FC = () => {
           }
           if (typeof window !== 'undefined') {
             window.history.pushState({}, '', buildClubAdminPath('/gestion/clientes', currentTenant.slug));
-            const savedY = consumeScrollSnapshot('origin:customers');
+            const savedY = consumeScrollSnapshot('origin:customers_profile');
             if (typeof savedY === 'number') {
-              requestAnimationFrame(() => window.scrollTo({ top: savedY, left: 0, behavior: 'instant' }));
+              requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                  window.scrollTo({ top: savedY, left: 0, behavior: 'instant' });
+                });
+              });
             } else {
               window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
             }
@@ -1066,7 +1070,7 @@ export const AdminCustomers: React.FC = () => {
     <div className="max-w-7xl mx-auto pb-24 sm:pb-16 space-y-7 sm:space-y-8 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
       {/* Cabecera Estándar con Selector de Sede Unificado (Filtro con Todas) */}
       <AdminSectionHeader
-        title={crmSubTab === 'members' ? 'Clientes' : 'Grupo'}
+        title="Clientes y grupos"
         allowAllVenues={true}
         rightSlot={
           crmSubTab === 'members' ? (
@@ -1508,7 +1512,7 @@ export const AdminCustomers: React.FC = () => {
                                 : group.category === 'academy'
                                 ? 'Escuela Tardes'
                                 : group.category === 'venue'
-                                ? 'Sede Central'
+                                ? 'Sede Narón'
                                 : 'Competición'}
                             </span>
 
@@ -1685,7 +1689,7 @@ export const AdminCustomers: React.FC = () => {
             <input
               type="text"
               required
-              placeholder="Ej: Nivel 3.5 a 4.0, Escuela Tardes, Jugadores Sede Central..."
+              placeholder="Ej: Nivel 3.5 a 4.0, Escuela Tardes, Jugadores Sede Narón..."
               value={newGroupName}
               onChange={(e) => setNewGroupName(e.target.value)}
               className={ADMIN_INPUT_CLASS}

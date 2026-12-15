@@ -3,7 +3,6 @@ import { useApp } from '../../context/AppContext';
 import { checkPermission } from '../../lib/permissions';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { AdminHorizontalScroll } from './AdminUI';
-import { AdminHorizontalScroll } from './AdminUI';
 import {
   AiChannelId,
   AiConversacion,

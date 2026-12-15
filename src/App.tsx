@@ -872,14 +872,18 @@ export function App() {
       if (adminTab === 'agenda' && shouldRestoreAgendaScroll) {
         setShouldRestoreAgendaScroll(false);
         requestAnimationFrame(() => {
-          window.scrollTo({ top: agendaScrollY, left: 0, behavior: 'instant' });
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: agendaScrollY, left: 0, behavior: 'instant' });
+          });
         });
         return;
       }
       const savedOriginScroll = consumeScrollSnapshot(`origin:${adminTab}`);
       if (savedOriginScroll !== null) {
         requestAnimationFrame(() => {
-          window.scrollTo({ top: savedOriginScroll, left: 0, behavior: 'instant' });
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: savedOriginScroll, left: 0, behavior: 'instant' });
+          });
         });
         return;
       }

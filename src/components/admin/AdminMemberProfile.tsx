@@ -290,10 +290,6 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 Nivel {liveMember.level.toFixed(2)}
               </span>
               <span className="text-slate-300 dark:text-slate-700">·</span>
-              <span className="font-semibold">
-                {liveMember.isMember ? `Socio ${liveMember.memberNum}` : 'No socio'}
-              </span>
-              <span className="text-slate-300 dark:text-slate-700">·</span>
               <span>
                 {liveMember.position || 'Revés'} ({liveMember.hand || 'Diestro'})
               </span>
