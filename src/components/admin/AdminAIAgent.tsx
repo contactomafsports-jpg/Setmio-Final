@@ -790,13 +790,15 @@ export function AdminAIAgent() {
         aria-label="Secciones de Agente IA"
         className="pb-3 border-b border-slate-200/80 dark:border-[#1A314D]"
       >
-        <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-1.5">
+        <AdminHorizontalScroll fadeSurface="page" activeKey={activeSubTab} trackClassName="flex items-center gap-1.5">
           {subTabs.map((tab) => {
             const isActive = activeSubTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => setActiveSubTab(tab.id)}
                 className={`min-h-[38px] px-4 py-2 rounded-full text-xs sm:text-[13px] font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
                   isActive

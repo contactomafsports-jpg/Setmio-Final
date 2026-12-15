@@ -1724,7 +1724,7 @@ export const AdminCafePOS: React.FC<{
           ====================================================================== */}
       {!liveProductDetail && isCatalogManagementOpen && (
         <div className="space-y-4 animate-in fade-in duration-150" data-level="2">
-          <div className="max-w-6xl mx-auto space-y-5">
+          <div className="space-y-5">
             <AdminSectionHeader
               variant="secondary"
               title="Productos"
@@ -1965,23 +1965,28 @@ export const AdminCafePOS: React.FC<{
           <div className="flex items-center justify-between gap-2.5 pb-1">
             <AdminHorizontalScroll
               fadeSurface="page"
+              activeKey={activeCategory}
               className="min-w-0 flex-1"
               trackClassName="flex items-center gap-2"
             >
-              {categories.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setActiveCategory(c)}
-                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-sm transition cursor-pointer shrink-0 font-bold ${
-                    activeCategory === c
-                      ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white border border-[#E5E7EB] dark:border-[#1A314D]'
-                  }`}
-                >
-                  {c === 'all' ? 'Todos los Artículos' : c}
-                </button>
-              ))}
+              {categories.map((c) => {
+                const isActive = activeCategory === c;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setActiveCategory(c)}
+                    className={`min-h-[38px] px-4 py-1.5 rounded-full text-sm transition cursor-pointer shrink-0 font-bold ${
+                      isActive
+                        ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
+                        : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white border border-[#E5E7EB] dark:border-[#1A314D]'
+                    }`}
+                  >
+                    {c === 'all' ? 'Todos los Artículos' : c}
+                  </button>
+                );
+              })}
             </AdminHorizontalScroll>
 
             <div className="flex items-center gap-1.5 shrink-0">
@@ -2342,7 +2347,7 @@ export const AdminCafePOS: React.FC<{
           ====================================================================== */}
       {!liveProductDetail && transactionsModalOpen && (
         <div className="space-y-4 animate-in fade-in duration-150" data-level="2">
-          <div className="max-w-6xl mx-auto space-y-5">
+          <div className="space-y-5">
             <AdminSectionHeader
               variant="secondary"
               title="Pagos"
@@ -3693,19 +3698,28 @@ export const AdminCafePOS: React.FC<{
                             {/* Presets rápidos */}
                             <AdminHorizontalScroll
                               fadeSurface="card"
+                              activeKey={catProductForm.imageUrl}
                               className="min-w-0 flex-1 mr-2"
                               trackClassName="flex items-center gap-1.5"
                             >
-                              {CAFE_PRESET_PRODUCT_IMAGES.slice(0, 3).map((p) => (
-                                <button
-                                  key={p.label}
-                                  type="button"
-                                  onClick={() => setCatProductForm({ ...catProductForm, imageUrl: p.url })}
-                                  className="text-[10px] px-2.5 py-1 rounded-full bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0 font-semibold hover:bg-slate-300 cursor-pointer"
-                                >
-                                  {p.label}
-                                </button>
-                              ))}
+                              {CAFE_PRESET_PRODUCT_IMAGES.slice(0, 3).map((p) => {
+                                const isSelected = catProductForm.imageUrl === p.url;
+                                return (
+                                  <button
+                                    key={p.label}
+                                    type="button"
+                                    aria-pressed={isSelected}
+                                    onClick={() => setCatProductForm({ ...catProductForm, imageUrl: p.url })}
+                                    className={`text-[10px] px-2.5 py-1 rounded-full shrink-0 font-semibold cursor-pointer transition ${
+                                      isSelected
+                                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                                        : 'bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300'
+                                    }`}
+                                  >
+                                    {p.label}
+                                  </button>
+                                );
+                              })}
                             </AdminHorizontalScroll>
 
                             <button

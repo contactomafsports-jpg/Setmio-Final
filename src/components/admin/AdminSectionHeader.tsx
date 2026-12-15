@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Building2, Check, ChevronDown, Layers } from 'lucide-react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Building2, Check, ChevronDown, Layers } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
@@ -56,7 +56,9 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
   const [isVenueSelectorOpen, setIsVenueSelectorOpen] = useState(false);
   const venueSelectorRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const secondarySentinelRef = useRef<HTMLDivElement>(null);
+  const [measuredSelectorTopMargin, setMeasuredSelectorTopMargin] = useState<number | null>(null);
 
   const accessibleVenues = getAccessibleVenues();
   const concreteVenues = accessibleVenues.filter((v) => v.id !== 'all');
@@ -122,12 +124,12 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     const observer = new IntersectionObserver(
       ([entry]) => {
         setHeaderSync({
-          isTitleCollapsed: !entry.isIntersecting && entry.boundingClientRect.top < 16,
+          isTitleCollapsed: !entry.isIntersecting && entry.boundingClientRect.top < 64,
         });
       },
       {
         root: null,
-        rootMargin: '-12px 0px 0px 0px',
+        rootMargin: '-56px 0px 0px 0px',
         threshold: 0,
       }
     );
@@ -159,19 +161,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     setIsVenueSelectorOpen(false);
   };
 
-  const effectiveLeftSlot =
-    leftSlot ||
-    (resolvedBack ? (
-      <button
-        type="button"
-        onClick={resolvedBack}
-        className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer active:scale-95 shrink-0"
-        title="Volver"
-        aria-label="Volver"
-      >
-        <ArrowLeft className="w-5 h-5" />
-      </button>
-    ) : null);
+  const effectiveLeftSlot = leftSlot || null;
 
   const effectiveVenueObj = !allowAllVenues
     ? concreteVenues.find((v) => v.id === operationalVenueId) || concreteVenues[0] || selectedVenue
@@ -315,9 +305,65 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   const contextRightNode = dashboardContextNode || rightDatum;
 
   const compactHeaderGap = !eyebrow && !titleBadge && Boolean(rightSlot);
+  const hasSelectorRow = Boolean(venueButtonNode || (isPrincipal ? contextRightNode : rightDatum));
+
+  // Garantiza la misma distancia exacta (10px = mt-2.5 en Inicio) entre el título h1 y la fila del selector de sede
+  useLayoutEffect(() => {
+    if (isDashboard || !hasSelectorRow) {
+      setMeasuredSelectorTopMargin(null);
+      return;
+    }
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const computeExactGap = () => {
+      const titleRow = section.firstElementChild as HTMLElement | null;
+      const h1El = section.querySelector('h1');
+      if (!titleRow || !h1El) return;
+      const rowRect = titleRow.getBoundingClientRect();
+      const h1Rect = h1El.getBoundingClientRect();
+      const slackBelowH1 = Math.max(0, rowRect.bottom - h1Rect.bottom);
+      const neededMargin = Math.max(0, Math.round((10 - slackBelowH1) * 10) / 10);
+      setMeasuredSelectorTopMargin((prev) => (prev === neededMargin ? prev : neededMargin));
+    };
+
+    computeExactGap();
+    let cancelled = false;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) computeExactGap();
+      });
+    }
+    let resizeObs: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObs = new ResizeObserver(computeExactGap);
+      resizeObs.observe(section);
+      const h1El = section.querySelector('h1');
+      if (h1El) resizeObs.observe(h1El);
+    }
+    window.addEventListener('resize', computeExactGap);
+    return () => {
+      cancelled = true;
+      resizeObs?.disconnect();
+      window.removeEventListener('resize', computeExactGap);
+    };
+  }, [isDashboard, hasSelectorRow, isPrincipal, title, eyebrow, Boolean(rightSlot), Boolean(titleBadge), wrapActionsBelowOnMobile]);
+
+  const selectorRowMarginClass = isDashboard
+    ? 'mt-2.5'
+    : measuredSelectorTopMargin === null
+      ? compactHeaderGap
+        ? 'mt-[1px] sm:mt-[2.5px]'
+        : 'mt-2.5'
+      : '';
+  const selectorRowMarginStyle =
+    !isDashboard && measuredSelectorTopMargin !== null
+      ? { marginTop: `${measuredSelectorTopMargin}px` }
+      : undefined;
 
   return (
     <section
+      ref={sectionRef}
       className={isDashboard ? 'pt-0.5' : undefined}
       data-purpose="header-section"
     >
@@ -341,9 +387,8 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
           />
           {(venueButtonNode || contextRightNode) && (
             <div
-              className={`flex items-center justify-between gap-2.5 min-w-0 ${
-                compactHeaderGap ? 'mt-[1px] sm:mt-0.5' : 'mt-2.5'
-              }`}
+              className={`flex items-center justify-between gap-2.5 min-w-0 ${selectorRowMarginClass}`}
+              style={selectorRowMarginStyle}
             >
               <div className="min-w-0">{venueButtonNode}</div>
               {contextRightNode && <div className="shrink-0">{contextRightNode}</div>}
@@ -356,12 +401,11 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
       ) : (
         <>
           <div
-            ref={secondarySentinelRef}
             className={`flex ${compactHeaderGap ? 'items-center' : 'items-start'} justify-between gap-3 min-w-0`}
           >
             <div className={`flex ${compactHeaderGap ? 'items-center' : 'items-start'} gap-3 min-w-0 flex-1`}>
               {effectiveLeftSlot && <div className="shrink-0">{effectiveLeftSlot}</div>}
-              <div className="min-w-0 flex-1 space-y-1.5">
+              <div ref={secondarySentinelRef} className="min-w-0 flex-1 space-y-1.5">
                 {eyebrow && (
                   <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
                     {eyebrow}
@@ -388,9 +432,8 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
 
           {(venueButtonNode || rightDatum) && (
             <div
-              className={`flex items-center justify-between gap-2.5 min-w-0 ${
-                compactHeaderGap ? 'mt-[1px] sm:mt-0.5' : 'mt-2.5'
-              }`}
+              className={`flex items-center justify-between gap-2.5 min-w-0 ${selectorRowMarginClass}`}
+              style={selectorRowMarginStyle}
             >
               <div className="min-w-0">{venueButtonNode}</div>
               {rightDatum && <div className="shrink-0">{rightDatum}</div>}

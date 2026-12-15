@@ -1726,11 +1726,12 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
             </span>
           </div>
 
-          <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-1.5 pb-1 text-xs">
+          <AdminHorizontalScroll fadeSurface="page" activeKey={previewPageId} trackClassName="flex items-center gap-1.5 pb-1 text-xs">
             {pagesList.map((p) => (
               <button
                 key={p.id}
                 type="button"
+                aria-pressed={previewPageId === p.id}
                 onClick={() => setPreviewPageId(p.id)}
                 className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   previewPageId === p.id

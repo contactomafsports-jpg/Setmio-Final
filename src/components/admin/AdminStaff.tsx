@@ -1523,9 +1523,15 @@ export const AdminStaff: React.FC<{
                 </div>
               </div>
 
-              <AdminHorizontalScroll fadeSurface="card" className="min-w-0 shrink-0 max-w-full" trackClassName="flex items-center gap-1.5">
+              <AdminHorizontalScroll
+                fadeSurface="card"
+                activeKey={currentUser.assignedVenueIds?.join(',') || 'all'}
+                className="min-w-0 shrink-0 max-w-full"
+                trackClassName="flex items-center gap-1.5"
+              >
                 <button
                   type="button"
+                  aria-pressed={!currentUser.assignedVenueIds?.length || currentUser.assignedVenueIds.includes('all')}
                   onClick={() => setUserAssignedVenues(['all'])}
                   className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
                     !currentUser.assignedVenueIds?.length || currentUser.assignedVenueIds.includes('all')
@@ -1536,17 +1542,16 @@ export const AdminStaff: React.FC<{
                   Todas las sedes
                 </button>
                 {realVenues.map((rv) => {
-                  const isAssigned =
-                    !currentUser.assignedVenueIds?.length ||
-                    currentUser.assignedVenueIds.includes('all') ||
-                    currentUser.assignedVenueIds.includes(rv.id);
+                  const isAssignedSingle =
+                    Boolean(currentUser.assignedVenueIds?.length === 1 && currentUser.assignedVenueIds[0] === rv.id);
                   return (
                     <button
                       key={rv.id}
                       type="button"
+                      aria-pressed={isAssignedSingle}
                       onClick={() => setUserAssignedVenues([rv.id])}
                       className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
-                        isAssigned && currentUser.assignedVenueIds?.length === 1 && currentUser.assignedVenueIds[0] === rv.id
+                        isAssignedSingle
                           ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                           : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                       }`}
@@ -1563,14 +1568,17 @@ export const AdminStaff: React.FC<{
               3. NAVEGACIÓN POR PESTAÑAS DEL MÓDULO (DESLIZABLE TÁCTIL)
               ====================================================================== */}
           <AdminHorizontalScroll
-            fadeSurface="page"
-            className="p-1 bg-slate-100 dark:bg-[#071220] rounded-full border border-slate-200/80 dark:border-[#1A314D] shadow-2xs"
+            fadeSurface="track"
+            activeKey={activeTab}
+            className="p-1 bg-[#E5E7EB]/60 dark:bg-[#071220] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs overflow-hidden"
             trackClassName="flex items-center gap-1"
           >
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'directorio'}
               onClick={() => setActiveTab('directorio')}
-              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 snap-start ${
+              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'directorio'
                   ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1582,8 +1590,10 @@ export const AdminStaff: React.FC<{
 
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'turnos'}
               onClick={() => setActiveTab('turnos')}
-              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 snap-start ${
+              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'turnos'
                   ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1595,8 +1605,10 @@ export const AdminStaff: React.FC<{
 
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'asignaciones'}
               onClick={() => setActiveTab('asignaciones')}
-              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 snap-start ${
+              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'asignaciones'
                   ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1608,8 +1620,10 @@ export const AdminStaff: React.FC<{
 
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'auditoria'}
               onClick={() => setActiveTab('auditoria')}
-              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 snap-start ${
+              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                 activeTab === 'auditoria'
                   ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'

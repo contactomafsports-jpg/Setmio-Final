@@ -711,7 +711,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
       {activeTab === 'logs' && (
         <div className="space-y-4 animate-in fade-in duration-150 motion-reduce:animate-none">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <AdminHorizontalScroll fadeSurface="page" className="min-w-0 flex-1" trackClassName="flex items-center gap-1.5">
+            <AdminHorizontalScroll fadeSurface="page" activeKey={logTypeFilter} className="min-w-0 flex-1" trackClassName="flex items-center gap-1.5">
               {(
                 [
                   { id: 'all', label: 'Todos' },
@@ -722,6 +722,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                 <button
                   key={chip.id}
                   type="button"
+                  aria-pressed={logTypeFilter === chip.id}
                   onClick={() => setLogTypeFilter(chip.id)}
                   className={`${ADMIN_CHIP_BASE} ${
                     logTypeFilter === chip.id ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE

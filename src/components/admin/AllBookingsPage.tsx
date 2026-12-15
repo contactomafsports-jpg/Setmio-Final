@@ -479,7 +479,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           ====================================================================== */}
       <section
         aria-label="Buscador y filtros rápidos de reservas"
-        className="sticky top-14 z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-[22px] border border-slate-200/90 dark:border-[#1A314D] p-3.5 sm:p-4 shadow-sm space-y-3"
+        className="sticky top-[57px] z-20 bg-white/95 dark:bg-[#0E2239]/95 backdrop-blur-md rounded-[22px] border border-slate-200/90 dark:border-[#1A314D] p-3.5 sm:p-4 shadow-sm space-y-3"
       >
         {/* Fila 1: Buscador + Botón Filtros en la misma fila */}
         <div className="flex items-center gap-2">
@@ -523,6 +523,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         {/* Fila 2: Presets de fecha */}
         <AdminHorizontalScroll
           fadeSurface="card"
+          activeKey={datePreset}
           trackClassName="flex items-center gap-2 pb-0.5"
         >
           {[
@@ -536,6 +537,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               <button
                 key={preset.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => {
                   setDatePreset(preset.id);
                   if (preset.id === 'today') setCustomDate(todayStr);

@@ -90,7 +90,6 @@ export const AdminAgenda: React.FC = () => {
     currentUser,
     venues,
     operationalVenueId,
-    isConsolidatedView,
     currentView,
     adminTab,
     setAdminTab,
@@ -542,23 +541,17 @@ export const AdminAgenda: React.FC = () => {
                   </span>
                 </div>
 
-                {displayedCourts.map((court, idx) => {
+                {displayedCourts.map((court) => {
                   const venueInfo = getVenueBadgeInfo(court.venueId);
                   const shortCourt = cleanCourtDisplayName(court.name);
                   const surfaceShort = getShortSurfaceLabel(court.courtType);
-                  const prevCourt = idx > 0 ? displayedCourts[idx - 1] : null;
-                  const startsNewVenue = Boolean(
-                    isConsolidatedView && prevCourt && prevCourt.venueId !== court.venueId
-                  );
 
                   return (
                     <button
                       key={court.id}
                       type="button"
                       onClick={() => setSelectedCourtInfo(court)}
-                      className={`w-[104px] sm:w-[132px] shrink-0 snap-start px-2.5 py-2.5 border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0 flex flex-col justify-center gap-0.5 text-left hover:bg-slate-50/90 dark:hover:bg-[#132A45]/60 transition cursor-pointer ${
-                        startsNewVenue ? 'border-l-2 border-l-[#0B1A2D]/25 dark:border-l-white/25' : ''
-                      }`}
+                      className="w-[104px] sm:w-[132px] shrink-0 snap-start px-2.5 py-2.5 border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0 flex flex-col justify-center gap-0.5 text-left hover:bg-slate-50/90 dark:hover:bg-[#132A45]/60 transition cursor-pointer"
                       title={`Ver detalle de ${shortCourt}`}
                     >
                       <div className="flex items-center justify-between gap-1 w-full min-w-0">
@@ -569,9 +562,7 @@ export const AdminAgenda: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-1 text-[11px] font-medium text-[#64748B] dark:text-slate-400 min-w-0 w-full">
                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${venueInfo.dot}`} />
-                        <span className="truncate">
-                          {isConsolidatedView ? `${venueInfo.name} · ${surfaceShort}` : surfaceShort}
-                        </span>
+                        <span className="truncate">{surfaceShort}</span>
                       </div>
                     </button>
                   );
@@ -616,20 +607,14 @@ export const AdminAgenda: React.FC = () => {
                 </div>
 
                 {/* Columnas por Pista (104px móvil / 132px sm+) */}
-                {displayedCourts.map((court, idx) => {
+                {displayedCourts.map((court) => {
                   const courtBookings = bookingsByCourt.get(court.id) || [];
                   const venueInfo = getVenueBadgeInfo(court.venueId);
-                  const prevCourt = idx > 0 ? displayedCourts[idx - 1] : null;
-                  const startsNewVenue = Boolean(
-                    isConsolidatedView && prevCourt && prevCourt.venueId !== court.venueId
-                  );
 
                   return (
                     <div
                       key={court.id}
-                      className={`relative w-[104px] sm:w-[132px] shrink-0 snap-start border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0 ${
-                        startsNewVenue ? 'border-l-2 border-l-[#0B1A2D]/25 dark:border-l-white/25' : ''
-                      }`}
+                      className="relative w-[104px] sm:w-[132px] shrink-0 snap-start border-r border-slate-100 dark:border-[#1A314D]/70 last:border-r-0"
                     >
                       {TIME_SLOTS.map((slot) => {
                         const slotDisabled = isSlotPast(slot);
@@ -823,6 +808,7 @@ export const AdminAgenda: React.FC = () => {
 
         <AdminHorizontalScroll
           fadeSurface="page"
+          activeKey={agendaStatusFilter}
           trackClassName="flex items-center gap-2 pb-0.5"
         >
           {[
@@ -836,6 +822,7 @@ export const AdminAgenda: React.FC = () => {
               <button
                 key={chip.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setAgendaStatusFilter(chip.id)}
                 className={`${ADMIN_CHIP_BASE} ${active ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE}`}
               >

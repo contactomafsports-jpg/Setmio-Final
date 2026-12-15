@@ -968,6 +968,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         {/* NAVEGACIÓN POR SUBPESTAÑAS DE LA FICHA DEL EQUIPO */}
         <AdminHorizontalScroll
           fadeSurface="page"
+          activeKey={activeTeamTab}
           className="border-b border-slate-200 dark:border-[#1A314D]"
           trackClassName="flex items-center gap-1 pb-1"
         >
@@ -985,6 +986,8 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => setActiveTeamTab(tab.id as any)}
                 className={`flex items-center gap-2 px-4 py-3 text-xs font-bold whitespace-nowrap shrink-0 border-b-2 transition cursor-pointer ${
                   isActive

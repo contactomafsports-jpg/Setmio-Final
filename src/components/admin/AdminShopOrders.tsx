@@ -1329,11 +1329,17 @@ export const AdminShopOrders: React.FC<{
 
                     {detailGallery.length > 0 && (
                       <div className="pt-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2 overflow-x-auto">
+                        <AdminHorizontalScroll
+                          fadeSurface="deep"
+                          activeKey={activeDetailImageIdx}
+                          className="min-w-0 flex-1"
+                          trackClassName="flex items-center gap-2 py-0.5"
+                        >
                           {detailGallery.map((thumbUrl, tIdx) => (
                             <button
                               key={`${thumbUrl.slice(0, 28)}-${tIdx}`}
                               type="button"
+                              aria-pressed={tIdx === activeDetailImageIdx}
                               onClick={() => setActiveDetailImageIdx(tIdx)}
                               className={`w-12 h-12 rounded-xl overflow-hidden border-2 transition shrink-0 cursor-pointer ${
                                 tIdx === activeDetailImageIdx
@@ -1350,7 +1356,7 @@ export const AdminShopOrders: React.FC<{
                               />
                             </button>
                           ))}
-                        </div>
+                        </AdminHorizontalScroll>
                         <span className="text-[11px] font-semibold text-slate-300 tabular-nums">
                           Multimedia {Math.min(activeDetailImageIdx + 1, detailGallery.length)}/{detailGallery.length}
                         </span>
@@ -1797,6 +1803,7 @@ export const AdminShopOrders: React.FC<{
 
               <AdminHorizontalScroll
                 fadeSurface="page"
+                activeKey={selectedCategory}
                 trackClassName="flex items-center gap-2"
               >
                 {[
@@ -1808,6 +1815,7 @@ export const AdminShopOrders: React.FC<{
                   <button
                     key={cat.id}
                     type="button"
+                    aria-pressed={selectedCategory === cat.id}
                     onClick={() => setSelectedCategory(cat.id)}
                     className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                       selectedCategory === cat.id
@@ -1997,6 +2005,7 @@ export const AdminShopOrders: React.FC<{
 
             <AdminHorizontalScroll
               fadeSurface="page"
+              activeKey={orderStatusFilter}
               trackClassName="flex items-center gap-2"
             >
               {([
@@ -2008,6 +2017,7 @@ export const AdminShopOrders: React.FC<{
                 <button
                   key={st.id}
                   type="button"
+                  aria-pressed={orderStatusFilter === st.id}
                   onClick={() => setOrderStatusFilter(st.id)}
                   className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                     orderStatusFilter === st.id

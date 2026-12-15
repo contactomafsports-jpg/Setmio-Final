@@ -723,11 +723,13 @@ export const AdminTournaments: React.FC = () => {
     if (target && typeof IntersectionObserver !== 'undefined') {
       observer = new IntersectionObserver(
         ([entry]) => {
-          setHeaderSync({ isTitleCollapsed: !entry.isIntersecting });
+          setHeaderSync({
+            isTitleCollapsed: !entry.isIntersecting && entry.boundingClientRect.top < 64,
+          });
         },
         {
           threshold: 0,
-          rootMargin: '-64px 0px 0px 0px',
+          rootMargin: '-56px 0px 0px 0px',
         }
       );
       observer.observe(target);
@@ -1636,6 +1638,7 @@ export const AdminTournaments: React.FC = () => {
 
                 <AdminHorizontalScroll
                   fadeSurface="page"
+                  activeKey={statusFilter}
                   trackClassName="flex items-center gap-2"
                 >
                   {[
@@ -1647,6 +1650,7 @@ export const AdminTournaments: React.FC = () => {
                     <button
                       key={f.id}
                       type="button"
+                      aria-pressed={statusFilter === f.id}
                       onClick={() => setStatusFilter(f.id as typeof statusFilter)}
                       className={`${ADMIN_CHIP_BASE} tabular-nums ${
                         statusFilter === f.id ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
@@ -1812,13 +1816,15 @@ export const AdminTournaments: React.FC = () => {
                   </div>
 
                   <AdminHorizontalScroll
-                    fadeSurface="page"
+                    fadeSurface="card"
+                    activeKey={selectedRankingCategoryFilter}
                     trackClassName="flex items-center gap-2"
                   >
                     {rankingCategoryOptions.map((rFilter) => (
                       <button
                         key={rFilter.id}
                         type="button"
+                        aria-pressed={selectedRankingCategoryFilter === rFilter.id}
                         onClick={() => setSelectedRankingCategoryFilter(rFilter.id)}
                         className={`${ADMIN_CHIP_BASE} tabular-nums ${
                           selectedRankingCategoryFilter === rFilter.id
@@ -2077,6 +2083,7 @@ export const AdminTournaments: React.FC = () => {
               <div className="pt-3 border-t border-white/12">
                 <AdminHorizontalScroll
                   fadeSurface="deep"
+                  activeKey={detailSubTab}
                   trackClassName="flex items-center gap-1.5 text-xs font-bold"
                 >
                   {[
@@ -2093,6 +2100,8 @@ export const AdminTournaments: React.FC = () => {
                       <button
                         key={tab.id}
                         type="button"
+                        role="tab"
+                        aria-selected={isActive}
                         onClick={() => setDetailSubTab(tab.id)}
                         className={`min-h-[38px] px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0 tabular-nums ${
                           isActive
@@ -2271,10 +2280,12 @@ export const AdminTournaments: React.FC = () => {
                 </div>
                 <AdminHorizontalScroll
                   fadeSurface="page"
+                  activeKey={inscriptionCategoryFilter}
                   trackClassName="flex items-center gap-2"
                 >
                   <button
                     type="button"
+                    aria-pressed={inscriptionCategoryFilter === 'all'}
                     onClick={() => setInscriptionCategoryFilter('all')}
                     className={`${ADMIN_CHIP_BASE} tabular-nums ${
                       inscriptionCategoryFilter === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
@@ -2288,6 +2299,7 @@ export const AdminTournaments: React.FC = () => {
                       <button
                         key={cat.name}
                         type="button"
+                        aria-pressed={inscriptionCategoryFilter === cat.name}
                         onClick={() => setInscriptionCategoryFilter(cat.name)}
                         className={`${ADMIN_CHIP_BASE} tabular-nums ${
                           inscriptionCategoryFilter === cat.name ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
@@ -2445,12 +2457,14 @@ export const AdminTournaments: React.FC = () => {
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <AdminHorizontalScroll
                   fadeSurface="page"
+                  activeKey={activeCategoryName}
                   trackClassName="flex items-center gap-2 py-0.5"
                 >
                   {selectedTournament.categories.map((cat) => (
                     <button
                       key={cat.name}
                       type="button"
+                      aria-pressed={activeCategoryName === cat.name}
                       onClick={() => setSelectedDrawCategory(cat.name)}
                       className={`${ADMIN_CHIP_BASE} ${
                         activeCategoryName === cat.name ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
@@ -3273,6 +3287,7 @@ export const AdminTournaments: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <AdminHorizontalScroll
                   fadeSurface="page"
+                  activeKey={scheduleStatusFilter}
                   trackClassName="flex items-center gap-2"
                 >
                   {[
@@ -3284,6 +3299,7 @@ export const AdminTournaments: React.FC = () => {
                     <button
                       key={f.id}
                       type="button"
+                      aria-pressed={scheduleStatusFilter === f.id}
                       onClick={() => setScheduleStatusFilter(f.id as typeof scheduleStatusFilter)}
                       className={`${ADMIN_CHIP_BASE} tabular-nums ${
                         scheduleStatusFilter === f.id ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE

@@ -283,6 +283,11 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               eyebrow={liveMember.isMember ? `Socio ${liveMember.memberNum}` : 'Cliente'}
               title={liveMember.name}
               onBack={onBack}
+              badge={
+                <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap">
+                  Nivel {liveMember.level.toFixed(2)}
+                </span>
+              }
             />
 
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">

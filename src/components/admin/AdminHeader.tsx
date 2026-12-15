@@ -72,45 +72,10 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
   const showCollapsedTitle = isTitleCollapsed && Boolean(stickyTitle);
 
-  // Secundaria: barra fija con volver + título + dato relevante derecha SOLO cuando el título sale de pantalla
-  if (pageArchetype === 'secundaria') {
-    if (!showCollapsedTitle) {
-      return null;
-    }
-    const secondaryBack =
-      backAction || (() => (onSelectTab ? onSelectTab('dashboard') : setAdminTab('dashboard')));
-
-    return (
-      <header
-        className={`fixed top-0 left-0 right-0 ${
-          isSidebarCollapsed ? 'md:left-[76px]' : 'md:left-64'
-        } z-40 h-14 px-3.5 sm:px-6 flex items-center justify-between gap-2.5 bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D] shadow-2xs animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none transition-[left] duration-200`}
-      >
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={secondaryBack}
-            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
-            title="Volver"
-            aria-label="Volver"
-          >
-            <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
-          </button>
-          <span className="text-[14px] sm:text-[15px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight break-words line-clamp-1">
-            {stickyTitle}
-          </span>
-        </div>
-
-        {statusBadge && (
-          <div className="flex items-center gap-2 shrink-0">{statusBadge}</div>
-        )}
-      </header>
-    );
-  }
-
-  const isSubPageMode = pageArchetype === 'detalle' || pageArchetype === 'formulario';
+  const isSubPageMode =
+    pageArchetype === 'secundaria' || pageArchetype === 'detalle' || pageArchetype === 'formulario';
   const effectiveBackAction =
-    pageArchetype === 'detalle'
+    pageArchetype === 'secundaria' || pageArchetype === 'detalle'
       ? backAction || (() => (onSelectTab ? onSelectTab('dashboard') : setAdminTab('dashboard')))
       : null;
 
@@ -124,7 +89,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               <button
                 type="button"
                 onClick={effectiveBackAction}
-                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
                 title="Volver"
                 aria-label="Volver"
               >
@@ -136,45 +101,27 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
               </div>
             )}
-            <span
-              className={`text-[14.5px] sm:text-[15px] leading-tight font-bold text-[#0B1A2D] dark:text-white tracking-tight truncate transition-all duration-200 motion-reduce:transition-none ${
-                showCollapsedTitle
-                  ? 'opacity-100 translate-y-0'
-                  : 'opacity-0 translate-y-1 pointer-events-none absolute left-14'
-              }`}
-              aria-hidden={!showCollapsedTitle}
-            >
-              {stickyTitle}
-            </span>
+            {showCollapsedTitle && (
+              <span className="text-[14.5px] sm:text-[15px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate animate-in fade-in duration-150 motion-reduce:animate-none">
+                {stickyTitle}
+              </span>
+            )}
           </div>
         ) : (
           <div className="relative flex items-center min-w-0 min-h-10 flex-1">
-            {/* Brand wordmark (default on non-scrolled top) */}
-            <button
-              type="button"
-              onClick={() => onSelectTab?.('dashboard')}
-              className={`inline-flex min-w-0 max-w-[140px] sm:max-w-[170px] items-center rounded-md p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229] transition-all duration-200 motion-reduce:transition-none cursor-pointer ${
-                showCollapsedTitle
-                  ? 'opacity-0 -translate-y-1 pointer-events-none absolute left-0'
-                  : 'opacity-100 translate-y-0'
-              }`}
-              title="Ir al inicio"
-              aria-label="Ir al inicio"
-            >
-              <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
-            </button>
-
-            {/* Título de sección al hacer scroll en vistas principales (sin logo) */}
-            {pageArchetype === 'principal' && (
-              <div
-                className={`inline-flex items-center min-w-0 max-w-full transition-all duration-200 motion-reduce:transition-none ${
-                  showCollapsedTitle
-                    ? 'opacity-100 translate-y-0'
-                    : 'opacity-0 translate-y-1 pointer-events-none absolute left-0'
-                }`}
-                aria-hidden={!showCollapsedTitle}
+            {!showCollapsedTitle ? (
+              <button
+                type="button"
+                onClick={() => onSelectTab?.('dashboard')}
+                className="inline-flex min-w-0 max-w-[140px] sm:max-w-[170px] items-center rounded-md p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229] cursor-pointer animate-in fade-in duration-150 motion-reduce:animate-none"
+                title="Ir al inicio"
+                aria-label="Ir al inicio"
               >
-                <span className="text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight whitespace-nowrap">
+                <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
+              </button>
+            ) : (
+              <div className="inline-flex items-center min-w-0 max-w-full animate-in fade-in duration-150 motion-reduce:animate-none">
+                <span className="text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate">
                   {stickyTitle || 'Inicio'}
                 </span>
               </div>
@@ -248,10 +195,16 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         )}
       </div>
 
-      {/* Right: Reduced bar in detail/form mode vs unified top bar actions */}
+      {/* Right: Empty on sub-pages until scroll reveals datum; unified actions on principal */}
       {isSubPageMode ? (
         <div className="flex items-center gap-2 shrink-0">
-          {pageArchetype === 'detalle' && statusBadge ? statusBadge : null}
+          {(pageArchetype === 'secundaria' || pageArchetype === 'detalle') &&
+          showCollapsedTitle &&
+          statusBadge ? (
+            <div className="animate-in fade-in duration-150 motion-reduce:animate-none">
+              {statusBadge}
+            </div>
+          ) : null}
         </div>
       ) : (
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">

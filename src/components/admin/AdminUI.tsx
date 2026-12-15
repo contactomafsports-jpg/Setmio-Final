@@ -315,7 +315,7 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
   variant = 'detalle',
   className = '',
 }) => {
-  const sentinelRef = useRef<HTMLDivElement>(null);
+  const titleTriggerRef = useRef<HTMLDivElement>(null);
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
   const badgeRef = useRef(badge);
@@ -346,7 +346,7 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
   }, [title, compactTitle, variant, hasBack, badgeSig, setHeaderSync, stableBackAction]);
 
   useEffect(() => {
-    const el = sentinelRef.current;
+    const el = titleTriggerRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -366,10 +366,9 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
 
   return (
     <div
-      ref={sentinelRef}
       className={`flex ${!eyebrow && !badge && rightSlot ? 'items-center' : 'items-start'} justify-between gap-3 ${className}`}
     >
-      <div className="min-w-0 flex-1 space-y-1.5">
+      <div ref={titleTriggerRef} className="min-w-0 flex-1 space-y-1.5">
         {eyebrow && (
           <span className="text-[12.5px] font-semibold text-[#64748B] dark:text-slate-400 block break-words">
             {eyebrow}
@@ -388,16 +387,39 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
 };
 
 /* ============================================================================
-   HORIZONTAL SCROLL CON PEEK Y DEGRADADO SIN BARRAS VISIBLES
+   HORIZONTAL SCROLL CON DEGRADADO BILATERAL Y ACTIVA SIEMPRE VISIBLE
    ============================================================================ */
+
+const ACTIVE_ITEM_SELECTOR =
+  '[aria-selected="true"], [aria-current="page"], [aria-current="true"], [aria-pressed="true"], [data-active="true"]';
+
+function findActiveScrollChild(container: HTMLElement): HTMLElement | null {
+  const explicit = container.querySelector<HTMLElement>(ACTIVE_ITEM_SELECTOR);
+  if (explicit) return explicit;
+
+  const candidates = Array.from(container.querySelectorAll<HTMLElement>('button, a'));
+  for (const btn of candidates) {
+    const cls = btn.className || '';
+    if (
+      cls.includes('bg-[#0B1A2D]') ||
+      cls.includes('bg-[#B7F229]') ||
+      cls.includes('bg-white dark:bg-[#0E2239]') ||
+      cls.includes('border-[#B7F229]')
+    ) {
+      return btn;
+    }
+  }
+  return null;
+}
 
 export const AdminHorizontalScroll: React.FC<{
   children: React.ReactNode;
   className?: string;
   trackClassName?: string;
-  fadeSurface?: 'page' | 'card' | 'deep';
+  fadeSurface?: 'page' | 'card' | 'deep' | 'track';
   bleedOnMobile?: boolean;
   scrollContainerRef?: React.RefObject<HTMLDivElement | null>;
+  activeKey?: string | number | boolean | null;
 }> = ({
   children,
   className = '',
@@ -405,51 +427,155 @@ export const AdminHorizontalScroll: React.FC<{
   fadeSurface = 'page',
   bleedOnMobile = false,
   scrollContainerRef,
+  activeKey,
 }) => {
   const internalRef = useRef<HTMLDivElement>(null);
   const containerRef = scrollContainerRef || internalRef;
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const hasMountedRef = useRef(false);
+
+  const updateScrollState = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(maxScroll - el.scrollLeft > 8);
+  }, [containerRef]);
+
+  const ensureActiveVisible = useCallback(
+    (behavior: ScrollBehavior) => {
+      const container = containerRef.current;
+      if (!container) return;
+      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+      if (maxScroll <= 2) return;
+
+      const activeEl = findActiveScrollChild(container);
+      if (!activeEl) return;
+
+      const containerRect = container.getBoundingClientRect();
+      const elRect = activeEl.getBoundingClientRect();
+      const elLeft = elRect.left - containerRect.left + container.scrollLeft;
+      const elRight = elLeft + elRect.width;
+
+      const leftReserve = 36;
+      const rightReserve = 48;
+      const visibleLeft = container.scrollLeft + (container.scrollLeft > 8 ? leftReserve : 8);
+      const visibleRight = container.scrollLeft + container.clientWidth - rightReserve;
+
+      if (elLeft >= visibleLeft && elRight <= visibleRight) {
+        return;
+      }
+
+      const availableWidth = Math.max(elRect.width, container.clientWidth - leftReserve - rightReserve);
+      let targetLeft = elLeft - leftReserve - (availableWidth - elRect.width) / 2;
+      targetLeft = Math.min(maxScroll, Math.max(0, targetLeft));
+
+      if (targetLeft < maxScroll - 2 && elRight > targetLeft + container.clientWidth - rightReserve) {
+        targetLeft = Math.min(maxScroll, elRight - (container.clientWidth - rightReserve));
+      }
+      if (elLeft < targetLeft + leftReserve) {
+        targetLeft = Math.max(0, elLeft - leftReserve);
+      }
+
+      if (behavior === 'auto') {
+        const prevBehavior = container.style.scrollBehavior;
+        container.style.scrollBehavior = 'auto';
+        container.scrollLeft = targetLeft;
+        container.style.scrollBehavior = prevBehavior;
+        updateScrollState();
+      } else {
+        container.scrollTo({ left: targetLeft, behavior: 'smooth' });
+      }
+    },
+    [containerRef, updateScrollState]
+  );
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    const updateScrollState = () => {
-      const remaining = el.scrollWidth - el.clientWidth - el.scrollLeft;
-      setCanScrollRight(remaining > 8);
-    };
-
     updateScrollState();
     el.addEventListener('scroll', updateScrollState, { passive: true });
+
     let resizeObs: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
-      resizeObs = new ResizeObserver(updateScrollState);
+      resizeObs = new ResizeObserver(() => {
+        updateScrollState();
+        ensureActiveVisible('auto');
+      });
       resizeObs.observe(el);
       if (el.firstElementChild) {
         resizeObs.observe(el.firstElementChild);
       }
     }
-    window.addEventListener('resize', updateScrollState);
+
+    let mutationObs: MutationObserver | null = null;
+    if (typeof MutationObserver !== 'undefined') {
+      mutationObs = new MutationObserver(() => {
+        requestAnimationFrame(() => {
+          updateScrollState();
+          ensureActiveVisible(hasMountedRef.current ? 'smooth' : 'auto');
+        });
+      });
+      mutationObs.observe(el, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['class', 'aria-selected', 'aria-current', 'aria-pressed', 'data-active'],
+      });
+    }
+
+    const onResize = () => {
+      updateScrollState();
+      ensureActiveVisible('auto');
+    };
+    window.addEventListener('resize', onResize);
 
     return () => {
       el.removeEventListener('scroll', updateScrollState);
       resizeObs?.disconnect();
-      window.removeEventListener('resize', updateScrollState);
+      mutationObs?.disconnect();
+      window.removeEventListener('resize', onResize);
     };
-  }, [containerRef]);
+  }, [containerRef, ensureActiveVisible, updateScrollState]);
 
-  const fadeGradient =
+  useEffect(() => {
+    const behavior: ScrollBehavior = hasMountedRef.current ? 'smooth' : 'auto';
+    hasMountedRef.current = true;
+    const raf = requestAnimationFrame(() => {
+      updateScrollState();
+      ensureActiveVisible(behavior);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [activeKey, ensureActiveVisible, updateScrollState]);
+
+  const fadeColors =
     fadeSurface === 'card'
-      ? 'from-white via-white/85 to-transparent dark:from-[#0E2239] dark:via-[#0E2239]/85 dark:to-transparent'
-      : fadeSurface === 'deep'
-        ? 'from-[#0B1A2D] via-[#0B1A2D]/85 to-transparent'
-        : 'from-[#F5F7F8] via-[#F5F7F8]/85 to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/85 dark:to-transparent';
+      ? {
+          left: 'from-white via-white/90 to-transparent dark:from-[#0E2239] dark:via-[#0E2239]/90 dark:to-transparent',
+          right: 'from-white via-white/90 to-transparent dark:from-[#0E2239] dark:via-[#0E2239]/90 dark:to-transparent',
+        }
+      : fadeSurface === 'track'
+        ? {
+            left: 'from-[#E5E7EB] via-[#E5E7EB]/90 to-transparent dark:from-[#071220] dark:via-[#071220]/90 dark:to-transparent',
+            right: 'from-[#E5E7EB] via-[#E5E7EB]/90 to-transparent dark:from-[#071220] dark:via-[#071220]/90 dark:to-transparent',
+          }
+        : fadeSurface === 'deep'
+          ? {
+              left: 'from-[#0B1A2D] via-[#0B1A2D]/90 to-transparent',
+              right: 'from-[#0B1A2D] via-[#0B1A2D]/90 to-transparent',
+            }
+          : {
+              left: 'from-[#F5F7F8] via-[#F5F7F8]/90 to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/90 dark:to-transparent',
+              right: 'from-[#F5F7F8] via-[#F5F7F8]/90 to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/90 dark:to-transparent',
+            };
 
   return (
     <div className={`relative min-w-0 ${bleedOnMobile ? '-mx-4 sm:mx-0' : ''} ${className}`}>
       <div
         ref={containerRef}
-        className={`overflow-x-auto hide-scrollbar scroll-smooth snap-x touch-pan-x ${
+        className={`overflow-x-auto hide-scrollbar overscroll-x-contain ${
           bleedOnMobile ? 'pl-4 pr-12 sm:pl-0 sm:pr-14' : 'pr-12'
         } ${trackClassName}`}
       >
@@ -457,7 +583,13 @@ export const AdminHorizontalScroll: React.FC<{
       </div>
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 right-0 w-7 sm:w-9 bg-gradient-to-l ${fadeGradient} transition-opacity duration-150 ${
+        className={`pointer-events-none absolute inset-y-0 left-0 w-7 sm:w-9 bg-gradient-to-r ${fadeColors.left} transition-opacity duration-150 ${
+          canScrollLeft ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-y-0 right-0 w-7 sm:w-9 bg-gradient-to-l ${fadeColors.right} transition-opacity duration-150 ${
           canScrollRight ? 'opacity-100' : 'opacity-0'
         }`}
       />

@@ -612,6 +612,7 @@ export const AdminInvoices: React.FC = () => {
           {/* Fila 2: Sub-tabs compactos de Estado */}
           <AdminHorizontalScroll
             fadeSurface="page"
+            activeKey={statusFilter}
             trackClassName="flex items-center gap-2"
           >
             {[
@@ -623,6 +624,7 @@ export const AdminInvoices: React.FC = () => {
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={statusFilter === tab.id}
                 onClick={() => setStatusFilter(tab.id as typeof statusFilter)}
                 className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                   statusFilter === tab.id

@@ -1268,9 +1268,10 @@ export const AdminCustomers: React.FC<{
                 />
               </div>
 
-              <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-2">
+              <AdminHorizontalScroll fadeSurface="page" activeKey={filterType} trackClassName="flex items-center gap-2">
                 <button
                   type="button"
+                  aria-pressed={filterType === 'all'}
                   onClick={() => setFilterType('all')}
                   className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap shrink-0 tabular-nums ${
                     filterType === 'all'
@@ -1282,6 +1283,7 @@ export const AdminCustomers: React.FC<{
                 </button>
                 <button
                   type="button"
+                  aria-pressed={filterType === 'members'}
                   onClick={() => setFilterType('members')}
                   className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap shrink-0 tabular-nums ${
                     filterType === 'members'
@@ -1293,6 +1295,7 @@ export const AdminCustomers: React.FC<{
                 </button>
                 <button
                   type="button"
+                  aria-pressed={filterType === 'non_members'}
                   onClick={() => setFilterType('non_members')}
                   className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap shrink-0 tabular-nums ${
                     filterType === 'non_members'
@@ -1503,7 +1506,7 @@ export const AdminCustomers: React.FC<{
                     />
                   </div>
 
-                  <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-2">
+                  <AdminHorizontalScroll fadeSurface="page" activeKey={groupCategoryFilter} trackClassName="flex items-center gap-2">
                     {[
                       { id: 'all', label: `Todos (${playerGroups.length})` },
                       { id: 'level', label: 'Nivel ELO' },
@@ -1514,6 +1517,7 @@ export const AdminCustomers: React.FC<{
                       <button
                         key={cat.id}
                         type="button"
+                        aria-pressed={groupCategoryFilter === cat.id}
                         onClick={() => setGroupCategoryFilter(cat.id as any)}
                         className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap shrink-0 tabular-nums ${
                           groupCategoryFilter === cat.id

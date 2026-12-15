@@ -118,10 +118,6 @@ export const AdminSettings: React.FC = () => {
     'general' | 'venues' | 'payments' | 'promos' | 'ai' | 'shipping' | 'notifications'
   >(resolveSectionFromPath);
 
-  const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const tabsScrollRef = useRef<HTMLDivElement | null>(null);
-  const hasMountedTabsRef = useRef(false);
-
   // Sync URL subroutes
   useEffect(() => {
     const handleUrlSettings = () => {
@@ -130,75 +126,6 @@ export const AdminSettings: React.FC = () => {
     window.addEventListener('popstate', handleUrlSettings);
     return () => window.removeEventListener('popstate', handleUrlSettings);
   }, []);
-
-  // Ensure active tab pill is always centered and clear of the right fade mask without vertical page scroll
-  useEffect(() => {
-    const centerActiveTab = (behavior: ScrollBehavior) => {
-      const container = tabsScrollRef.current;
-      const el = tabButtonRefs.current[activeSection];
-      if (!container || !el) return;
-      const containerRect = container.getBoundingClientRect();
-      const elRect = el.getBoundingClientRect();
-      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-      const elLeft = elRect.left - containerRect.left + container.scrollLeft;
-      const elRight = elLeft + elRect.width;
-      const fadeReserve = maxScroll > 0 ? 56 : 0;
-      const availableWidth = Math.max(elRect.width, container.clientWidth - fadeReserve);
-      const centeredTarget = elLeft - (availableWidth - elRect.width) / 2;
-      let targetLeft = Math.min(maxScroll, Math.max(0, centeredTarget));
-
-      // Guarantee active tab clears both left edge and right fade mask completely
-      if (targetLeft < maxScroll - 2 && elRight > targetLeft + container.clientWidth - fadeReserve) {
-        targetLeft = Math.min(maxScroll, elRight - (container.clientWidth - fadeReserve));
-      }
-      if (elLeft < targetLeft + 16) {
-        targetLeft = Math.max(0, elLeft - 16);
-      }
-
-      if (behavior === 'auto') {
-        const prevScrollBehavior = container.style.scrollBehavior;
-        container.style.scrollBehavior = 'auto';
-        container.scrollLeft = targetLeft;
-        container.style.scrollBehavior = prevScrollBehavior;
-      } else {
-        container.scrollTo({ left: targetLeft, behavior });
-      }
-    };
-
-    const behavior: ScrollBehavior = hasMountedTabsRef.current ? 'smooth' : 'auto';
-    hasMountedTabsRef.current = true;
-
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      centerActiveTab(behavior);
-      raf2 = requestAnimationFrame(() => centerActiveTab('auto'));
-    });
-    const timer = window.setTimeout(() => centerActiveTab('auto'), 180);
-    const onResize = () => centerActiveTab('auto');
-    window.addEventListener('resize', onResize);
-
-    let resizeObs: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined' && tabsScrollRef.current) {
-      resizeObs = new ResizeObserver(() => centerActiveTab('auto'));
-      resizeObs.observe(tabsScrollRef.current);
-    }
-
-    let cancelled = false;
-    if (typeof document !== 'undefined' && document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) centerActiveTab('auto');
-      });
-    }
-
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(raf1);
-      if (raf2) cancelAnimationFrame(raf2);
-      window.clearTimeout(timer);
-      window.removeEventListener('resize', onResize);
-      resizeObs?.disconnect();
-    };
-  }, [activeSection]);
 
   // Venues & Inheritance State
   const managedVenues = React.useMemo(
@@ -867,7 +794,7 @@ export const AdminSettings: React.FC = () => {
       <AdminHorizontalScroll
         fadeSurface="page"
         bleedOnMobile={true}
-        scrollContainerRef={tabsScrollRef}
+        activeKey={activeSection}
         className="border-b border-slate-200/80 dark:border-[#1A314D]"
         trackClassName="flex items-center gap-1.5 sm:gap-2 pb-3"
       >
@@ -877,9 +804,6 @@ export const AdminSettings: React.FC = () => {
             return (
               <button
                 key={tab.id}
-                ref={(el) => {
-                  tabButtonRefs.current[tab.id] = el;
-                }}
                 type="button"
                 role="tab"
                 aria-selected={active}

@@ -1699,6 +1699,7 @@ export const AdminMatches: React.FC = () => {
         {/* Fila 3: Filtro local de fecha */}
         <AdminHorizontalScroll
           fadeSurface="page"
+          activeKey={dateFilter}
           trackClassName="flex items-center gap-2 pb-0.5"
         >
           {[
@@ -1712,6 +1713,7 @@ export const AdminMatches: React.FC = () => {
               <button
                 key={opt.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setDateFilter(opt.id)}
                 className={`min-h-[36px] px-3.5 py-1 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer border ${
                   active
