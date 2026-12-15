@@ -121,8 +121,7 @@ export const NewCafeProductPage: React.FC = () => {
     setAdminTab,
     triggerDemoToast,
     getAccessibleVenues,
-    selectedVenueId,
-    selectedVenue,
+    operationalVenueId,
   } = useApp();
 
   useScrollResetOnOpen(true);
@@ -132,8 +131,8 @@ export const NewCafeProductPage: React.FC = () => {
     [getAccessibleVenues]
   );
   const defaultVenueId =
-    selectedVenueId && selectedVenueId !== 'all'
-      ? selectedVenueId
+    operationalVenueId && operationalVenueId !== 'all'
+      ? operationalVenueId
       : concreteVenues[0]?.id || 'venue-san-mateo';
 
   const editingProduct = useMemo(
@@ -206,7 +205,7 @@ export const NewCafeProductPage: React.FC = () => {
     }
 
     const assignedVenue = concreteVenues.find((v) => v.id === productFormData.venueId);
-    const venueName = assignedVenue?.name || selectedVenue?.name || 'Sede Narón';
+    const venueName = assignedVenue?.name || concreteVenues[0]?.name || 'Sede Narón';
     const resolvedImage =
       productFormData.imageUrl.trim() || getSetmioProductPlaceholder(productFormData.category);
 
@@ -1871,7 +1870,7 @@ export const AdminCafePOS: React.FC = () => {
                       </div>
 
                       {/* Control de Stock, Botón Destacado y Acciones */}
-                      <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
+                      <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
                         {/* Control de Stock (+ / -) */}
                         <div className="flex items-center gap-1 bg-slate-50 dark:bg-[#071220] p-1 rounded-full border border-slate-200/80 dark:border-[#1A314D]">
                           <button
@@ -2035,7 +2034,7 @@ export const AdminCafePOS: React.FC = () => {
                   </button>
 
                   {/* Badge de Categoría Superpuesto en esquina superior izquierda (solo tablet+) */}
-                  <span className="hidden sm:inline-block absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-xs text-[10px] font-bold text-white uppercase tracking-wider shadow-xs truncate max-w-[60%] whitespace-nowrap">
+                  <span className="hidden sm:inline-block absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#0B1A2D]/85 backdrop-blur-xs text-[10px] font-bold text-white uppercase tracking-wider shadow-xs max-w-[68%] leading-tight">
                     {prod.category}
                   </span>
 
@@ -2157,7 +2156,7 @@ export const AdminCafePOS: React.FC = () => {
 
             {/* Payment Method Selector (Filtered by Club Settings) */}
             <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-3">
-              <span className="text-xs sm:text-[13px] font-semibold text-[#64748B] dark:text-slate-300 block truncate whitespace-nowrap">
+              <span className="text-xs sm:text-[13px] font-semibold text-[#64748B] dark:text-slate-300 block">
                 Método de Cobro en Mostrador:
               </span>
               <div className={`grid ${availablePaymentMethods.length <= 2 ? 'grid-cols-2' : availablePaymentMethods.length <= 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-3'} gap-2`}>
@@ -2169,14 +2168,14 @@ export const AdminCafePOS: React.FC = () => {
                       key={m.id}
                       type="button"
                       onClick={() => setPaymentMethod(m.id)}
-                      className={`min-h-[44px] px-3 py-2 rounded-full text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 min-w-0 whitespace-nowrap ${
+                      className={`min-h-[44px] px-3 py-2 rounded-full text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 min-w-0 ${
                         isSelected
                           ? 'bg-[#0B1A2D] text-white dark:bg-[#132A45] border border-[#0B1A2D] dark:border-[#B7F229] shadow-xs'
                           : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D]'
                       }`}
                     >
                       <IconComponent className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                      <span className="truncate">{m.label}</span>
+                      <span className="leading-tight">{m.label}</span>
                       {isSelected && <Check className="w-3.5 h-3.5 text-[#B7F229] shrink-0 stroke-[2.5]" />}
                     </button>
                   );
@@ -2186,8 +2185,8 @@ export const AdminCafePOS: React.FC = () => {
 
             {/* Cart Total & Action */}
             <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-4">
-              <div className="flex items-center justify-between gap-2 text-xs sm:text-sm min-w-0">
-                <span className="text-[#64748B] dark:text-slate-300 font-medium truncate whitespace-nowrap">{t('pos.selectedPaymentMethod', 'Método seleccionado:')}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm min-w-0">
+                <span className="text-[#64748B] dark:text-slate-300 font-medium">{t('pos.selectedPaymentMethod', 'Método seleccionado:')}</span>
                 <span className="font-bold inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#8B5CF6]/10 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/20 whitespace-nowrap shrink-0">
                   {activePaymentMethodObj && <activePaymentMethodObj.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#8B5CF6] shrink-0" />}
                   <span>{activePaymentMethodObj?.label}</span>
@@ -2481,7 +2480,7 @@ export const AdminCafePOS: React.FC = () => {
                             {tx.shift}
                           </span>
                         )}
-                        <span className="font-bold text-[#0B1A2D] dark:text-white truncate group-hover:text-[#8B5CF6] transition-colors">
+                        <span className="font-bold text-[#0B1A2D] dark:text-white break-words group-hover:text-[#8B5CF6] transition-colors">
                           {tx.concept}
                         </span>
                       </div>

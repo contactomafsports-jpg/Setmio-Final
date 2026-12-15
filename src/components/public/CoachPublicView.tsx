@@ -135,11 +135,11 @@ export const CoachPublicView: React.FC = () => {
   return (
     <div className="bg-white dark:bg-[#0B1A2D] space-y-20 pb-24 text-[#0B1A2D] dark:text-slate-100 transition-colors">
       {/* 1. Hero Personal del Entrenador */}
-      <section className="bg-[#0B1A2D] text-white py-14 lg:py-20 border-b border-[#1A314D]">
+      <section className="bg-[var(--club-brand-dark)] text-white py-14 lg:py-20 border-b border-[var(--club-brand-border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 text-[#B7F229] font-semibold text-xs tracking-wide">
+              <div className="inline-flex items-center gap-2 text-[var(--club-emphasis-dark)] font-semibold text-xs tracking-wide">
                 <GraduationCap className="w-4 h-4 shrink-0" />
                 <span>{currentTenant.branding.badgeText || 'CERTIFIED FEP MASTER COACH'}</span>
               </div>
@@ -154,9 +154,9 @@ export const CoachPublicView: React.FC = () => {
               </p>
 
               {/* KPI Strip */}
-              <div className="grid grid-cols-3 gap-6 pt-4 border-t border-[#1A314D]">
+              <div className="grid grid-cols-3 gap-6 pt-4 border-t border-[var(--club-brand-border)]">
                 <div>
-                  <div className="flex items-center gap-1.5 text-[#B7F229]">
+                  <div className="flex items-center gap-1.5 text-[var(--club-emphasis-dark)]">
                     <Star className="w-4 h-4 fill-current shrink-0" />
                     <span className="font-bold text-2xl text-white font-mono tabular-nums">{coachStats.rating}</span>
                   </div>
@@ -164,12 +164,12 @@ export const CoachPublicView: React.FC = () => {
                 </div>
 
                 <div>
-                  <div className="text-2xl font-bold text-[#B7F229] font-mono tabular-nums">+{coachStats.activeStudents}</div>
+                  <div className="text-2xl font-bold text-[var(--club-emphasis-dark)] font-mono tabular-nums">+{coachStats.activeStudents}</div>
                   <span className="text-xs text-slate-400">Alumnos Activos</span>
                 </div>
 
                 <div>
-                  <div className="text-2xl font-bold text-[#a78bfa] font-mono tabular-nums">{coachStats.weeklyLessons}h</div>
+                  <div className="text-2xl font-bold text-[var(--club-emphasis-dark)] font-mono tabular-nums">{coachStats.weeklyLessons}h</div>
                   <span className="text-xs text-slate-400">Clases / Semana</span>
                 </div>
               </div>
@@ -179,7 +179,7 @@ export const CoachPublicView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleOpenBooking('Clase Particular 1 a 1')}
-                  className="min-h-[44px] px-6 py-3 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-sm flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-[44px] px-6 py-3 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-sm flex items-center gap-2 transition cursor-pointer whitespace-nowrap"
                 >
                   <Calendar className="w-4 h-4 shrink-0" />
                   <span>Reservar Clase / Disponibilidad</span>
@@ -191,9 +191,9 @@ export const CoachPublicView: React.FC = () => {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-5 py-3 rounded-xl bg-[#0E2239] hover:bg-[#132A45] text-white font-semibold text-sm border border-[#1A314D] flex items-center gap-2 transition-colors whitespace-nowrap"
+                  className="min-h-[44px] px-5 py-3 rounded-full bg-[#0E2239] hover:bg-[#132A45] text-white font-semibold text-sm border border-[var(--club-brand-border)] flex items-center gap-2 transition-colors whitespace-nowrap"
                 >
-                  <MessageCircle className="w-4 h-4 text-[#B7F229] shrink-0" />
+                  <MessageCircle className="w-4 h-4 text-[var(--club-emphasis-dark)] shrink-0" />
                   <span>Contactar por WhatsApp</span>
                 </a>
               </div>
@@ -201,7 +201,7 @@ export const CoachPublicView: React.FC = () => {
 
             {/* Coach Photo Frame */}
             <div className="lg:col-span-5">
-              <div className="relative rounded-3xl overflow-hidden border border-[#1A314D] bg-[#0E2239] shadow-2xl">
+              <div className="relative rounded-3xl overflow-hidden border border-[var(--club-brand-border)] bg-[#0E2239] shadow-2xl">
                 <img
                   src={currentTenant.branding.heroImageUrl || playerPadelImg}
                   alt={currentTenant.name}
@@ -211,7 +211,7 @@ export const CoachPublicView: React.FC = () => {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D] via-[#0B1A2D]/20 to-transparent" />
                 <div className="absolute bottom-5 left-5 right-5 text-white text-xs space-y-1">
                   <div className="font-bold text-lg text-white">{currentTenant.name}</div>
-                  <div className="text-[#B7F229] font-medium">
+                  <div className="text-[var(--club-emphasis-dark)] font-medium">
                     Entrenador Nacional Nivel 2 FEP · Biomecánica & Rendimiento
                   </div>
                   <div className="text-slate-300">
@@ -227,7 +227,7 @@ export const CoachPublicView: React.FC = () => {
       {/* 2. Programas y Tarifas de Clases */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="text-left sm:text-center space-y-2 max-w-2xl sm:mx-auto">
-          <span className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide">
+          <span className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tracking-wide">
             Formatos Individuales y de Parejas
           </span>
           <h2 className="text-3xl font-bold text-[#0B1A2D] dark:text-white tracking-tight">
@@ -242,16 +242,16 @@ export const CoachPublicView: React.FC = () => {
           {services.map((s) => (
             <div
               key={s.id}
-              className="p-7 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5 flex flex-col justify-between hover:border-[#8B5CF6]/50 dark:hover:border-[#B7F229]/40 transition-colors group"
+              className="p-7 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5 flex flex-col justify-between hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] transition-colors group"
             >
               <div className="space-y-4">
-                <span className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] block">
+                <span className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] block">
                   {s.badge}
                 </span>
                 <h3 className="text-lg font-bold text-[#0B1A2D] dark:text-white tracking-tight">
                   {s.title}
                 </h3>
-                <div className="text-2xl font-bold text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums">
+                <div className="text-2xl font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums">
                   {s.price}
                 </div>
                 <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{s.desc}</p>
@@ -259,7 +259,7 @@ export const CoachPublicView: React.FC = () => {
                 <div className="pt-4 border-t border-slate-100 dark:border-[#1A314D] space-y-2.5 text-xs">
                   {s.features.map((f, i) => (
                     <div key={i} className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
-                      <CheckCircle2 className="w-4 h-4 text-[#8B5CF6] dark:text-[#B7F229] shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                       <span>{f}</span>
                     </div>
                   ))}
@@ -269,7 +269,7 @@ export const CoachPublicView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleOpenBooking(s.title)}
-                className="w-full min-h-[42px] py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[42px] py-2.5 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Calendar className="w-4 h-4 shrink-0" />
                 <span>Solicitar Horario</span>
@@ -282,7 +282,7 @@ export const CoachPublicView: React.FC = () => {
       {/* 3. Bonos de Clases */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="text-left sm:text-center space-y-2 max-w-2xl sm:mx-auto">
-          <span className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide flex items-center sm:justify-center gap-1.5">
+          <span className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tracking-wide flex items-center sm:justify-center gap-1.5">
             <Ticket className="w-4 h-4 shrink-0" />
             <span>Packs con Descuento por Fidelidad</span>
           </span>
@@ -298,14 +298,14 @@ export const CoachPublicView: React.FC = () => {
               key={b.id}
               className={`p-7 sm:p-8 rounded-2xl space-y-5 flex flex-col justify-between ${
                 b.popular
-                  ? 'bg-[#0B1A2D] text-white border-2 border-[#B7F229]'
+                  ? 'bg-[var(--club-brand-dark)] text-white border-2 border-[var(--club-accent)]'
                   : 'bg-[#F8FAFC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D]'
               }`}
             >
               <div className="space-y-4">
                 <div>
                   {b.popular && (
-                    <span className="text-xs font-semibold text-[#B7F229] block mb-1">Más Popular</span>
+                    <span className="text-xs font-semibold text-[var(--club-emphasis-dark)] block mb-1">Más Popular</span>
                   )}
                   <h3 className={`text-xl font-bold tracking-tight ${b.popular ? 'text-white' : 'text-[#0B1A2D] dark:text-white'}`}>
                     {b.title}
@@ -316,18 +316,18 @@ export const CoachPublicView: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-baseline gap-3">
-                  <div className={`text-3xl font-bold font-mono tabular-nums ${b.popular ? 'text-[#B7F229]' : 'text-[#0B1A2D] dark:text-white'}`}>
+                  <div className={`text-3xl font-bold font-mono tabular-nums ${b.popular ? 'text-[var(--club-emphasis-dark)]' : 'text-[#0B1A2D] dark:text-white'}`}>
                     {b.price}
                   </div>
-                  <span className={`text-xs font-semibold ${b.popular ? 'text-[#a78bfa]' : 'text-[#8B5CF6] dark:text-[#B7F229]'}`}>
+                  <span className={`text-xs font-semibold ${b.popular ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
                     {b.saving}
                   </span>
                 </div>
 
-                <div className={`pt-4 border-t space-y-2.5 text-xs ${b.popular ? 'border-[#1A314D] text-slate-200' : 'border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300'}`}>
+                <div className={`pt-4 border-t space-y-2.5 text-xs ${b.popular ? 'border-[var(--club-brand-border)] text-slate-200' : 'border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300'}`}>
                   {b.features.map((f, i) => (
                     <div key={i} className="flex items-center gap-2">
-                      <Check className={`w-4 h-4 shrink-0 ${b.popular ? 'text-[#B7F229]' : 'text-[#8B5CF6] dark:text-[#B7F229]'}`} />
+                      <Check className={`w-4 h-4 shrink-0 ${b.popular ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`} />
                       <span>{f}</span>
                     </div>
                   ))}
@@ -337,10 +337,10 @@ export const CoachPublicView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleOpenBooking(b.title)}
-                className={`w-full min-h-[44px] py-3 rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+                className={`w-full min-h-[44px] py-3 rounded-full font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer ${
                   b.popular
-                    ? 'bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D]'
-                    : 'bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1A314D]'
+                    ? 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+                    : 'bg-[var(--club-primary)] hover:opacity-90 text-[var(--club-primary-ink)] dark:bg-[#132A45] dark:hover:bg-[#1A314D] dark:text-white'
                 }`}
               >
                 <Ticket className="w-4 h-4 shrink-0" />
@@ -353,9 +353,9 @@ export const CoachPublicView: React.FC = () => {
 
       {/* 4. Metodología y Biomecánica */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-[#0B1A2D] border border-[#1A314D] text-white p-8 sm:p-12 space-y-8">
+        <div className="rounded-3xl bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-8 sm:p-12 space-y-8">
           <div className="max-w-2xl space-y-2">
-            <span className="text-xs font-semibold text-[#B7F229] tracking-wide">Metodología de Alto Nivel</span>
+            <span className="text-xs font-semibold text-[var(--club-emphasis-dark)] tracking-wide">Metodología de Alto Nivel</span>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Los 4 Pilares del Método Técnico</h2>
             <p className="text-sm text-slate-300 leading-relaxed">
               Un enfoque científico del pádel que combina biomecánica de golpeo, software de trazada de impacto y psicología de puntos de presión.
@@ -371,8 +371,8 @@ export const CoachPublicView: React.FC = () => {
             ].map((item) => {
               const Icon = item.icon;
               return (
-                <div key={item.title} className="p-5 rounded-2xl bg-[#0E2239] border border-[#1A314D] space-y-2.5">
-                  <Icon className="w-5 h-5 text-[#B7F229]" />
+                <div key={item.title} className="p-5 rounded-2xl bg-[#0E2239] border border-[var(--club-brand-border)] space-y-2.5">
+                  <Icon className="w-5 h-5 text-[var(--club-emphasis-dark)]" />
                   <h3 className="font-bold text-sm text-white">{item.title}</h3>
                   <p className="text-slate-300 leading-relaxed">{item.desc}</p>
                 </div>
@@ -385,7 +385,7 @@ export const CoachPublicView: React.FC = () => {
       {/* 5. Testimonios de Alumnos */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="text-center space-y-2">
-          <span className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide">
+          <span className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tracking-wide">
             Opiniones Reales
           </span>
           <h2 className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white tracking-tight">
@@ -399,7 +399,7 @@ export const CoachPublicView: React.FC = () => {
               key={idx}
               className="p-6 rounded-2xl bg-[#F8FAFC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-4"
             >
-              <div className="flex items-center gap-1 text-[#8B5CF6] dark:text-[#B7F229]">
+              <div className="flex items-center gap-1 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                 {[...Array(item.rating)].map((_, i) => (
                   <Star key={i} className="w-4 h-4 fill-current" />
                 ))}
@@ -423,13 +423,13 @@ export const CoachPublicView: React.FC = () => {
             <button
               type="button"
               onClick={() => setBookingModalOpen(false)}
-              className="absolute top-4 right-4 w-9 h-9 rounded-xl text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition-colors cursor-pointer"
+              className="absolute top-4 right-4 w-9 h-9 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div>
-              <span className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa]">
+              <span className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                 Formulario de Contacto Directo
               </span>
               <h3 className="text-xl font-bold text-[#0B1A2D] dark:text-white mt-1 tracking-tight">
@@ -449,7 +449,7 @@ export const CoachPublicView: React.FC = () => {
                   value={studentName}
                   onChange={(e) => setStudentName(e.target.value)}
                   placeholder="Ej. Carlos Méndez"
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 />
               </div>
 
@@ -461,7 +461,7 @@ export const CoachPublicView: React.FC = () => {
                   value={studentPhone}
                   onChange={(e) => setStudentPhone(e.target.value)}
                   placeholder="Ej. +34 600 11 22 33"
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm font-mono tabular-nums focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm font-mono tabular-nums focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 />
               </div>
 
@@ -471,7 +471,7 @@ export const CoachPublicView: React.FC = () => {
                   <select
                     value={selectedTimeSlot}
                     onChange={(e) => setSelectedTimeSlot(e.target.value)}
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                   >
                     <option value="Mañana (09:00 - 13:00)">Mañana (09:00 - 13:00)</option>
                     <option value="Mediodía (13:00 - 16:00)">Mediodía (13:00 - 16:00)</option>
@@ -485,7 +485,7 @@ export const CoachPublicView: React.FC = () => {
                   <select
                     value={studentLevel}
                     onChange={(e) => setStudentLevel(e.target.value)}
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                   >
                     <option value="Iniciación (Nivel 1.5 - 2.5)">Iniciación (1.5 - 2.5)</option>
                     <option value="Intermedio (Nivel 3.0 - 4.0)">Intermedio (3.0 - 4.0)</option>
@@ -501,13 +501,13 @@ export const CoachPublicView: React.FC = () => {
                   value={studentNotes}
                   onChange={(e) => setStudentNotes(e.target.value)}
                   placeholder="Ej. Quiero mejorar la bandeja y salidas de pared con giro..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full min-h-[44px] py-3 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] py-3 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Send className="w-4 h-4 shrink-0" />
                 <span>Enviar Solicitud</span>

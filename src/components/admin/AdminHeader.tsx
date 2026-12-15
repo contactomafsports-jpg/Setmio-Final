@@ -90,11 +90,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           <button
             type="button"
             onClick={secondaryBack}
-            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
             title="Volver"
             aria-label="Volver"
           >
-            <ArrowLeft className="w-4.5 h-4.5 stroke-[2.2]" />
+            <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
           </button>
           <span className="text-[15px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate">
             {stickyTitle}
@@ -180,14 +180,14 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               </div>
             )}
 
-            {/* Demo role quick switcher (Desktop xl+ only, clean pill group without club name clutter) */}
-            {activeDemoAccount === 'club' && !showCollapsedTitle && (
-              <div className="hidden xl:flex items-center ml-4 bg-white dark:bg-[#0E2239] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D]">
+            {/* Demo role quick switcher (Desktop lg+ compact pill bar for Club & Setmio roles) */}
+            {!showCollapsedTitle && (
+              <div className="hidden lg:flex items-center ml-3 bg-white dark:bg-[#0E2239] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] gap-0.5">
                 <button
                   type="button"
                   onClick={() => switchDemoAccount('club', 'admin')}
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                    currentUser.role === 'TENANT_OWNER'
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                    activeDemoAccount === 'club' && currentUser.role === 'TENANT_OWNER'
                       ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                       : 'text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
@@ -196,28 +196,51 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => switchDemoAccount('club', 'player')}
-                  className="px-3 py-1 rounded-full text-[11px] font-bold text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
-                >
-                  Jugador
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchDemoAccount('club', 'coach')}
-                  className="px-3 py-1 rounded-full text-[11px] font-bold text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
-                >
-                  Profesor
-                </button>
-                <button
-                  type="button"
                   onClick={() => switchDemoAccount('club', 'reception')}
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                    isReception
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                    activeDemoAccount === 'club' && isReception
                       ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                       : 'text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
                   Recepción
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchDemoAccount('club', 'coach')}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-bold text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer whitespace-nowrap"
+                >
+                  Profesor Club
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchDemoAccount('club', 'player')}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-bold text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer whitespace-nowrap"
+                >
+                  Jugador
+                </button>
+                <span className="h-3.5 w-px bg-[#E5E7EB] dark:bg-[#1A314D] mx-0.5" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => switchDemoAccount('coach')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                    activeDemoAccount === 'coach'
+                      ? 'bg-[#8B5CF6] text-white'
+                      : 'text-[#64748B] hover:text-[#8B5CF6] dark:hover:text-[#C4B5FD]'
+                  }`}
+                >
+                  Setmio Coach
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchDemoAccount('pro_athlete')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                    activeDemoAccount === 'pro_athlete'
+                      ? 'bg-[#8B5CF6] text-white'
+                      : 'text-[#64748B] hover:text-[#8B5CF6] dark:hover:text-[#C4B5FD]'
+                  }`}
+                >
+                  Setmio Pro
                 </button>
               </div>
             )}

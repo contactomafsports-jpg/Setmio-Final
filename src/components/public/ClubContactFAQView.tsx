@@ -77,7 +77,7 @@ export const ClubContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack }
         <div className="space-y-16 sm:space-y-20">
           {/* Header */}
           <div className="max-w-3xl space-y-3 text-left">
-            <div className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide flex items-center gap-1.5">
+            <div className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tracking-wide flex items-center gap-1.5">
               <MapPin className="w-4 h-4 shrink-0" />
               <span>{t('contact.eyebrow', 'Contacto & Atención al Jugador')}</span>
             </div>
@@ -95,7 +95,7 @@ export const ClubContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack }
           {/* Contact Cards Row */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="p-7 rounded-2xl bg-[#F8FAFC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-[#B7F229] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[var(--club-accent-tint)] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] flex items-center justify-center">
                 <MapPin className="w-5 h-5" />
               </div>
               <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
@@ -108,13 +108,13 @@ export const ClubContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack }
                 <br />
                 {t('contact.locationNote', 'Instalaciones cubiertas climatizadas')}
               </p>
-              <div className="text-xs font-semibold text-[#8B5CF6] dark:text-[#B7F229] pt-1">
+              <div className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] pt-1">
                 {t('contact.parking', 'Parking privado gratuito vigilado')}
               </div>
             </div>
 
             <div className="p-7 rounded-2xl bg-[#F8FAFC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-[#a78bfa] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[var(--club-accent-tint)] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] flex items-center justify-center">
                 <Clock className="w-5 h-5" />
               </div>
               <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
@@ -140,7 +140,7 @@ export const ClubContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack }
             </div>
 
             <div className="p-7 rounded-2xl bg-[#F8FAFC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229]/15 text-[#B7F229] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[var(--club-primary)] dark:bg-[var(--club-accent-tint)] text-[var(--club-accent)] dark:text-[var(--club-emphasis-dark)] flex items-center justify-center">
                 <Phone className="w-5 h-5" />
               </div>
               <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
@@ -161,7 +161,7 @@ export const ClubContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack }
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8B5CF6] dark:text-[#B7F229] hover:underline pt-1 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] hover:underline pt-1 cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4 shrink-0" />
                 <span>{t('contact.whatsapp', 'Chatear por WhatsApp')}</span>
@@ -192,7 +192,7 @@ export const ClubContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack }
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
                     placeholder={t('contact.form.namePlaceholder', 'Ej. Laura Pérez')}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6] transition-colors"
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] transition-colors"
                   />
                 </div>
 
@@ -207,7 +207,7 @@ export const ClubContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack }
                       value={formEmail}
                       onChange={(e) => setFormEmail(e.target.value)}
                       placeholder="tu@email.com"
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6] transition-colors"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] transition-colors"
                     />
                   </div>
                   <div>
@@ -219,7 +219,7 @@ export const ClubContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack }
                       value={formPhone}
                       onChange={(e) => setFormPhone(e.target.value)}
                       placeholder="+34 600 000 000"
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-sm font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6] transition-colors"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-sm font-mono tabular-nums text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] transition-colors"
                     />
                   </div>
                 </div>
@@ -234,13 +234,13 @@ export const ClubContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack }
                     value={formMessage}
                     onChange={(e) => setFormMessage(e.target.value)}
                     placeholder={t('contact.form.messagePlaceholder', 'Cuéntanos en qué podemos ayudarte...')}
-                    className="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6] transition-colors"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-sm text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] transition-colors"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full min-h-[44px] py-3 px-6 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[44px] py-3 px-6 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-sm transition-opacity flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Send className="w-4 h-4 shrink-0" />
                   <span>{t('contact.form.submit', 'Enviar Mensaje a Recepción')}</span>
@@ -250,7 +250,7 @@ export const ClubContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack }
 
             <div className="lg:col-span-6 space-y-5">
               <div>
-                <span className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide">
+                <span className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tracking-wide">
                   {t('contact.faqEyebrow', 'Preguntas Frecuentes')}
                 </span>
                 <h2 className="text-xl sm:text-2xl font-bold text-[#0B1A2D] dark:text-white tracking-tight mt-1">
@@ -266,12 +266,12 @@ export const ClubContactFAQView: React.FC<{ onBack?: () => void }> = ({ onBack }
                       <button
                         type="button"
                         onClick={() => setActiveFAQ(isOpen ? null : idx)}
-                        className="w-full min-h-[54px] px-5 py-4 text-left flex items-center justify-between gap-4 font-semibold text-sm text-[#0B1A2D] dark:text-white hover:text-[#8B5CF6] dark:hover:text-[#B7F229] transition-colors cursor-pointer"
+                        className="w-full min-h-[54px] px-5 py-4 text-left flex items-center justify-between gap-4 font-semibold text-sm text-[#0B1A2D] dark:text-white hover:text-[var(--club-emphasis-light)] dark:hover:text-[var(--club-emphasis-dark)] transition-colors cursor-pointer"
                       >
                         <span>{faq.q}</span>
                         <ChevronDown
                           className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                            isOpen ? 'rotate-180 text-[#8B5CF6] dark:text-[#B7F229]' : 'text-slate-400'
+                            isOpen ? 'rotate-180 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]' : 'text-slate-400'
                           }`}
                         />
                       </button>

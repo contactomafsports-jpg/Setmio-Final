@@ -3,6 +3,7 @@ import { usePWA } from '../../lib/pwa';
 import { useApp } from '../../context/AppContext';
 import { Download, Share, X, Smartphone } from 'lucide-react';
 import { SetmioSymbol } from './SetmioLogo';
+import { getClubThemeCssVars, getClubMonogram } from '../../lib/clubTheme';
 
 export const PWAInstallPrompt: React.FC = () => {
   const { isInstallable, isInstalled, isIOS, installPWA } = usePWA();
@@ -58,20 +59,34 @@ export const PWAInstallPrompt: React.FC = () => {
     ? 'Acceso directo desde tu pantalla de inicio'
     : 'Acceso rápido a reservas directas sin descargas pesadas';
 
+  const clubThemeStyle = !isPublicCorporate ? getClubThemeCssVars(currentTenant.branding) : undefined;
+  const clubMonogram = getClubMonogram(currentTenant.name, currentTenant.shortName);
+
   return (
     <>
       {(isInstallable || isIOS) && (
         <aside
           aria-label="Instalación de la aplicación web"
-          className={`fixed ${positionClass} z-30 rounded-2xl border border-[#1A314D] bg-[#0B1A2D]/95 backdrop-blur-xl p-3 shadow-2xl shadow-[#040B14]/40 flex items-center justify-between gap-3 text-white animate-float-in`}
+          style={clubThemeStyle}
+          className={`fixed ${positionClass} z-30 rounded-2xl backdrop-blur-xl p-3 shadow-2xl flex items-center justify-between gap-3 text-white animate-float-in ${
+            isPublicCorporate
+              ? 'border border-[#1A314D] bg-[#0B1A2D]/95 shadow-[#040B14]/40'
+              : 'border border-[var(--club-brand-border)] bg-[var(--club-brand-dark)]/95 shadow-black/40'
+          }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#071220] border border-[#1A314D] flex items-center justify-center shrink-0">
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                isPublicCorporate
+                  ? 'bg-[#071220] border border-[#1A314D]'
+                  : 'bg-black/25 border border-[var(--club-brand-border)]'
+              }`}
+            >
               {isPublicCorporate ? (
                 <SetmioSymbol size={22} theme="dark" />
               ) : (
-                <span className="text-xs font-black text-[#B7F229]">
-                  {(currentTenant.shortName || 'CL').slice(0, 3).toUpperCase()}
+                <span className="text-xs font-black text-[var(--club-emphasis-dark)]">
+                  {clubMonogram}
                 </span>
               )}
             </div>
@@ -90,7 +105,11 @@ export const PWAInstallPrompt: React.FC = () => {
               <button
                 type="button"
                 onClick={installPWA}
-                className="inline-flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs transition-colors cursor-pointer whitespace-nowrap"
+                className={`inline-flex min-h-[36px] items-center gap-1.5 px-3.5 py-1.5 rounded-full font-bold text-xs transition cursor-pointer whitespace-nowrap ${
+                  isPublicCorporate
+                    ? 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
+                    : 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+                }`}
               >
                 <Download className="w-3.5 h-3.5 shrink-0" />
                 <span>Instalar</span>
@@ -101,7 +120,11 @@ export const PWAInstallPrompt: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowIOSModal(true)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs transition-colors cursor-pointer whitespace-nowrap"
+                className={`inline-flex min-h-[36px] items-center gap-1.5 px-3.5 py-1.5 rounded-full font-bold text-xs transition cursor-pointer whitespace-nowrap ${
+                  isPublicCorporate
+                    ? 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
+                    : 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+                }`}
               >
                 <Smartphone className="w-3.5 h-3.5 shrink-0" />
                 <span>Instalar</span>
@@ -111,7 +134,7 @@ export const PWAInstallPrompt: React.FC = () => {
             <button
               type="button"
               onClick={handleDismiss}
-              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-[#132A45] transition-colors cursor-pointer"
+              className="p-2 rounded-full text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               title="Cerrar aviso"
               aria-label="Cerrar aviso"
             >
@@ -123,15 +146,24 @@ export const PWAInstallPrompt: React.FC = () => {
 
       {/* iOS Safari Instruction Modal */}
       {showIOSModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl bg-[#0B1A2D] border border-[#1A314D] p-6 shadow-2xl text-white">
+        <div
+          style={clubThemeStyle}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#071220]/80 p-4 backdrop-blur-sm"
+        >
+          <div
+            className={`w-full max-w-sm rounded-2xl p-6 shadow-2xl text-white ${
+              isPublicCorporate
+                ? 'bg-[#0B1A2D] border border-[#1A314D]'
+                : 'bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)]'
+            }`}
+          >
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
                 {isPublicCorporate ? (
                   <SetmioSymbol size={20} theme="dark" />
                 ) : (
-                  <span className="w-6 h-6 rounded-lg bg-[#132A45] text-[#B7F229] text-[10px] font-black flex items-center justify-center">
-                    {(currentTenant.shortName || 'CL').slice(0, 2).toUpperCase()}
+                  <span className="w-6 h-6 rounded-full bg-white/10 text-[var(--club-emphasis-dark)] text-[10px] font-black flex items-center justify-center">
+                    {clubMonogram}
                   </span>
                 )}
                 <h3 className="text-base font-bold text-white">
@@ -141,7 +173,7 @@ export const PWAInstallPrompt: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowIOSModal(false)}
-                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-[#132A45] transition-colors cursor-pointer"
+                className="p-1.5 rounded-full text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                 aria-label="Cerrar"
               >
                 <X className="w-4 h-4" />
@@ -153,17 +185,35 @@ export const PWAInstallPrompt: React.FC = () => {
             </p>
 
             <div className="space-y-3 text-xs mb-5">
-              <div className="p-3.5 rounded-xl bg-[#071220] border border-[#1A314D] flex items-start gap-3">
-                <div className="w-6 h-6 rounded-lg bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center font-bold shrink-0">
+              <div className="p-3.5 rounded-xl bg-black/25 border border-white/10 flex items-start gap-3">
+                <div
+                  className={`w-6 h-6 rounded-full flex items-center justify-center font-bold shrink-0 ${
+                    isPublicCorporate
+                      ? 'bg-[#B7F229] text-[#0B1A2D]'
+                      : 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
+                  }`}
+                >
                   1
                 </div>
                 <div className="text-slate-200 leading-relaxed">
-                  Pulsa el botón <strong className="text-white">Compartir</strong> (<Share className="inline w-3.5 h-3.5 text-[#B7F229] mb-0.5" />) en la barra de Safari.
+                  Pulsa el botón <strong className="text-white">Compartir</strong> (
+                  <Share
+                    className={`inline w-3.5 h-3.5 mb-0.5 ${
+                      isPublicCorporate ? 'text-[#B7F229]' : 'text-[var(--club-emphasis-dark)]'
+                    }`}
+                  />
+                  ) en la barra de Safari.
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#071220] border border-[#1A314D] flex items-start gap-3">
-                <div className="w-6 h-6 rounded-lg bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center font-bold shrink-0">
+              <div className="p-3.5 rounded-xl bg-black/25 border border-white/10 flex items-start gap-3">
+                <div
+                  className={`w-6 h-6 rounded-full flex items-center justify-center font-bold shrink-0 ${
+                    isPublicCorporate
+                      ? 'bg-[#B7F229] text-[#0B1A2D]'
+                      : 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
+                  }`}
+                >
                   2
                 </div>
                 <div className="text-slate-200 leading-relaxed">
@@ -175,7 +225,11 @@ export const PWAInstallPrompt: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowIOSModal(false)}
-              className="w-full min-h-[42px] py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs transition-colors cursor-pointer"
+              className={`w-full min-h-[42px] py-2.5 rounded-full font-bold text-xs transition cursor-pointer ${
+                isPublicCorporate
+                  ? 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
+                  : 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+              }`}
             >
               Entendido
             </button>

@@ -509,7 +509,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
             <article className="max-w-3xl mx-auto space-y-10">
               <header className="space-y-5">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                  <span className="font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                     {selectedArticle.category}
                   </span>
                   <span aria-hidden="true">·</span>
@@ -529,13 +529,13 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
                 <div className="flex items-center justify-between py-4 border-y border-slate-200/80 dark:border-white/[0.10] text-xs text-slate-600 dark:text-slate-300">
                   <div className="flex items-center gap-2 font-semibold">
-                    <User className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                    <User className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                     <span>{selectedArticle.author}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleShare(selectedArticleTitle)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.10] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 text-xs font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-white/[0.10] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <Share2 className="w-3.5 h-3.5" />
                     <span>Compartir</span>
@@ -584,7 +584,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                         key={article.id}
                         type="button"
                         onClick={() => handleSelectArticle(article.id)}
-                        className="text-left rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] overflow-hidden hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors cursor-pointer flex flex-col justify-between"
+                        className="text-left rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] overflow-hidden hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] transition-colors cursor-pointer flex flex-col justify-between"
                       >
                         <div>
                           <div className="relative aspect-[16/10] bg-[#0B1A2D] overflow-hidden">
@@ -631,7 +631,10 @@ export const BlogView: React.FC<BlogViewProps> = ({
             <div className="space-y-12">
               <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                 <div className="space-y-4 max-w-2xl">
-                  <CorporateEyebrow>{`Blog · ${currentTenant.name}`}</CorporateEyebrow>
+                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+                    <span className="h-[2px] w-4 rounded-full bg-[var(--club-accent)]" aria-hidden="true" />
+                    <span>{`Blog · ${currentTenant.name}`}</span>
+                  </div>
                   <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0B1A2D] dark:text-white leading-[1.08] font-display text-balance">
                     {`Actualidad de ${currentTenant.name}`}
                   </h1>
@@ -647,7 +650,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Buscar artículo..."
-                    className="w-full min-h-[42px] pl-10 pr-4 py-2 bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.10] rounded-xl text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229]"
+                    className="w-full min-h-[42px] pl-10 pr-4 py-2 bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.10] rounded-full text-sm text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                   />
                 </div>
               </section>
@@ -658,9 +661,9 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     type="button"
                     key={c.id}
                     onClick={() => setSelectedCategory(c.id)}
-                    className={`px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       selectedCategory === c.id
-                        ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)]'
                         : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08]'
                     }`}
                   >
@@ -687,7 +690,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     <article
                       key={post.id}
                       onClick={() => handleSelectArticle(post.id)}
-                      className="rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] overflow-hidden hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/60 transition-colors flex flex-col justify-between group cursor-pointer"
+                      className="rounded-2xl bg-[#F5F7F8] dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.10] overflow-hidden hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] transition-colors flex flex-col justify-between group cursor-pointer"
                     >
                       <div>
                         <div className="relative aspect-[16/10] overflow-hidden bg-[#0B1A2D]">
@@ -704,7 +707,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
                         <div className="p-6 space-y-3">
                           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                            <span className="font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
+                            <span className="font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                               {post.category}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -729,7 +732,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                         <span className="text-slate-500 dark:text-slate-400 truncate max-w-[60%]">
                           {postAuthor}
                         </span>
-                        <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
+                        <span className="font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] inline-flex items-center gap-1">
                           <span>Leer</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </span>

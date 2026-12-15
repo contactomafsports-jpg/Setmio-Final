@@ -179,7 +179,8 @@ export const generateSessionsForGroup = (
   courtName: string,
   coachName: string,
   classesPerWeek = days.length || 2,
-  totalWeeks = type === 'course_quarterly' ? 12 : type === 'course_monthly' ? 4 : 1
+  totalWeeks = type === 'course_quarterly' ? 12 : type === 'course_monthly' ? 4 : 1,
+  enrolledCount = 4
 ): SchoolGroupSession[] => {
   const pedagogicalTopics = [
     'Control de empuñadura, derecha plana y armado corto',
@@ -211,6 +212,9 @@ export const generateSessionsForGroup = (
       year: 'numeric',
     });
 
+    const isCompleted = type === 'single_class' ? false : i <= 2;
+    const isInProgress = type === 'single_class' ? true : i === 3;
+
     sessions.push({
       id: `sess-${groupName.slice(0, 4).toLowerCase().replace(/\s+/g, '')}-${i}`,
       sessionNumber: i,
@@ -220,9 +224,9 @@ export const generateSessionsForGroup = (
       courtName: courtName,
       coachName: coachName,
       topic: pedagogicalTopics[(i - 1) % pedagogicalTopics.length],
-      status: i <= 2 ? 'completed' : i === 3 ? 'in_progress' : 'scheduled',
-      attendedCount: i <= 2 ? 4 : undefined,
-      absences: i === 3 ? [
+      status: isCompleted ? 'completed' : isInProgress ? 'in_progress' : 'scheduled',
+      attendedCount: isCompleted ? Math.max(0, enrolledCount) : undefined,
+      absences: type !== 'single_class' && i === 3 ? [
         {
           id: `abs-init-1`,
           studentName: 'Lucas Ramos',
@@ -262,7 +266,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 2,
     totalWeeks: 12,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Iniciación Técnica Adultos', 'course_quarterly', ['Martes', 'Jueves'], '19:00 - 20:00', 'Pista 2 Panorámica', 'Mateo Varela', 2, 12),
+    sessions: generateSessionsForGroup('Iniciación Técnica Adultos', 'course_quarterly', ['Martes', 'Jueves'], '19:00 - 20:00', 'Pista 2 Panorámica', 'Mateo Varela', 2, 12, 4),
     groupNotes: [
       {
         id: 'gn-1',
@@ -305,7 +309,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 2,
     totalWeeks: 4,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Perfeccionamiento y Táctica de Paredes', 'course_monthly', ['Lunes', 'Miércoles'], '18:30 - 19:30', 'Pista 1 — Panorámica WPT', 'Laura Senra', 2, 4),
+    sessions: generateSessionsForGroup('Perfeccionamiento y Táctica de Paredes', 'course_monthly', ['Lunes', 'Miércoles'], '18:30 - 19:30', 'Pista 1 — Panorámica WPT', 'Laura Senra', 2, 4, 3),
     groupNotes: [
       {
         id: 'gn-2',
@@ -339,7 +343,16 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 1,
     totalWeeks: 1,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Clínica de Salida de Pared & Bajada', 'single_class', ['Sábado'], 'Sábado 11:00 - 12:30', 'Pista 3 Indoor Pro', 'Mateo Varela', 1, 1),
+    sessions: generateSessionsForGroup('Clínica de Salida de Pared & Bajada', 'single_class', ['Sábado'], 'Sábado 11:00 - 12:30', 'Pista 3 Indoor Pro', 'Mateo Varela', 1, 1, 2),
+    groupNotes: [
+      {
+        id: 'gn-3',
+        date: '11/10/2026',
+        author: 'Mateo Varela',
+        text: 'Clínica práctica enfocada en lectura de rebote alto y transición rápida a la red.',
+        sessionLabel: 'Clase única',
+      },
+    ],
   },
   {
     id: 'grp-4',
@@ -363,7 +376,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 3,
     totalWeeks: 12,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Escuela de Competición Juvenil Sub-16', 'course_quarterly', ['Lunes', 'Miércoles', 'Viernes'], '17:00 - 18:30', 'Pista 4 Cubierta', 'Marcos Vello', 3, 12),
+    sessions: generateSessionsForGroup('Escuela de Competición Juvenil Sub-16', 'course_quarterly', ['Lunes', 'Miércoles', 'Viernes'], '17:00 - 18:30', 'Pista 4 Cubierta', 'Marcos Vello', 3, 12, 4),
   },
   {
     id: 'grp-5',
@@ -387,7 +400,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     classesPerWeek: 1,
     totalWeeks: 1,
     holdClassAnywayGlobal: true,
-    sessions: generateSessionsForGroup('Masterclass de Víbora y Remate por 3', 'single_class', ['Domingo'], 'Domingo 10:30 - 12:00', 'Pista 1 — Panorámica WPT', 'Laura Senra', 1, 1),
+    sessions: generateSessionsForGroup('Masterclass de Víbora y Remate por 3', 'single_class', ['Domingo'], 'Domingo 10:30 - 12:00', 'Pista 1 — Panorámica WPT', 'Laura Senra', 1, 1, 3),
   },
 ];
 
@@ -1028,7 +1041,8 @@ export const AdminSchool: React.FC = () => {
       selectedGroupDetail.courtName,
       selectedGroupDetail.coachName,
       selectedGroupDetail.classesPerWeek || selectedGroupDetail.days.length || 2,
-      selectedGroupDetail.totalWeeks || (selectedGroupDetail.type === 'course_quarterly' ? 12 : 4)
+      selectedGroupDetail.totalWeeks || (selectedGroupDetail.type === 'course_quarterly' ? 12 : 4),
+      selectedGroupDetail.students.length
     );
     const updated = { ...selectedGroupDetail, sessions };
     setSelectedGroupDetail(updated);
@@ -1600,18 +1614,25 @@ export const AdminSchool: React.FC = () => {
       {/* =====================================================================
           DETALLE DE CURSO / CLASE (SUBVISTA INDEPENDIENTE)
           ===================================================================== */}
-      {selectedGroupDetail ? (
+      {selectedGroupDetail ? (() => {
+        const isSingleClass = selectedGroupDetail.type === 'single_class';
+        return (
         <div className="space-y-6">
           <AdminCollapsibleTitle
             variant="detalle"
-            eyebrow="Escuela"
+            eyebrow={isSingleClass ? 'Clase suelta' : 'Curso de escuela'}
             title={selectedGroupDetail.name}
             compactTitle={selectedGroupDetail.name}
             onBack={closeGroupDetail}
             badge={
-              <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#6D28D9] dark:text-[#C4B5FD] text-[11px] font-bold shrink-0">
-                {selectedGroupDetail.levelCategory}
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] text-[11px] font-bold">
+                  {isSingleClass ? 'Clase suelta' : 'Curso'}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#6D28D9] dark:text-[#C4B5FD] text-[11px] font-bold">
+                  {selectedGroupDetail.levelCategory}
+                </span>
+              </div>
             }
             rightSlot={
               <div className="flex items-center gap-2 flex-wrap">
@@ -1815,10 +1836,12 @@ export const AdminSchool: React.FC = () => {
                 <FileText className="w-4 h-4 text-[#8B5CF6]" />
                 <div>
                   <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
-                    Notas grupales del curso
+                    {isSingleClass ? 'Notas técnicas de la clase' : 'Notas grupales del curso'}
                   </h3>
                   <p className="text-[11px] text-[#64748B] dark:text-slate-400">
-                    Evolución técnica, objetivos semanales y anotaciones del profesorado
+                    {isSingleClass
+                      ? 'Objetivos de la sesión, observaciones del grupo y feedback técnico'
+                      : 'Evolución técnica del grupo, objetivos semanales y anotaciones del profesorado'}
                   </p>
                 </div>
               </div>
@@ -1832,7 +1855,11 @@ export const AdminSchool: React.FC = () => {
                 type="text"
                 value={groupNoteDraft}
                 onChange={(e) => setGroupNoteDraft(e.target.value)}
-                placeholder="Añadir nota técnica grupal (ej. trabajar salida de pared lateral la próxima sesión)..."
+                placeholder={
+                  isSingleClass
+                    ? 'Añadir nota técnica de esta clase o del grupo...'
+                    : 'Añadir nota técnica grupal (ej. trabajar salida de pared lateral la próxima sesión)...'
+                }
                 className={`${ADMIN_INPUT_CLASS} flex-1`}
               />
               <button
@@ -1867,7 +1894,9 @@ export const AdminSchool: React.FC = () => {
               </div>
             ) : (
               <p className="text-xs text-[#64748B] dark:text-slate-400">
-                Todavía no hay notas grupales registradas para este curso.
+                {isSingleClass
+                  ? 'Todavía no hay notas registradas para esta clase.'
+                  : 'Todavía no hay notas grupales registradas para este curso.'}
               </p>
             )}
           </div>
@@ -1882,7 +1911,9 @@ export const AdminSchool: React.FC = () => {
               }`}
             >
               <CalendarDays className="w-4 h-4" />
-              <span className="tabular-nums">Sesiones del Curso ({selectedGroupDetail.sessions?.length || 0})</span>
+              <span className="tabular-nums">
+                {isSingleClass ? 'Sesión e historial' : 'Sesiones del Curso'} ({selectedGroupDetail.sessions?.length || 0})
+              </span>
             </button>
             <button
               type="button"
@@ -1912,15 +1943,24 @@ export const AdminSchool: React.FC = () => {
             const completedSessions = allSessions.filter((s) => s.status === 'completed');
             const inProgressCount = allSessions.filter((s) => s.status === 'in_progress').length;
             const upcomingCount = allSessions.filter((s) => s.status === 'scheduled').length;
+            const totalStudentsCount = selectedGroupDetail.students.length;
+            const getBoundedPresent = (sess: SchoolGroupSession) => {
+              if (totalStudentsCount === 0) return 0;
+              if (sess.attendanceRecords) {
+                return Object.values(sess.attendanceRecords).filter((v) => v === 'present').length;
+              }
+              const raw = sess.attendedCount ?? totalStudentsCount;
+              return Math.min(Math.max(0, raw), totalStudentsCount);
+            };
             const avgAttendancePct =
-              completedSessions.length > 0 && selectedGroupDetail.students.length > 0
-                ? Math.round(
-                    (completedSessions.reduce(
-                      (acc, s) => acc + (s.attendedCount ?? selectedGroupDetail.students.length),
-                      0
-                    ) /
-                      (completedSessions.length * selectedGroupDetail.students.length)) *
-                      100
+              completedSessions.length > 0 && totalStudentsCount > 0
+                ? Math.min(
+                    100,
+                    Math.round(
+                      (completedSessions.reduce((acc, s) => acc + getBoundedPresent(s), 0) /
+                        (completedSessions.length * totalStudentsCount)) *
+                        100
+                    )
                   )
                 : 100;
             const visibleSessions = allSessions.filter((s) => {
@@ -1938,7 +1978,9 @@ export const AdminSchool: React.FC = () => {
                   </div>
                   <div>
                     <span className="font-bold text-[#0B1A2D] dark:text-white block">
-                      Historial del curso y clases ({completedSessions.length}/{allSessions.length} impartidas)
+                      {isSingleClass
+                        ? `Historial de la clase (${completedSessions.length}/${allSessions.length} impartida)`
+                        : `Historial del curso y clases (${completedSessions.length}/${allSessions.length} impartidas)`}
                     </span>
                     <span className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
                       {selectedGroupDetail.days.join(' y ')} · {inProgressCount} en curso · {upcomingCount} programadas · Asistencia media {avgAttendancePct}%
@@ -2034,9 +2076,10 @@ export const AdminSchool: React.FC = () => {
                     <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] font-medium">
                       {visibleSessions.map((session) => {
                         const hasAbsences = (session.absences || []).length > 0;
-                        const recordedPresent = session.attendanceRecords
-                          ? Object.values(session.attendanceRecords).filter((v) => v === 'present').length
-                          : session.attendedCount;
+                        const recordedPresent =
+                          session.attendanceRecords || session.attendedCount !== undefined
+                            ? getBoundedPresent(session)
+                            : undefined;
                         return (
                           <tr
                             key={session.id}
@@ -2437,7 +2480,8 @@ export const AdminSchool: React.FC = () => {
             </div>
           )}
         </div>
-      ) : selectedCoachDetail ? (
+        );
+      })() : selectedCoachDetail ? (
         /* =====================================================================
            DETALLE / PERFIL DEL PROFESOR (CON CALENDARIO Y CONTROL DE PAGOS)
            ===================================================================== */

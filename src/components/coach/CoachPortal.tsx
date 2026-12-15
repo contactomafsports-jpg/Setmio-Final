@@ -20,6 +20,8 @@ import {
   User,
   Menu,
   LogOut,
+  FileText,
+  History,
 } from 'lucide-react';
 import { NotificationsPopover } from '../common/NotificationsPopover';
 import { UserProfileDropdown } from '../common/UserProfileDropdown';
@@ -44,6 +46,7 @@ interface PrivateClass {
   price: number;
   status: 'confirmed' | 'completed' | 'canceled';
   focusTopic: string;
+  groupNote?: string;
 }
 
 const INITIAL_CLASSES: PrivateClass[] = [
@@ -59,6 +62,7 @@ const INITIAL_CLASSES: PrivateClass[] = [
     price: 38.0,
     status: 'confirmed',
     focusTopic: 'Transición defensa-ataque y bandeja cruzada con efecto lateral.',
+    groupNote: 'Insistir en armado corto tras primer globo.',
   },
   {
     id: 'pc-2',
@@ -72,11 +76,12 @@ const INITIAL_CLASSES: PrivateClass[] = [
     price: 48.0,
     status: 'confirmed',
     focusTopic: 'Compenetración en la red y cobertura del centro en juego rápido.',
+    groupNote: 'Comunicar quién cierra la volea cruzada al medio.',
   },
   {
     id: 'pc-3',
     type: 'group_monthly',
-    studentName: 'Grupo Adultos Perfeccionamiento (4 plazas)',
+    studentName: 'Curso Adultos Perfeccionamiento (4 plazas)',
     studentPhone: '+34 600 00 00 00',
     courtName: 'Pista 3 — Panorámica Pro',
     date: 'Mañana',
@@ -85,6 +90,7 @@ const INITIAL_CLASSES: PrivateClass[] = [
     price: 65.0,
     status: 'confirmed',
     focusTopic: 'Salida de pared con rebote alto y bajada agresiva.',
+    groupNote: 'Nota grupal: el bloque domina la salida plana; iniciar bajada agresiva en cruzado.',
   },
   {
     id: 'pc-4',
@@ -98,6 +104,34 @@ const INITIAL_CLASSES: PrivateClass[] = [
     price: 38.0,
     status: 'confirmed',
     focusTopic: 'Corrección de empuñadura continental y volea de revés profunda.',
+  },
+  {
+    id: 'pc-past-1',
+    type: 'group_monthly',
+    studentName: 'Curso Iniciación Mañanas (4 alumnos)',
+    studentPhone: '+34 600 00 00 00',
+    courtName: 'Pista 2 — Panorámica Pro',
+    date: getRelativeIsoDate(-1),
+    time: '10:30 - 11:30',
+    durationMinutes: 60,
+    price: 60.0,
+    status: 'completed',
+    focusTopic: 'Posicionamiento en la red y bandeja defensiva de control.',
+    groupNote: '4/4 presentes · Se consolidó la transición tras resto paralelo.',
+  },
+  {
+    id: 'pc-past-2',
+    type: 'individual',
+    studentName: 'Carlos Méndez',
+    studentPhone: '+34 644 55 66 77',
+    courtName: 'Pista 1 — Panorámica WPT',
+    date: getRelativeIsoDate(-2),
+    time: '17:00 - 18:00',
+    durationMinutes: 60,
+    price: 38.0,
+    status: 'completed',
+    focusTopic: 'Lectura de salida de doble pared lateral.',
+    groupNote: 'Clase completada con excelente ritmo de piernas.',
   },
 ];
 
@@ -166,11 +200,39 @@ export const CoachPortal: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'agenda' | 'students' | 'availability' | 'rates'>('agenda');
   const [classList, setClassList] = useState<PrivateClass[]>(INITIAL_CLASSES);
+  const [agendaFilter, setAgendaFilter] = useState<'all' | 'courses' | 'classes' | 'history'>('all');
+  const [editingNoteClassId, setEditingNoteClassId] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
   const [showNewClassModal, setShowNewClassModal] = useState(false);
   const [showMoreDrawer, setShowMoreDrawer] = useState(false);
   const [searchStudent, setSearchStudent] = useState('');
 
   const isClubCoach = currentTenant.type === 'PADEL_CLUB';
+
+  const handleSaveClassGroupNote = (classId: string) => {
+    const clean = noteDraft.trim();
+    if (!clean) return;
+    setClassList((prev) =>
+      prev.map((c) => (c.id === classId ? { ...c, groupNote: clean } : c))
+    );
+    setEditingNoteClassId(null);
+    setNoteDraft('');
+    triggerDemoToast('Nota guardada', 'Nota de grupo y sesión actualizada en tu historial.', 'success');
+  };
+
+  const handleMarkClassCompleted = (cls: PrivateClass) => {
+    const nextStatus = cls.status === 'completed' ? 'confirmed' : 'completed';
+    setClassList((prev) =>
+      prev.map((c) => (c.id === cls.id ? { ...c, status: nextStatus } : c))
+    );
+    triggerDemoToast(
+      nextStatus === 'completed' ? 'Sesión impartida' : 'Sesión reabierta',
+      nextStatus === 'completed'
+        ? `Asistencia confirmada y registrada en el historial para ${cls.studentName}.`
+        : `${cls.studentName} volvió a sesiones pendientes.`,
+      'success'
+    );
+  };
 
   const navigateCoachTab = (tab: typeof activeTab) => {
     setActiveTab(tab);
@@ -344,6 +406,60 @@ export const CoachPortal: React.FC = () => {
 
       {/* Main Container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-7">
+        {/* Selector rápido de rol visible en móvil y tablet (< lg) */}
+        <div className="lg:hidden">
+          <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-1.5 text-xs font-bold">
+            {isClubCoach ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => switchDemoAccount('club', 'admin')}
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Admin Club
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchDemoAccount('club', 'reception')}
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Recepción
+                </button>
+                <span className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] inline-flex items-center whitespace-nowrap shrink-0">
+                  Profesor Club
+                </span>
+                <button
+                  type="button"
+                  onClick={() => switchDemoAccount('club', 'player')}
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Jugador
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] inline-flex items-center whitespace-nowrap shrink-0">
+                  Setmio Coach
+                </span>
+                <button
+                  type="button"
+                  onClick={() => switchDemoAccount('coach', 'player')}
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Vista Jugador
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchDemoAccount('coach', 'student')}
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Vista Alumno
+                </button>
+              </>
+            )}
+          </AdminHorizontalScroll>
+        </div>
+
         {/* Welcome Hero Card coherente con sistema global */}
         <section className="p-5 sm:p-6 rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
@@ -460,28 +576,65 @@ export const CoachPortal: React.FC = () => {
           ))}
         </AdminHorizontalScroll>
 
-        {/* Tab 1: Agenda de Clases */}
-        {activeTab === 'agenda' && (
+        {/* Tab 1: Agenda de Clases, Cursos e Historial */}
+        {activeTab === 'agenda' && (() => {
+          const coursesCount = classList.filter((c) => c.type === 'group_monthly' && c.status !== 'completed').length;
+          const singleClassesCount = classList.filter((c) => c.type !== 'group_monthly' && c.status !== 'completed').length;
+          const historyCount = classList.filter((c) => c.status === 'completed').length;
+          const visibleClasses = classList.filter((c) => {
+            if (agendaFilter === 'history') return c.status === 'completed';
+            if (agendaFilter === 'courses') return c.type === 'group_monthly' && c.status !== 'completed';
+            if (agendaFilter === 'classes') return c.type !== 'group_monthly' && c.status !== 'completed';
+            return true;
+          });
+
+          return (
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-lg font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-                  Próximas sesiones programadas
+                  Cursos, clases sueltas e historial
                 </h3>
                 <p className="text-xs text-[#64748B] dark:text-slate-400">
-                  Diferenciación entre sesiones individuales, parejas y grupos recurrentes.
+                  Separa cursos grupales de clases sueltas, añade notas de grupo y registra clases impartidas.
                 </p>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 <span className="px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-[#B7F229] text-xs font-bold border border-[#E5E7EB] dark:border-[#1A314D] tabular-nums">
-                  {classList.length} sesiones
+                  {visibleClasses.length} de {classList.length} sesiones
                 </span>
               </div>
             </div>
 
+            <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-2">
+              {[
+                { id: 'all' as const, label: `Todas (${classList.length})` },
+                { id: 'courses' as const, label: `Cursos (${coursesCount})` },
+                { id: 'classes' as const, label: `Clases sueltas (${singleClassesCount})` },
+                { id: 'history' as const, label: `Historial impartidas (${historyCount})` },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setAgendaFilter(f.id)}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                    agendaFilter === f.id
+                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </AdminHorizontalScroll>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {classList.map((cls) => (
+              {visibleClasses.map((cls) => {
+                const isCourse = cls.type === 'group_monthly';
+                const isCompleted = cls.status === 'completed';
+                const isEditingNote = editingNoteClassId === cls.id;
+                return (
                 <div
                   key={cls.id}
                   className={`${ADMIN_CARD_CLASS} p-5 space-y-3.5 transition hover:border-[#0B1A2D]/30 dark:hover:border-[#244369]`}
@@ -491,19 +644,25 @@ export const CoachPortal: React.FC = () => {
                       <div className="flex flex-wrap items-center gap-2">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold ${
-                            cls.type === 'individual'
+                            isCourse
+                              ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
+                              : cls.type === 'individual'
                               ? 'bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#C4B5FD]'
-                              : cls.type === 'pair'
-                              ? 'bg-[#0B1A2D]/8 dark:bg-white/10 text-[#0B1A2D] dark:text-white'
-                              : 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
+                              : 'bg-[#0B1A2D]/8 dark:bg-white/10 text-[#0B1A2D] dark:text-white'
                           }`}
                         >
-                          {cls.type === 'individual'
-                            ? 'Particular 1 vs 1'
-                            : cls.type === 'pair'
-                            ? 'Pareja competición'
-                            : 'Grupo escuela'}
+                          {isCourse
+                            ? 'Curso grupal'
+                            : cls.type === 'individual'
+                            ? 'Clase suelta · 1 vs 1'
+                            : 'Clase suelta · Pareja'}
                         </span>
+                        {isCompleted && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] text-[10px] font-bold">
+                            <History className="w-3 h-3" />
+                            <span>Impartida</span>
+                          </span>
+                        )}
                         <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
                           {/^\d{4}-\d{2}-\d{2}/.test(cls.date) ? formatDateDdMmYyyy(cls.date) : cls.date} · {cls.time}
                         </span>
@@ -522,39 +681,94 @@ export const CoachPortal: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs">
-                    <span className="font-bold text-[#0B1A2D] dark:text-slate-200 block mb-0.5">
-                      Objetivo de la sesión
-                    </span>
-                    <span className="text-[#64748B] dark:text-slate-400 leading-relaxed">
-                      {cls.focusTopic}
-                    </span>
+                  <div className="p-3 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs space-y-2">
+                    <div>
+                      <span className="font-bold text-[#0B1A2D] dark:text-slate-200 block mb-0.5">
+                        Objetivo de la sesión
+                      </span>
+                      <span className="text-[#64748B] dark:text-slate-400 leading-relaxed">
+                        {cls.focusTopic}
+                      </span>
+                    </div>
+
+                    {(cls.groupNote || isEditingNote) && (
+                      <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
+                        <span className="font-bold text-[#8B5CF6] dark:text-[#C4B5FD] flex items-center gap-1 mb-1">
+                          <FileText className="w-3 h-3" />
+                          <span>{isCourse ? 'Notas del grupo' : 'Notas de la sesión'}</span>
+                        </span>
+                        {isEditingNote ? (
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={noteDraft}
+                              onChange={(e) => setNoteDraft(e.target.value)}
+                              placeholder="Escribe seguimiento técnico del grupo o sesión..."
+                              className={`${ADMIN_INPUT_CLASS} min-h-[38px] py-1.5 text-xs flex-1`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleSaveClassGroupNote(cls.id)}
+                              className="px-3.5 py-1.5 rounded-full bg-[#B7F229] text-[#0B1A2D] font-bold text-xs cursor-pointer shrink-0"
+                            >
+                              Guardar
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-[#0B1A2D] dark:text-slate-200 leading-relaxed">{cls.groupNote}</p>
+                        )}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-1 text-xs">
-                    <a
-                      href={`https://wa.me/${cls.studentPhone.replace(/\D/g, '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 font-bold"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>WhatsApp alumno</span>
-                    </a>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                    <div className="flex items-center gap-3">
+                      <a
+                        href={`https://wa.me/${cls.studentPhone.replace(/\D/g, '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 font-bold"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isEditingNote) {
+                            setEditingNoteClassId(null);
+                            setNoteDraft('');
+                          } else {
+                            setEditingNoteClassId(cls.id);
+                            setNoteDraft(cls.groupNote || '');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 text-[#8B5CF6] dark:text-[#C4B5FD] font-bold cursor-pointer"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>{isEditingNote ? 'Cancelar' : cls.groupNote ? 'Editar nota' : 'Nota grupo'}</span>
+                      </button>
+                    </div>
 
                     <button
                       type="button"
-                      onClick={() => triggerDemoToast('Asistencia confirmada', 'Registro añadido al historial del alumno.', 'success')}
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold hover:border-[#0B1A2D]/35 transition cursor-pointer"
+                      onClick={() => handleMarkClassCompleted(cls)}
+                      className={`min-h-[38px] px-3.5 py-1.5 rounded-full font-bold transition cursor-pointer ${
+                        isCompleted
+                          ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/60'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[#0B1A2D]/35'
+                      }`}
                     >
-                      Pasar asistencia
+                      {isCompleted ? 'Impartida ✓' : 'Pasar asistencia'}
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* Tab 2: Mis Alumnos */}
         {activeTab === 'students' && (

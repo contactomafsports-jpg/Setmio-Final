@@ -252,7 +252,7 @@ export const ContextualDashboard: React.FC = () => {
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-              Próximas clases impartidas
+              Próximas clases programadas
             </h2>
             <button
               type="button"

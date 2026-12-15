@@ -96,11 +96,11 @@ export const AcademyPublicLanding: React.FC = () => {
   return (
     <div className="bg-white dark:bg-[#0B1A2D] space-y-20 pb-24 text-[#0B1A2D] dark:text-slate-100 transition-colors">
       {/* 1. Hero Oficial de la Academia */}
-      <section className="bg-[#0B1A2D] text-white py-14 lg:py-20 border-b border-[#1A314D]">
+      <section className="bg-[var(--club-brand-dark)] text-white py-14 lg:py-20 border-b border-[var(--club-brand-border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 text-[#B7F229] font-semibold text-xs tracking-wide">
+              <div className="inline-flex items-center gap-2 text-[var(--club-emphasis-dark)] font-semibold text-xs tracking-wide">
                 <GraduationCap className="w-4 h-4 shrink-0" />
                 <span>{currentTenant.branding.badgeText || 'ACADEMIA OFICIAL HOMOLOGADA FEP'}</span>
               </div>
@@ -115,9 +115,9 @@ export const AcademyPublicLanding: React.FC = () => {
               </p>
 
               {/* KPI Strip */}
-              <div className="grid grid-cols-3 gap-6 pt-4 border-t border-[#1A314D]">
+              <div className="grid grid-cols-3 gap-6 pt-4 border-t border-[var(--club-brand-border)]">
                 <div>
-                  <div className="text-2xl font-bold text-[#B7F229] font-mono tabular-nums">+140</div>
+                  <div className="text-2xl font-bold text-[var(--club-emphasis-dark)] font-mono tabular-nums">+140</div>
                   <span className="text-xs text-slate-400">Alumnos Formados</span>
                 </div>
 
@@ -127,7 +127,7 @@ export const AcademyPublicLanding: React.FC = () => {
                 </div>
 
                 <div>
-                  <div className="text-2xl font-bold text-[#a78bfa] font-mono tabular-nums">4 Técnicos</div>
+                  <div className="text-2xl font-bold text-[var(--club-emphasis-dark)] font-mono tabular-nums">4 Técnicos</div>
                   <span className="text-xs text-slate-400">Titulados FEP / FGP</span>
                 </div>
               </div>
@@ -137,7 +137,7 @@ export const AcademyPublicLanding: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleOpenEnrollModal('Prueba de Nivel Gratuita')}
-                  className="min-h-[44px] px-6 py-3 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-sm flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-[44px] px-6 py-3 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-sm flex items-center gap-2 transition cursor-pointer whitespace-nowrap"
                 >
                   <Calendar className="w-4 h-4 shrink-0" />
                   <span>Solicitar Prueba de Nivel Gratuita</span>
@@ -149,9 +149,9 @@ export const AcademyPublicLanding: React.FC = () => {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-5 py-3 rounded-xl bg-[#0E2239] hover:bg-[#132A45] text-white font-semibold text-sm border border-[#1A314D] flex items-center gap-2 transition-colors whitespace-nowrap"
+                  className="min-h-[44px] px-5 py-3 rounded-full bg-[#0E2239] hover:bg-[#132A45] text-white font-semibold text-sm border border-[var(--club-brand-border)] flex items-center gap-2 transition-colors whitespace-nowrap"
                 >
-                  <MessageCircle className="w-4 h-4 text-[#B7F229] shrink-0" />
+                  <MessageCircle className="w-4 h-4 text-[var(--club-emphasis-dark)] shrink-0" />
                   <span>Consultar por WhatsApp</span>
                 </a>
               </div>
@@ -159,7 +159,7 @@ export const AcademyPublicLanding: React.FC = () => {
 
             {/* Academy Image Frame */}
             <div className="lg:col-span-5">
-              <div className="relative rounded-3xl overflow-hidden border border-[#1A314D] bg-[#0E2239] shadow-2xl">
+              <div className="relative rounded-3xl overflow-hidden border border-[var(--club-brand-border)] bg-[#0E2239] shadow-2xl">
                 <img
                   src={currentTenant.branding.heroImageUrl || heroPadelImg}
                   alt={currentTenant.name}
@@ -169,7 +169,7 @@ export const AcademyPublicLanding: React.FC = () => {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D] via-[#0B1A2D]/20 to-transparent" />
                 <div className="absolute bottom-5 left-5 right-5 text-white text-xs space-y-1">
                   <div className="font-bold text-lg text-white">{currentTenant.name}</div>
-                  <div className="text-[#B7F229] font-medium">
+                  <div className="text-[var(--club-emphasis-dark)] font-medium">
                     Centro de Tecnificación Oficial · Pistas Panorámicas Cubiertas
                   </div>
                   <div className="text-slate-300">{currentTenant.address}</div>
@@ -183,7 +183,7 @@ export const AcademyPublicLanding: React.FC = () => {
       {/* 2. Programas Formativos de la Escuela */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="text-left sm:text-center space-y-2 max-w-2xl sm:mx-auto">
-          <span className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide">
+          <span className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tracking-wide">
             Niveles y Edades
           </span>
           <h2 className="text-3xl font-bold text-[#0B1A2D] dark:text-white tracking-tight">
@@ -200,18 +200,18 @@ export const AcademyPublicLanding: React.FC = () => {
               key={p.id}
               className={`p-7 rounded-2xl space-y-5 flex flex-col justify-between ${
                 p.popular
-                  ? 'bg-[#0B1A2D] text-white border-2 border-[#B7F229]'
+                  ? 'bg-[var(--club-brand-dark)] text-white border-2 border-[var(--club-accent)]'
                   : 'bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D]'
               }`}
             >
               <div className="space-y-4">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`text-xs font-semibold ${p.popular ? 'text-[#a78bfa]' : 'text-[#8B5CF6] dark:text-[#a78bfa]'}`}>
+                    <span className={`text-xs font-semibold ${p.popular ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
                       {p.badge}
                     </span>
                     {p.popular && (
-                      <span className="text-xs font-semibold text-[#B7F229]">Más Solicitado</span>
+                      <span className="text-xs font-semibold text-[var(--club-emphasis-dark)]">Más Solicitado</span>
                     )}
                   </div>
                   <h3 className={`text-xl font-bold mt-1.5 tracking-tight ${p.popular ? 'text-white' : 'text-[#0B1A2D] dark:text-white'}`}>
@@ -220,7 +220,7 @@ export const AcademyPublicLanding: React.FC = () => {
                   <div className={`text-xs font-medium mt-1 ${p.popular ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'}`}>
                     {p.age}
                   </div>
-                  <div className={`text-2xl font-bold font-mono tabular-nums mt-3 ${p.popular ? 'text-[#B7F229]' : 'text-[#0B1A2D] dark:text-white'}`}>
+                  <div className={`text-2xl font-bold font-mono tabular-nums mt-3 ${p.popular ? 'text-[var(--club-emphasis-dark)]' : 'text-[#0B1A2D] dark:text-white'}`}>
                     {p.fee}
                   </div>
                   <div className={`text-xs ${p.popular ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400'}`}>
@@ -228,14 +228,14 @@ export const AcademyPublicLanding: React.FC = () => {
                   </div>
                 </div>
 
-                <p className={`text-sm leading-relaxed border-t pt-4 ${p.popular ? 'border-[#1A314D] text-slate-300' : 'border-slate-100 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'}`}>
+                <p className={`text-sm leading-relaxed border-t pt-4 ${p.popular ? 'border-[var(--club-brand-border)] text-slate-300' : 'border-slate-100 dark:border-[#1A314D] text-slate-600 dark:text-slate-400'}`}>
                   {p.desc}
                 </p>
 
                 <div className="space-y-2.5 text-xs">
                   {p.features.map((f, i) => (
                     <div key={i} className={`flex items-center gap-2 ${p.popular ? 'text-slate-200' : 'text-slate-700 dark:text-slate-300'}`}>
-                      <Check className={`w-4 h-4 shrink-0 ${p.popular ? 'text-[#B7F229]' : 'text-[#8B5CF6] dark:text-[#B7F229]'}`} />
+                      <Check className={`w-4 h-4 shrink-0 ${p.popular ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`} />
                       <span>{f}</span>
                     </div>
                   ))}
@@ -245,10 +245,10 @@ export const AcademyPublicLanding: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleOpenEnrollModal(p.title)}
-                className={`w-full min-h-[42px] py-2.5 rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+                className={`w-full min-h-[42px] py-2.5 rounded-full font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer ${
                   p.popular
-                    ? 'bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D]'
-                    : 'bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#132A45] dark:hover:bg-[#1A314D]'
+                    ? 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+                    : 'bg-[var(--club-primary)] hover:opacity-90 text-[var(--club-primary-ink)] dark:bg-[#132A45] dark:hover:bg-[#1A314D] dark:text-white'
                 }`}
               >
                 <Calendar className="w-4 h-4 shrink-0" />
@@ -263,7 +263,7 @@ export const AcademyPublicLanding: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <span className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide">
+            <span className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tracking-wide">
               Equipo Técnico
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#0B1A2D] dark:text-white tracking-tight mt-1">
@@ -279,7 +279,7 @@ export const AcademyPublicLanding: React.FC = () => {
               key={coach.id}
               className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden flex flex-col justify-between group"
             >
-              <div className="relative h-60 overflow-hidden bg-[#0B1A2D]">
+              <div className="relative h-60 overflow-hidden bg-[var(--club-brand-dark)]">
                 <img
                   src={coach.photoUrl || playerPadelImg}
                   alt={coach.name}
@@ -287,13 +287,13 @@ export const AcademyPublicLanding: React.FC = () => {
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D] via-[#0B1A2D]/20 to-transparent" />
-                <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0B1A2D]/90 text-[#B7F229] text-xs font-mono tabular-nums font-bold border border-[#1A314D]">
+                <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--club-brand-dark)]/90 text-[var(--club-emphasis-dark)] text-xs font-mono tabular-nums font-bold border border-[var(--club-brand-border)]">
                   <Star className="w-3.5 h-3.5 fill-current" />
                   <span>{coach.rating.toFixed(2)}</span>
                 </div>
                 <div className="absolute bottom-3 left-4 text-xs text-white">
                   <div className="font-bold text-base">{coach.name}</div>
-                  <div className="text-[#B7F229] font-medium">{coach.roleTitle}</div>
+                  <div className="text-[var(--club-emphasis-dark)] font-medium">{coach.roleTitle}</div>
                 </div>
               </div>
 
@@ -310,9 +310,9 @@ export const AcademyPublicLanding: React.FC = () => {
 
       {/* 4. Metodología e Instalaciones de la Escuela */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-[#0B1A2D] border border-[#1A314D] text-white p-8 sm:p-12 space-y-8">
+        <div className="rounded-3xl bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white p-8 sm:p-12 space-y-8">
           <div className="max-w-2xl space-y-2">
-            <span className="text-xs font-semibold text-[#B7F229] tracking-wide">Metodología Formativa</span>
+            <span className="text-xs font-semibold text-[var(--club-emphasis-dark)] tracking-wide">Metodología Formativa</span>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Por qué elegir nuestra Escuela</h2>
             <p className="text-sm text-slate-300 leading-relaxed">
               Diseñamos cada sesión para que los alumnos aprendan con una base técnica sólida, evitando malos hábitos posturales y divirtiéndose en pista.
@@ -320,24 +320,24 @@ export const AcademyPublicLanding: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
-            <div className="p-6 rounded-2xl bg-[#0E2239] border border-[#1A314D] space-y-2.5">
-              <Users className="w-5 h-5 text-[#B7F229]" />
+            <div className="p-6 rounded-2xl bg-[#0E2239] border border-[var(--club-brand-border)] space-y-2.5">
+              <Users className="w-5 h-5 text-[var(--club-emphasis-dark)]" />
               <h3 className="font-bold text-sm text-white">Ratios Reducidos (Máx. 4)</h3>
               <p className="text-slate-300 leading-relaxed">
                 Cada alumno golpea más de 200 bolas por sesión, con constante interacción y sin colas.
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-[#0E2239] border border-[#1A314D] space-y-2.5">
-              <Video className="w-5 h-5 text-[#a78bfa]" />
+            <div className="p-6 rounded-2xl bg-[#0E2239] border border-[var(--club-brand-border)] space-y-2.5">
+              <Video className="w-5 h-5 text-[var(--club-emphasis-dark)]" />
               <h3 className="font-bold text-sm text-white">Videoanálisis en Tableta</h3>
               <p className="text-slate-300 leading-relaxed">
                 Grabación in situ para corregir posición de pala, apoyos y punto de impacto en directo.
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-[#0E2239] border border-[#1A314D] space-y-2.5">
-              <ShieldCheck className="w-5 h-5 text-[#B7F229]" />
+            <div className="p-6 rounded-2xl bg-[#0E2239] border border-[var(--club-brand-border)] space-y-2.5">
+              <ShieldCheck className="w-5 h-5 text-[var(--club-emphasis-dark)]" />
               <h3 className="font-bold text-sm text-white">Educación en Valores</h3>
               <p className="text-slate-300 leading-relaxed">
                 Respeto al rival, compañerismo con la pareja y deportividad dentro y fuera de la pista.
@@ -354,13 +354,13 @@ export const AcademyPublicLanding: React.FC = () => {
             <button
               type="button"
               onClick={() => setEnrollModalOpen(false)}
-              className="absolute top-4 right-4 w-9 h-9 rounded-xl text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition-colors cursor-pointer"
+              className="absolute top-4 right-4 w-9 h-9 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div>
-              <span className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa]">
+              <span className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                 Formulario de Admisión
               </span>
               <h3 className="text-xl font-bold text-[#0B1A2D] dark:text-white mt-1 tracking-tight">
@@ -380,7 +380,7 @@ export const AcademyPublicLanding: React.FC = () => {
                   value={studentName}
                   onChange={(e) => setStudentName(e.target.value)}
                   placeholder="Ej. Lucas Vázquez"
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 />
               </div>
 
@@ -392,7 +392,7 @@ export const AcademyPublicLanding: React.FC = () => {
                   value={studentPhone}
                   onChange={(e) => setStudentPhone(e.target.value)}
                   placeholder="Ej. +34 650 99 88 77"
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm font-mono tabular-nums focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm font-mono tabular-nums focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 />
               </div>
 
@@ -402,7 +402,7 @@ export const AcademyPublicLanding: React.FC = () => {
                   <select
                     value={preferredSchedule}
                     onChange={(e) => setPreferredSchedule(e.target.value)}
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                   >
                     <option value="Mañanas (10:00 - 12:00)">Mañanas (10:00 - 12:00)</option>
                     <option value="Tardes (17:30 - 19:00)">Tardes (17:30 - 19:00)</option>
@@ -416,7 +416,7 @@ export const AcademyPublicLanding: React.FC = () => {
                   <select
                     value={studentLevel}
                     onChange={(e) => setStudentLevel(e.target.value)}
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] bg-[#F8FAFC] dark:bg-[#071220] text-sm focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                   >
                     <option value="Iniciación / Primera vez">Iniciación / Primera vez</option>
                     <option value="Básico (juega partidos)">Básico (juega partidos)</option>
@@ -428,7 +428,7 @@ export const AcademyPublicLanding: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full min-h-[44px] py-3 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] py-3 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Send className="w-4 h-4 shrink-0" />
                 <span>Solicitar Prueba de Nivel en la Escuela</span>

@@ -135,22 +135,29 @@ export const SetmioWordmark: React.FC<{
       : 'text-slate-500 dark:text-slate-300';
 
   const [imgFailed, setImgFailed] = React.useState(false);
+  const [imgLoaded, setImgLoaded] = React.useState(false);
   const heightClass = { xs: 'h-5', sm: 'h-6', md: 'h-7 sm:h-8', lg: 'h-10', xl: 'h-12' }[size];
   const symbolSize = { xs: 20, sm: 24, md: 28, lg: 36, xl: 44 }[size];
   const imageClass = `block h-full w-auto max-w-full object-contain ${className}`;
   const navyLogo = '/branding/setmio-horizontal-navy.png';
   const whiteLogo = '/branding/setmio-horizontal-white.png';
 
+  const instantFallback = (
+    <span className={`inline-flex items-center gap-1.5 max-w-full ${heightClass} select-none ${className}`}>
+      <SetmioSymbol size={symbolSize} theme={theme} />
+      <span className="inline-flex flex-col leading-none">
+        <span className={`font-black tracking-tight text-sm sm:text-base ${textColor}`}>SETMIO</span>
+        {showSubtitle && (
+          <span className={`text-[8px] font-bold uppercase tracking-[0.2em] ${subtitleColor}`}>PÁDEL</span>
+        )}
+      </span>
+    </span>
+  );
+
   if (imgFailed) {
     return (
-      <span className={`inline-flex items-center gap-1.5 max-w-full ${heightClass} select-none ${className}`} aria-label="Setmio Pádel">
-        <SetmioSymbol size={symbolSize} theme={theme} />
-        <span className="inline-flex flex-col leading-none">
-          <span className={`font-black tracking-tight text-sm sm:text-base ${textColor}`}>SETMIO</span>
-          {showSubtitle && (
-            <span className={`text-[8px] font-bold uppercase tracking-[0.2em] ${subtitleColor}`}>PÁDEL</span>
-          )}
-        </span>
+      <span className="inline-flex items-center max-w-full" aria-label="Setmio Pádel">
+        {instantFallback}
       </span>
     );
   }
@@ -158,14 +165,16 @@ export const SetmioWordmark: React.FC<{
   if (theme === 'dark') {
     return (
       <span className={`inline-flex items-center max-w-full ${heightClass} select-none`} aria-label="Setmio Pádel">
+        {!imgLoaded && instantFallback}
         <img
           src={whiteLogo}
           alt="Setmio Pádel"
           loading="eager"
           decoding="sync"
           fetchPriority="high"
+          onLoad={() => setImgLoaded(true)}
           onError={() => setImgFailed(true)}
-          className={imageClass}
+          className={`${imageClass} ${imgLoaded ? '' : 'sr-only'}`}
         />
       </span>
     );
@@ -174,14 +183,16 @@ export const SetmioWordmark: React.FC<{
   if (theme === 'light') {
     return (
       <span className={`inline-flex items-center max-w-full ${heightClass} select-none`} aria-label="Setmio Pádel">
+        {!imgLoaded && instantFallback}
         <img
           src={navyLogo}
           alt="Setmio Pádel"
           loading="eager"
           decoding="sync"
           fetchPriority="high"
+          onLoad={() => setImgLoaded(true)}
           onError={() => setImgFailed(true)}
-          className={imageClass}
+          className={`${imageClass} ${imgLoaded ? '' : 'sr-only'}`}
         />
       </span>
     );
@@ -189,14 +200,16 @@ export const SetmioWordmark: React.FC<{
 
   return (
     <span className={`inline-flex items-center max-w-full ${heightClass} select-none`} aria-label="Setmio Pádel">
+      {!imgLoaded && instantFallback}
       <img
         src={navyLogo}
         alt="Setmio Pádel"
         loading="eager"
         decoding="sync"
         fetchPriority="high"
+        onLoad={() => setImgLoaded(true)}
         onError={() => setImgFailed(true)}
-        className={`${imageClass} dark:hidden`}
+        className={`${imageClass} ${imgLoaded ? 'dark:hidden' : 'sr-only'}`}
       />
       <img
         src={whiteLogo}
@@ -205,8 +218,9 @@ export const SetmioWordmark: React.FC<{
         loading="eager"
         decoding="sync"
         fetchPriority="high"
+        onLoad={() => setImgLoaded(true)}
         onError={() => setImgFailed(true)}
-        className={`${imageClass} hidden dark:block`}
+        className={`${imageClass} ${imgLoaded ? 'hidden dark:block' : 'sr-only'}`}
       />
     </span>
   );

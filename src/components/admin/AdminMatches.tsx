@@ -1882,7 +1882,7 @@ export const AdminMatches: React.FC = () => {
                     {isMultiVenue && (m.venueShortName || m.venueName) && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0B1A2D]/5 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] font-bold text-[11px] border border-[#E5E7EB] dark:border-[#B7F229]/30 shrink-0 whitespace-nowrap">
                         <Building2 className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
-                        <span className="truncate max-w-[90px]">{m.venueShortName || m.venueName}</span>
+                        <span>{m.venueShortName || m.venueName}</span>
                       </span>
                     )}
                   </div>

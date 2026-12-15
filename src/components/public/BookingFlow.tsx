@@ -108,7 +108,7 @@ export const BookingFlow: React.FC = () => {
     <div className="min-h-[calc(100dvh-4rem)] max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 pb-24 text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200">
       {confirmedBooking ? (
         <div className="max-w-xl mx-auto rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-8 sm:p-10 text-center space-y-6 animate-in zoom-in-95 duration-200">
-          <div className="w-14 h-14 rounded-2xl bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-2xl bg-[var(--club-accent)] text-[var(--club-accent-ink)] flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-8 h-8" />
           </div>
 
@@ -129,13 +129,13 @@ export const BookingFlow: React.FC = () => {
             </div>
             <div className="flex justify-between py-3">
               <span className="text-slate-500 dark:text-slate-400">Fecha y horario</span>
-              <span className="text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums font-bold">
+              <span className="text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums font-bold">
                 {formatDateDdMmYyyy(confirmedBooking.startTime)} · {formatTime24h(confirmedBooking.startTime, true)} ({duration} min)
               </span>
             </div>
             <div className="flex justify-between py-3">
               <span className="text-slate-500 dark:text-slate-400">PIN acceso a pista</span>
-              <span className="text-[#8B5CF6] dark:text-[#a78bfa] font-mono tabular-nums font-bold text-sm tracking-widest">
+              <span className="text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums font-bold text-sm tracking-widest">
                 {confirmedBooking.accessPin}
               </span>
             </div>
@@ -150,7 +150,7 @@ export const BookingFlow: React.FC = () => {
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#071220] text-slate-600 dark:text-slate-300 text-xs text-left flex items-start gap-2.5">
-            <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#8B5CF6] dark:text-[#a78bfa]" />
+            <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
             <span>
               <strong className="text-[#0B1A2D] dark:text-white">Integración automatizada:</strong> Los focos LED de la pista se encenderán automáticamente 5 minutos antes del inicio de la reserva mediante los relés IoT del club.
             </span>
@@ -160,7 +160,7 @@ export const BookingFlow: React.FC = () => {
             <button
               type="button"
               onClick={() => setConfirmedBooking(null)}
-              className="w-full sm:flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-white dark:bg-[#071220] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-semibold text-xs border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer"
+              className="w-full sm:flex-1 min-h-[44px] py-2.5 px-4 rounded-full bg-white dark:bg-[#071220] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white font-semibold text-xs border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer"
             >
               Hacer Otra Reserva
             </button>
@@ -170,7 +170,7 @@ export const BookingFlow: React.FC = () => {
                 setPublicPage('home');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="w-full sm:flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
+              className="w-full sm:flex-1 min-h-[44px] py-2.5 px-4 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition cursor-pointer"
             >
               Volver al Inicio
             </button>
@@ -179,7 +179,7 @@ export const BookingFlow: React.FC = () => {
       ) : (
         <div className="space-y-10">
           <div className="max-w-2xl space-y-2">
-            <div className="text-xs font-mono uppercase tracking-[0.14em] text-[#8B5CF6] dark:text-[#a78bfa]">
+            <div className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
               Sistema de Reservas Online · {currentTenant.shortName}
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
@@ -196,7 +196,7 @@ export const BookingFlow: React.FC = () => {
               {/* Date & Duration pickers */}
               <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5">
                 <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                  <CalendarIcon className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa]" />
+                  <CalendarIcon className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                   <span>1. Selecciona Fecha y Duración</span>
                 </h3>
 
@@ -209,7 +209,7 @@ export const BookingFlow: React.FC = () => {
                       type="date"
                       value={selectedDate}
                       onChange={(e) => setSelectedDate(e.target.value)}
-                      className="w-full min-h-[42px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3.5 py-2 text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6] font-mono tabular-nums font-semibold"
+                      className="w-full min-h-[42px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3.5 py-2 text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] font-mono tabular-nums font-semibold"
                     />
                   </div>
 
@@ -221,9 +221,9 @@ export const BookingFlow: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setDuration(60)}
-                        className={`min-h-[42px] py-2 px-3 text-xs font-semibold rounded-xl border transition cursor-pointer ${
+                        className={`min-h-[42px] py-2 px-3 text-xs font-semibold rounded-full border transition cursor-pointer ${
                           duration === 60
-                            ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] border-[#0B1A2D] dark:border-[#B7F229]'
+                            ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] border-[var(--club-primary)] dark:border-[var(--club-accent)]'
                             : 'bg-slate-50 dark:bg-[#071220] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45]'
                         }`}
                       >
@@ -232,9 +232,9 @@ export const BookingFlow: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setDuration(90)}
-                        className={`min-h-[42px] py-2 px-3 text-xs font-semibold rounded-xl border transition cursor-pointer ${
+                        className={`min-h-[42px] py-2 px-3 text-xs font-semibold rounded-full border transition cursor-pointer ${
                           duration === 90
-                            ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] border-[#0B1A2D] dark:border-[#B7F229]'
+                            ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] border-[var(--club-primary)] dark:border-[var(--club-accent)]'
                             : 'bg-slate-50 dark:bg-[#071220] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45]'
                         }`}
                       >
@@ -248,7 +248,7 @@ export const BookingFlow: React.FC = () => {
               {/* Court Selector */}
               <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5">
                 <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa]" />
+                  <Clock className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                   <span>2. Elige Pista</span>
                 </h3>
 
@@ -260,10 +260,10 @@ export const BookingFlow: React.FC = () => {
                         key={court.id}
                         type="button"
                         onClick={() => setSelectedCourtId(court.id)}
-                        className={`text-left min-h-[60px] p-4 rounded-xl border transition flex items-center justify-between cursor-pointer ${
+                        className={`text-left min-h-[60px] p-4 rounded-2xl border transition flex items-center justify-between cursor-pointer ${
                           isSelected
-                            ? 'bg-[#0B1A2D] dark:bg-[#132A45] border-[#0B1A2D] dark:border-[#B7F229] text-white'
-                            : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
+                            ? 'bg-[var(--club-brand-dark)] dark:bg-[#132A45] border-[var(--club-primary)] dark:border-[var(--club-accent)] text-white'
+                            : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
                         }`}
                       >
                         <div>
@@ -275,7 +275,7 @@ export const BookingFlow: React.FC = () => {
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className={`text-xs font-mono tabular-nums font-bold ${isSelected ? 'text-[#B7F229]' : 'text-[#0B1A2D] dark:text-[#B7F229]'}`}>
+                          <div className={`text-xs font-mono tabular-nums font-bold ${isSelected ? 'text-[var(--club-emphasis-dark)]' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'}`}>
                             {formatEuro(court.hourlyRate * multiplier)}
                           </div>
                           <div className={`text-[10px] font-mono tabular-nums ${isSelected ? 'text-slate-300' : 'text-slate-400'}`}>
@@ -291,7 +291,7 @@ export const BookingFlow: React.FC = () => {
               {/* Time Slots Grid */}
               <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5">
                 <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa]" />
+                  <Clock className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                   <span>3. Horario Disponible (<span className="font-mono tabular-nums">{formatDateDdMmYyyy(selectedDate)}</span>)</span>
                 </h3>
 
@@ -305,12 +305,12 @@ export const BookingFlow: React.FC = () => {
                         type="button"
                         disabled={taken}
                         onClick={() => setSelectedSlot(slot)}
-                        className={`min-h-[42px] py-2.5 px-2 rounded-xl text-xs font-mono tabular-nums font-semibold text-center transition ${
+                        className={`min-h-[42px] py-2.5 px-2 rounded-full text-xs font-mono tabular-nums font-semibold text-center transition ${
                           taken
                             ? 'bg-slate-100 dark:bg-[#071220]/60 text-slate-400 dark:text-slate-600 line-through cursor-not-allowed border border-slate-200/80 dark:border-[#1A314D]'
                             : isSelected
-                            ? 'bg-[#B7F229] text-[#0B1A2D] font-bold border border-[#B7F229] cursor-pointer'
-                            : 'bg-slate-50 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] cursor-pointer'
+                            ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold border border-[var(--club-accent)] cursor-pointer'
+                            : 'bg-slate-50 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] cursor-pointer'
                         }`}
                       >
                         {slot}
@@ -324,7 +324,7 @@ export const BookingFlow: React.FC = () => {
               <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5">
                 <div className="flex items-center justify-between gap-4">
                   <h3 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                    <Users className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa]" />
+                    <Users className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                     <span>4. Modalidad de Pago y Compañeros</span>
                   </h3>
 
@@ -335,13 +335,13 @@ export const BookingFlow: React.FC = () => {
                       onClick={() => setIsSplitPayment(!isSplitPayment)}
                       aria-label="Alternar pago dividido"
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                        isSplitPayment ? 'bg-[#0B1A2D] dark:bg-[#B7F229]' : 'bg-slate-300 dark:bg-[#1A314D]'
+                        isSplitPayment ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)]' : 'bg-slate-300 dark:bg-[#1A314D]'
                       }`}
                     >
                       <span
                         className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
                           isSplitPayment
-                            ? 'translate-x-6 bg-[#B7F229] dark:bg-[#0B1A2D]'
+                            ? 'translate-x-6 bg-[var(--club-accent)] dark:bg-[var(--club-accent-ink)]'
                             : 'translate-x-1 bg-white'
                         }`}
                       />
@@ -363,7 +363,7 @@ export const BookingFlow: React.FC = () => {
                           value={player2}
                           onChange={(e) => setPlayer2(e.target.value)}
                           placeholder="diego.soto@email.es"
-                          className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white placeholder-slate-400 text-xs focus:outline-none focus:border-[#8B5CF6] font-medium"
+                          className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white placeholder-slate-400 text-xs focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] font-medium"
                         />
                       </div>
                       <div>
@@ -373,7 +373,7 @@ export const BookingFlow: React.FC = () => {
                           value={player3}
                           onChange={(e) => setPlayer3(e.target.value)}
                           placeholder="marcos.rey@email.es"
-                          className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white placeholder-slate-400 text-xs focus:outline-none focus:border-[#8B5CF6] font-medium"
+                          className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white placeholder-slate-400 text-xs focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] font-medium"
                         />
                       </div>
                       <div>
@@ -383,7 +383,7 @@ export const BookingFlow: React.FC = () => {
                           value={player4}
                           onChange={(e) => setPlayer4(e.target.value)}
                           placeholder="ivan.gomez@email.es"
-                          className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white placeholder-slate-400 text-xs focus:outline-none focus:border-[#8B5CF6] font-medium"
+                          className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white placeholder-slate-400 text-xs focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] font-medium"
                         />
                       </div>
                     </div>
@@ -410,7 +410,7 @@ export const BookingFlow: React.FC = () => {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500 dark:text-slate-400">Pista</span>
-                    <span className="font-semibold text-[#8B5CF6] dark:text-[#a78bfa]">{selectedCourt?.name}</span>
+                    <span className="font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">{selectedCourt?.name}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500 dark:text-slate-400">Fecha</span>
@@ -440,14 +440,14 @@ export const BookingFlow: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] font-bold text-[#0B1A2D] text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="w-full min-h-[44px] py-3 px-4 rounded-full bg-[var(--club-accent)] hover:opacity-90 font-bold text-[var(--club-accent-ink)] text-xs flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <CreditCard className="w-4 h-4" />
                   <span>Confirmar y Reservar Pista</span>
                 </button>
 
                 <div className="text-[11px] text-center text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#a78bfa] shrink-0" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                   <span>Confirmación inmediata con PIN inteligente.</span>
                 </div>
               </div>

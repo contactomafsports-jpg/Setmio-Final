@@ -112,7 +112,14 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
         )}
 
         <header className="space-y-3">
-          <CorporateEyebrow>{isCorporateLanding ? copy.eyebrow : 'Transparencia y Cumplimiento'}</CorporateEyebrow>
+          {isCorporateLanding ? (
+            <CorporateEyebrow>{copy.eyebrow}</CorporateEyebrow>
+          ) : (
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
+              <span className="h-[2px] w-4 rounded-full bg-[var(--club-accent)]" aria-hidden="true" />
+              <span>Transparencia y Cumplimiento</span>
+            </div>
+          )}
           <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight font-display">
             {isCorporateLanding ? copy.title : 'Información Legal y Protección de Datos'}
           </h1>
@@ -139,10 +146,12 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                 onClick={() => handleSelectTab(tab.id)}
                 className={`min-h-[38px] px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none cursor-pointer border ${
                   isSelected
-                    ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                    ? isCorporateLanding
+                      ? 'bg-[#0B1A2D] text-[#B7F229] border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
+                      : 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] border-[var(--club-primary)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)] dark:border-[var(--club-accent)]'
                     : isCorporateLanding
                     ? 'bg-white dark:bg-[color-mix(in_srgb,#FFFFFF_7%,#0B1A2D)] text-[#64748B] dark:text-slate-200 border-[#E5E7EB] dark:border-white/[0.15] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
-                    : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 hover:text-[#0B1A2D] dark:hover:text-white'
+                    : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] hover:text-[#0B1A2D] dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -162,7 +171,13 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           {showSection('notice') && (
             <section className="p-6 sm:p-8 space-y-3">
               <div className="flex items-center gap-2.5 text-base font-bold text-[#0B1A2D] dark:text-white">
-                <FileText className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                <FileText
+                  className={`w-4 h-4 shrink-0 ${
+                    isCorporateLanding
+                      ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                      : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+                  }`}
+                />
                 <span>{isCorporateLanding ? copy.notice.heading : '1. Aviso Legal e Identificación'}</span>
               </div>
               {isCorporateLanding ? (
@@ -213,8 +228,8 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
                     <span className="font-medium text-[#0B1A2D] dark:text-slate-200">{entityEmail}</span>.
                   </p>
                   <p>
-                    La infraestructura tecnológica de marca blanca está provista en la nube por{' '}
-                    <strong className="text-[#0B1A2D] dark:text-white">Setmio Pádel Pro</strong> con aislamiento de datos por organización.
+                    La plataforma digital de reservas y gestión está operada con aislamiento estricto de datos para{' '}
+                    <strong className="text-[#0B1A2D] dark:text-white">{entityName}</strong>.
                   </p>
                 </>
               )}
@@ -224,7 +239,13 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           {showSection('privacy') && (
             <section className="p-6 sm:p-8 space-y-3">
               <div className="flex items-center gap-2.5 text-base font-bold text-[#0B1A2D] dark:text-white">
-                <Lock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                <Lock
+                  className={`w-4 h-4 shrink-0 ${
+                    isCorporateLanding
+                      ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                      : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+                  }`}
+                />
                 <span>{isCorporateLanding ? copy.privacy.heading : '2. Privacidad y Protección de Datos (RGPD)'}</span>
               </div>
               <p>
@@ -244,7 +265,13 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           {showSection('cookies') && (
             <section className="p-6 sm:p-8 space-y-3">
               <div className="flex items-center gap-2.5 text-base font-bold text-[#0B1A2D] dark:text-white">
-                <Cookie className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                <Cookie
+                  className={`w-4 h-4 shrink-0 ${
+                    isCorporateLanding
+                      ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                      : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+                  }`}
+                />
                 <span>{isCorporateLanding ? copy.cookies.heading : '3. Política de Cookies'}</span>
               </div>
               <p>
@@ -305,7 +332,13 @@ export const LegalView: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           {showSection('terms') && (
             <section className="p-6 sm:p-8 space-y-3">
               <div className="flex items-center gap-2.5 text-base font-bold text-[#0B1A2D] dark:text-white">
-                <Shield className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
+                <Shield
+                  className={`w-4 h-4 shrink-0 ${
+                    isCorporateLanding
+                      ? 'text-[#0B1A2D] dark:text-[#B7F229]'
+                      : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+                  }`}
+                />
                 <span>{isCorporateLanding ? copy.terms.heading : '4. Condiciones de Servicio y Uso'}</span>
               </div>
               {isCorporateLanding ? (

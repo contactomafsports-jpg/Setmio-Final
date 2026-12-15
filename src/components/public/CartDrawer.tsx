@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import playerPadelImg from '../../assets/images/player_padel_action_1794872242959.jpg';
 import { X, Trash2, Plus, Minus, ArrowRight, Tag, ShoppingBag, ShieldCheck } from 'lucide-react';
 import { formatEuro } from '../../lib/format';
+import { getClubThemeCssVars } from '../../lib/clubTheme';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -56,20 +57,23 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-[#071220]/75 backdrop-blur-xs animate-in fade-in duration-150">
+    <div
+      style={getClubThemeCssVars(currentTenant.branding)}
+      className="fixed inset-0 z-50 overflow-hidden bg-[#071220]/75 backdrop-blur-xs animate-in fade-in duration-150"
+    >
       <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
         <div className="w-screen max-w-md bg-white dark:bg-[#0E2239] border-l border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-100 flex flex-col transition-colors duration-200">
           {/* Header */}
           <div className="p-5 bg-slate-50 dark:bg-[#071220] border-b border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <ShoppingBag className="w-5 h-5 text-[#8B5CF6] dark:text-[#a78bfa]" />
+              <ShoppingBag className="w-5 h-5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white tracking-tight">Tu Cesta de Compra</h2>
               <span className="text-[11px] font-mono tabular-nums text-slate-500">({cart.length})</span>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -87,7 +91,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="mt-5 min-h-[40px] px-4 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-xs font-bold text-[#0B1A2D] transition cursor-pointer"
+                  className="mt-5 min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-xs font-bold text-[var(--club-accent-ink)] transition cursor-pointer"
                 >
                   Seguir Comprando
                 </button>
@@ -115,22 +119,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                       <button
                         type="button"
                         onClick={() => removeFromCart(product.id)}
-                        className="text-slate-400 hover:text-[#8B5CF6] p-1 transition cursor-pointer shrink-0"
+                        className="text-slate-400 hover:text-[var(--club-emphasis-light)] dark:hover:text-[var(--club-emphasis-dark)] p-1.5 rounded-full transition cursor-pointer shrink-0"
                         title="Eliminar"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <div className="text-[11px] text-[#8B5CF6] dark:text-[#a78bfa] font-mono mt-0.5 tabular-nums font-semibold">
+                    <div className="text-[11px] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono mt-0.5 tabular-nums font-semibold">
                       {formatEuro(product.price)}
                     </div>
 
                     <div className="flex items-center justify-between mt-2.5">
-                      <div className="flex items-center gap-1.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-lg p-0.5">
+                      <div className="flex items-center gap-1.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full p-0.5">
                         <button
                           type="button"
                           onClick={() => updateCartQuantity(product.id, quantity - 1)}
-                          className="w-6 h-6 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white rounded cursor-pointer"
+                          className="w-6 h-6 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white rounded-full cursor-pointer"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
@@ -140,7 +144,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                         <button
                           type="button"
                           onClick={() => updateCartQuantity(product.id, quantity + 1)}
-                          className="w-6 h-6 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white rounded cursor-pointer"
+                          className="w-6 h-6 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white rounded-full cursor-pointer"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
@@ -159,13 +163,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
           {/* Footer & Checkout */}
           {cart.length > 0 && (
             <div className="p-5 bg-slate-50 dark:bg-[#071220] border-t border-slate-200/80 dark:border-[#1A314D] space-y-3.5 text-xs">
-              <div className="flex rounded-xl bg-slate-200/70 dark:bg-[#0E2239] p-1 border border-slate-200/80 dark:border-[#1A314D]">
+              <div className="flex rounded-full bg-slate-200/70 dark:bg-[#0E2239] p-1 border border-slate-200/80 dark:border-[#1A314D]">
                 <button
                   type="button"
                   onClick={() => setFulfillmentType('pickup')}
-                  className={`flex-1 min-h-[36px] py-1.5 text-center text-xs font-semibold rounded-lg transition cursor-pointer ${
+                  className={`flex-1 min-h-[36px] py-1.5 text-center text-xs font-semibold rounded-full transition cursor-pointer ${
                     fulfillmentType === 'pickup'
-                      ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D]'
+                      ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)]'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-slate-200'
                   }`}
                 >
@@ -174,9 +178,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                 <button
                   type="button"
                   onClick={() => setFulfillmentType('shipping')}
-                  className={`flex-1 min-h-[36px] py-1.5 text-center text-xs font-semibold rounded-lg transition cursor-pointer ${
+                  className={`flex-1 min-h-[36px] py-1.5 text-center text-xs font-semibold rounded-full transition cursor-pointer ${
                     fulfillmentType === 'shipping'
-                      ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D]'
+                      ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)]'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-slate-200'
                   }`}
                 >
@@ -192,19 +196,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                     value={inputCoupon}
                     onChange={(e) => setInputCoupon(e.target.value)}
                     placeholder="Cupón (ej: SANMATEO10)"
-                    className="w-full min-h-[38px] pl-8 pr-3 py-1.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#8B5CF6] uppercase"
+                    className="w-full min-h-[38px] pl-8 pr-3 py-1.5 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white placeholder-slate-400 focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] uppercase"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D] text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs transition cursor-pointer"
+                  className="min-h-[38px] px-4 py-1.5 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs transition cursor-pointer"
                 >
                   Aplicar
                 </button>
               </form>
 
               {couponCode && (
-                <div className="flex items-center justify-between text-[11px] text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums font-semibold px-3 py-1.5 rounded-lg bg-[#B7F229]/20 border border-[#B7F229]/40">
+                <div className="flex items-center justify-between text-[11px] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums font-semibold px-3 py-1.5 rounded-lg bg-[var(--club-accent-tint)] border border-[var(--club-emphasis-light)]/30 dark:border-[var(--club-emphasis-dark)]/35">
                   <span>Cupón {couponCode} ({discountPercent}%)</span>
                   <span>-{formatEuro(discountAmount)}</span>
                 </div>
@@ -216,7 +220,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                   <span className="font-mono tabular-nums">{formatEuro(subtotal)}</span>
                 </div>
                 {discountAmount > 0 && (
-                  <div className="flex justify-between text-[#8B5CF6] dark:text-[#a78bfa]">
+                  <div className="flex justify-between text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                     <span>Descuento</span>
                     <span className="font-mono tabular-nums">-{formatEuro(discountAmount)}</span>
                   </div>
@@ -229,7 +233,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                 )}
                 <div className="flex justify-between font-bold text-sm text-[#0B1A2D] dark:text-white pt-2 border-t border-slate-200/80 dark:border-[#1A314D]">
                   <span>Total estimado</span>
-                  <span className="text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums">{formatEuro(total)}</span>
+                  <span className="text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums">{formatEuro(total)}</span>
                 </div>
               </div>
 
@@ -237,14 +241,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                 type="button"
                 onClick={handleCheckout}
                 disabled={isCheckingOut}
-                className="w-full min-h-[44px] py-3 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                className="w-full min-h-[44px] py-3 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <span>{isCheckingOut ? 'Procesando Pedido...' : 'Finalizar Pedido'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
               <div className="text-[11px] text-center text-slate-500 flex items-center justify-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#a78bfa]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                 <span>Modo demostración. Ningún cargo real será aplicado.</span>
               </div>
             </div>

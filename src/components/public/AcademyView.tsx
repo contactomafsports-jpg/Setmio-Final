@@ -60,7 +60,7 @@ export const AcademyView: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16 text-[#0B1A2D] dark:text-slate-100 transition-colors duration-200">
       {/* Header */}
       <div className="max-w-3xl space-y-3">
-        <div className="text-xs font-mono text-[#8B5CF6] dark:text-[#a78bfa] uppercase tracking-[0.14em] flex items-center gap-1.5">
+        <div className="text-xs font-mono text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] uppercase tracking-[0.14em] flex items-center gap-1.5">
           <GraduationCap className="w-4 h-4" />
           <span>Formación Oficial Federada</span>
         </div>
@@ -75,7 +75,7 @@ export const AcademyView: React.FC = () => {
       {/* Methodology Highlight */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-          <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-accent)] dark:text-[var(--club-accent-ink)] flex items-center justify-center">
             <Users className="w-5 h-5" />
           </div>
           <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">Ratio Máximo 4 Alumnos</h3>
@@ -85,7 +85,7 @@ export const AcademyView: React.FC = () => {
         </div>
 
         <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-          <div className="w-10 h-10 rounded-xl bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#a78bfa] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[var(--club-accent-tint)] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] flex items-center justify-center">
             <Video className="w-5 h-5" />
           </div>
           <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">Vídeo Análisis Biomecánico</h3>
@@ -95,7 +95,7 @@ export const AcademyView: React.FC = () => {
         </div>
 
         <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-          <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-accent)] dark:text-[var(--club-accent-ink)] flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">Titulaciones Oficiales</h3>
@@ -114,7 +114,7 @@ export const AcademyView: React.FC = () => {
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Monitores titulados en plantilla del club</p>
           </div>
-          <span className="text-xs font-mono text-[#8B5CF6] dark:text-[#a78bfa] hidden sm:inline">
+          <span className="text-xs font-mono text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] hidden sm:inline">
             Titulaciones Oficiales FEP
           </span>
         </div>
@@ -125,7 +125,7 @@ export const AcademyView: React.FC = () => {
               key={coach.id}
               className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden flex flex-col justify-between group"
             >
-              <div className="relative h-60 overflow-hidden bg-[#071220]">
+              <div className="relative h-60 overflow-hidden bg-[var(--club-brand-dark)]">
                 <img
                   src={coach.photoUrl || playerPadelImg}
                   alt={coach.name}
@@ -136,13 +136,13 @@ export const AcademyView: React.FC = () => {
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#071220] via-[#071220]/30 to-transparent" />
-                <div className="absolute top-3.5 right-3.5 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0B1A2D]/90 text-[#B7F229] text-xs font-mono tabular-nums font-bold">
+                <div className="absolute top-3.5 right-3.5 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--club-brand-dark)]/90 text-[var(--club-emphasis-dark)] text-xs font-mono tabular-nums font-bold border border-[var(--club-brand-border)]">
                   <Star className="w-3.5 h-3.5 fill-current" />
                   <span>{coach.rating.toFixed(2)}</span>
                 </div>
                 <div className="absolute bottom-3.5 left-4 text-xs text-white">
                   <div className="font-bold text-base">{coach.name}</div>
-                  <div className="text-[#B7F229] text-[11px] font-semibold">{coach.roleTitle}</div>
+                  <div className="text-[var(--club-emphasis-dark)] text-[11px] font-semibold">{coach.roleTitle}</div>
                 </div>
               </div>
 
@@ -160,7 +160,7 @@ export const AcademyView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedCoach(coach)}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] hover:opacity-90 text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
+                    className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-primary)] dark:bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] font-bold text-xs transition cursor-pointer"
                   >
                     Pedir Clase
                   </button>
@@ -174,7 +174,7 @@ export const AcademyView: React.FC = () => {
       {/* Academy Groups */}
       <div className="space-y-6">
         <div className="space-y-1">
-          <div className="text-xs font-mono text-[#8B5CF6] dark:text-[#a78bfa] uppercase tracking-[0.14em]">
+          <div className="text-xs font-mono text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] uppercase tracking-[0.14em]">
             Cursos Regulares Cuatrimestrales
           </div>
           <h2 className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
@@ -195,7 +195,7 @@ export const AcademyView: React.FC = () => {
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#8B5CF6] dark:text-[#a78bfa] font-mono uppercase tracking-wider font-semibold">
+                    <span className="text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono uppercase tracking-wider font-semibold">
                       {g.levelCategory}
                     </span>
                     <span className="font-mono tabular-nums text-xl font-extrabold text-[#0B1A2D] dark:text-white">
@@ -208,20 +208,20 @@ export const AcademyView: React.FC = () => {
                     Profesor: <strong className="text-[#0B1A2D] dark:text-white">{g.coachName}</strong>
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400">
-                    Horario: <span className="text-[#0B1A2D] dark:text-[#B7F229] font-semibold font-mono tabular-nums">{g.schedule}</span>
+                    Horario: <span className="text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-semibold font-mono tabular-nums">{g.schedule}</span>
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-xs">
                     <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                      <Users className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa]" />
+                      <Users className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                       <span>
                         Plazas: <strong className="text-[#0B1A2D] dark:text-white">{g.currentStudents}</strong> / {g.maxStudents}
                       </span>
                     </div>
                     {isFull ? (
-                      <span className="text-[#8B5CF6] dark:text-[#a78bfa] font-semibold">Grupo Completo</span>
+                      <span className="text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-semibold">Grupo Completo</span>
                     ) : (
-                      <span className="text-[#0B1A2D] dark:text-[#B7F229] font-semibold font-mono tabular-nums">
+                      <span className="text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-semibold font-mono tabular-nums">
                         {g.maxStudents - g.currentStudents} plazas libres
                       </span>
                     )}
@@ -231,7 +231,7 @@ export const AcademyView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedGroup(g)}
-                  className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[42px] py-2.5 px-4 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>{isFull ? 'Unirse a Lista de Espera' : 'Solicitar Inscripción'}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -256,7 +256,7 @@ export const AcademyView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedCoach(null)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -271,7 +271,7 @@ export const AcademyView: React.FC = () => {
                   value={privateStudentName}
                   onChange={(e) => setPrivateStudentName(e.target.value)}
                   placeholder="Tu nombre completo"
-                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 />
               </div>
 
@@ -283,7 +283,7 @@ export const AcademyView: React.FC = () => {
                   value={privateStudentPhone}
                   onChange={(e) => setPrivateStudentPhone(e.target.value)}
                   placeholder="+34 600 000 000"
-                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 />
               </div>
 
@@ -292,7 +292,7 @@ export const AcademyView: React.FC = () => {
                 <select
                   value={privateDatePref}
                   onChange={(e) => setPrivateDatePref(e.target.value)}
-                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 >
                   <option>Mañanas (9:00 - 13:00)</option>
                   <option>Mediodía (13:00 - 16:00)</option>
@@ -305,13 +305,13 @@ export const AcademyView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedCoach(null)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-semibold cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 rounded-full border border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-semibold cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold transition cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold transition cursor-pointer"
                 >
                   Solicitar Clase
                 </button>
@@ -337,7 +337,7 @@ export const AcademyView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedGroup(null)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -352,7 +352,7 @@ export const AcademyView: React.FC = () => {
                   value={studentName}
                   onChange={(e) => setStudentName(e.target.value)}
                   placeholder="Tu nombre completo"
-                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 />
               </div>
 
@@ -364,7 +364,7 @@ export const AcademyView: React.FC = () => {
                   value={studentPhone}
                   onChange={(e) => setStudentPhone(e.target.value)}
                   placeholder="+34 600 000 000"
-                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 />
               </div>
 
@@ -373,7 +373,7 @@ export const AcademyView: React.FC = () => {
                 <select
                   value={studentLevel}
                   onChange={(e) => setStudentLevel(e.target.value)}
-                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 >
                   <option>Iniciación (Nunca he jugado o menos de 6 meses)</option>
                   <option>Intermedio (Nivel 2.5 a 3.5)</option>
@@ -390,13 +390,13 @@ export const AcademyView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedGroup(null)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-semibold transition cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 rounded-full border border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-semibold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold transition cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold transition cursor-pointer"
                 >
                   Confirmar Solicitud
                 </button>

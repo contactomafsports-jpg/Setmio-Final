@@ -226,7 +226,7 @@ export const OpenMatchesView: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200/80 dark:border-[#1A314D]">
         <div className="space-y-2 max-w-2xl">
-          <div className="text-xs font-mono uppercase tracking-[0.14em] text-[#8B5CF6] dark:text-[#a78bfa]">
+          <div className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
             Partidos Abiertos Play! · Split 1/4
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
@@ -240,7 +240,7 @@ export const OpenMatchesView: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowCreateModal(true)}
-          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs flex items-center gap-2 transition cursor-pointer self-start md:self-auto shrink-0"
+          className="min-h-[44px] px-5 py-2.5 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs flex items-center gap-2 transition cursor-pointer self-start md:self-auto shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Crear Partida</span>
@@ -249,7 +249,7 @@ export const OpenMatchesView: React.FC = () => {
 
       {/* Filters & Search */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full text-xs overflow-x-auto scrollbar-none">
           {[
             { id: 'all', label: 'Todos los niveles' },
             { id: 'iniciacion', label: 'Iniciación (<3.25)' },
@@ -260,9 +260,9 @@ export const OpenMatchesView: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setLevelFilter(tab.id as typeof levelFilter)}
-              className={`min-h-[36px] px-3.5 py-1.5 rounded-lg font-semibold transition whitespace-nowrap cursor-pointer ${
+              className={`min-h-[36px] px-4 py-1.5 rounded-full font-semibold transition whitespace-nowrap cursor-pointer ${
                 levelFilter === tab.id
-                  ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D]'
+                  ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
               }`}
             >
@@ -279,17 +279,17 @@ export const OpenMatchesView: React.FC = () => {
               placeholder="Buscar por pista o jugador..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full min-h-[40px] pl-9 pr-3 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6] font-medium"
+              className="w-full min-h-[40px] pl-9 pr-3 py-2 bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl text-xs text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] font-medium"
             />
           </div>
 
           <button
             type="button"
             onClick={() => setStatusFilter((prev) => (prev === 'mine' ? 'all' : 'mine'))}
-            className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer whitespace-nowrap ${
+            className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold border transition cursor-pointer whitespace-nowrap ${
               statusFilter === 'mine'
-                ? 'bg-[#8B5CF6] border-[#8B5CF6] text-white'
-                : 'bg-white dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] border-[var(--club-primary)] dark:border-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
+                : 'bg-white dark:bg-[#0E2239] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
             }`}
           >
             Mis Partidas
@@ -310,10 +310,10 @@ export const OpenMatchesView: React.FC = () => {
               key={m.id}
               className={`rounded-2xl bg-white dark:bg-[#0E2239] border p-6 flex flex-col justify-between space-y-5 transition ${
                 isPendingMyPayment
-                  ? 'border-[#8B5CF6] ring-1 ring-[#8B5CF6]/30'
+                  ? 'border-[var(--club-emphasis-light)] dark:border-[var(--club-emphasis-dark)] ring-1 ring-[var(--club-emphasis-light)]/30 dark:ring-[var(--club-emphasis-dark)]/30'
                   : userInMatch
-                  ? 'border-[#0B1A2D] dark:border-[#B7F229]'
-                  : 'border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-600'
+                  ? 'border-[var(--club-primary)] dark:border-[var(--club-accent)]'
+                  : 'border-slate-200/80 dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)]'
               }`}
             >
               <div className="space-y-4">
@@ -321,11 +321,11 @@ export const OpenMatchesView: React.FC = () => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono tabular-nums">
-                      <span className="font-bold text-[#8B5CF6] dark:text-[#a78bfa]">
+                      <span className="font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                         ELO {m.minLevel.toFixed(2)}–{m.maxLevel.toFixed(2)}
                       </span>
                       <span className="text-slate-300 dark:text-slate-600">·</span>
-                      <span className={isFull ? 'text-slate-500' : 'text-[#0B1A2D] dark:text-[#B7F229] font-semibold'}>
+                      <span className={isFull ? 'text-slate-500' : 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-semibold'}>
                         {isFull
                           ? 'Completa'
                           : `${openSlots} plaza${openSlots > 1 ? 's' : ''} libre${openSlots > 1 ? 's' : ''}`}
@@ -337,7 +337,7 @@ export const OpenMatchesView: React.FC = () => {
                     <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                       <span>{m.courtName}</span>
                       {userInMatch && (
-                        <span className="text-[11px] font-semibold text-[#0B1A2D] bg-[#B7F229] px-2 py-0.5 rounded-md">
+                        <span className="text-[11px] font-semibold text-[var(--club-accent-ink)] bg-[var(--club-accent)] px-2.5 py-0.5 rounded-full">
                           Inscrito
                         </span>
                       )}
@@ -355,19 +355,19 @@ export const OpenMatchesView: React.FC = () => {
                 {/* Date & Time */}
                 <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-400">
                   <div className="flex items-center gap-1.5 font-mono tabular-nums">
-                    <Calendar className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#a78bfa]" />
+                    <Calendar className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                     <span>{formatDateDdMmYyyy(m.startTime)}</span>
                   </div>
                   <div className="flex items-center gap-1.5 font-mono tabular-nums">
-                    <Clock className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#a78bfa]" />
+                    <Clock className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                     <span>{formatTime24h(m.startTime, true)} ({m.durationMinutes} min)</span>
                   </div>
                 </div>
 
                 {/* Pending Payment Notice (no pulse animation) */}
                 {isPendingMyPayment && (
-                  <div className="p-3 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 flex items-center gap-2 text-xs">
-                    <AlertCircle className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa] shrink-0" />
+                  <div className="p-3 rounded-xl bg-[var(--club-accent-tint)] border border-[var(--club-emphasis-light)]/30 dark:border-[var(--club-emphasis-dark)]/30 flex items-center gap-2 text-xs">
+                    <AlertCircle className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                     <span className="font-semibold text-[#0B1A2D] dark:text-white text-[11px] font-mono tabular-nums">
                       Pago pendiente de tu plaza: {formatEuro(m.pricePerPlayer)}
                     </span>
@@ -393,8 +393,8 @@ export const OpenMatchesView: React.FC = () => {
                         <div
                           className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center border ${
                             p.name === currentUser.name
-                              ? 'bg-[#B7F229] text-[#0B1A2D] border-[#0B1A2D]'
-                              : 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border-slate-200 dark:border-[#1A314D]'
+                              ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border-[var(--club-primary)]'
+                              : 'bg-[var(--club-brand-dark)] dark:bg-[#132A45] text-white border-slate-200 dark:border-[#1A314D]'
                           }`}
                         >
                           {p.name.slice(0, 2).toUpperCase()}
@@ -403,10 +403,10 @@ export const OpenMatchesView: React.FC = () => {
                         <span
                           className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full text-[8px] font-bold flex items-center justify-center border border-white dark:border-[#0E2239] ${
                             p.position === 'drive'
-                              ? 'bg-[#0B1A2D] text-[#B7F229]'
+                              ? 'bg-[var(--club-primary)] text-[var(--club-accent)]'
                               : p.position === 'reves'
-                              ? 'bg-[#8B5CF6] text-white'
-                              : 'bg-[#B7F229] text-[#0B1A2D]'
+                              ? 'bg-[var(--club-secondary)] text-[var(--club-secondary-ink)]'
+                              : 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
                           }`}
                         >
                           {p.position === 'drive' ? 'D' : p.position === 'reves' ? 'R' : 'A'}
@@ -414,14 +414,14 @@ export const OpenMatchesView: React.FC = () => {
 
                         {p.paid ? (
                           <span
-                            className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center border border-white dark:border-[#0E2239]"
+                            className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] flex items-center justify-center border border-white dark:border-[#0E2239]"
                             title="Pagado"
                           >
                             <Check className="w-2 h-2 stroke-[3]" />
                           </span>
                         ) : (
                           <span
-                            className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#8B5CF6] text-white flex items-center justify-center border border-white dark:border-[#0E2239]"
+                            className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[var(--club-secondary)] text-[var(--club-secondary-ink)] flex items-center justify-center border border-white dark:border-[#0E2239]"
                             title="Pendiente de pago"
                           >
                             <Clock className="w-2 h-2" />
@@ -435,7 +435,7 @@ export const OpenMatchesView: React.FC = () => {
                         key={`empty-${emptyIdx}`}
                         type="button"
                         onClick={() => setSelectedMatchForJoin(m)}
-                        className="w-9 h-9 rounded-full border border-dashed border-slate-300 dark:border-[#1A314D] hover:border-[#8B5CF6] text-slate-400 hover:text-[#8B5CF6] transition flex items-center justify-center text-xs font-bold cursor-pointer"
+                        className="w-9 h-9 rounded-full border border-dashed border-slate-300 dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] text-slate-400 hover:text-[var(--club-emphasis-light)] dark:hover:text-[var(--club-emphasis-dark)] transition flex items-center justify-center text-xs font-bold cursor-pointer"
                         title="Plaza libre · Haz clic para reservar tu plaza"
                       >
                         +
@@ -451,7 +451,7 @@ export const OpenMatchesView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedMatchForDetail(m)}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
+                    className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
                   >
                     Detalles
                   </button>
@@ -459,7 +459,7 @@ export const OpenMatchesView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleCopyMatchLink(m.id)}
-                    className="min-h-[40px] min-w-[40px] p-2 rounded-xl text-slate-400 hover:text-[#8B5CF6] hover:bg-slate-50 dark:hover:bg-[#132A45] transition flex items-center justify-center cursor-pointer"
+                    className="min-h-[40px] min-w-[40px] p-2 rounded-full text-slate-400 hover:text-[var(--club-emphasis-light)] dark:hover:text-[var(--club-emphasis-dark)] hover:bg-slate-50 dark:hover:bg-[#132A45] transition flex items-center justify-center cursor-pointer"
                     title="Compartir enlace de la partida"
                   >
                     <Share2 className="w-4 h-4" />
@@ -473,7 +473,7 @@ export const OpenMatchesView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedMatchForPayShare(m)}
-                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                          className="min-h-[40px] px-4 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
                         >
                           <CreditCard className="w-3.5 h-3.5" />
                           <span className="font-mono tabular-nums">Pagar ({formatEuro(m.pricePerPlayer)})</span>
@@ -483,7 +483,7 @@ export const OpenMatchesView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleLeave(m.id)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-300 font-semibold text-xs border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer"
+                        className="min-h-[40px] px-4 py-2 rounded-full bg-slate-100 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-300 font-semibold text-xs border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer"
                         title="Desapuntarme de este partido"
                       >
                         Salir
@@ -493,7 +493,7 @@ export const OpenMatchesView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleJoinWaitingList(m)}
-                      className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#132A45] font-semibold text-xs border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer"
+                      className="min-h-[40px] px-4 py-2 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#132A45] font-semibold text-xs border border-slate-200/80 dark:border-[#1A314D] transition cursor-pointer"
                     >
                       Lista de espera
                     </button>
@@ -501,7 +501,7 @@ export const OpenMatchesView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedMatchForJoin(m)}
-                      className="min-h-[40px] px-4 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[40px] px-4 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
                     >
                       <span>Reservar plaza</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -530,7 +530,7 @@ export const OpenMatchesView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedMatchForJoin(null)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -539,7 +539,7 @@ export const OpenMatchesView: React.FC = () => {
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-xs space-y-1.5">
               <div className="flex items-center justify-between font-bold text-[#0B1A2D] dark:text-white">
                 <span>Tu cuota de pista (1/4)</span>
-                <span className="font-mono tabular-nums text-base text-[#0B1A2D] dark:text-[#B7F229]">
+                <span className="font-mono tabular-nums text-base text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                   {formatEuro(selectedMatchForJoin.pricePerPlayer)}
                 </span>
               </div>
@@ -563,9 +563,9 @@ export const OpenMatchesView: React.FC = () => {
                       key={pos.id}
                       type="button"
                       onClick={() => setJoinPosition(pos.id as typeof joinPosition)}
-                      className={`min-h-[40px] py-2 px-2 rounded-xl text-xs font-semibold border transition text-center cursor-pointer ${
+                      className={`min-h-[40px] py-2 px-2 rounded-full text-xs font-semibold border transition text-center cursor-pointer ${
                         joinPosition === pos.id
-                          ? 'bg-[#0B1A2D] dark:bg-[#B7F229] border-[#0B1A2D] dark:border-[#B7F229] text-white dark:text-[#0B1A2D]'
+                          ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] border-[var(--club-primary)] dark:border-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
                           : 'bg-slate-50 dark:bg-[#071220] border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300'
                       }`}
                     >
@@ -586,7 +586,7 @@ export const OpenMatchesView: React.FC = () => {
                       name="joinPayOption"
                       checked={joinPayNow}
                       onChange={() => setJoinPayNow(true)}
-                      className="accent-[#0B1A2D]"
+                      className="accent-[var(--club-primary)]"
                     />
                     <div className="flex-1">
                       <strong className="block font-semibold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
@@ -604,7 +604,7 @@ export const OpenMatchesView: React.FC = () => {
                       name="joinPayOption"
                       checked={!joinPayNow}
                       onChange={() => setJoinPayNow(false)}
-                      className="accent-[#0B1A2D]"
+                      className="accent-[var(--club-primary)]"
                     />
                     <div className="flex-1">
                       <strong className="block font-semibold text-[#0B1A2D] dark:text-white">
@@ -622,13 +622,13 @@ export const OpenMatchesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedMatchForJoin(null)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-semibold text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-[#132A45] transition"
+                  className="min-h-[40px] px-5 py-2 rounded-full border border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-semibold text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-[#132A45] transition"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition cursor-pointer"
                 >
                   Confirmar Reserva
                 </button>
@@ -644,7 +644,7 @@ export const OpenMatchesView: React.FC = () => {
           <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-6 sm:p-7 space-y-5">
             <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-[#1A314D] pb-3.5">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-[#B7F229] text-[#0B1A2D]">
+                <div className="p-2 rounded-xl bg-[var(--club-accent)] text-[var(--club-accent-ink)]">
                   <CreditCard className="w-4 h-4" />
                 </div>
                 <div>
@@ -659,7 +659,7 @@ export const OpenMatchesView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedMatchForPayShare(null)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -669,7 +669,7 @@ export const OpenMatchesView: React.FC = () => {
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Total a Abonar
               </span>
-              <div className="text-3xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums">
+              <div className="text-3xl font-extrabold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums">
                 {formatEuro(selectedMatchForPayShare.pricePerPlayer)}
               </div>
               <p className="text-[11px] text-slate-500 font-mono tabular-nums">
@@ -686,12 +686,12 @@ export const OpenMatchesView: React.FC = () => {
                 onClick={() => setPayShareMethod('wallet')}
                 className={`p-3.5 rounded-xl border flex items-center justify-between cursor-pointer transition ${
                   payShareMethod === 'wallet'
-                    ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-slate-50 dark:bg-[#132A45]'
+                    ? 'border-[var(--club-primary)] dark:border-[var(--club-accent)] bg-slate-50 dark:bg-[#132A45]'
                     : 'border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#071220]'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229]">
+                  <div className="p-2 rounded-lg bg-[var(--club-accent-tint)] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                     <Wallet className="w-4 h-4" />
                   </div>
                   <div>
@@ -703,7 +703,7 @@ export const OpenMatchesView: React.FC = () => {
                     </span>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa]">
+                <span className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                   Inmediato
                 </span>
               </div>
@@ -712,7 +712,7 @@ export const OpenMatchesView: React.FC = () => {
                 onClick={() => setPayShareMethod('card')}
                 className={`p-3.5 rounded-xl border flex items-center justify-between cursor-pointer transition ${
                   payShareMethod === 'card'
-                    ? 'border-[#0B1A2D] dark:border-[#B7F229] bg-slate-50 dark:bg-[#132A45]'
+                    ? 'border-[var(--club-primary)] dark:border-[var(--club-accent)] bg-slate-50 dark:bg-[#132A45]'
                     : 'border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#071220]'
                 }`}
               >
@@ -738,13 +738,13 @@ export const OpenMatchesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedMatchForPayShare(null)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-semibold text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-[#132A45] transition"
+                  className="min-h-[40px] px-5 py-2 rounded-full border border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-semibold text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-[#132A45] transition"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+                  className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
                   <span className="font-mono tabular-nums">Abonar {formatEuro(selectedMatchForPayShare.pricePerPlayer)}</span>
@@ -761,7 +761,7 @@ export const OpenMatchesView: React.FC = () => {
           <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-6 sm:p-7 space-y-5 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-[#1A314D] pb-3.5">
               <div>
-                <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8B5CF6] dark:text-[#a78bfa]">
+                <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                   Ficha Oficial de Partida Play!
                 </div>
                 <h3 className="text-lg font-bold text-[#0B1A2D] dark:text-white mt-0.5">
@@ -771,7 +771,7 @@ export const OpenMatchesView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedMatchForDetail(null)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -788,7 +788,7 @@ export const OpenMatchesView: React.FC = () => {
 
               <div className="p-3.5 space-y-1">
                 <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase">Nivel ELO</span>
-                <div className="font-mono tabular-nums font-bold text-[#8B5CF6] dark:text-[#a78bfa] text-sm">
+                <div className="font-mono tabular-nums font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] text-sm">
                   {selectedMatchForDetail.minLevel.toFixed(2)} – {selectedMatchForDetail.maxLevel.toFixed(2)}
                 </div>
                 <span className="text-[11px] text-slate-500">Partida nivelada</span>
@@ -808,7 +808,7 @@ export const OpenMatchesView: React.FC = () => {
                     className="p-3.5 bg-white dark:bg-[#071220] flex items-center justify-between"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold text-xs flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-full bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] font-bold text-xs flex items-center justify-center">
                         {p.name.slice(0, 2).toUpperCase()}
                       </div>
                       <div>
@@ -825,10 +825,10 @@ export const OpenMatchesView: React.FC = () => {
                       <span className="font-mono tabular-nums font-bold text-xs text-[#0B1A2D] dark:text-slate-200">
                         Niv {p.level.toFixed(2)}
                       </span>
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
                         p.paid
-                          ? 'bg-[#B7F229] text-[#0B1A2D]'
-                          : 'bg-[#8B5CF6]/15 text-[#8B5CF6] dark:text-[#a78bfa]'
+                          ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
+                          : 'bg-[var(--club-accent-tint)] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
                       }`}>
                         {p.paid ? 'Pagado' : 'Pendiente'}
                       </span>
@@ -840,7 +840,7 @@ export const OpenMatchesView: React.FC = () => {
 
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#071220] text-xs text-slate-600 dark:text-slate-300 space-y-1">
               <div className="flex items-center gap-1.5 font-semibold text-[#0B1A2D] dark:text-white">
-                <Lock className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#a78bfa]" />
+                <Lock className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                 <span>Acceso Domótico</span>
               </div>
               <p className="text-[11px]">
@@ -852,7 +852,7 @@ export const OpenMatchesView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleCopyMatchLink(selectedMatchForDetail.id)}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs hover:bg-slate-50 dark:hover:bg-[#132A45] transition flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-semibold text-xs hover:bg-slate-50 dark:hover:bg-[#132A45] transition flex items-center gap-1.5 cursor-pointer"
               >
                 <Share2 className="w-3.5 h-3.5" />
                 <span>Copiar Enlace</span>
@@ -861,7 +861,7 @@ export const OpenMatchesView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedMatchForDetail(null)}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold text-xs hover:opacity-90 transition cursor-pointer"
+                className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] font-bold text-xs hover:opacity-90 transition cursor-pointer"
               >
                 Cerrar Ficha
               </button>
@@ -886,7 +886,7 @@ export const OpenMatchesView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -900,7 +900,7 @@ export const OpenMatchesView: React.FC = () => {
                 <select
                   value={selectedCourtId}
                   onChange={(e) => setSelectedCourtId(e.target.value)}
-                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6] font-semibold"
+                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] font-semibold"
                 >
                   {courts.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -920,7 +920,7 @@ export const OpenMatchesView: React.FC = () => {
                     required
                     value={matchDate}
                     onChange={(e) => setMatchDate(e.target.value)}
-                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                   />
                 </div>
                 <div>
@@ -932,7 +932,7 @@ export const OpenMatchesView: React.FC = () => {
                     required
                     value={matchTime}
                     onChange={(e) => setMatchTime(e.target.value)}
-                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                   />
                 </div>
               </div>
@@ -945,7 +945,7 @@ export const OpenMatchesView: React.FC = () => {
                   <select
                     value={minLevel}
                     onChange={(e) => setMinLevel(parseFloat(e.target.value))}
-                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[#8B5CF6] cursor-pointer"
+                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] cursor-pointer"
                   >
                     {ELO_SCALE.map((lvl) => (
                       <option key={`pub-min-${lvl}`} value={lvl}>
@@ -961,7 +961,7 @@ export const OpenMatchesView: React.FC = () => {
                   <select
                     value={maxLevel}
                     onChange={(e) => setMaxLevel(parseFloat(e.target.value))}
-                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[#8B5CF6] cursor-pointer"
+                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white font-mono tabular-nums font-semibold focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)] cursor-pointer"
                   >
                     {ELO_SCALE.map((lvl) => (
                       <option key={`pub-max-${lvl}`} value={lvl}>
@@ -1026,13 +1026,13 @@ export const OpenMatchesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200/80 dark:border-[#1A314D] font-semibold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 rounded-full border border-slate-200/80 dark:border-[#1A314D] font-semibold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#132A45] transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition cursor-pointer"
                 >
                   Publicar Partida
                 </button>

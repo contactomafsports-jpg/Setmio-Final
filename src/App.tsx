@@ -10,6 +10,7 @@ import { OfflineBanner } from './components/common/OfflineBanner';
 import { CartDrawer } from './components/public/CartDrawer';
 import { AuthModal } from './components/public/AuthModal';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
+import { getClubThemeCssVars } from './lib/clubTheme';
 
 // Public views
 import { PublicEntityLanding } from './components/public/PublicEntityLanding';
@@ -1196,7 +1197,11 @@ export function App() {
           ) : renderPublicPage()}
         </CorporateLayout>
       ) : (
-        <div className="flex min-h-screen flex-col">
+        <div
+          data-club-whitelabel="true"
+          style={getClubThemeCssVars(currentTenant.branding)}
+          className="flex min-h-screen flex-col selection:bg-[var(--club-accent)] selection:text-[var(--club-accent-ink)]"
+        >
           <Navbar onOpenCart={() => setCartOpen(true)} onOpenAuth={() => setAuthOpen(true)} onOpenDemo={() => setRoleSelectorOpen(true)} />
           <main className="flex-1">{renderPublicPage()}</main>
           <Footer />
@@ -1263,14 +1268,35 @@ export function App() {
       {demoToast && (
         <aside
           aria-label="Notificación del sistema"
-          className="fixed top-16 sm:top-20 right-3 sm:right-6 z-50 max-w-sm w-[calc(100vw-1.5rem)] sm:w-auto rounded-2xl bg-[#0B1A2D] text-white border border-[#1A314D] p-4 shadow-2xl flex items-start gap-3 animate-in fade-in slide-in-from-top-3 duration-150"
+          style={
+            currentView === 'public' && !isCorporateLanding
+              ? getClubThemeCssVars(currentTenant.branding)
+              : undefined
+          }
+          className={`fixed top-16 sm:top-20 right-3 sm:right-6 z-50 max-w-sm w-[calc(100vw-1.5rem)] sm:w-auto rounded-2xl text-white p-4 shadow-2xl flex items-start gap-3 animate-in fade-in slide-in-from-top-3 duration-150 ${
+            currentView === 'public' && !isCorporateLanding
+              ? 'bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)]'
+              : 'bg-[#0B1A2D] border border-[#1A314D]'
+          }`}
         >
           {demoToast.type === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 text-[#B7F229] shrink-0 mt-0.5" />
+            <CheckCircle2
+              className={`w-5 h-5 shrink-0 mt-0.5 ${
+                currentView === 'public' && !isCorporateLanding
+                  ? 'text-[var(--club-emphasis-dark)]'
+                  : 'text-[#B7F229]'
+              }`}
+            />
           ) : demoToast.type === 'warning' ? (
             <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
           ) : (
-            <Info className="w-5 h-5 text-[#B7F229] shrink-0 mt-0.5" />
+            <Info
+              className={`w-5 h-5 shrink-0 mt-0.5 ${
+                currentView === 'public' && !isCorporateLanding
+                  ? 'text-[var(--club-emphasis-dark)]'
+                  : 'text-[#B7F229]'
+              }`}
+            />
           )}
 
           <div className="flex-1 min-w-0 text-xs">
@@ -1282,7 +1308,7 @@ export function App() {
             type="button"
             onClick={clearDemoToast}
             aria-label="Cerrar notificación"
-            className="p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

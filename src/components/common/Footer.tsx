@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp, PublicPage } from '../../context/AppContext';
-import { getContrastTextColor, hexToRgba, getClubFontStack } from '../../lib/clubTheme';
+import { getContrastTextColor, hexToRgba, getClubFontStack, getClubMonogram } from '../../lib/clubTheme';
 import {
   MapPin,
   Phone,
@@ -52,10 +52,10 @@ export const Footer: React.FC = () => {
                 />
               ) : (
                 <div
-                  className="w-10 h-10 rounded-lg flex items-center justify-center font-extrabold text-xs tracking-tight shrink-0"
+                  className="w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-xs tracking-tight shrink-0"
                   style={{ backgroundColor: accentHex, color: accentInk }}
                 >
-                  PÁD
+                  {getClubMonogram(currentTenant.name, currentTenant.shortName)}
                 </div>
               )}
               <div>
@@ -98,7 +98,7 @@ export const Footer: React.FC = () => {
                 target="_blank"
                 rel="noreferrer"
                 style={{ backgroundColor: cardSurface, borderColor: subtleBorder, color: primaryInk }}
-                className="w-9 h-9 rounded-lg border flex items-center justify-center transition-opacity hover:opacity-80"
+                className="w-9 h-9 rounded-full border flex items-center justify-center transition-opacity hover:opacity-80"
                 aria-label="Instagram del club"
               >
                 <Instagram className="w-4 h-4" />
@@ -108,7 +108,7 @@ export const Footer: React.FC = () => {
                 target="_blank"
                 rel="noreferrer"
                 style={{ backgroundColor: cardSurface, borderColor: subtleBorder, color: primaryInk }}
-                className="w-9 h-9 rounded-lg border flex items-center justify-center transition-opacity hover:opacity-80"
+                className="w-9 h-9 rounded-full border flex items-center justify-center transition-opacity hover:opacity-80"
                 aria-label="Facebook del club"
               >
                 <Facebook className="w-4 h-4" />

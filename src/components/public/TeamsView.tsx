@@ -137,16 +137,16 @@ export const TeamsView: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedTeamId(null)}
-              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#132A45] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
+              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-50 dark:hover:bg-[#132A45] text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa]" />
+              <ArrowLeft className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
               <span>Volver a Equipos del Club</span>
             </button>
           </div>
 
           {/* Team Detail Hero Card */}
           <div className="rounded-2xl overflow-hidden border border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#0E2239]">
-            <div className="relative h-72 sm:h-88 w-full overflow-hidden bg-[#071220]">
+            <div className="relative h-72 sm:h-88 w-full overflow-hidden bg-[var(--club-brand-dark)]">
               <img
                 src={selectedTeam.photoUrl}
                 alt={selectedTeam.name}
@@ -155,7 +155,7 @@ export const TeamsView: React.FC = () => {
               <div className="absolute inset-0 bg-gradient-to-t from-[#071220] via-[#071220]/45 to-transparent" />
 
               <div className="absolute bottom-6 left-6 right-6 text-white space-y-2">
-                <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#B7F229] uppercase tracking-wider">
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--club-emphasis-dark)] uppercase tracking-wider">
                   <Shield className="w-3.5 h-3.5" />
                   <span>{selectedTeam.category}</span>
                 </div>
@@ -169,7 +169,7 @@ export const TeamsView: React.FC = () => {
             <div className="grid grid-cols-3 divide-x divide-slate-200/80 dark:divide-[#1A314D] border-t border-slate-200/80 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] p-5 text-center text-xs">
               <div>
                 <div className="text-slate-500 dark:text-slate-400">Victorias</div>
-                <div className="text-lg font-extrabold text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums mt-0.5">
+                <div className="text-lg font-extrabold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums mt-0.5">
                   {selectedTeam.matchesWon} / {selectedTeam.matchesPlayed}
                 </div>
               </div>
@@ -190,8 +190,8 @@ export const TeamsView: React.FC = () => {
 
           {/* Next Match Banner */}
           {selectedTeam.nextMatch && (
-            <div className="p-6 rounded-2xl bg-[#0B1A2D] border border-[#1A314D] text-white space-y-3">
-              <div className="flex items-center gap-2 text-xs font-mono text-[#B7F229] uppercase tracking-wider">
+            <div className="p-6 rounded-2xl bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white space-y-3">
+              <div className="flex items-center gap-2 text-xs font-mono text-[var(--club-emphasis-dark)] uppercase tracking-wider">
                 <Calendar className="w-4 h-4" />
                 <span>Próximo Encuentro de Liga</span>
               </div>
@@ -200,16 +200,16 @@ export const TeamsView: React.FC = () => {
                   <h3 className="text-lg font-bold">vs {selectedTeam.nextMatch.opponent}</h3>
                   <div className="text-xs text-slate-300 flex flex-wrap items-center gap-4 mt-1.5">
                     <span className="flex items-center gap-1.5 font-mono tabular-nums">
-                      <Clock className="w-3.5 h-3.5 text-[#B7F229]" />
+                      <Clock className="w-3.5 h-3.5 text-[var(--club-emphasis-dark)]" />
                       {selectedTeam.nextMatch.date} · {selectedTeam.nextMatch.time}
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#B7F229]" />
+                      <MapPin className="w-3.5 h-3.5 text-[var(--club-emphasis-dark)]" />
                       {selectedTeam.nextMatch.location}
                     </span>
                   </div>
                 </div>
-                <span className="px-3.5 py-1.5 rounded-lg bg-[#B7F229] text-[#0B1A2D] text-xs font-bold self-start sm:self-auto">
+                <span className="px-3.5 py-1.5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] text-xs font-bold self-start sm:self-auto">
                   Entrada Libre
                 </span>
               </div>
@@ -219,7 +219,7 @@ export const TeamsView: React.FC = () => {
           {/* Players Roster */}
           <div className="space-y-4">
             <h2 className="text-xl font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#8B5CF6] dark:text-[#a78bfa]" />
+              <Users className="w-5 h-5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
               <span>Plantilla de Jugadores (<span className="font-mono tabular-nums">{selectedTeam.players.length}</span>)</span>
             </h2>
 
@@ -236,7 +236,7 @@ export const TeamsView: React.FC = () => {
                     key={player.id}
                     className="p-4 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] flex items-center gap-3.5"
                   >
-                    <div className="w-12 h-12 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] font-bold text-sm flex items-center justify-center shrink-0">
+                    <div className="w-12 h-12 rounded-xl bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-accent)] dark:text-[var(--club-accent-ink)] font-bold text-sm flex items-center justify-center shrink-0">
                       {initials}
                     </div>
                     <div className="min-w-0 flex-1 text-xs">
@@ -244,7 +244,7 @@ export const TeamsView: React.FC = () => {
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
                         Nivel {player.level.toFixed(2)} · {player.position.toUpperCase()}
                       </div>
-                      <div className="text-[10px] text-[#8B5CF6] dark:text-[#a78bfa] font-medium capitalize mt-0.5">
+                      <div className="text-[10px] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-medium capitalize mt-0.5">
                         Mano: {player.hand}
                       </div>
                     </div>
@@ -258,7 +258,7 @@ export const TeamsView: React.FC = () => {
         <section className="space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="max-w-xl space-y-2">
-              <div className="text-xs font-mono text-[#8B5CF6] dark:text-[#a78bfa] uppercase tracking-[0.14em]">
+              <div className="text-xs font-mono text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] uppercase tracking-[0.14em]">
                 Competición Federada e Interclubes
               </div>
               <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0B1A2D] dark:text-white tracking-tight">
@@ -269,15 +269,15 @@ export const TeamsView: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl self-start md:self-auto">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full self-start md:self-auto">
               {(['all', 'masculino', 'femenino', 'menores'] as const).map((gender) => (
                 <button
                   key={gender}
                   type="button"
                   onClick={() => setSelectedGender(gender)}
-                  className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold capitalize transition cursor-pointer ${
+                  className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-semibold capitalize transition cursor-pointer ${
                     selectedGender === gender
-                      ? 'bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D]'
+                      ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
@@ -295,10 +295,10 @@ export const TeamsView: React.FC = () => {
                   setSelectedTeamId(team.id);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="group cursor-pointer rounded-2xl overflow-hidden bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] transition flex flex-col justify-between"
+                className="group cursor-pointer rounded-2xl overflow-hidden bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] transition flex flex-col justify-between"
               >
                 <div>
-                  <div className="relative h-56 w-full overflow-hidden bg-[#071220]">
+                  <div className="relative h-56 w-full overflow-hidden bg-[var(--club-brand-dark)]">
                     <img
                       src={team.photoUrl}
                       alt={team.name}
@@ -306,7 +306,7 @@ export const TeamsView: React.FC = () => {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#071220] via-[#071220]/30 to-transparent" />
                     <div className="absolute top-4 left-4">
-                      <span className="px-2.5 py-1 rounded-lg bg-[#B7F229] text-[#0B1A2D] font-bold text-[10px] uppercase tracking-wider">
+                      <span className="px-3 py-1 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold text-[10px] uppercase tracking-wider">
                         {team.category}
                       </span>
                     </div>
@@ -325,7 +325,7 @@ export const TeamsView: React.FC = () => {
                     </div>
 
                     <div className="flex items-center justify-between pt-3 border-t border-slate-200/80 dark:border-[#1A314D] text-[11px] font-mono tabular-nums">
-                      <span className="text-[#8B5CF6] dark:text-[#a78bfa] font-semibold">
+                      <span className="text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-semibold">
                         {team.players.length} jugadores convocados
                       </span>
                       <span className="text-slate-500 dark:text-slate-400">
@@ -335,7 +335,7 @@ export const TeamsView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-4 bg-slate-50 dark:bg-[#071220] border-t border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229]">
+                <div className="p-4 bg-slate-50 dark:bg-[#071220] border-t border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-xs font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                   <span>Ver plantilla completa y partidos</span>
                   <ChevronRight className="w-4 h-4" />
                 </div>

@@ -53,6 +53,8 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     closeBookingFormSheet,
     matchFormSheet,
     closeMatchFormSheet,
+    switchDemoAccount,
+    activeDemoAccount,
   } = useApp();
 
   const { pageArchetype, isSidebarCollapsed, toggleSidebarCollapsed } = useAdminShell();
@@ -636,6 +638,105 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                   >
                     <Moon className="w-3.5 h-3.5" />
                     <span>Oscuro</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Cambio rápido de rol demo (Club / Setmio) */}
+              <div className="py-3 space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Cambiar vista / rol demo
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileModalOpen(false);
+                      switchDemoAccount('club', 'admin');
+                    }}
+                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                      activeDemoAccount === 'club' && currentUser.role === 'TENANT_OWNER'
+                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
+                    }`}
+                  >
+                    Admin Club
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileModalOpen(false);
+                      switchDemoAccount('club', 'reception');
+                    }}
+                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                      activeDemoAccount === 'club' && isReception
+                        ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                        : 'bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
+                    }`}
+                  >
+                    Recepción
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileModalOpen(false);
+                      switchDemoAccount('club', 'coach');
+                    }}
+                    className="min-h-[34px] px-3 py-1 rounded-full text-xs font-bold bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
+                  >
+                    Profesor Club
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileModalOpen(false);
+                      switchDemoAccount('club', 'player');
+                    }}
+                    className="min-h-[34px] px-3 py-1 rounded-full text-xs font-bold bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 transition cursor-pointer"
+                  >
+                    Jugador Club
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileModalOpen(false);
+                      switchDemoAccount('coach');
+                    }}
+                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                      activeDemoAccount === 'coach'
+                        ? 'bg-[#8B5CF6] text-white'
+                        : 'bg-[#8B5CF6]/10 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/25'
+                    }`}
+                  >
+                    Profesor Setmio
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileModalOpen(false);
+                      switchDemoAccount('pro_athlete');
+                    }}
+                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                      activeDemoAccount === 'pro_athlete'
+                        ? 'bg-[#8B5CF6] text-white'
+                        : 'bg-[#8B5CF6]/10 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/25'
+                    }`}
+                  >
+                    Setmio Pro
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileModalOpen(false);
+                      switchDemoAccount('setmio_player');
+                    }}
+                    className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                      activeDemoAccount === 'setmio_player'
+                        ? 'bg-[#8B5CF6] text-white'
+                        : 'bg-[#8B5CF6]/10 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/25'
+                    }`}
+                  >
+                    Jugador Setmio
                   </button>
                 </div>
               </div>

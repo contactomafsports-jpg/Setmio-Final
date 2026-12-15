@@ -82,22 +82,22 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
         <button
           type="button"
           onClick={handleBack}
-          className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[#0B1A2D] dark:hover:border-[#B7F229] font-semibold text-xs transition cursor-pointer"
+          className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] font-semibold text-xs transition cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa]" />
+          <ArrowLeft className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
           <span>Volver a Escuela</span>
         </button>
 
-        <span className="px-3 py-1 rounded-md bg-[#B7F229] text-[#0B1A2D] font-mono tabular-nums text-xs font-bold">
+        <span className="px-3 py-1 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-mono tabular-nums text-xs font-bold">
           {freeSlots > 0 ? `${freeSlots} Plaza Libre Disponible` : 'Grupo Completo'}
         </span>
       </div>
 
       <div className="space-y-8">
         {/* Hero Card */}
-        <div className="p-6 sm:p-10 rounded-2xl bg-[#0B1A2D] text-white border border-[#1A314D] space-y-6">
+        <div className="p-6 sm:p-10 rounded-2xl bg-[var(--club-brand-dark)] text-white border border-[var(--club-brand-border)] space-y-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.14em] text-[#B7F229]">
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-dark)]">
               <GraduationCap className="w-4 h-4" />
               <span>Escuela Oficial de Tecnificación · {currentTenant.name}</span>
             </div>
@@ -111,14 +111,14 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-5 border-t border-[#1A314D] text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-5 border-t border-[var(--club-brand-border)] text-xs">
             <div>
               <div className="text-slate-400">Horario Semanal</div>
               <div className="font-semibold text-white mt-0.5 font-mono tabular-nums">{group.schedule}</div>
             </div>
             <div>
               <div className="text-slate-400">Nivel Requerido</div>
-              <div className="font-semibold text-[#B7F229] mt-0.5 font-mono tabular-nums">{group.level}</div>
+              <div className="font-semibold text-[var(--club-emphasis-dark)] mt-0.5 font-mono tabular-nums">{group.level}</div>
             </div>
             <div>
               <div className="text-slate-400">Cupo Máximo</div>
@@ -126,7 +126,7 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
             </div>
             <div>
               <div className="text-slate-400">Cuota Mensual</div>
-              <div className="font-extrabold text-xl text-[#B7F229] font-mono tabular-nums">{formatEuro(group.monthlyPrice)}/mes</div>
+              <div className="font-extrabold text-xl text-[var(--club-emphasis-dark)] font-mono tabular-nums">{formatEuro(group.monthlyPrice)}/mes</div>
             </div>
           </div>
         </div>
@@ -136,7 +136,7 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
           <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-5 flex flex-col justify-between">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[#8B5CF6] dark:text-[#a78bfa] font-semibold">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-semibold">
                   Opción Regular
                 </span>
                 <span className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white font-mono tabular-nums">
@@ -153,11 +153,11 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
 
               <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300 pt-2">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa] shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                   <span>8 sesiones de entrenamiento intensivo al mes</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa] shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                   <span>Seguimiento de progresión y grabación en vídeo</span>
                 </div>
               </div>
@@ -167,23 +167,23 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
               type="button"
               onClick={handleJoinMonthly}
               disabled={registered}
-              className={`w-full min-h-[42px] py-2.5 rounded-xl font-bold text-xs transition cursor-pointer ${
+              className={`w-full min-h-[42px] py-2.5 rounded-full font-bold text-xs transition cursor-pointer ${
                 registered
-                  ? 'bg-[#0B1A2D] text-[#B7F229] cursor-default'
-                  : 'bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D]'
+                  ? 'bg-[var(--club-primary)] text-[var(--club-accent)] cursor-default'
+                  : 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
               }`}
             >
               {registered ? 'Inscrito al Grupo' : 'Inscribirme al Grupo Trimestral'}
             </button>
           </div>
 
-          <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[#8B5CF6] space-y-5 flex flex-col justify-between">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#0E2239] border border-[var(--club-emphasis-light)] dark:border-[var(--club-emphasis-dark)] space-y-5 flex flex-col justify-between">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded-md bg-[#8B5CF6] text-white font-mono text-[10px] uppercase tracking-wider font-bold">
+                <span className="px-3 py-0.5 rounded-full bg-[var(--club-secondary)] text-[var(--club-secondary-ink)] font-mono text-[10px] uppercase tracking-wider font-bold">
                   Plaza Suelta
                 </span>
-                <span className="text-2xl font-extrabold text-[#8B5CF6] dark:text-[#a78bfa] font-mono tabular-nums">
+                <span className="text-2xl font-extrabold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums">
                   {formatEuro(group.singleClassPrice)}<span className="text-xs text-slate-400 font-normal">/sesión</span>
                 </span>
               </div>
@@ -204,10 +204,10 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
               type="button"
               onClick={handleBuySingleSeat}
               disabled={purchasedSingleSeat}
-              className={`w-full min-h-[42px] py-2.5 rounded-xl font-bold text-xs transition cursor-pointer ${
+              className={`w-full min-h-[42px] py-2.5 rounded-full font-bold text-xs transition cursor-pointer ${
                 purchasedSingleSeat
-                  ? 'bg-[#0B1A2D] text-[#B7F229] cursor-default'
-                  : 'bg-[#8B5CF6] hover:bg-[#7c3aed] text-white'
+                  ? 'bg-[var(--club-primary)] text-[var(--club-accent)] cursor-default'
+                  : 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)]'
               }`}
             >
               {purchasedSingleSeat ? 'Plaza Suelta Reservada' : `Comprar Plaza Suelta (${formatEuro(group.singleClassPrice)})`}
@@ -222,11 +222,11 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
               <img
                 src={group.coach.avatarUrl}
                 alt={group.coach.name}
-                className="w-14 h-14 rounded-xl object-cover border-2 border-[#B7F229]"
+                className="w-14 h-14 rounded-xl object-cover border-2 border-[var(--club-accent)]"
               />
               <div>
                 <div className="font-bold text-sm text-[#0B1A2D] dark:text-white">{group.coach.name}</div>
-                <div className="text-[11px] text-[#8B5CF6] dark:text-[#a78bfa] font-medium">{group.coach.title}</div>
+                <div className="text-[11px] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-medium">{group.coach.title}</div>
               </div>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{group.coach.bio}</p>
@@ -244,7 +244,7 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
               {group.students.map((student, i) => (
                 <div key={i} className="flex items-center justify-between p-3.5 bg-slate-50 dark:bg-[#071220] text-xs">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] flex items-center justify-center font-bold text-xs">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-accent)] dark:text-[var(--club-accent-ink)] flex items-center justify-center font-bold text-xs">
                       {student.name.charAt(0)}
                     </div>
                     <div>
@@ -252,7 +252,7 @@ export const ClassGroupDetailView: React.FC<ClassGroupDetailViewProps> = ({
                       <div className="text-[11px] font-mono tabular-nums text-slate-500">Nivel {student.level.toFixed(2)}</div>
                     </div>
                   </div>
-                  <span className="text-[11px] font-mono tabular-nums text-[#8B5CF6] dark:text-[#a78bfa] font-semibold">
+                  <span className="text-[11px] font-mono tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-semibold">
                     {student.attendance} Asistencia
                   </span>
                 </div>

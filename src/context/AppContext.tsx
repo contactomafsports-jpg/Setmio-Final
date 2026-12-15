@@ -2066,6 +2066,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     const onPopState = () => {
+      if (
+        bookingFormSheetRef.current?.open &&
+        window.history.state?.adminSheet !== 'booking'
+      ) {
+        setBookingFormSheet(null);
+        const savedY = consumeScrollSnapshot('origin:sheet_booking');
+        if (typeof savedY === 'number') {
+          requestAnimationFrame(() => window.scrollTo({ top: savedY, left: 0, behavior: 'instant' }));
+        }
+        return;
+      }
+      if (
+        matchFormSheetRef.current?.open &&
+        window.history.state?.adminSheet !== 'match'
+      ) {
+        setMatchFormSheet(null);
+        const savedY = consumeScrollSnapshot('origin:sheet_match');
+        if (typeof savedY === 'number') {
+          requestAnimationFrame(() => window.scrollTo({ top: savedY, left: 0, behavior: 'instant' }));
+        }
+        return;
+      }
+
       const route = readRoute();
       setIsCorporateLanding(route.isCorporate);
       setCurrentViewState(route.view);
@@ -2082,7 +2105,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [tenants]);
+  }, [tenants, consumeScrollSnapshot]);
 
   const [authSessionChecked, setAuthSessionChecked] = useState<boolean>(
     () => !isSupabaseConfigured || !supabase
@@ -3313,7 +3336,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         target: `${newBooking.courtName} (${newBooking.startTime.split('T')[1] || ''})`,
         venueId: newBooking.venueId,
         venueName: newBooking.venueShortName || newBooking.venueName,
-        details: `Importe pista: ${formatEuro(newBooking.totalPrice)}. PIN de acceso: ${newBooking.accessPin}. Sede: ${newBooking.venueShortName || newBooking.venueName || 'Sede principal'}`,
+        details: `Importe pista: ${formatEuro(newBooking.totalPrice)}. PIN de acceso generado (oculto). Sede: ${newBooking.venueShortName || newBooking.venueName || 'Sede principal'}`,
       },
       ...prev,
     ]);
@@ -3324,7 +3347,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       {
         id: notifId,
         title: '¡Reserva Confirmada!',
-        message: `Pista "${newBooking.courtName}" reservada. PIN de acceso: ${newBooking.accessPin}`,
+        message: `Pista "${newBooking.courtName}" reservada con código de acceso privado (oculto en resumen).`,
         type: 'booking',
         timestamp: 'Ahora mismo',
         read: false,
@@ -3334,7 +3357,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     triggerDemoToast(
       'Reserva Registrada',
-      `Pista confirmada (${newBooking.courtName}). PIN ${newBooking.accessPin} asignado.${finalPrice === 0 ? ' Tarifa 0,00 € por actividad/escuela.' : ''}`,
+      `Pista confirmada (${newBooking.courtName}). PIN de acceso asignado y oculto.${finalPrice === 0 ? ' Tarifa 0,00 € por actividad/escuela.' : ''}`,
       'success'
     );
 
@@ -3720,7 +3743,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     triggerDemoToast(
       'Nuevo PIN de Cerradura Generado',
-      `El PIN temporal para la cerradura inteligente es ahora ${pin}.`,
+      'PIN temporal generado y sincronizado con la cerradura inteligente (oculto por seguridad).',
       'success'
     );
     return pin;
@@ -4019,9 +4042,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [pendingMatchDetailId, setPendingMatchDetailId] = useState<string | null>(null);
 
+  const bookingFormSheetRef = React.useRef(bookingFormSheet);
+  bookingFormSheetRef.current = bookingFormSheet;
+  const matchFormSheetRef = React.useRef(matchFormSheet);
+  matchFormSheetRef.current = matchFormSheet;
+
   const openNewBookingSheet = useCallback(
     (draft?: BookingDraft | null, opts?: { syncAgendaDate?: boolean }) => {
+      saveScrollSnapshot('origin:sheet_booking');
       setIsAdminPanelOpen(false);
+      if (typeof window !== 'undefined' && window.history.state?.adminSheet !== 'booking') {
+        window.history.pushState(
+          { ...(window.history.state || {}), adminSheet: 'booking' },
+          '',
+          window.location.href
+        );
+      }
       setBookingFormSheet({
         open: true,
         mode: 'create',
@@ -4030,12 +4066,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         syncAgendaDate: opts?.syncAgendaDate ?? adminTab === 'agenda',
       });
     },
-    [adminTab]
+    [adminTab, saveScrollSnapshot]
   );
 
   const openEditBookingSheet = useCallback(
     (bookingId: string) => {
+      saveScrollSnapshot('origin:sheet_booking');
       setIsAdminPanelOpen(false);
+      if (typeof window !== 'undefined' && window.history.state?.adminSheet !== 'booking') {
+        window.history.pushState(
+          { ...(window.history.state || {}), adminSheet: 'booking' },
+          '',
+          window.location.href
+        );
+      }
       setBookingFormSheet({
         open: true,
         mode: 'edit',
@@ -4044,16 +4088,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         syncAgendaDate: adminTab === 'agenda',
       });
     },
-    [adminTab]
+    [adminTab, saveScrollSnapshot]
   );
 
   const closeBookingFormSheet = useCallback(() => {
     setBookingFormSheet(null);
-  }, []);
+    if (typeof window !== 'undefined' && window.history.state?.adminSheet === 'booking') {
+      const nextState = { ...(window.history.state || {}) };
+      delete nextState.adminSheet;
+      window.history.replaceState(nextState, '', window.location.href);
+    }
+    const savedY = consumeScrollSnapshot('origin:sheet_booking');
+    if (typeof savedY === 'number' && typeof window !== 'undefined') {
+      requestAnimationFrame(() => window.scrollTo({ top: savedY, left: 0, behavior: 'instant' }));
+    }
+  }, [consumeScrollSnapshot]);
 
   const openNewMatchSheet = useCallback(
     (opts?: { defaultDate?: string; defaultCourtId?: string; defaultVenueId?: string }) => {
+      saveScrollSnapshot('origin:sheet_match');
       setIsAdminPanelOpen(false);
+      if (typeof window !== 'undefined' && window.history.state?.adminSheet !== 'match') {
+        window.history.pushState(
+          { ...(window.history.state || {}), adminSheet: 'match' },
+          '',
+          window.location.href
+        );
+      }
       setMatchFormSheet({
         open: true,
         mode: 'create',
@@ -4063,21 +4124,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         defaultVenueId: opts?.defaultVenueId,
       });
     },
-    []
+    [saveScrollSnapshot]
   );
 
-  const openEditMatchSheet = useCallback((matchId: string) => {
-    setIsAdminPanelOpen(false);
-    setMatchFormSheet({
-      open: true,
-      mode: 'edit',
-      matchId,
-    });
-  }, []);
+  const openEditMatchSheet = useCallback(
+    (matchId: string) => {
+      saveScrollSnapshot('origin:sheet_match');
+      setIsAdminPanelOpen(false);
+      if (typeof window !== 'undefined' && window.history.state?.adminSheet !== 'match') {
+        window.history.pushState(
+          { ...(window.history.state || {}), adminSheet: 'match' },
+          '',
+          window.location.href
+        );
+      }
+      setMatchFormSheet({
+        open: true,
+        mode: 'edit',
+        matchId,
+      });
+    },
+    [saveScrollSnapshot]
+  );
 
   const closeMatchFormSheet = useCallback(() => {
     setMatchFormSheet(null);
-  }, []);
+    if (typeof window !== 'undefined' && window.history.state?.adminSheet === 'match') {
+      const nextState = { ...(window.history.state || {}) };
+      delete nextState.adminSheet;
+      window.history.replaceState(nextState, '', window.location.href);
+    }
+    const savedY = consumeScrollSnapshot('origin:sheet_match');
+    if (typeof savedY === 'number' && typeof window !== 'undefined') {
+      requestAnimationFrame(() => window.scrollTo({ top: savedY, left: 0, behavior: 'instant' }));
+    }
+  }, [consumeScrollSnapshot]);
 
   const openMatchDetail = useCallback(
     (matchId: string) => {

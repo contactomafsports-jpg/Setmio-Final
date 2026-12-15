@@ -23,6 +23,7 @@ import {
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { SetmioLogo } from '../common/SetmioLogo';
 import { GoogleContinueButton } from './RegisterPage';
+import { getClubThemeCssVars, getClubMonogram } from '../../lib/clubTheme';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -117,6 +118,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 }) => {
   const {
     currentTenant,
+    isCorporateLanding,
+    currentView,
     loginUser,
     switchUserRole,
     triggerDemoToast,
@@ -125,6 +128,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     currentLanguage,
   } = useApp();
   void currentLanguage;
+  const isClubWhiteLabel = !isCorporateLanding && currentView === 'public';
+  const clubMonogram = getClubMonogram(currentTenant.name, currentTenant.shortName);
 
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [registerStep, setRegisterStep] = useState<1 | 2 | 3 | 4>(1);
@@ -177,6 +182,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setShowLoginPassword(false);
     setShowRegisterPassword(false);
 
+    if (isClubWhiteLabel) {
+      setEcosystemTrack('player');
+      setSelectedRole('player');
+    }
+
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const planParam = params.get('plan');
@@ -199,7 +209,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         }
       }
     }
-  }, [isOpen, initialMode]);
+  }, [isOpen, initialMode, isClubWhiteLabel]);
 
   const handleSelectTrack = (track: EcosystemTrack) => {
     setEcosystemTrack(track);
@@ -222,7 +232,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const activeRoleSummaryLabel =
     ecosystemTrack === 'player'
-      ? 'Setmio Player · Jugador y Socio'
+      ? isClubWhiteLabel
+        ? `Socio · ${currentTenant.shortName || currentTenant.name}`
+        : 'Setmio Player · Jugador y Socio'
       : `Setmio Pro · ${activeProOption.title}`;
 
   const handleClose = () => {
@@ -303,7 +315,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           switchUserRole('PLAYER');
           setCurrentView('player');
           triggerDemoToast(
-            t('register.toast.playerTitle', 'Perfil Setmio Player Creado'),
+            isClubWhiteLabel
+              ? `Perfil de Socio Creado`
+              : t('register.toast.playerTitle', 'Perfil Setmio Player Creado'),
             t('register.toast.playerDesc', `Bienvenido ${fullName}. Ficha deportiva activada para reservas y partidos.`),
             'success'
           );
@@ -343,7 +357,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     selectedProProfile === 'council';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#071220]/80 sm:p-4 backdrop-blur-xs">
+    <div
+      style={isClubWhiteLabel ? getClubThemeCssVars(currentTenant.branding) : undefined}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#071220]/80 sm:p-4 backdrop-blur-xs"
+    >
       <div
         role="dialog"
         aria-modal="true"
@@ -353,21 +370,54 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           type="button"
           aria-label={t('common.close', 'Cerrar')}
           onClick={handleClose}
-          className="min-h-[40px] min-w-[40px] flex items-center justify-center absolute top-4 right-4 p-2 rounded-xl text-slate-400 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.10] transition-colors cursor-pointer"
+          className="min-h-[40px] min-w-[40px] flex items-center justify-center absolute top-4 right-4 p-2 rounded-full text-slate-400 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.10] transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="text-center mb-5 pt-1 space-y-3">
           <div className="flex justify-center">
-            <SetmioLogo variant="horizontal" size="sm" showSubtitle={false} />
+            {isClubWhiteLabel ? (
+              <div className="inline-flex items-center gap-2.5">
+                {currentTenant.branding.logoUrl ? (
+                  <img
+                    src={currentTenant.branding.logoUrl}
+                    alt={currentTenant.name}
+                    className="h-8 w-auto max-w-[120px] object-contain"
+                  />
+                ) : (
+                  <span
+                    className="w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-[11px]"
+                    style={{
+                      backgroundColor: 'var(--club-primary)',
+                      color: 'var(--club-accent)',
+                    }}
+                  >
+                    {clubMonogram}
+                  </span>
+                )}
+                <span className="text-base font-extrabold tracking-tight text-[#0B1A2D] dark:text-white">
+                  {currentTenant.name}
+                </span>
+              </div>
+            ) : (
+              <SetmioLogo variant="horizontal" size="sm" showSubtitle={false} />
+            )}
           </div>
           <h3 className="text-xl font-extrabold text-[#0B1A2D] dark:text-white font-display">
-            {mode === 'login' ? t('auth.titleLogin', 'Acceso Usuarios Setmio') : t('register.title', 'Registro y Alta por Rol')}
+            {mode === 'login'
+              ? isClubWhiteLabel
+                ? `Acceso Socios · ${currentTenant.shortName || currentTenant.name}`
+                : t('auth.titleLogin', 'Acceso Usuarios Setmio')
+              : isClubWhiteLabel
+              ? `Alta de Socio · ${currentTenant.shortName || currentTenant.name}`
+              : t('register.title', 'Registro y Alta por Rol')}
           </h3>
           <p className="text-xs text-slate-600 dark:text-slate-200 max-w-md mx-auto leading-relaxed">
             {mode === 'login'
               ? t('auth.subtitleLogin', 'Accede a tus reservas, partidas abiertas, torneos y monedero')
+              : isClubWhiteLabel
+              ? `Crea tu ficha de jugador en ${currentTenant.name} para reservar pistas y unirte a partidas.`
               : t('register.subtitle', 'Configura paso a paso tu cuenta o entorno en Setmio según tu rol.')}
           </p>
 
@@ -385,9 +435,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   key={s.step}
                   className={`flex items-center justify-center text-center px-2 py-2 rounded-full text-[11px] font-semibold leading-tight transition-colors motion-reduce:transition-none border ${
                     registerStep === s.step
-                      ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
+                      ? isClubWhiteLabel
+                        ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] border-[var(--club-accent)]'
+                        : 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
                       : registerStep > s.step
-                      ? 'bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] text-[#B7F229] border-[#0B1A2D] dark:border-white/[0.24]'
+                      ? isClubWhiteLabel
+                        ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] border-[var(--club-primary)]'
+                        : 'bg-[#0B1A2D] dark:bg-[color-mix(in_srgb,#FFFFFF_16%,#0B1A2D)] text-[#B7F229] border-[#0B1A2D] dark:border-white/[0.24]'
                       : 'bg-[#F7F9FC] text-slate-500 border-slate-200/80 dark:bg-[color-mix(in_srgb,#FFFFFF_11%,#0B1A2D)] dark:text-slate-300 dark:border-white/[0.16]'
                   }`}
                 >
@@ -475,7 +529,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       window.dispatchEvent(new PopStateEvent('popstate'));
                     }
                   }}
-                  className="text-xs font-semibold text-[#0B1A2D] dark:text-[#B7F229] hover:underline underline-offset-2"
+                  className={`text-xs font-semibold hover:underline underline-offset-2 ${
+                    isClubWhiteLabel
+                      ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+                      : 'text-[#0B1A2D] dark:text-[#B7F229]'
+                  }`}
                 >
                   ¿Olvidaste tu contraseña?
                 </a>
@@ -484,7 +542,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-[46px] py-3 rounded-full bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs sm:text-sm transition-colors duration-200 motion-reduce:transition-none flex items-center justify-center gap-2 cursor-pointer"
+                className={`w-full min-h-[46px] py-3 rounded-full font-bold text-xs sm:text-sm transition duration-200 motion-reduce:transition-none flex items-center justify-center gap-2 cursor-pointer ${
+                  isClubWhiteLabel
+                    ? 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+                    : 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
+                }`}
               >
                 {loading ? t('auth.loading', 'Iniciando sesión...') : t('auth.submit', 'Entrar a mi Cuenta')}
                 <ArrowRight className="w-4 h-4" />
@@ -623,17 +685,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       </div>
                     </div>
                   ) : (
-                    <div className="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-[#0B1A2D]/25 dark:border-[#B7F229]/45 dark:shadow-[0_6px_18px_rgba(3,9,20,0.32)] text-left space-y-2.5">
+                    <div className="p-4 rounded-xl bg-[#F7F9FC] dark:bg-[color-mix(in_srgb,#FFFFFF_12%,#0B1A2D)] border border-slate-200/90 dark:border-white/[0.16] text-left space-y-2.5">
                       <div className="flex items-start gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] flex items-center justify-center shrink-0">
+                        <div
+                          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                            isClubWhiteLabel
+                              ? 'bg-[var(--club-primary)] text-[var(--club-accent)]'
+                              : 'bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D]'
+                          }`}
+                        >
                           <User className="w-4 h-4" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-bold text-[#0B1A2D] dark:text-white font-display">
-                            Cuenta Personal Setmio Player
+                            {isClubWhiteLabel ? `Cuenta de Socio · ${currentTenant.name}` : 'Cuenta Personal Setmio Player'}
                           </div>
                           <p className="text-xs text-slate-600 dark:text-slate-200 mt-0.5 leading-relaxed">
-                            Reserva pistas en segundos, únete a partidos abiertos por nivel, consulta tus estadísticas y conéctate con tus clubes.
+                            Reserva pistas en segundos, únete a partidos abiertos por nivel, consulta tus estadísticas y participa en torneos del club.
                           </p>
                         </div>
                       </div>
@@ -643,7 +711,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setRegisterStep(2)}
-                    className="w-full min-h-[46px] py-3 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    className={`w-full min-h-[46px] py-3 rounded-full font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer ${
+                      isClubWhiteLabel
+                        ? 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+                        : 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
+                    }`}
                   >
                     <span>{t('register.nextAccount', 'Continuar con este Rol')}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -751,7 +823,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setRegisterStep(1)}
-                      className="w-1/3 min-h-[44px] py-2.5 rounded-xl border border-slate-200/90 dark:border-white/[0.24] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] font-semibold text-xs text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F7F9FC] dark:hover:bg-white/[0.16] transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      className="w-1/3 min-h-[44px] py-2.5 rounded-full border border-slate-200/90 dark:border-white/[0.24] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] font-semibold text-xs text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F7F9FC] dark:hover:bg-white/[0.16] transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <ArrowLeft className="w-4 h-4" />
                       <span>{t('register.back', 'Atrás')}</span>
@@ -769,7 +841,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         }
                         setRegisterStep(3);
                       }}
-                      className="w-2/3 min-h-[44px] py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      className={`w-2/3 min-h-[44px] py-2.5 rounded-full font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer ${
+                        isClubWhiteLabel
+                          ? 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+                          : 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
+                      }`}
                     >
                       <span>{t('register.nextProfile', 'Siguiente: Perfil')}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -1199,7 +1275,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setRegisterStep(2)}
-                      className="w-1/3 min-h-[44px] py-2.5 rounded-xl border border-slate-200/90 dark:border-white/[0.24] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] font-semibold text-xs text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F7F9FC] dark:hover:bg-white/[0.16] transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      className="w-1/3 min-h-[44px] py-2.5 rounded-full border border-slate-200/90 dark:border-white/[0.24] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] font-semibold text-xs text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F7F9FC] dark:hover:bg-white/[0.16] transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <ArrowLeft className="w-4 h-4" />
                       <span>{t('register.back', 'Atrás')}</span>
@@ -1207,7 +1283,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setRegisterStep(4)}
-                      className="w-2/3 min-h-[44px] py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      className={`w-2/3 min-h-[44px] py-2.5 rounded-full font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer ${
+                        isClubWhiteLabel
+                          ? 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+                          : 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
+                      }`}
                     >
                       <span>{t('register.nextConfirm', 'Siguiente: Confirmación')}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -1328,7 +1408,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         onChange={(e) => setAcceptTerms(e.target.checked)}
                         className="mt-0.5 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
                       />
-                      <span>{t('register.acceptTerms', 'Acepto los términos de servicio y la política de privacidad de Setmio.')}</span>
+                      <span>
+                        {isClubWhiteLabel
+                          ? `Acepto los términos de servicio y la política de privacidad de ${currentTenant.name}.`
+                          : t('register.acceptTerms', 'Acepto los términos de servicio y la política de privacidad de Setmio.')}
+                      </span>
                     </label>
                   </div>
 
@@ -1336,7 +1420,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setRegisterStep(3)}
-                      className="w-1/3 min-h-[44px] py-2.5 rounded-xl border border-slate-200/90 dark:border-white/[0.24] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] font-semibold text-xs text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F7F9FC] dark:hover:bg-white/[0.16] transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      className="w-1/3 min-h-[44px] py-2.5 rounded-full border border-slate-200/90 dark:border-white/[0.24] dark:bg-[color-mix(in_srgb,#FFFFFF_10%,#0B1A2D)] font-semibold text-xs text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F7F9FC] dark:hover:bg-white/[0.16] transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <ArrowLeft className="w-4 h-4" />
                       <span>{t('register.back', 'Atrás')}</span>
@@ -1344,7 +1428,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                       type="submit"
                       disabled={loading || !acceptTerms}
-                      className="w-2/3 min-h-[44px] py-2.5 rounded-xl bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D] font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                      className={`w-2/3 min-h-[44px] py-2.5 rounded-full font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${
+                        isClubWhiteLabel
+                          ? 'bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)]'
+                          : 'bg-[#B7F229] hover:bg-[#c5f64e] text-[#0B1A2D]'
+                      }`}
                     >
                       {loading ? t('register.submitting', 'Activando Cuenta...') : t('register.submitConfirm', 'Confirmar y Activar Cuenta')}
                       <CheckCircle2 className="w-4 h-4" />
@@ -1366,7 +1454,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   setMode('register');
                   setRegisterStep(1);
                 }}
-                className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+                className={`font-bold hover:underline cursor-pointer ${
+                  isClubWhiteLabel
+                    ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+                    : 'text-[#0B1A2D] dark:text-[#B7F229]'
+                }`}
               >
                 {t('auth.registerAction', 'Regístrate')}
               </button>
@@ -1376,7 +1468,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="button"
                 onClick={() => setMode('login')}
-                className="font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:underline cursor-pointer"
+                className={`font-bold hover:underline cursor-pointer ${
+                  isClubWhiteLabel
+                    ? 'text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]'
+                    : 'text-[#0B1A2D] dark:text-[#B7F229]'
+                }`}
               >
                 {t('register.already_account', '¿Ya tienes una cuenta? Iniciar Sesión')}
               </button>

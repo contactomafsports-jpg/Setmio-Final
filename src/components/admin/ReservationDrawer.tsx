@@ -1177,7 +1177,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 taxLabel: 'IVA incluido (21%)',
                 taxAmount: Number((totalCourtPrice - totalCourtPrice / 1.21).toFixed(2)),
                 total: totalCourtPrice,
-                referenceCode: reservation.accessPin ? `PIN ${reservation.accessPin}` : undefined,
+                referenceCode: reservation.accessPin ? 'PIN ••••' : undefined,
                 notes: reservation.notes,
                 shareRecipientHint: reservation.creatorPhone || reservation.creatorName,
               } satisfies AdminDocumentPayload)

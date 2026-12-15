@@ -47,11 +47,11 @@ export const CourtsView: React.FC = () => {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-3">
-            <div className="text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] tracking-wide">
+            <div className="text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] tracking-wide">
               Instalaciones Deportivas Oficiales
             </div>
             <h1 className="text-3xl sm:text-5xl font-bold text-[#0B1A2D] dark:text-white tracking-tight text-balance">
-              Nuestras 8 Pistas
+              Nuestras {tenantCourts.length || 8} Pistas
             </h1>
             <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base max-w-xl leading-relaxed">
               Todas nuestras pistas cuentan con césped texturizado Mondo Supercourt XN, iluminación LED de competición TV y cristales templados de 12 mm homologados por la Federación Internacional de Pádel.
@@ -59,9 +59,9 @@ export const CourtsView: React.FC = () => {
           </div>
 
           {/* Filter buttons */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F8FAFC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-xl self-start md:self-auto">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F8FAFC] dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-full self-start md:self-auto">
             {[
-              { id: 'all', label: 'Todas (8)' },
+              { id: 'all', label: `Todas (${tenantCourts.length || 8})` },
               { id: 'panoramic', label: 'Panorámicas' },
               { id: 'single', label: 'Individual 1vs1' },
               { id: 'covered', label: 'Cubierta Exterior' },
@@ -70,9 +70,9 @@ export const CourtsView: React.FC = () => {
                 type="button"
                 key={tab.id}
                 onClick={() => setFilterType(tab.id as any)}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                   filterType === tab.id
-                    ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D]'
+                    ? 'bg-[var(--club-primary)] text-[var(--club-primary-ink)] dark:bg-[var(--club-accent)] dark:text-[var(--club-accent-ink)]'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
                 }`}
               >
@@ -87,10 +87,10 @@ export const CourtsView: React.FC = () => {
           {filteredCourts.map((court) => (
             <div
               key={court.id}
-              className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden hover:border-[#8B5CF6]/50 dark:hover:border-[#B7F229]/40 transition-colors flex flex-col justify-between group"
+              className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] transition-colors flex flex-col justify-between group"
             >
               <div
-                className="relative h-52 overflow-hidden cursor-pointer bg-[#0B1A2D]"
+                className="relative h-52 overflow-hidden cursor-pointer bg-[var(--club-brand-dark)]"
                 onClick={() => setSelectedCourt(court)}
               >
                 <img
@@ -100,13 +100,13 @@ export const CourtsView: React.FC = () => {
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A2D]/85 via-transparent to-transparent" />
-                <div className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-[#0B1A2D]/90 text-xs font-mono tabular-nums font-bold text-[#B7F229] border border-[#1A314D]">
+                <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[var(--club-brand-dark)]/90 text-xs font-mono tabular-nums font-bold text-[var(--club-emphasis-dark)] border border-[var(--club-brand-border)]">
                   {court.hourlyRate.toFixed(2)} €/h
                 </div>
                 <div className="absolute bottom-3 left-3 text-xs font-semibold text-white">
                   {court.courtType === 'indoor' ? 'Indoor Climatizada' : 'Cubierta Exterior'}
                 </div>
-                <div className="absolute bottom-3 right-3 text-slate-200 flex items-center gap-1 text-xs bg-[#0B1A2D]/85 px-2.5 py-1 rounded-lg border border-[#1A314D]">
+                <div className="absolute bottom-3 right-3 text-slate-200 flex items-center gap-1 text-xs bg-[var(--club-brand-dark)]/85 px-3 py-1 rounded-full border border-[var(--club-brand-border)]">
                   <Maximize2 className="w-3 h-3" />
                   <span>Detalle</span>
                 </div>
@@ -116,7 +116,7 @@ export const CourtsView: React.FC = () => {
                 <div>
                   <h3
                     onClick={() => setSelectedCourt(court)}
-                    className="text-lg font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition-colors cursor-pointer tracking-tight"
+                    className="text-lg font-bold text-[#0B1A2D] dark:text-white group-hover:text-[var(--club-emphasis-light)] dark:group-hover:text-[var(--club-emphasis-dark)] transition-colors cursor-pointer tracking-tight"
                   >
                     {court.name}
                   </h3>
@@ -124,19 +124,19 @@ export const CourtsView: React.FC = () => {
 
                   <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs text-slate-600 dark:text-slate-300">
                     <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#B7F229] shrink-0" />
+                      <Check className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                       <span>Focos LED TV</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#B7F229] shrink-0" />
+                      <Check className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                       <span>Cristal 12mm templado</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#B7F229] shrink-0" />
+                      <Check className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                       <span>{court.isSingle ? 'Pista 1 vs 1' : 'Pista Dobles 10x20'}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-[#8B5CF6] dark:text-[#B7F229] shrink-0" />
+                      <Check className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] shrink-0" />
                       <span>Cerradura PIN domótica</span>
                     </div>
                   </div>
@@ -154,7 +154,7 @@ export const CourtsView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedCourt(court)}
-                      className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-300 hover:bg-[#F8FAFC] dark:hover:bg-[#132A45] transition-colors cursor-pointer"
+                      className="min-h-[38px] px-4 py-1.5 rounded-full border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-300 hover:bg-[#F8FAFC] dark:hover:bg-[#132A45] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] transition-colors cursor-pointer"
                     >
                       Ficha
                     </button>
@@ -162,7 +162,7 @@ export const CourtsView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleBookCourt(court)}
-                      className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      className="min-h-[38px] px-4 py-1.5 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap"
                     >
                       <Calendar className="w-3.5 h-3.5 shrink-0" />
                       <span>Reservar</span>
@@ -181,13 +181,13 @@ export const CourtsView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedCourt(null)}
-                className="absolute top-4 right-4 w-9 h-9 rounded-xl text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition-colors cursor-pointer"
+                className="absolute top-4 right-4 w-9 h-9 rounded-full text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition-colors cursor-pointer"
                 aria-label="Cerrar ficha"
               >
                 <X className="w-5 h-5" />
               </button>
 
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#8B5CF6] dark:text-[#a78bfa] mb-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] mb-1">
                 <Sparkles className="w-4 h-4 shrink-0" />
                 <span>Ficha Técnica Detallada de Pista</span>
               </div>
@@ -195,14 +195,14 @@ export const CourtsView: React.FC = () => {
                 {selectedCourt.name}
               </h2>
 
-              <div className="relative rounded-2xl overflow-hidden mt-5 h-64 sm:h-72 border border-slate-200/80 dark:border-[#1A314D] bg-[#0B1A2D]">
+              <div className="relative rounded-2xl overflow-hidden mt-5 h-64 sm:h-72 border border-slate-200/80 dark:border-[#1A314D] bg-[var(--club-brand-dark)]">
                 <img
                   src={selectedCourt.photoUrl || heroPadelImg}
                   alt={selectedCourt.name}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-lg bg-[#0B1A2D]/90 text-xs font-semibold text-[#B7F229] border border-[#1A314D]">
+                <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-full bg-[var(--club-brand-dark)]/90 text-xs font-semibold text-[var(--club-emphasis-dark)] border border-[var(--club-brand-border)]">
                   {selectedCourt.isPanoramic ? 'Panorámica Visión Total 360°' : 'Pista Estándar Reglamentaria'}
                 </div>
               </div>
@@ -214,7 +214,7 @@ export const CourtsView: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                   <div className="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-[#8B5CF6] dark:text-[#B7F229] font-bold">
+                    <div className="flex items-center gap-1.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-bold">
                       <Layers className="w-4 h-4 shrink-0" />
                       <span>Césped Artificial</span>
                     </div>
@@ -225,7 +225,7 @@ export const CourtsView: React.FC = () => {
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-[#8B5CF6] dark:text-[#a78bfa] font-bold">
+                    <div className="flex items-center gap-1.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-bold">
                       <Zap className="w-4 h-4 shrink-0" />
                       <span>Iluminación Oficial</span>
                     </div>
@@ -236,7 +236,7 @@ export const CourtsView: React.FC = () => {
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-[#8B5CF6] dark:text-[#B7F229] font-bold">
+                    <div className="flex items-center gap-1.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-bold">
                       <ShieldCheck className="w-4 h-4 shrink-0" />
                       <span>Cristales Homologados</span>
                     </div>
@@ -247,7 +247,7 @@ export const CourtsView: React.FC = () => {
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-[#8B5CF6] dark:text-[#a78bfa] font-bold">
+                    <div className="flex items-center gap-1.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-bold">
                       <Clock className="w-4 h-4 shrink-0" />
                       <span>Dimensiones & Altura</span>
                     </div>
@@ -260,7 +260,7 @@ export const CourtsView: React.FC = () => {
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-[#8B5CF6] dark:text-[#B7F229] font-bold">
+                    <div className="flex items-center gap-1.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-bold">
                       <KeyRound className="w-4 h-4 shrink-0" />
                       <span>Acceso Domótico</span>
                     </div>
@@ -271,7 +271,7 @@ export const CourtsView: React.FC = () => {
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-[#8B5CF6] dark:text-[#a78bfa] font-bold">
+                    <div className="flex items-center gap-1.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-bold">
                       <Camera className="w-4 h-4 shrink-0" />
                       <span>Grabación en Pista</span>
                     </div>
@@ -290,7 +290,7 @@ export const CourtsView: React.FC = () => {
                     {(selectedCourt.hourlyRate * 1.5).toFixed(2)} €{' '}
                     <span className="text-xs font-sans font-normal text-slate-500">/ 90 min (Hora Punta)</span>
                   </div>
-                  <div className="text-xs text-[#8B5CF6] dark:text-[#B7F229] font-mono tabular-nums font-medium">
+                  <div className="text-xs text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums font-medium">
                     {selectedCourt.hourlyRate.toFixed(2)} € / 60 min · {(selectedCourt.hourlyRate * 2).toFixed(2)} € / 120 min
                   </div>
                 </div>
@@ -299,14 +299,14 @@ export const CourtsView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedCourt(null)}
-                    className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-300 hover:bg-[#F8FAFC] dark:hover:bg-[#132A45] transition-colors cursor-pointer"
+                    className="min-h-[42px] px-5 py-2 rounded-full border border-slate-200 dark:border-[#1A314D] text-xs font-semibold text-[#0B1A2D] dark:text-slate-300 hover:bg-[#F8FAFC] dark:hover:bg-[#132A45] transition-colors cursor-pointer"
                   >
                     Cerrar
                   </button>
                   <button
                     type="button"
                     onClick={() => handleBookCourt(selectedCourt)}
-                    className="min-h-[42px] px-6 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="min-h-[42px] px-6 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition-opacity flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <Calendar className="w-4 h-4 shrink-0" />
                     <span>Reservar Esta Pista Ahora</span>

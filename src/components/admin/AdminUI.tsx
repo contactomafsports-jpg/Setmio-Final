@@ -413,7 +413,7 @@ export const AdminHorizontalScroll: React.FC<{
 
     const updateScrollState = () => {
       const remaining = el.scrollWidth - el.clientWidth - el.scrollLeft;
-      setCanScrollRight(remaining > 6);
+      setCanScrollRight(remaining > 8);
     };
 
     updateScrollState();
@@ -422,6 +422,9 @@ export const AdminHorizontalScroll: React.FC<{
     if (typeof ResizeObserver !== 'undefined') {
       resizeObs = new ResizeObserver(updateScrollState);
       resizeObs.observe(el);
+      if (el.firstElementChild) {
+        resizeObs.observe(el.firstElementChild);
+      }
     }
     window.addEventListener('resize', updateScrollState);
 
@@ -444,7 +447,7 @@ export const AdminHorizontalScroll: React.FC<{
       <div
         ref={containerRef}
         className={`overflow-x-auto hide-scrollbar scroll-smooth snap-x touch-pan-x ${
-          bleedOnMobile ? 'pl-4 pr-12 sm:pl-0 sm:pr-10' : 'pr-10 sm:pr-8'
+          bleedOnMobile ? 'pl-4 pr-8 sm:pl-0 sm:pr-6' : 'pr-6'
         } ${trackClassName}`}
       >
         {children}

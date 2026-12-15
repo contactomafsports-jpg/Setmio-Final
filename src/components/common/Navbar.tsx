@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp, PublicPage } from '../../context/AppContext';
 import { SUPPORTED_LANGUAGES } from '../../lib/i18n';
 import { i18n } from '../../i18n';
-import { getContrastTextColor, getClubFontStack } from '../../lib/clubTheme';
+import { getContrastTextColor, getClubFontStack, getClubMonogram } from '../../lib/clubTheme';
 import {
   Menu,
   X,
@@ -55,9 +55,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
 
   const primaryHex = currentTenant.branding?.primaryColor || '#0B1A2D';
   const accentHex = currentTenant.branding?.accentColor || '#B7F229';
+  const primaryInk = getContrastTextColor(primaryHex);
   const accentInk = getContrastTextColor(accentHex);
   const fontStack = getClubFontStack(currentTenant.branding?.fontFamily);
-  const clubMark = 'PÁD';
+  const clubMark = getClubMonogram(currentTenant.name, currentTenant.shortName);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -183,16 +184,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                     key={link.id}
                     type="button"
                     onClick={() => handleNavClick(link.id)}
-                    className={`px-3 py-1.5 text-[13px] font-semibold rounded-lg transition-colors relative cursor-pointer whitespace-nowrap ${
+                    className={`px-3.5 py-1.5 text-[13px] font-semibold rounded-full transition-colors relative cursor-pointer whitespace-nowrap ${
                       isActive
-                        ? 'text-[#0B1A2D] dark:text-white'
+                        ? 'text-[#0B1A2D] dark:text-white bg-slate-100/80 dark:bg-white/10'
                         : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-white/5'
                     }`}
                   >
                     {link.label}
                     {isActive && (
                       <span
-                        className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full"
+                        className="absolute bottom-0 left-3.5 right-3.5 h-0.5 rounded-full"
                         style={{ backgroundColor: accentHex }}
                       />
                     )}
@@ -208,7 +209,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                 <button
                   type="button"
                   onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-                  className="px-2 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition flex items-center gap-1 text-xs font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition flex items-center gap-1 text-xs font-semibold cursor-pointer"
                   title="Cambiar idioma"
                   aria-label="Seleccionar idioma"
                 >
@@ -241,7 +242,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                           <span>{l.name}</span>
                         </span>
                         {language === l.code && (
-                          <Check className="w-3.5 h-3.5" style={{ color: primaryHex }} />
+                          <Check className="w-3.5 h-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                         )}
                       </button>
                     ))}
@@ -253,7 +254,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="hidden sm:flex p-2 rounded-lg text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                className="hidden sm:flex p-2 rounded-full text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/5 transition-colors cursor-pointer"
                 title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
                 aria-label="Cambiar modo claro u oscuro"
               >
@@ -268,7 +269,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
               <button
                 type="button"
                 onClick={onOpenCart}
-                className="relative hidden md:flex p-2 rounded-lg text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/5 transition cursor-pointer"
+                className="relative hidden md:flex p-2 rounded-full text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/5 transition cursor-pointer"
                 title="Cesta de compra"
                 aria-label="Abrir carrito"
               >
@@ -308,7 +309,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="p-2 rounded-lg text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition cursor-pointer"
+                className="p-2 rounded-full text-[#0B1A2D] dark:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition cursor-pointer"
                 aria-label="Abrir menú del club"
               >
                 <Menu className="w-5 h-5" />
@@ -359,7 +360,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 rounded-lg text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition cursor-pointer"
+                className="p-2 rounded-full text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition cursor-pointer"
                 aria-label="Cerrar menú"
               >
                 <X className="w-5 h-5" />
@@ -373,7 +374,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                 type="button"
                 onClick={() => handleNavClick('booking')}
                 style={{ backgroundColor: accentHex, color: accentInk }}
-                className="w-full px-4 py-3.5 rounded-2xl font-bold text-sm flex items-center justify-between transition hover:opacity-95 cursor-pointer"
+                className="w-full px-5 py-3.5 rounded-full font-bold text-sm flex items-center justify-between transition hover:opacity-95 cursor-pointer"
               >
                 <div className="flex items-center gap-3">
                   <Calendar className="w-4 h-4 shrink-0" />
@@ -409,7 +410,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                       key={item.id}
                       type="button"
                       onClick={() => handleNavClick(item.id as PublicPage)}
-                      className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
+                      className={`w-full text-left px-3.5 py-2.5 rounded-full text-xs font-semibold flex items-center justify-between transition cursor-pointer ${
                         isActive
                           ? 'bg-slate-100 dark:bg-white/10 text-[#0B1A2D] dark:text-white font-bold'
                           : 'text-[#64748B] dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -429,13 +430,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
             {/* Bottom Actions */}
             <div className="p-5 border-t border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] space-y-3">
               {/* Theme Mode Switch */}
-              <div className="p-1 rounded-xl bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-1">
+              <div className="p-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setTheme('light')}
-                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                  style={theme === 'light' ? { backgroundColor: primaryHex, color: primaryInk } : undefined}
+                  className={`flex-1 py-1.5 px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                     theme === 'light'
-                      ? 'bg-[#0B1A2D] text-white'
+                      ? ''
                       : 'text-[#64748B] dark:text-slate-400'
                   }`}
                 >
@@ -445,9 +447,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                 <button
                   type="button"
                   onClick={() => setTheme('dark')}
-                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                  style={theme === 'dark' ? { backgroundColor: accentHex, color: accentInk } : undefined}
+                  className={`flex-1 py-1.5 px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                     theme === 'dark'
-                      ? 'bg-white text-[#0B1A2D]'
+                      ? ''
                       : 'text-[#64748B] dark:text-slate-400'
                   }`}
                 >
@@ -490,7 +493,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCart, onOpenAuth }) => {
                     setCurrentView('admin');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="flex-1 py-2.5 px-3 rounded-full bg-[#0B1A2D] dark:bg-[#132A45] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  style={{ backgroundColor: primaryHex, color: primaryInk }}
+                  className="flex-1 py-2.5 px-3 rounded-full font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90"
                 >
                   <Building2 className="w-3.5 h-3.5" />
                   <span>Panel de Gestión</span>

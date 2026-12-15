@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Zap,
@@ -8,6 +8,8 @@ import {
   Key,
   ShieldCheck,
   Clock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -37,6 +39,13 @@ export const AdminSmartCourts: React.FC = () => {
 
   const [filterType, setFilterType] = useState<'all' | 'light_relay' | 'pin_pad_lock'>('all');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [revealedPinDeviceId, setRevealedPinDeviceId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!revealedPinDeviceId) return;
+    const timer = window.setTimeout(() => setRevealedPinDeviceId(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [revealedPinDeviceId]);
 
   const realVenues = useMemo(() => (venues || []).filter((v) => v.id !== 'all'), [venues]);
   const isMultiVenueActive = Boolean(isMultiVenue) && realVenues.length > 1;
@@ -208,11 +217,33 @@ export const AdminSmartCourts: React.FC = () => {
                 </div>
 
                 {dev.deviceType === 'pin_pad_lock' && dev.currentAccessPin && (
-                  <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between text-xs">
+                  <div className="p-3 rounded-[16px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] flex items-center justify-between gap-2 text-xs">
                     <span className="text-slate-600 dark:text-slate-400 font-medium">PIN activo actual:</span>
-                    <span className="tabular-nums text-base font-black text-[#0B1A2D] dark:text-[#B7F229]">
-                      {dev.currentAccessPin}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="tabular-nums text-base font-black text-[#0B1A2D] dark:text-[#B7F229] tracking-wider">
+                        {revealedPinDeviceId === dev.id ? dev.currentAccessPin : '••••'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRevealedPinDeviceId((prev) => (prev === dev.id ? null : dev.id))
+                        }
+                        className="min-h-[30px] px-2.5 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 hover:border-[#8B5CF6] inline-flex items-center gap-1 cursor-pointer transition"
+                        aria-label={revealedPinDeviceId === dev.id ? 'Ocultar PIN' : 'Mostrar PIN'}
+                      >
+                        {revealedPinDeviceId === dev.id ? (
+                          <>
+                            <EyeOff className="w-3 h-3" />
+                            <span>Ocultar</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="w-3 h-3" />
+                            <span>Mostrar</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

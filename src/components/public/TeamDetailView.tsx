@@ -71,10 +71,10 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
         <button
           type="button"
           onClick={handleBack}
-          className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[#0B1A2D] dark:hover:border-[#B7F229] font-semibold text-xs transition cursor-pointer"
+          className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] font-semibold text-xs transition cursor-pointer"
           aria-label="Volver al listado de equipos"
         >
-          <ArrowLeft className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa]" />
+          <ArrowLeft className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
           <span>Volver a Equipos</span>
         </button>
       </div>
@@ -82,7 +82,7 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
       <div className="space-y-8">
         {/* Team Hero */}
         <div className="rounded-2xl overflow-hidden bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D]">
-          <div className="relative h-72 sm:h-88 w-full bg-[#071220]">
+          <div className="relative h-72 sm:h-88 w-full bg-[var(--club-brand-dark)]">
             <img
               src={team.photoUrl}
               alt={team.name}
@@ -91,7 +91,7 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
             <div className="absolute inset-0 bg-gradient-to-t from-[#071220] via-[#071220]/45 to-transparent" />
             <div className="absolute bottom-6 left-6 right-6 text-white space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                <span className="px-2.5 py-0.5 rounded-md bg-[#B7F229] text-[#0B1A2D] font-bold uppercase tracking-wider">
+                <span className="px-3 py-0.5 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-bold uppercase tracking-wider">
                   {team.category}
                 </span>
                 <span className="text-slate-300">·</span>
@@ -109,10 +109,10 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-[#1A314D] border-t border-slate-200/80 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] text-center text-xs">
             <div className="p-5">
               <div className="text-slate-500 dark:text-slate-400">Victorias</div>
-              <div className="text-2xl font-extrabold text-[#0B1A2D] dark:text-[#B7F229] font-mono tabular-nums mt-0.5">
+              <div className="text-2xl font-extrabold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums mt-0.5">
                 {team.matchesWon} / {team.matchesPlayed}
               </div>
-              <div className="text-[10px] font-mono tabular-nums text-[#8B5CF6] dark:text-[#a78bfa]">80% efectividad</div>
+              <div className="text-[10px] font-mono tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">80% efectividad</div>
             </div>
             <div className="p-5">
               <div className="text-slate-500 dark:text-slate-400">Plantilla</div>
@@ -126,7 +126,7 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
               <div className="text-base font-bold text-[#0B1A2D] dark:text-white mt-1 truncate">
                 {team.captain}
               </div>
-              <div className="text-[10px] text-[#8B5CF6] dark:text-[#a78bfa]">Líder en pista</div>
+              <div className="text-[10px] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">Líder en pista</div>
             </div>
             <div className="p-5">
               <div className="text-slate-500 dark:text-slate-400">Club Sede</div>
@@ -139,13 +139,13 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
         </div>
 
         {/* Captain Banner */}
-        <div className="p-6 rounded-2xl bg-[#0B1A2D] border border-[#1A314D] text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div className="p-6 rounded-2xl bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-xl bg-[var(--club-accent)] text-[var(--club-accent-ink)] flex items-center justify-center shrink-0">
               <Star className="w-6 h-6" />
             </div>
             <div className="space-y-0.5">
-              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#B7F229]">Figura de Capitanía</span>
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-dark)]">Figura de Capitanía</span>
               <h3 className="text-lg font-bold text-white">{team.captain}</h3>
               <p className="text-xs text-slate-300">
                 Responsable de actas oficiales, sorteo de pista y convocatorias del equipo ante la Federación.
@@ -156,7 +156,7 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
           <button
             type="button"
             onClick={() => setPublicPage('player_profile')}
-            className="min-h-[40px] px-5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition shrink-0 cursor-pointer"
+            className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition shrink-0 cursor-pointer"
           >
             Ver Ficha del Capitán
           </button>
@@ -166,7 +166,7 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-2xl font-extrabold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#8B5CF6] dark:text-[#a78bfa]" />
+              <Users className="w-5 h-5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
               <span>Plantilla de Jugadores Convocados</span>
             </h2>
             <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -187,14 +187,14 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
                 <div
                   key={player.id}
                   onClick={() => handlePlayerClick(player)}
-                  className="group cursor-pointer p-4 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] transition flex items-center gap-3.5"
+                  className="group cursor-pointer p-4 rounded-xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] transition flex items-center gap-3.5"
                 >
                   <div className="relative shrink-0">
-                    <div className="w-12 h-12 rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] font-bold text-sm flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-xl bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-accent)] dark:text-[var(--club-accent-ink)] font-bold text-sm flex items-center justify-center">
                       {initials}
                     </div>
                     {isCaptain && (
-                      <div className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#8B5CF6] text-white flex items-center justify-center">
+                      <div className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[var(--club-secondary)] text-[var(--club-secondary-ink)] flex items-center justify-center">
                         <Star className="w-3 h-3" />
                       </div>
                     )}
@@ -207,12 +207,12 @@ export const TeamDetailView: React.FC<TeamDetailViewProps> = ({
                     <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
                       Nivel {player.level.toFixed(2)} · {player.position.toUpperCase()}
                     </div>
-                    <div className="text-[10px] text-[#8B5CF6] dark:text-[#a78bfa] font-semibold capitalize mt-0.5">
+                    <div className="text-[10px] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-semibold capitalize mt-0.5">
                       Mano: {player.hand}
                     </div>
                   </div>
 
-                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[var(--club-emphasis-light)] dark:group-hover:text-[var(--club-emphasis-dark)] transition shrink-0" />
                 </div>
               );
             })}

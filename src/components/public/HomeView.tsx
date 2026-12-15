@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { SAN_MATEO_MEDIA, INITIAL_COACHES, INITIAL_ACADEMY_GROUPS } from '../../data/initialData';
 import { DEMO_TEAMS } from './TeamsView';
 import { formatEuro, formatDateDdMmYyyy, formatTime24h } from '../../lib/format';
-import { getContrastTextColor, hexToRgba, getClubFontStack } from '../../lib/clubTheme';
+import { getContrastTextColor, hexToRgba, getClubFontStack, getClubThemeCssVars } from '../../lib/clubTheme';
 import { PageBlock } from '../../types/database';
 import {
   Calendar,
@@ -500,7 +500,7 @@ export const HomeView: React.FC = () => {
                         </div>
                         <div className="p-5 space-y-2.5">
                           <div className="inline-flex items-center gap-1.5 text-xs font-bold" style={{ color: primaryHex }}>
-                            <Icon className="w-4 h-4 dark:text-[#B7F229]" style={{ color: accentHex }} />
+                            <Icon className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                             <span className="text-[#0B1A2D] dark:text-white">{card.title}</span>
                           </div>
                           <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
@@ -979,11 +979,19 @@ export const HomeView: React.FC = () => {
                             {formatDateDdMmYyyy(match.startTime)} · {formatTime24h(match.startTime)}
                           </span>
                           <span
-                            className="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                            style={{
-                              backgroundColor: openSlots > 0 ? hexToRgba(accentHex, 0.25) : undefined,
-                              color: openSlots > 0 ? '#0B1A2D' : '#64748B',
-                            }}
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              openSlots === 0
+                                ? 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300'
+                                : ''
+                            }`}
+                            style={
+                              openSlots > 0
+                                ? {
+                                    backgroundColor: 'var(--club-accent)',
+                                    color: 'var(--club-accent-ink)',
+                                  }
+                                : undefined
+                            }
                           >
                             {openSlots > 0 ? `${openSlots} libre${openSlots > 1 ? 's' : ''}` : 'Completo'}
                           </span>
@@ -1826,13 +1834,7 @@ export const HomeView: React.FC = () => {
 
   return (
     <div
-      style={
-        {
-          fontFamily: fontStack.body,
-          '--club-primary': primaryHex,
-          '--club-accent': accentHex,
-        } as React.CSSProperties
-      }
+      style={getClubThemeCssVars(branding)}
       className="bg-white dark:bg-[#0B1A2D] text-[#0B1A2D] dark:text-slate-100 pb-20 space-y-20 transition-colors duration-200"
     >
       {/* SECTION 2: FULL-SCREEN HERO */}

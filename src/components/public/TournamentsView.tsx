@@ -42,7 +42,7 @@ export const TournamentsView: React.FC = () => {
         <div className="space-y-10 animate-in fade-in duration-150">
           {/* Cover Header */}
           <div className="max-w-2xl space-y-2">
-            <div className="text-xs font-mono uppercase tracking-[0.14em] text-[#8B5CF6] dark:text-[#a78bfa] flex items-center gap-1.5">
+            <div className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] flex items-center gap-1.5">
               <Trophy className="w-3.5 h-3.5" />
               <span>{t('tournaments.eyebrow', 'Competición Oficial & Circuito Federado')}</span>
             </div>
@@ -67,10 +67,10 @@ export const TournamentsView: React.FC = () => {
               return (
                 <div
                   key={tItem.id}
-                  className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] transition-colors duration-200 overflow-hidden flex flex-col md:flex-row group"
+                  className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] transition-colors duration-200 overflow-hidden flex flex-col md:flex-row group"
                 >
                   {/* Cover Image */}
-                  <div className="relative w-full md:w-72 lg:w-80 h-52 md:h-auto shrink-0 overflow-hidden bg-[#071220]">
+                  <div className="relative w-full md:w-72 lg:w-80 h-52 md:h-auto shrink-0 overflow-hidden bg-[var(--club-brand-dark)]">
                     <img
                       src={tItem.bannerUrl || heroPadelImg}
                       alt={tItem.title}
@@ -84,10 +84,10 @@ export const TournamentsView: React.FC = () => {
 
                     <div className="absolute top-4 left-4">
                       <span
-                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider ${
+                        className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                           tItem.status === 'registration_open'
-                            ? 'bg-[#B7F229] text-[#0B1A2D]'
-                            : 'bg-[#8B5CF6] text-white'
+                            ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)]'
+                            : 'bg-[var(--club-secondary)] text-[var(--club-secondary-ink)]'
                         }`}
                       >
                         {tItem.status === 'registration_open' ? 'Inscripción Abierta' : 'En Juego'}
@@ -95,7 +95,7 @@ export const TournamentsView: React.FC = () => {
                     </div>
 
                     <div className="absolute bottom-4 left-4 text-white text-xs font-mono tabular-nums font-semibold flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[#B7F229]" />
+                      <Calendar className="w-3.5 h-3.5 text-[var(--club-emphasis-dark)]" />
                       <span>{tItem.dates}</span>
                     </div>
                   </div>
@@ -104,11 +104,11 @@ export const TournamentsView: React.FC = () => {
                   <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono text-[#8B5CF6] dark:text-[#a78bfa]">
+                        <span className="text-[11px] font-mono text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                           {tItem.categories.map((c) => c.name).join(' · ')}
                         </span>
 
-                        <span className="text-xs font-bold font-mono tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
+                        <span className="text-xs font-bold font-mono tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                           {formatEuro(tItem.entryFee)} / jugador
                         </span>
                       </div>
@@ -130,7 +130,7 @@ export const TournamentsView: React.FC = () => {
                         </span>
                         <div className="w-full bg-slate-200 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
                           <div
-                            className="bg-[#0B1A2D] dark:bg-[#B7F229] h-full rounded-full"
+                            className="bg-[var(--club-primary)] dark:bg-[var(--club-accent)] h-full rounded-full"
                             style={{ width: `${percentFilled}%` }}
                           />
                         </div>
@@ -152,7 +152,7 @@ export const TournamentsView: React.FC = () => {
 
                       <div>
                         <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase block">Premios</span>
-                        <span className="font-bold text-[#8B5CF6] dark:text-[#a78bfa] font-mono tabular-nums block mt-1">
+                        <span className="font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] font-mono tabular-nums block mt-1">
                           1.500 € + Trofeos
                         </span>
                       </div>
@@ -165,7 +165,7 @@ export const TournamentsView: React.FC = () => {
                           setSelectedTournamentId(tItem.id);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className="min-h-[40px] px-4 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-2 cursor-pointer"
+                        className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition flex items-center gap-2 cursor-pointer"
                       >
                         <span>{t('tournaments.btn_view_tournament', 'Ver torneo')}</span>
                         <ArrowRight className="w-4 h-4" />
@@ -184,9 +184,9 @@ export const TournamentsView: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedTournamentId(null)}
-              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] font-semibold text-xs transition cursor-pointer self-start"
+              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-slate-200 border border-slate-200/80 dark:border-[#1A314D] font-semibold text-xs transition cursor-pointer self-start"
             >
-              <ArrowLeft className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa]" />
+              <ArrowLeft className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
               <span>{t('tournaments.btn_back', 'Volver al Listado de Torneos')}</span>
             </button>
 
@@ -196,7 +196,7 @@ export const TournamentsView: React.FC = () => {
                 setRegCategory(selectedTournament?.categories?.[0]?.name || '');
                 setShowRegisterModal(true);
               }}
-              className="min-h-[40px] px-5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+              className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold text-xs transition flex items-center gap-2 cursor-pointer self-start sm:self-auto"
             >
               <Trophy className="w-4 h-4" />
               <span>Inscribir Pareja Ahora</span>
@@ -205,7 +205,7 @@ export const TournamentsView: React.FC = () => {
 
           {/* Tournament Detail Header Card */}
           <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden flex flex-col md:flex-row">
-            <div className="relative w-full md:w-80 lg:w-96 h-56 md:h-auto shrink-0 bg-[#071220] overflow-hidden">
+            <div className="relative w-full md:w-80 lg:w-96 h-56 md:h-auto shrink-0 bg-[var(--club-brand-dark)] overflow-hidden">
               <img
                 src={selectedTournament.bannerUrl || heroPadelImg}
                 alt={selectedTournament.title}
@@ -217,10 +217,10 @@ export const TournamentsView: React.FC = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#071220]/70 via-transparent to-transparent" />
               <div className="absolute top-4 left-4 flex flex-wrap gap-2">
-                <span className="px-2.5 py-1 rounded-lg bg-[#B7F229] text-[#0B1A2D] text-[10px] font-bold uppercase tracking-wider">
+                <span className="px-3 py-1 rounded-full bg-[var(--club-accent)] text-[var(--club-accent-ink)] text-[10px] font-bold uppercase tracking-wider">
                   {selectedTournament.status === 'registration_open' ? 'Inscripción Abierta' : 'En Curso'}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-[#0B1A2D]/90 text-white text-[10px] font-semibold border border-white/15">
+                <span className="px-3 py-1 rounded-full bg-[var(--club-brand-dark)]/90 text-white text-[10px] font-semibold border border-white/15">
                   {selectedTournament.rankingCategory || 'Circuito Oficial'}
                 </span>
               </div>
@@ -228,7 +228,7 @@ export const TournamentsView: React.FC = () => {
 
             <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between space-y-6">
               <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums text-[#8B5CF6] dark:text-[#a78bfa]">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">
                   <Calendar className="w-4 h-4 shrink-0" />
                   <span>{selectedTournament.dates}</span>
                   <span className="text-slate-400">·</span>
@@ -245,7 +245,7 @@ export const TournamentsView: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-200/80 dark:border-[#1A314D] text-xs">
                 <div>
                   <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase block">Inscripción</span>
-                  <span className="font-mono tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] text-base mt-1 block">
+                  <span className="font-mono tabular-nums font-extrabold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] text-base mt-1 block">
                     {formatEuro(selectedTournament.entryFee)}
                   </span>
                   <span className="text-[11px] text-slate-500">por jugador</span>
@@ -261,7 +261,7 @@ export const TournamentsView: React.FC = () => {
 
                 <div className="col-span-2 sm:col-span-1">
                   <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase block">Premios</span>
-                  <span className="font-mono tabular-nums font-bold text-[#8B5CF6] dark:text-[#a78bfa] text-sm mt-1 block">
+                  <span className="font-mono tabular-nums font-bold text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)] text-sm mt-1 block">
                     1.500 € + Trofeos
                   </span>
                   <span className="text-[11px] text-slate-500">y welcome pack</span>
@@ -272,7 +272,7 @@ export const TournamentsView: React.FC = () => {
 
           {/* Detail Tabs */}
           <div className="rounded-2xl bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
-            <div className="flex border-b border-slate-200/80 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] text-xs font-semibold">
+            <div className="p-2 flex flex-wrap gap-1.5 border-b border-slate-200/80 dark:border-[#1A314D] bg-slate-50 dark:bg-[#071220] text-xs font-semibold">
               {[
                 { id: 'info', label: 'Información & Premios' },
                 { id: 'categories', label: `Categorías (${selectedTournament.categories.length})` },
@@ -282,9 +282,9 @@ export const TournamentsView: React.FC = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                  className={`flex-1 min-h-[44px] py-3 px-4 text-center transition cursor-pointer ${
+                  className={`flex-1 min-h-[40px] py-2 px-4 rounded-full text-center transition cursor-pointer ${
                     activeTab === tab.id
-                      ? 'border-b-2 border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-[#B7F229] bg-white dark:bg-[#0E2239] font-bold'
+                      ? 'bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-primary-ink)] dark:text-[var(--club-accent-ink)] font-bold'
                       : 'text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
                   }`}
                 >
@@ -304,7 +304,7 @@ export const TournamentsView: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-slate-200/80 dark:border-[#1A314D]">
                       <div className="space-y-1.5 pt-2">
                         <span className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                          <Award className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa]" />
+                          <Award className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                           <span>Welcome Pack Incluido</span>
                         </span>
                         <p className="text-slate-500 dark:text-slate-400 text-xs">
@@ -314,7 +314,7 @@ export const TournamentsView: React.FC = () => {
 
                       <div className="space-y-1.5 pt-2">
                         <span className="font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
-                          <Trophy className="w-4 h-4 text-[#8B5CF6] dark:text-[#a78bfa]" />
+                          <Trophy className="w-4 h-4 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
                           <span>Premios & Trofeos</span>
                         </span>
                         <p className="text-slate-500 dark:text-slate-400 text-xs">
@@ -345,7 +345,7 @@ export const TournamentsView: React.FC = () => {
                     >
                       <h4 className="font-bold text-[#0B1A2D] dark:text-white text-sm">{c.name}</h4>
                       <p className="text-slate-500 font-mono tabular-nums">
-                        Plazas disponibles: <strong className="text-[#8B5CF6] dark:text-[#a78bfa]">{c.maxTeams - c.teamsCount}</strong>
+                        Plazas disponibles: <strong className="text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]">{c.maxTeams - c.teamsCount}</strong>
                       </p>
                       <div className="text-slate-500 font-mono tabular-nums">
                         Inscripciones: <strong className="text-[#0B1A2D] dark:text-white">{c.teamsCount}</strong> / {c.maxTeams} parejas
@@ -357,7 +357,7 @@ export const TournamentsView: React.FC = () => {
 
               {activeTab === 'bracket' && (
                 <div className="p-8 rounded-xl bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] text-center space-y-3">
-                  <div className="w-12 h-12 mx-auto rounded-xl bg-[#0B1A2D] dark:bg-[#B7F229] text-[#B7F229] dark:text-[#0B1A2D] flex items-center justify-center">
+                  <div className="w-12 h-12 mx-auto rounded-xl bg-[var(--club-primary)] dark:bg-[var(--club-accent)] text-[var(--club-accent)] dark:text-[var(--club-accent-ink)] flex items-center justify-center">
                     <Calendar className="w-6 h-6" />
                   </div>
                   <h4 className="font-bold text-[#0B1A2D] dark:text-white text-sm">
@@ -384,7 +384,7 @@ export const TournamentsView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowRegisterModal(false)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -401,7 +401,7 @@ export const TournamentsView: React.FC = () => {
                   value={teamName}
                   onChange={(e) => setTeamName(e.target.value)}
                   placeholder="Ej. Méndez & Soto"
-                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 />
               </div>
 
@@ -416,7 +416,7 @@ export const TournamentsView: React.FC = () => {
                     value={player1Name}
                     onChange={(e) => setPlayer1Name(e.target.value)}
                     placeholder="Tu nombre"
-                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                   />
                 </div>
                 <div>
@@ -429,7 +429,7 @@ export const TournamentsView: React.FC = () => {
                     value={player2Name}
                     onChange={(e) => setPlayer2Name(e.target.value)}
                     placeholder="Compañero"
-                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                   />
                 </div>
               </div>
@@ -441,7 +441,7 @@ export const TournamentsView: React.FC = () => {
                 <select
                   value={regCategory}
                   onChange={(e) => setRegCategory(e.target.value)}
-                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[#8B5CF6]"
+                  className="w-full min-h-[40px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-xl px-3 py-2 text-[#0B1A2D] dark:text-white focus:outline-none focus:border-[var(--club-emphasis-light)] dark:focus:border-[var(--club-emphasis-dark)]"
                 >
                   {selectedTournament.categories.map((c, i) => (
                     <option key={i} value={c.name}>
@@ -459,13 +459,13 @@ export const TournamentsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowRegisterModal(false)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-semibold transition cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 rounded-full border border-slate-200/80 dark:border-[#1A314D] text-slate-700 dark:text-slate-300 font-semibold transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-5 py-2 rounded-xl bg-[#B7F229] hover:bg-[#a6de1f] text-[#0B1A2D] font-bold transition cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--club-accent)] hover:opacity-90 text-[var(--club-accent-ink)] font-bold transition cursor-pointer"
                 >
                   Confirmar Inscripción
                 </button>

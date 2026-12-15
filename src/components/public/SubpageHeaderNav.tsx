@@ -37,11 +37,11 @@ export function SubpageHeaderNav({
     <button
       type="button"
       onClick={handleBack}
-      className={`mb-6 inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-3.5 py-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 transition-colors hover:border-[#0B1A2D]/40 dark:hover:border-[#B7F229]/50 cursor-pointer ${
+      className={`mb-6 inline-flex min-h-[38px] items-center gap-2 rounded-full border border-slate-200/80 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] px-4 py-1.5 text-xs font-semibold text-[#0B1A2D] dark:text-slate-200 transition-colors hover:border-[var(--club-emphasis-light)] dark:hover:border-[var(--club-emphasis-dark)] cursor-pointer ${
         className || ''
       }`}
     >
-      <ArrowLeft className="h-3.5 w-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+      <ArrowLeft className="h-3.5 w-3.5 text-[var(--club-emphasis-light)] dark:text-[var(--club-emphasis-dark)]" />
       <span>{label || t('common.back', 'Volver')}</span>
     </button>
   );

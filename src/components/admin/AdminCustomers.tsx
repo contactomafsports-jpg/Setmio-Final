@@ -47,6 +47,7 @@ import {
   AdminFormFooter,
   AdminFormHeader,
   AdminFormSheet,
+  AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
   useScrollResetOnOpen,
@@ -1281,11 +1282,11 @@ export const AdminCustomers: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2 w-full">
+              <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setFilterType('all')}
-                  className={`w-full min-h-[40px] px-2 sm:px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap truncate ${
+                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap shrink-0 tabular-nums ${
                     filterType === 'all'
                       ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
                       : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1296,7 +1297,7 @@ export const AdminCustomers: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilterType('members')}
-                  className={`w-full min-h-[40px] px-2 sm:px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap truncate ${
+                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap shrink-0 tabular-nums ${
                     filterType === 'members'
                       ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
                       : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1307,7 +1308,7 @@ export const AdminCustomers: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilterType('non_members')}
-                  className={`w-full min-h-[40px] px-2 sm:px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap truncate ${
+                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap shrink-0 tabular-nums ${
                     filterType === 'non_members'
                       ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
                       : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1315,7 +1316,7 @@ export const AdminCustomers: React.FC = () => {
                 >
                   No socios ({venueScopedCustomers.filter((c) => !c.isMember).length})
                 </button>
-              </div>
+              </AdminHorizontalScroll>
             </div>
           </div>
 
@@ -1516,7 +1517,7 @@ export const AdminCustomers: React.FC = () => {
                     />
                   </div>
 
-                  <div className="flex items-center gap-1.5 w-full">
+                  <AdminHorizontalScroll fadeSurface="page" trackClassName="flex items-center gap-2">
                     {[
                       { id: 'all', label: `Todos (${playerGroups.length})` },
                       { id: 'level', label: 'Nivel ELO' },
@@ -1528,7 +1529,7 @@ export const AdminCustomers: React.FC = () => {
                         key={cat.id}
                         type="button"
                         onClick={() => setGroupCategoryFilter(cat.id as any)}
-                        className={`flex-1 min-h-[40px] px-2 sm:px-3.5 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap truncate ${
+                        className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap shrink-0 tabular-nums ${
                           groupCategoryFilter === cat.id
                             ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
                             : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
@@ -1537,7 +1538,7 @@ export const AdminCustomers: React.FC = () => {
                         {cat.label}
                       </button>
                     ))}
-                  </div>
+                  </AdminHorizontalScroll>
                 </div>
               </div>
 

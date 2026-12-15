@@ -342,6 +342,34 @@ export const AdminStaff: React.FC = () => {
   const [shifts, setShifts] = useState<StaffShift[]>(INITIAL_SHIFTS);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [roleAccessHistory, setRoleAccessHistory] = useState<
+    Array<{ id: string; staffId: string; timestamp: string; action: string; details: string; actor: string }>
+  >([
+    {
+      id: 'rh-init-1',
+      staffId: 'staff-1',
+      timestamp: 'Hace 12 días · 09:45',
+      action: 'Asignación de rol y alcance multisede',
+      details: 'Rol Director Deportivo & Head Coach activado con acceso a Red Galicia.',
+      actor: 'Dirección del club',
+    },
+    {
+      id: 'rh-init-2',
+      staffId: 'staff-4',
+      timestamp: 'Hace 4 días · 10:15',
+      action: 'Habilitación de módulo TPV y Domótica',
+      details: 'Permisos de cobro en sede, reservas, partidas y apertura IoT verificados.',
+      actor: 'Administrador Club',
+    },
+    {
+      id: 'rh-init-3',
+      staffId: 'staff-2',
+      timestamp: 'Hace 2 días · 16:30',
+      action: 'Acceso Portal Profesor Club',
+      details: 'Vinculación con grupos de competición y actas técnicas de escuela.',
+      actor: 'Mateo Varela',
+    },
+  ]);
 
   useEffect(() => {
     try {
@@ -727,6 +755,34 @@ export const AdminStaff: React.FC = () => {
     setStaffList((prev) =>
       prev.map((s) => (s.id === staffId ? { ...s, ...updates } : s))
     );
+    const nowTime = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    if (updates.role) {
+      setRoleAccessHistory((prev) => [
+        {
+          id: `rh-${Date.now()}`,
+          staffId,
+          timestamp: `Hoy · ${nowTime}`,
+          action: 'Cambio de rol de sistema',
+          details: `Rol actualizado a ${updates.role} con permisos predeterminados.`,
+          actor: currentUser?.name || 'Administrador Club',
+        },
+        ...prev,
+      ]);
+    } else if (typeof updates.showOnPublicWeb === 'boolean') {
+      setRoleAccessHistory((prev) => [
+        {
+          id: `rh-${Date.now()}`,
+          staffId,
+          timestamp: `Hoy · ${nowTime}`,
+          action: updates.showOnPublicWeb ? 'Perfil visible en web pública' : 'Perfil oculto en web pública',
+          details: updates.showOnPublicWeb
+            ? 'Activada publicación en el directorio del club.'
+            : 'Retirado temporalmente del directorio público.',
+          actor: currentUser?.name || 'Administrador Club',
+        },
+        ...prev,
+      ]);
+    }
   };
 
   const handleToggleStaffPermission = (staff: StaffMember, permId: string) => {
@@ -734,13 +790,24 @@ export const AdminStaff: React.FC = () => {
     const next = current.includes(permId)
       ? current.filter((p) => p !== permId)
       : [...current, permId];
+    const label = STAFF_MODULE_PERMISSIONS.find((m) => m.id === permId)?.label || permId;
+    const nowTime = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
     handleUpdateStaffRoleAndPermissions(staff.id, { permissions: next });
+    setRoleAccessHistory((prev) => [
+      {
+        id: `rh-${Date.now()}`,
+        staffId: staff.id,
+        timestamp: `Hoy · ${nowTime}`,
+        action: next.includes(permId) ? 'Acceso concedido' : 'Acceso revocado',
+        details: `${next.includes(permId) ? 'Habilitado' : 'Deshabilitado'} módulo "${label}".`,
+        actor: currentUser?.name || 'Administrador Club',
+      },
+      ...prev,
+    ]);
     addAuditLog({
       action: 'Actualización de Permisos',
       target: staff.name,
-      details: `${next.includes(permId) ? 'Habilitó' : 'Revocó'} acceso a "${
-        STAFF_MODULE_PERMISSIONS.find((m) => m.id === permId)?.label || permId
-      }".`,
+      details: `${next.includes(permId) ? 'Habilitó' : 'Revocó'} acceso a "${label}".`,
     });
   };
 
@@ -1106,6 +1173,73 @@ export const AdminStaff: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              {/* Historial de roles y accesos */}
+              {(() => {
+                const matchingAuditEvents = auditLogs
+                  .filter(
+                    (l) =>
+                      l.target === selectedStaffDetail.name ||
+                      l.actor === selectedStaffDetail.email ||
+                      (l.details || '').includes(selectedStaffDetail.name)
+                  )
+                  .map((l) => ({
+                    id: `aud-${l.id}`,
+                    timestamp: l.timestamp,
+                    action: l.action,
+                    details: l.details,
+                    actor: l.actor,
+                  }));
+                const localHistory = roleAccessHistory
+                  .filter((h) => h.staffId === selectedStaffDetail.id)
+                  .map((h) => ({
+                    id: h.id,
+                    timestamp: h.timestamp,
+                    action: h.action,
+                    details: h.details,
+                    actor: h.actor,
+                  }));
+                const combinedHistory = [
+                  ...localHistory,
+                  ...matchingAuditEvents,
+                  {
+                    id: `base-${selectedStaffDetail.id}`,
+                    timestamp: 'Alta inicial',
+                    action: `Rol ${selectedStaffDetail.roleTitle}`,
+                    details: `Acceso configurado en ${selectedStaffDetail.venueName}.`,
+                    actor: 'Sistema Setmio',
+                  },
+                ];
+
+                return (
+                  <div className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
+                        <span>Historial de roles y accesos ({combinedHistory.length})</span>
+                      </h2>
+                      <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+                        Trazabilidad de permisos
+                      </span>
+                    </div>
+
+                    <div className="divide-y divide-slate-100 dark:divide-[#1A314D] text-xs">
+                      {combinedHistory.slice(0, 6).map((item) => (
+                        <div key={item.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="font-bold text-[#0B1A2D] dark:text-white">{item.action}</div>
+                            <div className="text-[#64748B] dark:text-slate-400 leading-relaxed">{item.details}</div>
+                          </div>
+                          <div className="text-[11px] text-[#64748B] dark:text-slate-400 sm:text-right shrink-0 tabular-nums">
+                            <div className="font-semibold text-[#0B1A2D] dark:text-slate-200">{item.timestamp}</div>
+                            <div>Por {item.actor}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Turnos asignados del empleado */}
               <div className="bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xs mb-8">

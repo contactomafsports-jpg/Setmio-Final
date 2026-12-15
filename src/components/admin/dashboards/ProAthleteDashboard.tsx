@@ -511,7 +511,7 @@ export const ProAthleteDashboard: React.FC = () => {
                 <div className="flex justify-between py-1 border-b border-[#E5E7EB] dark:border-[#1A314D]">
                   <span className="text-[#64748B] dark:text-slate-400">Partidos ganados</span>
                   <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                    {stats.matchesWon} / {stats.matchesPlayed} (76.3%)
+                    {stats.matchesWon} / {stats.matchesPlayed} ({((stats.matchesWon / Math.max(1, stats.matchesPlayed)) * 100).toFixed(1)}%)
                   </span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-[#E5E7EB] dark:border-[#1A314D]">

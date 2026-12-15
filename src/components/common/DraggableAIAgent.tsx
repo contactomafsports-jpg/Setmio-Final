@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { getCorporateCommon } from '../../locales/corporate';
 import { navigateCorporateRoute } from '../public/corporate/CorporatePrimitives';
+import { getClubThemeCssVars } from '../../lib/clubTheme';
 
 type CorporatePromptHint =
   | 'pricing'
@@ -652,6 +653,7 @@ export const DraggableAIAgent: React.FC = () => {
           // Minimized floating bubble (non-corporate / client white-label & player views)
           <div
             style={{
+              ...getClubThemeCssVars(currentTenant.branding),
               position: 'fixed',
               right: `${position.x}px`,
               bottom: `${position.y}px`,
@@ -666,21 +668,12 @@ export const DraggableAIAgent: React.FC = () => {
             onClick={() => {
               if (!isDragging) setIsOpen(true);
             }}
-            style={
-              !isPublicCorporate
-                ? {
-                    backgroundColor: currentTenant.branding?.primaryColor || '#0B1A2D',
-                    borderColor: currentTenant.branding?.accentColor || '#B7F229',
-                  }
-                : undefined
-            }
-            className="group relative flex items-center gap-2 cursor-grab active:cursor-grabbing p-3 sm:px-4 rounded-full bg-[#0B1A2D] border border-white/15 text-white shadow-[0_14px_36px_rgba(11,26,45,0.45)] hover:scale-[1.03] transition-all touch-none"
+            className="group relative flex items-center gap-2 cursor-grab active:cursor-grabbing p-3 sm:px-4 rounded-full bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] text-white shadow-[0_14px_36px_rgba(11,26,45,0.45)] hover:scale-[1.03] transition-all touch-none"
             title="Arrastra para mover o haz clic para abrir el asistente"
             aria-label="Abrir asistente del club"
           >
             <Sparkles
-              className="w-5 h-5 shrink-0"
-              style={{ color: currentTenant.branding?.accentColor || '#B7F229' }}
+              className="w-5 h-5 shrink-0 text-[var(--club-emphasis-dark)]"
             />
             <span className="hidden sm:inline text-xs font-bold tracking-tight pr-0.5">
               Asistente {currentTenant.shortName}
@@ -920,8 +913,9 @@ export const DraggableAIAgent: React.FC = () => {
         <div
           style={
             isFullscreen || (typeof window !== 'undefined' && window.innerWidth < 640)
-              ? undefined
+              ? getClubThemeCssVars(currentTenant.branding)
               : {
+                  ...getClubThemeCssVars(currentTenant.branding),
                   position: 'fixed',
                   right: `${Math.min(position.x, typeof window !== 'undefined' ? window.innerWidth - 400 : 20)}px`,
                   bottom: `${Math.min(position.y, typeof window !== 'undefined' ? window.innerHeight - 540 : 20)}px`,
@@ -930,8 +924,8 @@ export const DraggableAIAgent: React.FC = () => {
           }
           className={
             isFullscreen
-              ? 'fixed inset-2 sm:inset-6 z-[70] bg-[#0B1A2D] border border-white/12 rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white animate-in fade-in zoom-in-95 duration-150'
-              : 'fixed inset-x-3 bottom-20 top-12 z-50 sm:inset-auto sm:w-[380px] sm:h-[520px] sm:max-h-[82vh] bg-[#0B1A2D] border border-white/12 rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white animate-in fade-in zoom-in-95 duration-150'
+              ? 'fixed inset-2 sm:inset-6 z-[70] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white animate-in fade-in zoom-in-95 duration-150'
+              : 'fixed inset-x-3 bottom-20 top-12 z-50 sm:inset-auto sm:w-[380px] sm:h-[520px] sm:max-h-[82vh] bg-[var(--club-brand-dark)] border border-[var(--club-brand-border)] rounded-3xl shadow-[0_24px_64px_rgba(3,9,20,0.65)] flex flex-col overflow-hidden text-white animate-in fade-in zoom-in-95 duration-150'
           }
         >
           {/* Header & Drag Handle */}
@@ -946,7 +940,7 @@ export const DraggableAIAgent: React.FC = () => {
             } px-5 pt-4 pb-2.5 flex items-center justify-between gap-2 shrink-0 border-b border-white/10`}
           >
             <div className="flex items-center gap-2 min-w-0">
-              <Sparkles className="w-4 h-4 text-[#B7F229] shrink-0" />
+              <Sparkles className="w-4 h-4 text-[var(--club-emphasis-dark)] shrink-0" />
               <div className="flex items-baseline gap-2 min-w-0">
                 <span className="text-sm font-bold text-white tracking-tight shrink-0">
                   {headerInfo.title}
@@ -963,10 +957,10 @@ export const DraggableAIAgent: React.FC = () => {
                   href={whatsappDivertUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.06] hover:border-[#B7F229]/60 border border-white/12 text-slate-200 hover:text-white text-[11px] font-medium transition mr-0.5"
+                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.06] hover:border-[var(--club-emphasis-dark)] border border-white/12 text-slate-200 hover:text-white text-[11px] font-medium transition mr-0.5"
                   title="Desviar conversación a WhatsApp oficial"
                 >
-                  <MessageCircle className="w-3 h-3 text-[#B7F229]" />
+                  <MessageCircle className="w-3 h-3 text-[var(--club-emphasis-dark)]" />
                   <span>WhatsApp</span>
                 </a>
               )}
@@ -1006,7 +1000,7 @@ export const DraggableAIAgent: React.FC = () => {
                 <div
                   className={`max-w-[86%] rounded-2xl leading-relaxed ${
                     msg.sender === 'user'
-                      ? 'bg-[#B7F229] text-[#0B1A2D] font-medium px-4 py-2.5 rounded-br-sm shadow-xs'
+                      ? 'bg-[var(--club-accent)] text-[var(--club-accent-ink)] font-medium px-4 py-2.5 rounded-br-sm shadow-xs'
                       : 'bg-white/[0.06] text-slate-100 border border-white/[0.08] px-4 py-3 rounded-bl-sm'
                   }`}
                 >
@@ -1017,7 +1011,7 @@ export const DraggableAIAgent: React.FC = () => {
 
             {isAiThinking && (
               <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/[0.05] border border-white/[0.08] text-slate-300 text-xs">
-                <Sparkles className="w-3.5 h-3.5 text-[#B7F229] animate-pulse shrink-0" />
+                <Sparkles className="w-3.5 h-3.5 text-[var(--club-emphasis-dark)] animate-pulse shrink-0" />
                 <span>Analizando datos del club...</span>
               </div>
             )}
@@ -1029,32 +1023,32 @@ export const DraggableAIAgent: React.FC = () => {
             <button
               type="button"
               onClick={() => sendAIMessage('¿Qué pistas y horarios tenéis libres hoy?')}
-              className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
+              className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[var(--club-emphasis-dark)] hover:bg-white/[0.1] text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
             >
-              <CalendarCheck className="w-3 h-3 text-[#B7F229] shrink-0" />
+              <CalendarCheck className="w-3 h-3 text-[var(--club-emphasis-dark)] shrink-0" />
               <span>Pistas libres hoy</span>
             </button>
             <button
               type="button"
               onClick={() => sendAIMessage('Información de la escuela y clases')}
-              className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
+              className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[var(--club-emphasis-dark)] hover:bg-white/[0.1] text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
             >
-              <GraduationCap className="w-3 h-3 text-[#B7F229] shrink-0" />
+              <GraduationCap className="w-3 h-3 text-[var(--club-emphasis-dark)] shrink-0" />
               <span>Escuela y tarifas</span>
             </button>
             <button
               type="button"
-              onClick={() => sendAIMessage('¿Dónde está ubicado el club en Narón?')}
-              className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[#B7F229]/75 hover:bg-[#B7F229]/12 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
+              onClick={() => sendAIMessage(`¿Dónde está ubicado el club en ${currentTenant.city}?`)}
+              className="whitespace-nowrap min-h-[34px] px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 hover:border-[var(--club-emphasis-dark)] hover:bg-white/[0.1] text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 transition cursor-pointer"
             >
-              <MapPin className="w-3 h-3 text-[#B7F229] shrink-0" />
+              <MapPin className="w-3 h-3 text-[var(--club-emphasis-dark)] shrink-0" />
               <span>Cómo llegar</span>
             </button>
           </div>
 
           {/* Message Input Form */}
           <form onSubmit={handleSubmit} className="px-4 pt-2 pb-4 shrink-0">
-            <div className="flex items-center gap-2 rounded-full bg-[#071220] border border-white/15 focus-within:border-[#B7F229] pl-4 pr-1.5 py-1.5 transition-colors">
+            <div className="flex items-center gap-2 rounded-full bg-black/25 border border-white/15 focus-within:border-[var(--club-emphasis-dark)] pl-4 pr-1.5 py-1.5 transition-colors">
               <input
                 type="text"
                 value={inputText}
@@ -1065,7 +1059,7 @@ export const DraggableAIAgent: React.FC = () => {
               <button
                 type="submit"
                 disabled={!inputText.trim() || isAiThinking}
-                className="w-8 h-8 rounded-full bg-[#B7F229] hover:bg-[#a6de1f] disabled:opacity-35 disabled:hover:bg-[#B7F229] text-[#0B1A2D] flex items-center justify-center transition active:scale-95 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                className="w-8 h-8 rounded-full bg-[var(--club-accent)] hover:opacity-90 disabled:opacity-35 text-[var(--club-accent-ink)] flex items-center justify-center transition active:scale-95 shrink-0 cursor-pointer disabled:cursor-not-allowed"
                 title="Enviar mensaje"
                 aria-label="Enviar mensaje"
               >
