@@ -14,10 +14,10 @@ import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
   ADMIN_CARD_CLASS,
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
   ADMIN_INPUT_CLASS,
-  ADMIN_TABS_TRACK,
-  ADMIN_TAB_ACTIVE,
-  ADMIN_TAB_INACTIVE,
   AdminTaskSheet,
 } from './AdminUI';
 import { formatEuro } from '../../lib/format';
@@ -250,25 +250,35 @@ export const AdminSubscription: React.FC = () => {
             </p>
           </div>
 
-          <div className={`${ADMIN_TABS_TRACK} text-xs self-start sm:self-auto`}>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
             <button
               type="button"
+              aria-pressed={billingCycle === 'monthly'}
               onClick={() => setBillingCycle('monthly')}
-              className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-bold transition cursor-pointer ${
-                billingCycle === 'monthly' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+              className={`${ADMIN_CHIP_BASE} ${
+                billingCycle === 'monthly' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               Mensual
             </button>
             <button
               type="button"
+              aria-pressed={billingCycle === 'yearly'}
               onClick={() => setBillingCycle('yearly')}
-              className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                billingCycle === 'yearly' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+              className={`${ADMIN_CHIP_BASE} ${
+                billingCycle === 'yearly' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               <span>Anual</span>
-              <span className="text-[10px] tabular-nums text-[#8B5CF6] dark:text-[#B7F229]">-15%</span>
+              <span
+                className={`text-[10px] tabular-nums ${
+                  billingCycle === 'yearly'
+                    ? 'text-[#B7F229] dark:text-[#0B1A2D]'
+                    : 'text-[#8B5CF6] dark:text-[#B7F229]'
+                }`}
+              >
+                -15%
+              </span>
             </button>
           </div>
         </div>

@@ -24,6 +24,9 @@ import {
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
   ADMIN_FORM_ERROR_CLASS,
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_FORM_SECTION_CLASS,
@@ -1020,7 +1023,7 @@ export const AdminStaff: React.FC<{
                 </div>
 
                 {/* Selector rápido de estado operativo */}
-                <div className="flex items-center gap-1 p-1 bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full self-start sm:self-center shrink-0">
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
                   {[
                     { id: 'active', label: 'En Turno' },
                     { id: 'break', label: 'Descanso' },
@@ -1031,15 +1034,16 @@ export const AdminStaff: React.FC<{
                       <button
                         key={st.id}
                         type="button"
+                        aria-pressed={isCurrent}
                         onClick={() => handleToggleStaffStatus(selectedStaffDetail, st.id as StaffMember['status'])}
-                        className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                        className={`${ADMIN_CHIP_BASE} ${
                           isCurrent
                             ? st.id === 'active'
-                              ? 'bg-[#B7F229] text-[#0B1A2D] shadow-xs'
+                              ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
                               : st.id === 'break'
-                              ? 'bg-[#8B5CF6] text-white shadow-xs'
-                              : 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                            : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                              ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
+                              : ADMIN_CHIP_ACTIVE
+                            : ADMIN_CHIP_INACTIVE
                         }`}
                       >
                         {st.label}
@@ -1571,16 +1575,16 @@ export const AdminStaff: React.FC<{
                 fadeSurface="card"
                 activeKey={currentUser.assignedVenueIds?.join(',') || 'all'}
                 className="min-w-0 shrink-0 max-w-full"
-                trackClassName="flex items-center gap-1.5"
+                trackClassName="flex items-center gap-2"
               >
                 <button
                   type="button"
                   aria-pressed={!currentUser.assignedVenueIds?.length || currentUser.assignedVenueIds.includes('all')}
                   onClick={() => setUserAssignedVenues(['all'])}
-                  className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`${ADMIN_CHIP_BASE} ${
                     !currentUser.assignedVenueIds?.length || currentUser.assignedVenueIds.includes('all')
-                      ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                      : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                      ? ADMIN_CHIP_ACTIVE
+                      : ADMIN_CHIP_INACTIVE
                   }`}
                 >
                   Todas las sedes
@@ -1594,10 +1598,8 @@ export const AdminStaff: React.FC<{
                       type="button"
                       aria-pressed={isAssignedSingle}
                       onClick={() => setUserAssignedVenues([rv.id])}
-                      className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
-                        isAssignedSingle
-                          ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                          : 'border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+                      className={`${ADMIN_CHIP_BASE} ${
+                        isAssignedSingle ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                       }`}
                     >
                       {cleanVenueShortName(rv.shortName || rv.name, rv.id)}
@@ -1612,20 +1614,18 @@ export const AdminStaff: React.FC<{
               3. NAVEGACIÓN POR PESTAÑAS DEL MÓDULO (DESLIZABLE TÁCTIL)
               ====================================================================== */}
           <AdminHorizontalScroll
-            fadeSurface="track"
+            fadeSurface="page"
+            bleedOnMobile
             activeKey={activeTab}
-            className="p-1 bg-[#E5E7EB]/60 dark:bg-[#071220] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs overflow-hidden"
-            trackClassName="flex items-center gap-1"
+            trackClassName="flex items-center gap-2"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'directorio'}
               onClick={() => setActiveTab('directorio')}
-              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                activeTab === 'directorio'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`${ADMIN_CHIP_BASE} ${
+                activeTab === 'directorio' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               <Users className="w-3.5 h-3.5 shrink-0" />
@@ -1637,10 +1637,8 @@ export const AdminStaff: React.FC<{
               role="tab"
               aria-selected={activeTab === 'turnos'}
               onClick={() => setActiveTab('turnos')}
-              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                activeTab === 'turnos'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`${ADMIN_CHIP_BASE} ${
+                activeTab === 'turnos' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -1652,10 +1650,8 @@ export const AdminStaff: React.FC<{
               role="tab"
               aria-selected={activeTab === 'asignaciones'}
               onClick={() => setActiveTab('asignaciones')}
-              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                activeTab === 'asignaciones'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`${ADMIN_CHIP_BASE} ${
+                activeTab === 'asignaciones' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               <GraduationCap className="w-3.5 h-3.5 shrink-0" />
@@ -1667,10 +1663,8 @@ export const AdminStaff: React.FC<{
               role="tab"
               aria-selected={activeTab === 'auditoria'}
               onClick={() => setActiveTab('auditoria')}
-              className={`flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                activeTab === 'auditoria'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`${ADMIN_CHIP_BASE} ${
+                activeTab === 'auditoria' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               <Shield className="w-3.5 h-3.5 shrink-0" />

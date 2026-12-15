@@ -41,14 +41,14 @@ import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
   ADMIN_CARD_CLASS,
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
   ADMIN_DIVIDER_LIST_CLASS,
   ADMIN_FORM_HELPER_CLASS,
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
   ADMIN_SEARCH_INPUT_CLASS,
-  ADMIN_TABS_TRACK,
-  ADMIN_TAB_ACTIVE,
-  ADMIN_TAB_INACTIVE,
   AdminCollapsibleTitle,
   AdminConfirmModal,
   AdminFormSheet,
@@ -1922,40 +1922,51 @@ export const AdminSchool: React.FC = () => {
           </div>
 
           {/* Sub-navegador de Pestañas del Grupo */}
-          <div className={`${ADMIN_TABS_TRACK} text-xs font-bold max-w-full`}>
+          <AdminHorizontalScroll
+            fadeSurface="page"
+            bleedOnMobile
+            activeKey={activeGroupTab}
+            trackClassName="flex items-center gap-2"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={activeGroupTab === 'sessions'}
               onClick={() => setActiveGroupTab('sessions')}
-              className={`min-h-[40px] py-2 px-4 rounded-full transition flex items-center gap-2 whitespace-nowrap cursor-pointer shrink-0 ${
-                activeGroupTab === 'sessions' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+              className={`${ADMIN_CHIP_BASE} ${
+                activeGroupTab === 'sessions' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
-              <CalendarDays className="w-4 h-4" />
-              <span className="tabular-nums">
+              <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+              <span>
                 {isSingleClass ? 'Sesión e historial' : 'Sesiones del Curso'} ({selectedGroupDetail.sessions?.length || 0})
               </span>
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeGroupTab === 'students'}
               onClick={() => setActiveGroupTab('students')}
-              className={`min-h-[40px] py-2 px-4 rounded-full transition flex items-center gap-2 whitespace-nowrap cursor-pointer shrink-0 ${
-                activeGroupTab === 'students' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+              className={`${ADMIN_CHIP_BASE} ${
+                activeGroupTab === 'students' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
-              <Users className="w-4 h-4" />
-              <span className="tabular-nums">Alumnos ({selectedGroupDetail.students.length}/{selectedGroupDetail.maxStudents})</span>
+              <Users className="w-3.5 h-3.5 shrink-0" />
+              <span>Alumnos ({selectedGroupDetail.students.length}/{selectedGroupDetail.maxStudents})</span>
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeGroupTab === 'notices'}
               onClick={() => setActiveGroupTab('notices')}
-              className={`min-h-[40px] py-2 px-4 rounded-full transition flex items-center gap-2 whitespace-nowrap cursor-pointer shrink-0 ${
-                activeGroupTab === 'notices' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+              className={`${ADMIN_CHIP_BASE} ${
+                activeGroupTab === 'notices' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
-              <Bell className="w-4 h-4" />
-              <span className="tabular-nums">Avisos ({selectedGroupDetail.clubNotices?.length || 0})</span>
+              <Bell className="w-3.5 h-3.5 shrink-0" />
+              <span>Avisos ({selectedGroupDetail.clubNotices?.length || 0})</span>
             </button>
-          </div>
+          </AdminHorizontalScroll>
 
           {/* CONTENIDO SUBPESTAÑA 1: SESIONES & HISTORIAL DEL CURSO */}
           {activeGroupTab === 'sessions' && (() => {
@@ -2043,15 +2054,13 @@ export const AdminSchool: React.FC = () => {
                 </div>
               </div>
 
-              <AdminHorizontalScroll fadeSurface="page" activeKey={sessionHistoryFilter} trackClassName="flex items-center gap-2">
+              <AdminHorizontalScroll fadeSurface="page" bleedOnMobile activeKey={sessionHistoryFilter} trackClassName="flex items-center gap-2">
                 <button
                   type="button"
                   aria-pressed={sessionHistoryFilter === 'all'}
                   onClick={() => setSessionHistoryFilter('all')}
-                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
-                    sessionHistoryFilter === 'all'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  className={`${ADMIN_CHIP_BASE} ${
+                    sessionHistoryFilter === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
                   Todas las sesiones ({allSessions.length})
@@ -2060,10 +2069,8 @@ export const AdminSchool: React.FC = () => {
                   type="button"
                   aria-pressed={sessionHistoryFilter === 'history'}
                   onClick={() => setSessionHistoryFilter('history')}
-                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
-                    sessionHistoryFilter === 'history'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  className={`${ADMIN_CHIP_BASE} ${
+                    sessionHistoryFilter === 'history' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
                   Historial impartidas ({completedSessions.length + inProgressCount})
@@ -2072,10 +2079,8 @@ export const AdminSchool: React.FC = () => {
                   type="button"
                   aria-pressed={sessionHistoryFilter === 'upcoming'}
                   onClick={() => setSessionHistoryFilter('upcoming')}
-                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
-                    sessionHistoryFilter === 'upcoming'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  className={`${ADMIN_CHIP_BASE} ${
+                    sessionHistoryFilter === 'upcoming' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
                   Próximas sesiones ({upcomingCount})
@@ -3010,18 +3015,18 @@ export const AdminSchool: React.FC = () => {
             </div>
 
             <AdminHorizontalScroll
-              fadeSurface="track"
+              fadeSurface="page"
+              bleedOnMobile
               activeKey={activeMainTab}
-              className="p-1 bg-[#E5E7EB]/60 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full overflow-hidden"
-              trackClassName="flex items-center gap-1 select-none"
+              trackClassName="flex items-center gap-2"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeMainTab === 'courses'}
                 onClick={() => setActiveMainTab('courses')}
-                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeMainTab === 'courses' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+                className={`${ADMIN_CHIP_BASE} ${
+                  activeMainTab === 'courses' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
                 {t('school.tabs.courses', 'Cursos')}
@@ -3031,8 +3036,8 @@ export const AdminSchool: React.FC = () => {
                 role="tab"
                 aria-selected={activeMainTab === 'classes'}
                 onClick={() => setActiveMainTab('classes')}
-                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeMainTab === 'classes' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+                className={`${ADMIN_CHIP_BASE} ${
+                  activeMainTab === 'classes' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
                 {t('school.tabs.classes', 'Clases')}
@@ -3042,8 +3047,8 @@ export const AdminSchool: React.FC = () => {
                 role="tab"
                 aria-selected={activeMainTab === 'students'}
                 onClick={() => setActiveMainTab('students')}
-                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeMainTab === 'students' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+                className={`${ADMIN_CHIP_BASE} ${
+                  activeMainTab === 'students' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
                 {t('school.tabs.students', 'Alumnos')}
@@ -3053,8 +3058,8 @@ export const AdminSchool: React.FC = () => {
                 role="tab"
                 aria-selected={activeMainTab === 'coaches'}
                 onClick={() => setActiveMainTab('coaches')}
-                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeMainTab === 'coaches' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+                className={`${ADMIN_CHIP_BASE} ${
+                  activeMainTab === 'coaches' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
                 {t('school.tabs.coaches', 'Profesores')}
@@ -3255,15 +3260,13 @@ export const AdminSchool: React.FC = () => {
               ===================================================================== */}
           {activeMainTab === 'students' && (
             <div className="space-y-4 mb-8">
-              <AdminHorizontalScroll fadeSurface="page" activeKey={studentFilter} trackClassName="flex items-center gap-2">
+              <AdminHorizontalScroll fadeSurface="page" bleedOnMobile activeKey={studentFilter} trackClassName="flex items-center gap-2">
                 <button
                   type="button"
                   aria-pressed={studentFilter === 'all'}
                   onClick={() => setStudentFilter('all')}
-                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
-                    studentFilter === 'all'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  className={`${ADMIN_CHIP_BASE} ${
+                    studentFilter === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
                   {t('school.filterAllStudents', 'Todos los Alumnos')} ({venueScopedStudents.length})
@@ -3272,10 +3275,8 @@ export const AdminSchool: React.FC = () => {
                   type="button"
                   aria-pressed={studentFilter === 'regular'}
                   onClick={() => setStudentFilter('regular')}
-                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                    studentFilter === 'regular'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  className={`${ADMIN_CHIP_BASE} ${
+                    studentFilter === 'regular' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
                   {t('school.filterGroupStudents', 'Alumnos en Cursos')}
@@ -3284,10 +3285,8 @@ export const AdminSchool: React.FC = () => {
                   type="button"
                   aria-pressed={studentFilter === 'single'}
                   onClick={() => setStudentFilter('single')}
-                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                    studentFilter === 'single'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
-                      : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                  className={`${ADMIN_CHIP_BASE} ${
+                    studentFilter === 'single' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
                   {t('school.filterSingleStudents', 'Alumnos Clases Sueltas')}
@@ -3561,14 +3560,20 @@ export const AdminSchool: React.FC = () => {
               ===================================================================== */}
           {activeMainTab === 'coaches' && (
             <div className="space-y-4 mb-8">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-1.5 bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full text-xs shadow-2xs">
-                <AdminHorizontalScroll fadeSurface="card" activeKey={coachCalendarView ? 'cal' : 'list'} className="min-w-0 flex-1 overflow-hidden rounded-full" trackClassName="flex items-center gap-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <AdminHorizontalScroll
+                  fadeSurface="page"
+                  bleedOnMobile
+                  activeKey={coachCalendarView ? 'cal' : 'list'}
+                  className="sm:min-w-0 sm:flex-1"
+                  trackClassName="flex items-center gap-2"
+                >
                   <button
                     type="button"
                     aria-pressed={!coachCalendarView}
                     onClick={() => setCoachCalendarView(false)}
-                    className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition cursor-pointer whitespace-nowrap tabular-nums shrink-0 ${
-                      !coachCalendarView ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+                    className={`${ADMIN_CHIP_BASE} ${
+                      !coachCalendarView ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                     }`}
                   >
                     Fichas de Profesores ({venueScopedCoaches.length})
@@ -3577,11 +3582,11 @@ export const AdminSchool: React.FC = () => {
                     type="button"
                     aria-pressed={coachCalendarView}
                     onClick={() => setCoachCalendarView(true)}
-                    className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                      coachCalendarView ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+                    className={`${ADMIN_CHIP_BASE} ${
+                      coachCalendarView ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                     }`}
                   >
-                    <CalendarDays className="w-3.5 h-3.5" />
+                    <CalendarDays className="w-3.5 h-3.5 shrink-0" />
                     <span>Calendario General por Profesor</span>
                   </button>
                 </AdminHorizontalScroll>

@@ -11,7 +11,14 @@ import {
   X,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminHorizontalScroll, AdminKPIStrip, AdminTaskSheet } from './AdminUI';
+import {
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
+  AdminHorizontalScroll,
+  AdminKPIStrip,
+  AdminTaskSheet,
+} from './AdminUI';
 import { formatDateDdMmYyyy, formatEuro, getTodayIso } from '../../lib/format';
 import {
   BOOKING_STATUS_FILTER_OPTIONS,
@@ -529,7 +536,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
         <AdminHorizontalScroll
           fadeSurface="card"
           activeKey={datePreset}
-          trackClassName="flex items-center gap-2 pb-0.5"
+          trackClassName="flex items-center gap-2"
         >
           {[
             { id: 'today' as const, label: 'Hoy' },
@@ -548,10 +555,8 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
                   if (preset.id === 'today') setCustomDate(todayStr);
                   else if (preset.id === 'tomorrow') setCustomDate(tomorrowStr);
                 }}
-                className={`min-h-[38px] px-3.5 rounded-full text-[12.5px] font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                    : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-slate-200/80 dark:border-[#1A314D] hover:border-slate-300 dark:hover:border-slate-600'
+                className={`${ADMIN_CHIP_BASE} ${
+                  active ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
                 {preset.label}

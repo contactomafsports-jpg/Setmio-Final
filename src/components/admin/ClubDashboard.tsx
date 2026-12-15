@@ -11,6 +11,12 @@ import {
   CreditCard,
   Shield,
   Plus,
+  Layers,
+  Receipt,
+  ShoppingBag,
+  Globe,
+  Bot,
+  Briefcase,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import { AdminHorizontalScroll } from './AdminUI';
@@ -58,6 +64,44 @@ export const ClubDashboard: React.FC = () => {
   );
   const canOpenSettings = allowedTabs.has('settings');
   const canOpenMatches = allowedTabs.has('matches');
+  const bookingsListTab = navConfig.isAcademy ? ('agenda' as const) : ('all_bookings' as const);
+  const bookingsListPath = navConfig.isAcademy ? '/gestion/reservas' : '/gestion/reservas/todas';
+
+  const quickActionItems = React.useMemo(
+    () =>
+      [
+        {
+          tab: 'agenda' as const,
+          path: '/gestion/reservas',
+          icon: Calendar,
+          label: navConfig.isAcademy ? 'Horarios' : 'Reservas',
+        },
+        { tab: 'matches' as const, path: '/gestion/partidas', icon: Trophy, label: 'Partidas' },
+        { tab: 'tournaments' as const, path: '/gestion/torneos', icon: Award, label: 'Torneos' },
+        {
+          tab: 'academy' as const,
+          path: '/gestion/escuela',
+          icon: GraduationCap,
+          label: navConfig.isAcademy ? 'Cursos' : 'Escuela',
+        },
+        { tab: 'pos_cafe' as const, path: '/gestion/tpv', icon: CreditCard, label: 'TPV' },
+        {
+          tab: 'customers' as const,
+          path: '/gestion/socios',
+          icon: Users,
+          label: navConfig.isAcademy ? 'Alumnos' : 'Clientes',
+        },
+        { tab: 'invoicing' as const, path: '/gestion/facturacion', icon: Receipt, label: 'Pagos' },
+        { tab: 'teams' as const, path: '/gestion/equipos', icon: Shield, label: 'Equipos' },
+        { tab: 'courts_management' as const, path: '/gestion/pistas', icon: Layers, label: 'Pistas' },
+        { tab: 'shop' as const, path: '/gestion/tienda', icon: ShoppingBag, label: 'Tienda' },
+        { tab: 'web_editor' as const, path: '/gestion/web', icon: Globe, label: 'Mi Web' },
+        { tab: 'ai_agent' as const, path: '/gestion/agente-ia', icon: Bot, label: 'Agente IA' },
+        { tab: 'subscription' as const, path: '/gestion/suscripcion', icon: Briefcase, label: 'Plan Pro' },
+        { tab: 'settings' as const, path: '/gestion/ajustes', icon: Settings, label: 'Ajustes' },
+      ].filter((item) => allowedTabs.has(item.tab)),
+    [allowedTabs, navConfig.isAcademy]
+  );
 
   const nonConsolidatedVenues = venues.filter((v) => v.id !== 'all');
   const todayIso = getTodayIso();
@@ -281,18 +325,20 @@ export const ClubDashboard: React.FC = () => {
           <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
             Acciones rápidas
           </h2>
-          <button
-            type="button"
-            onClick={() => setShowAllQuickActions(!showAllQuickActions)}
-            className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer transition-colors duration-200 motion-reduce:transition-none whitespace-nowrap shrink-0"
-          >
-            <span>{showAllQuickActions ? 'Ver menos' : 'Ver más'}</span>
-            <ArrowRight
-              className={`w-3.5 h-3.5 transition-transform duration-200 motion-reduce:transition-none ${
-                showAllQuickActions ? 'rotate-90' : ''
-              }`}
-            />
-          </button>
+          {quickActionItems.length > 4 && (
+            <button
+              type="button"
+              onClick={() => setShowAllQuickActions(!showAllQuickActions)}
+              className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer transition-colors duration-200 motion-reduce:transition-none whitespace-nowrap shrink-0"
+            >
+              <span>{showAllQuickActions ? 'Ver menos' : 'Ver más'}</span>
+              <ArrowRight
+                className={`w-3.5 h-3.5 transition-transform duration-200 motion-reduce:transition-none ${
+                  showAllQuickActions ? 'rotate-90' : ''
+                }`}
+              />
+            </button>
+          )}
         </div>
 
         {/* Botones Principales 48px */}
@@ -342,19 +388,33 @@ export const ClubDashboard: React.FC = () => {
 
         {/* 4 Accesos Circulares 56px con icono 24px */}
         <div className="grid grid-cols-4 gap-3.5 text-center pt-1.5">
-          {[
-            { tab: 'agenda' as const, path: '/gestion/reservas', icon: Calendar, label: navConfig.isAcademy ? 'Horarios' : 'Reservas' },
-            { tab: 'matches' as const, path: '/gestion/partidas', icon: Trophy, label: 'Partidas' },
-            { tab: 'tournaments' as const, path: '/gestion/torneos', icon: Award, label: 'Torneos' },
-            { tab: 'academy' as const, path: '/gestion/escuela', icon: GraduationCap, label: navConfig.isAcademy ? 'Cursos' : 'Escuela' },
-            { tab: 'pos_cafe' as const, path: '/gestion/tpv', icon: CreditCard, label: 'TPV' },
-            { tab: 'customers' as const, path: '/gestion/socios', icon: Users, label: navConfig.isAcademy ? 'Alumnos' : 'Clientes' },
-            { tab: 'teams' as const, path: '/gestion/equipos', icon: Shield, label: 'Equipos' },
-            { tab: 'courts_management' as const, path: '/gestion/pistas', icon: Settings, label: 'Pistas' },
-          ]
-            .filter((item) => allowedTabs.has(item.tab))
-            .slice(0, 4)
-            .map((item) => {
+          {quickActionItems.slice(0, 4).map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.tab}
+                type="button"
+                onClick={() => {
+                  if (item.tab === 'customers') setSelectedCustomerId(null);
+                  navigateAdmin(item.tab, item.path);
+                }}
+                className="flex flex-col items-center group cursor-pointer select-none"
+              >
+                <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 motion-reduce:transition-none group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
+                  <Icon className="w-6 h-6" />
+                </div>
+                <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-2 tracking-tight">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Módulos Adicionales si se pulsa "Ver más" */}
+        {showAllQuickActions && quickActionItems.length > 4 && (
+          <div className="grid grid-cols-4 gap-3.5 text-center mt-3 pt-4 border-t border-slate-200/80 dark:border-[#1A314D] animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
+            {quickActionItems.slice(4, 8).map((item) => {
               const Icon = item.icon;
               return (
                 <button
@@ -366,56 +426,15 @@ export const ClubDashboard: React.FC = () => {
                   }}
                   className="flex flex-col items-center group cursor-pointer select-none"
                 >
-                  <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/90 dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-slate-100 transition-transform duration-200 motion-reduce:transition-none group-active:scale-95 group-hover:-translate-y-0.5 shadow-2xs">
+                  <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all duration-200 motion-reduce:transition-none">
                     <Icon className="w-6 h-6" />
                   </div>
-                  <span className="text-[12.5px] font-semibold text-[#0B1A2D] dark:text-slate-200 mt-2 tracking-tight">
+                  <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
                     {item.label}
                   </span>
                 </button>
               );
             })}
-        </div>
-
-        {/* Módulos Adicionales si se pulsa "Ver más" */}
-        {showAllQuickActions && (
-          <div className="grid grid-cols-4 gap-3.5 text-center mt-3 pt-4 border-t border-slate-200/80 dark:border-[#1A314D] animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
-            {[
-              { tab: 'agenda' as const, path: '/gestion/reservas', icon: Calendar, label: 'Reservas' },
-              { tab: 'matches' as const, path: '/gestion/partidas', icon: Trophy, label: 'Partidas' },
-              { tab: 'tournaments' as const, path: '/gestion/torneos', icon: Award, label: 'Torneos' },
-              { tab: 'academy' as const, path: '/gestion/escuela', icon: GraduationCap, label: 'Escuela' },
-              { tab: 'pos_cafe' as const, path: '/gestion/tpv', icon: CreditCard, label: 'TPV' },
-              { tab: 'customers' as const, path: '/gestion/socios', icon: Users, label: 'Clientes' },
-              { tab: 'teams' as const, path: '/gestion/equipos', icon: Shield, label: 'Equipos' },
-              { tab: 'courts_management' as const, path: '/gestion/pistas', icon: Settings, label: 'Pistas' },
-              { tab: 'invoicing' as const, path: '/gestion/facturacion', icon: CreditCard, label: 'Pagos' },
-              { tab: 'shop' as const, path: '/gestion/tienda', icon: Award, label: 'Tienda' },
-              { tab: 'web_editor' as const, path: '/gestion/web', icon: Settings, label: 'Mi Web' },
-            ]
-              .filter((item) => allowedTabs.has(item.tab))
-              .slice(4, 8)
-              .map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.tab}
-                    type="button"
-                    onClick={() => {
-                      if (item.tab === 'customers') setSelectedCustomerId(null);
-                      navigateAdmin(item.tab, item.path);
-                    }}
-                    className="flex flex-col items-center group cursor-pointer select-none"
-                  >
-                    <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all duration-200 motion-reduce:transition-none">
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
-                      {item.label}
-                    </span>
-                  </button>
-                );
-              })}
           </div>
         )}
       </section>
@@ -480,7 +499,7 @@ export const ClubDashboard: React.FC = () => {
           {/* Bloque secundario: Facturación hoy */}
           <button
             type="button"
-            onClick={() => navigateAdmin('all_bookings', '/gestion/reservas/todas')}
+            onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
             className="col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5"
           >
             <div className="flex items-start justify-between gap-2">
@@ -504,7 +523,7 @@ export const ClubDashboard: React.FC = () => {
           {/* Bloque compacto de estado/alerta: Pendiente de cobro */}
           <button
             type="button"
-            onClick={() => navigateAdmin('all_bookings', '/gestion/reservas/todas')}
+            onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
             className={`col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border p-5 sm:p-6 text-left transition cursor-pointer flex flex-col justify-between gap-3.5 ${
               pendingTodaySum > 0
                 ? 'border-rose-300 dark:border-rose-500/45 hover:border-rose-400'
@@ -671,7 +690,7 @@ export const ClubDashboard: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => navigateAdmin('all_bookings', '/gestion/reservas/todas')}
+            onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}
             className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer transition-opacity whitespace-nowrap shrink-0"
           >
             <span>Todas</span>

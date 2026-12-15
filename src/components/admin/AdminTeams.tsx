@@ -975,9 +975,9 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
         {/* NAVEGACIÓN POR SUBPESTAÑAS DE LA FICHA DEL EQUIPO */}
         <AdminHorizontalScroll
           fadeSurface="page"
+          bleedOnMobile
           activeKey={activeTeamTab}
-          className="border-b border-slate-200 dark:border-[#1A314D]"
-          trackClassName="flex items-center gap-1 pb-1"
+          trackClassName="flex items-center gap-2"
         >
           {[
             { id: 'players', label: `Plantilla (${totalPlayers})`, icon: Users },
@@ -996,13 +996,11 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveTeamTab(tab.id as any)}
-                className={`flex items-center gap-2 px-4 py-3 text-xs font-bold whitespace-nowrap shrink-0 border-b-2 transition cursor-pointer ${
-                  isActive
-                    ? 'border-[#0B1A2D] text-[#0B1A2D] dark:border-[#B7F229] dark:text-[#B7F229]'
-                    : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                className={`${ADMIN_CHIP_BASE} ${
+                  isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{tab.label}</span>
               </button>
             );

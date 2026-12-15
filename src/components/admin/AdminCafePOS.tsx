@@ -43,6 +43,9 @@ import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
   ADMIN_FORM_HELPER_CLASS,
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_FORM_SECTION_CLASS,
@@ -2007,10 +2010,8 @@ export const AdminCafePOS: React.FC<{
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setActiveCategory(c)}
-                    className={`min-h-[38px] px-4 py-1.5 rounded-full text-sm transition cursor-pointer shrink-0 font-bold ${
-                      isActive
-                        ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                        : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white border border-[#E5E7EB] dark:border-[#1A314D]'
+                    className={`${ADMIN_CHIP_BASE} ${
+                      isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                     }`}
                   >
                     {c === 'all' ? 'Todos los Artículos' : c}

@@ -8,7 +8,6 @@ import {
   Trophy,
   Calendar,
   CheckCircle2,
-  Download,
   Plus,
   MapPin,
   Sparkles,
@@ -17,18 +16,19 @@ import {
   Settings,
   Receipt,
   Globe,
+  Bot,
+  Award,
 } from 'lucide-react';
 import {
   ADMIN_BTN_ICON,
   ADMIN_CARD_CLASS,
-  ADMIN_DIVIDER_LIST_CLASS,
   ADMIN_INPUT_CLASS,
   AdminFormSheet,
   AdminHorizontalScroll,
 } from '../AdminUI';
 
 export const ProAthleteDashboard: React.FC = () => {
-  const { currentTenant, currentUser, viewEntityWeb, triggerDemoToast, setAdminTab } = useApp();
+  const { currentTenant, currentUser, triggerDemoToast, setAdminTab } = useApp();
 
   const [showAllQuickActions, setShowAllQuickActions] = useState(false);
 
@@ -174,14 +174,6 @@ export const ProAthleteDashboard: React.FC = () => {
     badge: 'FIP Oficial',
   });
 
-  const handleDownloadMediaKit = () => {
-    triggerDemoToast(
-      'Media Kit Oficial 2026',
-      'Dossier comercial con métricas de audiencia e impacto preparado.',
-      'info'
-    );
-  };
-
   const handleCreateExhibition = (e: React.FormEvent) => {
     e.preventDefault();
     if (!exhibitionForm.title.trim()) return;
@@ -326,57 +318,29 @@ export const ProAthleteDashboard: React.FC = () => {
 
         {showAllQuickActions && (
           <div className="grid grid-cols-4 gap-3.5 text-center mt-3 pt-4 border-t border-slate-200/80 dark:border-[#1A314D] animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
-            <button
-              type="button"
-              onClick={() => navigateAdmin('invoicing', '/gestion/facturacion')}
-              className="flex flex-col items-center group cursor-pointer select-none"
-            >
-              <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all">
-                <Receipt className="w-6 h-6" />
-              </div>
-              <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
-                Viajes
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateAdmin('web_editor', '/gestion/web')}
-              className="flex flex-col items-center group cursor-pointer select-none"
-            >
-              <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all">
-                <Globe className="w-6 h-6" />
-              </div>
-              <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
-                Mi Web
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDownloadMediaKit}
-              className="flex flex-col items-center group cursor-pointer select-none"
-            >
-              <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all">
-                <Download className="w-6 h-6" />
-              </div>
-              <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
-                Media Kit
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => viewEntityWeb(currentTenant.slug)}
-              className="flex flex-col items-center group cursor-pointer select-none"
-            >
-              <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all">
-                <Sparkles className="w-6 h-6" />
-              </div>
-              <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
-                Ver web
-              </span>
-            </button>
+            {[
+              { tab: 'invoicing' as const, path: '/gestion/facturacion', icon: Receipt, label: 'Viajes' },
+              { tab: 'web_editor' as const, path: '/gestion/web', icon: Globe, label: 'Mi Web' },
+              { tab: 'ai_agent' as const, path: '/gestion/agente-ia', icon: Bot, label: 'Agente IA' },
+              { tab: 'subscription' as const, path: '/gestion/suscripcion', icon: Award, label: 'Plan Elite' },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.tab}
+                  type="button"
+                  onClick={() => navigateAdmin(item.tab, item.path)}
+                  className="flex flex-col items-center group cursor-pointer select-none"
+                >
+                  <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all">
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
       </section>
@@ -524,14 +488,14 @@ export const ProAthleteDashboard: React.FC = () => {
               key={ex.id}
               type="button"
               onClick={() => navigateAdmin('academy', '/gestion/escuela')}
-              className="w-[78vw] min-w-[264px] max-w-[304px] snap-start shrink-0 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 sm:p-5 text-left transition cursor-pointer space-y-3 shadow-2xs"
+              className="w-[78vw] min-w-[264px] max-w-[304px] snap-start shrink-0 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 sm:p-5 text-left transition cursor-pointer space-y-3.5 shadow-2xs"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
                     {ex.date}
                   </div>
-                  <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug line-clamp-1 mt-0.5">
+                  <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug line-clamp-2 mt-0.5">
                     {ex.title}
                   </div>
                   <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 truncate mt-0.5">
@@ -551,10 +515,16 @@ export const ProAthleteDashboard: React.FC = () => {
                 </span>
               </div>
 
-              <div className="flex items-center justify-between pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] text-xs">
-                <span className="text-[#64748B] dark:text-slate-400 font-medium">Caché acordado</span>
-                <span className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                  {formatEuro(ex.fee)}
+              <div className="flex items-center justify-between pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px]">
+                <span className="text-[#64748B] dark:text-slate-400 font-medium">
+                  Caché{' '}
+                  <strong className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
+                    {formatEuro(ex.fee)}
+                  </strong>
+                </span>
+                <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1 shrink-0">
+                  <span>Ver evento</span>
+                  <ArrowRight className="w-3 h-3" />
                 </span>
               </div>
             </button>
@@ -563,108 +533,133 @@ export const ProAthleteDashboard: React.FC = () => {
       </section>
 
       {/* ======================================================================
-          5. PRÓXIMA AGENDA FIP Y ENTREGABLES (LISTAS COMPACTAS COHERENTES CON INICIO)
+          5. PRÓXIMA AGENDA FIP (TARJETAS 3 COLS COHERENTES CON INICIO)
           ====================================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="min-w-0">
             <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
               Próxima agenda FIP
             </h2>
+            <p className="text-[12px] text-[#64748B] dark:text-slate-400 mt-0.5">
+              Torneos oficiales y compromisos · {agendaEvents.length} fechas
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
+            className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Ver calendario</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+          {agendaEvents.map((evt) => (
             <button
+              key={evt.id}
               type="button"
               onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="w-full min-w-0 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs cursor-pointer transition hover:border-[#0B1A2D]/35 dark:hover:border-white/30 text-left active:scale-[0.99] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-3"
             >
-              <span>Ver calendario</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className={ADMIN_DIVIDER_LIST_CLASS}>
-            {agendaEvents.map((evt) => (
-              <button
-                key={evt.id}
-                type="button"
-                onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-                className="w-full text-left p-4 flex items-center justify-between gap-3 hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10.5px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200">
+              <div className="flex items-start justify-between gap-3 min-w-0">
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-[#C4B5FD] text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap tabular-nums">
+                      <Calendar className="w-3 h-3 text-[#8B5CF6] shrink-0" />
+                      <span>{evt.date}</span>
+                    </span>
+                    <span className="text-[11px] font-bold uppercase text-[#64748B] dark:text-slate-300">
                       {evt.badge}
                     </span>
-                    <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {evt.date}
-                    </span>
                   </div>
-                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
+                  <h4 className="text-[15.5px] sm:text-[16px] font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
                     {evt.title}
-                  </div>
-                  <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 flex items-center gap-1.5 truncate">
+                  </h4>
+                  <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 truncate leading-snug inline-flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">{evt.location}</span>
-                  </div>
+                  </p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold shrink-0 whitespace-nowrap">
+
+                <span className="px-2.5 py-0.5 rounded-full bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold shrink-0 whitespace-nowrap">
                   {evt.travelStatus}
                 </span>
-              </button>
-            ))}
-          </div>
-        </section>
+              </div>
 
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] text-[12px]">
+                <span className="font-medium text-[#64748B] dark:text-slate-400 truncate">
+                  {evt.stage}
+                </span>
+                <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1 shrink-0">
+                  <span>Agenda</span>
+                  <ArrowRight className="w-3 h-3" />
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* ======================================================================
+          6. PATROCINADORES Y ENTREGABLES (TARJETAS EQUILIBRADAS)
+          ====================================================================== */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="min-w-0">
             <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
               Patrocinadores y entregables
             </h2>
-            <button
-              type="button"
-              onClick={() => navigateAdmin('customers', '/gestion/socios')}
-              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-            >
-              <span>Ver marcas</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <p className="text-[12px] text-[#64748B] dark:text-slate-400 mt-0.5">
+              Pulsa un entregable para marcarlo como completado
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => navigateAdmin('customers', '/gestion/socios')}
+            className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Ver marcas</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
 
-          <div className={ADMIN_DIVIDER_LIST_CLASS}>
-            {sponsorsList.map((sp) => (
-              <button
-                key={sp.id}
-                type="button"
-                onClick={() => toggleDeliverable(sp.id)}
-                className="w-full text-left p-4 flex items-center justify-between gap-3 hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#0B1A2D] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#B7F229] font-extrabold text-xs flex items-center justify-center shrink-0">
-                    {sp.brand.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-[#0B1A2D] dark:text-white truncate">
-                        {sp.brand}
-                      </span>
-                      <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums shrink-0">
-                        {formatEuro(sp.annualValue)}
-                      </span>
-                    </div>
-                    <p className="text-[11.5px] text-[#64748B] dark:text-slate-400 truncate mt-0.5">
-                      {sp.deliverable}
-                    </p>
-                  </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {sponsorsList.map((sp) => (
+            <button
+              key={sp.id}
+              type="button"
+              onClick={() => toggleDeliverable(sp.id)}
+              className="w-full min-w-0 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs cursor-pointer transition hover:border-[#0B1A2D]/35 dark:hover:border-white/30 text-left active:scale-[0.99] px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#0B1A2D] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#B7F229] font-extrabold text-xs flex items-center justify-center shrink-0">
+                  {sp.brand.slice(0, 2).toUpperCase()}
                 </div>
-                <CheckCircle2
-                  className={`w-4.5 h-4.5 shrink-0 ${
-                    sp.completed ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#64748B]/40'
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
-        </section>
-      </div>
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-[15px] text-[#0B1A2D] dark:text-white">
+                      {sp.brand}
+                    </span>
+                    <span className="text-[11.5px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
+                      {formatEuro(sp.annualValue)} / año
+                    </span>
+                  </div>
+                  <p className="text-[12.5px] text-[#64748B] dark:text-slate-300 line-clamp-1">
+                    {sp.deliverable}
+                  </p>
+                </div>
+              </div>
+              <CheckCircle2
+                className={`w-5 h-5 shrink-0 ${
+                  sp.completed ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#64748B]/40 dark:text-slate-500'
+                }`}
+              />
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* ======================================================================
           FORM SHEETS (CREAR EXHIBICIÓN O EVENTO FIP)

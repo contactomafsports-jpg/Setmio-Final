@@ -27,6 +27,9 @@ import {
 import { cleanVenueShortName } from '../../lib/bookingStatus';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
   ADMIN_FORM_HELPER_CLASS,
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
@@ -647,6 +650,7 @@ export const AdminInvoices: React.FC = () => {
           {/* Fila 2: Sub-tabs compactos de Estado */}
           <AdminHorizontalScroll
             fadeSurface="page"
+            bleedOnMobile
             activeKey={statusFilter}
             trackClassName="flex items-center gap-2"
           >
@@ -661,20 +665,11 @@ export const AdminInvoices: React.FC = () => {
                 type="button"
                 aria-pressed={statusFilter === tab.id}
                 onClick={() => setStatusFilter(tab.id as typeof statusFilter)}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
-                  statusFilter === tab.id
-                    ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
-                    : 'bg-white/80 dark:bg-[#0E2239]/80 border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                className={`${ADMIN_CHIP_BASE} ${
+                  statusFilter === tab.id ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
-                <span>{tab.label}</span>
-                <span
-                  className={`tabular-nums text-[10px] ${
-                    statusFilter === tab.id ? 'opacity-80' : 'text-slate-400 dark:text-slate-500'
-                  }`}
-                >
-                  {tab.count}
-                </span>
+                <span>{tab.label} ({tab.count})</span>
               </button>
             ))}
           </AdminHorizontalScroll>

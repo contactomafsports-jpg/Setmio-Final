@@ -32,9 +32,6 @@ import {
   ADMIN_FORM_HELPER_CLASS,
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
-  ADMIN_TABS_TRACK,
-  ADMIN_TAB_ACTIVE,
-  ADMIN_TAB_INACTIVE,
   AdminConfirmModal,
   AdminFormSheet,
   AdminHorizontalScroll,
@@ -633,12 +630,19 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
       {/* 3. CONTROL DE SEGMENTOS ("PISTAS" Y "REGISTROS") CON BOTÓN DE FILTRO INTEGRADO EN LA MISMA FRANJA */}
       <div className="flex items-center gap-2.5 w-full">
-        <div className={`flex-1 ${ADMIN_TABS_TRACK} grid grid-cols-2 text-xs sm:text-sm`}>
+        <AdminHorizontalScroll
+          fadeSurface="page"
+          activeKey={activeTab}
+          className="min-w-0 flex-1"
+          trackClassName="flex items-center gap-2"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'courts'}
             onClick={() => setActiveTab('courts')}
-            className={`w-full min-h-[40px] py-2 px-3 rounded-full font-bold transition text-center cursor-pointer whitespace-nowrap tabular-nums ${
-              activeTab === 'courts' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+            className={`${ADMIN_CHIP_BASE} ${
+              activeTab === 'courts' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
             }`}
           >
             Pistas ({filteredCourts.length})
@@ -646,14 +650,16 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'logs'}
             onClick={() => setActiveTab('logs')}
-            className={`w-full min-h-[40px] py-2 px-3 rounded-full font-bold transition text-center cursor-pointer whitespace-nowrap tabular-nums ${
-              activeTab === 'logs' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+            className={`${ADMIN_CHIP_BASE} ${
+              activeTab === 'logs' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
             }`}
           >
             Registros ({filteredAuditLogs.length})
           </button>
-        </div>
+        </AdminHorizontalScroll>
 
         {/* Botón de Filtros alineado en la misma franja del selector de pestañas */}
         <button

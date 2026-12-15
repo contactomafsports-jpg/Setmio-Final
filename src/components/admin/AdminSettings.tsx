@@ -24,6 +24,9 @@ import {
 import { AdminNotificationSettings } from './AdminNotificationSettings';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
   ADMIN_FORM_HELPER_CLASS,
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
@@ -794,15 +797,14 @@ export const AdminSettings: React.FC = () => {
           ===================================================================== */}
       <AdminSectionHeader title="Configuración" showVenueChip={false} />
 
-      {/* Pestañas limpias con desplazamiento horizontal y pestaña activa siempre visible */}
+      {/* Pestañas píldora estilo global desplazables con activa visible */}
       <AdminHorizontalScroll
         fadeSurface="page"
         bleedOnMobile={true}
         activeKey={activeSection}
-        className="border-b border-slate-200/80 dark:border-[#1A314D]"
-        trackClassName="flex items-center gap-1.5 sm:gap-2 pb-3"
+        trackClassName="flex items-center gap-2"
       >
-        <div role="tablist" aria-label="Secciones de configuración" className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-max">
+        <div role="tablist" aria-label="Secciones de configuración" className="flex items-center gap-2 shrink-0 min-w-max">
           {tabs.map((tab) => {
             const active = activeSection === tab.id;
             return (
@@ -822,10 +824,8 @@ export const AdminSettings: React.FC = () => {
                     );
                   }
                 }}
-                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
-                  active
-                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-sm'
-                    : 'text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-white/80 dark:hover:bg-[#0E2239]'
+                className={`${ADMIN_CHIP_BASE} ${
+                  active ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
                 {tab.label}

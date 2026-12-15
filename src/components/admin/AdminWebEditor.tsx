@@ -38,7 +38,13 @@ import {
   Star,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminHorizontalScroll, AdminTaskSheet } from './AdminUI';
+import {
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
+  AdminHorizontalScroll,
+  AdminTaskSheet,
+} from './AdminUI';
 
 export interface PublicPageConfigItem {
   id: string;
@@ -844,41 +850,46 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start mb-8">
         {/* Columna Izquierda: Configuración */}
         <div className="lg:col-span-6 space-y-5">
-          <div className="p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full grid grid-cols-3 gap-1 w-full text-xs select-none shadow-2xs">
+          <AdminHorizontalScroll
+            fadeSurface="page"
+            bleedOnMobile
+            activeKey={activeTab}
+            trackClassName="flex items-center gap-2"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'branding'}
               onClick={() => setActiveTab('branding')}
-              className={`min-h-[40px] py-2 px-3 text-center rounded-full font-bold transition cursor-pointer truncate ${
-                activeTab === 'branding'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`${ADMIN_CHIP_BASE} ${
+                activeTab === 'branding' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               Identidad & Colores
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'pages'}
               onClick={() => setActiveTab('pages')}
-              className={`min-h-[40px] py-2 px-3 text-center rounded-full font-bold transition cursor-pointer truncate ${
-                activeTab === 'pages'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`${ADMIN_CHIP_BASE} ${
+                activeTab === 'pages' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               Páginas ({pagesList.length})
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'blocks'}
               onClick={() => setActiveTab('blocks')}
-              className={`min-h-[40px] py-2 px-3 text-center rounded-full font-bold transition cursor-pointer truncate ${
-                activeTab === 'blocks'
-                  ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+              className={`${ADMIN_CHIP_BASE} ${
+                activeTab === 'blocks' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               Bloques Inicio
             </button>
-          </div>
+          </AdminHorizontalScroll>
 
           {activeTab === 'branding' && (
             <div className="space-y-4">
@@ -1726,17 +1737,15 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
             </span>
           </div>
 
-          <AdminHorizontalScroll fadeSurface="page" activeKey={previewPageId} trackClassName="flex items-center gap-1.5 pb-1 text-xs">
+          <AdminHorizontalScroll fadeSurface="page" bleedOnMobile activeKey={previewPageId} trackClassName="flex items-center gap-2">
             {pagesList.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 aria-pressed={previewPageId === p.id}
                 onClick={() => setPreviewPageId(p.id)}
-                className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
-                  previewPageId === p.id
-                    ? 'bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
-                    : 'bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+                className={`${ADMIN_CHIP_BASE} ${
+                  previewPageId === p.id ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
                 {p.name}

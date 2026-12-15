@@ -833,8 +833,9 @@ export const AdminAgenda: React.FC = () => {
 
         <AdminHorizontalScroll
           fadeSurface="page"
+          bleedOnMobile
           activeKey={agendaStatusFilter}
-          trackClassName="flex items-center gap-2 pb-0.5"
+          trackClassName="flex items-center gap-2"
         >
           {[
             { id: 'all' as const, label: 'Todas' },

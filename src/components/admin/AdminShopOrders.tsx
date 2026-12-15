@@ -37,6 +37,9 @@ import {
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
   ADMIN_FORM_CHOICE_SUB_CLASS,
   ADMIN_FORM_CHOICE_TITLE_CLASS,
   ADMIN_FORM_HELPER_CLASS,
@@ -1588,34 +1591,38 @@ export const AdminShopOrders: React.FC<{
         }
       />
 
-      <div className="p-1 bg-[#E5E7EB]/60 dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] rounded-full grid grid-cols-2 gap-1 w-full text-xs sm:text-sm select-none shadow-2xs">
+      <AdminHorizontalScroll
+        fadeSurface="page"
+        bleedOnMobile
+        activeKey={activeView}
+        trackClassName="flex items-center gap-2"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeView === 'tienda'}
           onClick={() => navigateTo('tienda', '/gestion/tienda')}
-          className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-            activeView === 'tienda'
-              ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-              : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+          className={`${ADMIN_CHIP_BASE} ${
+            activeView === 'tienda' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
           }`}
         >
-          <ShoppingBag className="w-4 h-4 shrink-0" />
+          <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
           <span>Tienda</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeView === 'pedidos'}
           onClick={() => navigateTo('pedidos', '/gestion/tienda/pedidos')}
-          className={`min-h-[42px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-            activeView === 'pedidos'
-              ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-xs'
-              : 'text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+          className={`${ADMIN_CHIP_BASE} ${
+            activeView === 'pedidos' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
           }`}
         >
-          <Receipt className="w-4 h-4 shrink-0" />
-          <span>Pedidos</span>
-          <span className="tabular-nums text-[11px] opacity-75">({venueScopedOrders.length})</span>
+          <Receipt className="w-3.5 h-3.5 shrink-0" />
+          <span>Pedidos ({venueScopedOrders.length})</span>
         </button>
-      </div>
+      </AdminHorizontalScroll>
 
       {/* ======================================================================
           VISTA 1: TIENDA (KPIS + GRÁFICO INTERACTIVO + TOP VENTAS + CATÁLOGO)
@@ -1841,6 +1848,7 @@ export const AdminShopOrders: React.FC<{
 
               <AdminHorizontalScroll
                 fadeSurface="page"
+                bleedOnMobile
                 activeKey={selectedCategory}
                 trackClassName="flex items-center gap-2"
               >
@@ -1855,10 +1863,8 @@ export const AdminShopOrders: React.FC<{
                     type="button"
                     aria-pressed={selectedCategory === cat.id}
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                      selectedCategory === cat.id
-                        ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
-                        : 'bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                    className={`${ADMIN_CHIP_BASE} ${
+                      selectedCategory === cat.id ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                     }`}
                   >
                     {cat.label}
@@ -2053,6 +2059,7 @@ export const AdminShopOrders: React.FC<{
 
             <AdminHorizontalScroll
               fadeSurface="page"
+              bleedOnMobile
               activeKey={orderStatusFilter}
               trackClassName="flex items-center gap-2"
             >
@@ -2067,10 +2074,8 @@ export const AdminShopOrders: React.FC<{
                   type="button"
                   aria-pressed={orderStatusFilter === st.id}
                   onClick={() => setOrderStatusFilter(st.id)}
-                  className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                    orderStatusFilter === st.id
-                      ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
-                      : 'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                  className={`${ADMIN_CHIP_BASE} ${
+                    orderStatusFilter === st.id ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
                   {st.label}

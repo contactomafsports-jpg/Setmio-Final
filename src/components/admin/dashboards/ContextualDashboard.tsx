@@ -9,16 +9,15 @@ import { AdminSectionHeader } from '../AdminSectionHeader';
 import {
   ADMIN_BTN_ICON,
   ADMIN_CARD_CLASS,
-  ADMIN_DIVIDER_LIST_CLASS,
   ADMIN_INPUT_CLASS,
   AdminFormSheet,
+  AdminHorizontalScroll,
 } from '../AdminUI';
 import {
   Trophy,
   Users,
   Calendar,
   TrendingUp,
-  Zap,
   CreditCard,
   Settings,
   ArrowRight,
@@ -29,6 +28,10 @@ import {
   Receipt,
   Globe,
   Building2,
+  Bot,
+  Briefcase,
+  Clock,
+  MapPin,
 } from 'lucide-react';
 
 export const ContextualDashboard: React.FC = () => {
@@ -167,12 +170,24 @@ export const ContextualDashboard: React.FC = () => {
           rightSlot={settingsRightButton}
         />
 
-        {/* Acciones rápidas 48px + 4 accesos circulares coherentes con Inicio */}
+        {/* Acciones rápidas 48px + 4 accesos circulares + Ver más coherentes con Inicio */}
         <section className="space-y-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
               Acciones rápidas
             </h2>
+            <button
+              type="button"
+              onClick={() => setShowAllQuickActions((prev) => !prev)}
+              className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>{showAllQuickActions ? 'Ver menos' : 'Ver más'}</span>
+              <ArrowRight
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  showAllQuickActions ? 'rotate-90' : ''
+                }`}
+              />
+            </button>
           </div>
 
           <div className="grid grid-cols-2 gap-3.5">
@@ -220,6 +235,34 @@ export const ContextualDashboard: React.FC = () => {
               );
             })}
           </div>
+
+          {showAllQuickActions && (
+            <div className="grid grid-cols-4 gap-3.5 text-center mt-3 pt-4 border-t border-slate-200/80 dark:border-[#1A314D] animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
+              {[
+                { tab: 'web_editor' as const, path: '/gestion/web', icon: Globe, label: 'Mi Web' },
+                { tab: 'ai_agent' as const, path: '/gestion/agente-ia', icon: Bot, label: 'Agente IA' },
+                { tab: 'subscription' as const, path: '/gestion/suscripcion', icon: Briefcase, label: 'Plan Pro' },
+                { tab: 'settings' as const, path: '/gestion/ajustes', icon: CreditCard, label: 'Tarifas' },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.tab}
+                    type="button"
+                    onClick={() => navigateAdmin(item.tab, item.path)}
+                    className="flex flex-col items-center group cursor-pointer select-none"
+                  >
+                    <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all duration-200">
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
+                      {item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* Rendimiento en vivo: jerarquía asimétrica como Inicio */}
@@ -323,89 +366,129 @@ export const ContextualDashboard: React.FC = () => {
           </div>
         </section>
 
+        {/* Cobros directos en carrusel horizontal compacto como Partidas en Inicio */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-              Próximas clases programadas
-            </h2>
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                Cobros y bonos
+              </h2>
+              <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD] text-[11px] font-extrabold tabular-nums shrink-0">
+                {coachDirectReceipts.length}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigateAdmin('invoicing', '/gestion/facturacion')}
+              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer transition-opacity whitespace-nowrap shrink-0"
+            >
+              <span>Ver cobros</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          </div>
+
+          <AdminHorizontalScroll bleedOnMobile fadeSurface="page" trackClassName="flex gap-4 pb-1">
+            {coachDirectReceipts.map((rec) => (
+              <button
+                key={rec.id}
+                type="button"
+                onClick={() => navigateAdmin('invoicing', '/gestion/facturacion')}
+                className="w-[78vw] min-w-[264px] max-w-[304px] snap-start shrink-0 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 sm:p-5 text-left transition cursor-pointer space-y-3.5 shadow-2xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
+                      {rec.date} · {rec.method}
+                    </div>
+                    <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug line-clamp-2 mt-0.5">
+                      {rec.concept}
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-extrabold tabular-nums shrink-0 whitespace-nowrap">
+                    +{formatEuro(rec.amount)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px]">
+                  <span className="text-[#64748B] dark:text-slate-400 font-medium inline-flex items-center gap-1.5">
+                    <CreditCard className="w-3.5 h-3.5 shrink-0" />
+                    <span>Liquidación directa</span>
+                  </span>
+                  <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
+                    <span>Detalle</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </span>
+                </div>
+              </button>
+            ))}
+          </AdminHorizontalScroll>
+        </section>
+
+        {/* Próximas clases con proporción exacta de tarjetas de Inicio (3 cols) */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                Próximas clases programadas
+              </h2>
+              <p className="text-[12px] text-[#64748B] dark:text-slate-400 mt-0.5">
+                Agenda técnica · {coachStats.activeStudents} alumnos activos
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>Ver agenda</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
-          <div className={ADMIN_DIVIDER_LIST_CLASS}>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
             {coachPrivateClasses.map((cls) => (
               <button
                 key={cls.id}
                 type="button"
                 onClick={() => navigateAdmin('agenda', '/gestion/reservas')}
-                className="w-full text-left p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer"
+                className="w-full min-w-0 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs cursor-pointer transition hover:border-[#0B1A2D]/35 dark:hover:border-white/30 text-left active:scale-[0.99] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-3"
               >
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-[11px]">
-                      {cls.type}
-                    </span>
-                    <span className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">{cls.time}</span>
-                  </div>
-                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">{cls.student}</div>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400 leading-snug line-clamp-1">{cls.topic}</p>
-                </div>
-                <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
-                  <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                    {formatEuro(cls.fee)}
-                  </span>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                      cls.status === 'Cobrado'
-                        ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
-                        : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                    }`}
-                  >
-                    {cls.status}
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-              Cobros directos de alumnos
-            </h2>
-            <span className="text-xs text-[#64748B] dark:text-slate-400 font-semibold">
-              Liquidación directa
-            </span>
-          </div>
-
-          <div className={ADMIN_DIVIDER_LIST_CLASS}>
-            {coachDirectReceipts.map((rec) => (
-              <div key={rec.id} className="p-4 flex items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                    <CreditCard className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug break-words">{rec.concept}</div>
-                    <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
-                      {rec.date} · {rec.method}
+                <div className="flex items-start justify-between gap-3 min-w-0">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-[#C4B5FD] text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap tabular-nums">
+                        <Clock className="w-3 h-3 text-[#8B5CF6] shrink-0" />
+                        <span>{cls.time}</span>
+                      </span>
+                      <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-300 truncate">
+                        {cls.type}
+                      </span>
                     </div>
+                    <h4 className="text-[15.5px] sm:text-[16px] font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
+                      {cls.student}
+                    </h4>
+                  </div>
+
+                  <div className="flex flex-col items-end justify-between gap-1 shrink-0">
+                    <span className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                      {formatEuro(cls.fee)}
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        cls.status === 'Cobrado'
+                          ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
+                          : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                      }`}
+                    >
+                      {cls.status}
+                    </span>
                   </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <span className="font-extrabold text-[#0B1A2D] dark:text-[#B7F229] text-sm tabular-nums">
-                    +{formatEuro(rec.amount)}
-                  </span>
-                  <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-medium">Directo a cuenta</div>
-                </div>
-              </div>
+
+                <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-300 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] line-clamp-2 leading-snug">
+                  {cls.topic}
+                </p>
+              </button>
             ))}
           </div>
         </section>
@@ -580,11 +663,25 @@ export const ContextualDashboard: React.FC = () => {
           rightSlot={settingsRightButton}
         />
 
-        {/* Acciones rápidas 48px + 4 accesos circulares coherentes con Inicio */}
+        {/* Acciones rápidas 48px + 4 accesos circulares + Ver más coherentes con Inicio */}
         <section className="space-y-5">
-          <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-            Acciones rápidas
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+              Acciones rápidas
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowAllQuickActions((prev) => !prev)}
+              className="text-[13px] font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>{showAllQuickActions ? 'Ver menos' : 'Ver más'}</span>
+              <ArrowRight
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  showAllQuickActions ? 'rotate-90' : ''
+                }`}
+              />
+            </button>
+          </div>
 
           <div className="grid grid-cols-2 gap-3.5">
             <button
@@ -631,6 +728,34 @@ export const ContextualDashboard: React.FC = () => {
               );
             })}
           </div>
+
+          {showAllQuickActions && (
+            <div className="grid grid-cols-4 gap-3.5 text-center mt-3 pt-4 border-t border-slate-200/80 dark:border-[#1A314D] animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
+              {[
+                { tab: 'pos_cafe' as const, path: '/gestion/tpv', icon: CreditCard, label: 'TPV' },
+                { tab: 'web_editor' as const, path: '/gestion/web', icon: Globe, label: 'Mi Web' },
+                { tab: 'ai_agent' as const, path: '/gestion/agente-ia', icon: Bot, label: 'Agente IA' },
+                { tab: 'settings' as const, path: '/gestion/ajustes', icon: Settings, label: 'Ajustes' },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.tab}
+                    type="button"
+                    onClick={() => navigateAdmin(item.tab, item.path)}
+                    className="flex flex-col items-center group cursor-pointer select-none"
+                  >
+                    <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0E2239] flex items-center justify-center text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] group-active:scale-95 transition-all duration-200">
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <span className="text-[12.5px] font-semibold text-slate-700 dark:text-slate-300 mt-2 tracking-tight">
+                      {item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* KPIs con tarjeta protagonista #0B1A2D + tarjetas secundarias */}
@@ -731,120 +856,134 @@ export const ContextualDashboard: React.FC = () => {
           </div>
         </section>
 
-        {/* Lista coherente: Últimos pedidos online */}
+        {/* Carrusel horizontal compacto: Top catálogo y alertas de stock (como Partidas en Inicio) */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-              Últimos pedidos online
-            </h2>
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                Productos destacados
+              </h2>
+              <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD] text-[11px] font-extrabold tabular-nums shrink-0">
+                {catalogHighlights.length}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigateAdmin('shop', '/gestion/tienda')}
+              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer transition-opacity whitespace-nowrap shrink-0"
+            >
+              <span>Ver catálogo</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          </div>
+
+          <AdminHorizontalScroll bleedOnMobile fadeSurface="page" trackClassName="flex gap-4 pb-1">
+            {catalogHighlights.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigateAdmin('shop', '/gestion/tienda')}
+                className="w-[78vw] min-w-[264px] max-w-[304px] snap-start shrink-0 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 sm:p-5 text-left transition cursor-pointer space-y-3.5 shadow-2xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
+                      {item.sku} · {formatEuro(item.price)}
+                    </div>
+                    <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug line-clamp-2 mt-0.5">
+                      {item.name}
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold tabular-nums shrink-0 whitespace-nowrap ${
+                      item.lowStock
+                        ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
+                        : 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                    }`}
+                  >
+                    {item.stock} uds.
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px]">
+                  <span className="text-[#64748B] dark:text-slate-400 font-medium tabular-nums">
+                    {item.salesMonth} ventas este mes
+                  </span>
+                  <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
+                    <span>Ver ficha</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </span>
+                </div>
+              </button>
+            ))}
+          </AdminHorizontalScroll>
+        </section>
+
+        {/* Tarjetas 3 cols coherentes con Inicio: Últimos pedidos online */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                Últimos pedidos online
+              </h2>
+              <p className="text-[12px] text-[#64748B] dark:text-slate-400 mt-0.5">
+                Expedición diaria · Recogida 17:00
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => navigateAdmin('shop', '/gestion/tienda/pedidos')}
-              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>Todos los pedidos</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
-          <div className={ADMIN_DIVIDER_LIST_CLASS}>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
             {recentStoreOrders.map((order) => (
               <button
                 key={order.id}
                 type="button"
                 onClick={() => navigateAdmin('shop', '/gestion/tienda/pedidos')}
-                className="w-full text-left p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer"
+                className="w-full min-w-0 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs cursor-pointer transition hover:border-[#0B1A2D]/35 dark:hover:border-white/30 text-left active:scale-[0.99] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-3"
               >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-xs font-extrabold text-[#0B1A2D] dark:text-white">
-                      {order.id}
-                    </span>
-                    <span className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
-                      {order.date}
-                    </span>
-                  </div>
-                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">
-                    {order.customer}
-                  </div>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400 break-words">
-                    {order.summary}
-                  </p>
-                </div>
-
-                <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
-                  <span className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                    {formatEuro(order.amount)}
-                  </span>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                      order.status === 'Enviado'
-                        ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
-                        : order.status === 'Pendiente envío'
-                          ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                          : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
-                    }`}
-                  >
-                    {order.status}
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Lista coherente: Top catálogo y alertas de stock */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-              Productos destacados y stock
-            </h2>
-            <button
-              type="button"
-              onClick={() => navigateAdmin('shop', '/gestion/tienda')}
-              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-            >
-              <span>Ver catálogo</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className={ADMIN_DIVIDER_LIST_CLASS}>
-            {catalogHighlights.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigateAdmin('shop', '/gestion/tienda')}
-                className="w-full text-left p-4 flex items-center justify-between gap-3 hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                    <Package className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm text-[#0B1A2D] dark:text-white break-words">
-                      {item.name}
+                <div className="flex items-start justify-between gap-3 min-w-0">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-[#C4B5FD] text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap tabular-nums">
+                        {order.id}
+                      </span>
+                      <span className="text-[12px] font-medium text-[#64748B] dark:text-slate-300 whitespace-nowrap tabular-nums">
+                        {order.date}
+                      </span>
                     </div>
-                    <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums mt-0.5">
-                      {item.sku} · {item.salesMonth} ventas este mes
-                    </div>
+                    <h4 className="text-[15.5px] sm:text-[16px] font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
+                      {order.customer}
+                    </h4>
+                  </div>
+
+                  <div className="flex flex-col items-end justify-between gap-1 shrink-0">
+                    <span className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                      {formatEuro(order.amount)}
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${
+                        order.status === 'Enviado'
+                          ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
+                          : order.status === 'Pendiente envío'
+                            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                            : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                      }`}
+                    >
+                      {order.status}
+                    </span>
                   </div>
                 </div>
 
-                <div className="text-right shrink-0 space-y-1">
-                  <div className="text-sm font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                    {formatEuro(item.price)}
-                  </div>
-                  <span
-                    className={`inline-block px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums ${
-                      item.lowStock
-                        ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
-                        : 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229]'
-                    }`}
-                  >
-                    {item.stock} uds.
-                  </span>
-                </div>
+                <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-300 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] line-clamp-2 leading-snug">
+                  {order.summary}
+                </p>
               </button>
             ))}
           </div>
@@ -867,6 +1006,7 @@ export const ContextualDashboard: React.FC = () => {
         venue: 'C.P. San Mateo · 8 pistas',
         dates: '18 – 21 Dic 2026',
         pairs: '64 / 64 parejas',
+        prize: '6.000 € en premios',
         status: 'Cuadro completo',
       },
       {
@@ -875,6 +1015,7 @@ export const ContextualDashboard: React.FC = () => {
         venue: 'A Coruña Padel Club',
         dates: '09 – 11 Ene 2027',
         pairs: '42 / 48 parejas',
+        prize: '3.500 € en premios',
         status: 'Inscripciones abiertas',
       },
       {
@@ -883,7 +1024,35 @@ export const ContextualDashboard: React.FC = () => {
         venue: '6 sedes oficiales',
         dates: 'Jornada 5 en curso',
         pairs: '128 equipos',
+        prize: 'Fase regular',
         status: 'En juego',
+      },
+    ];
+
+    const highlightedBracketMatches = [
+      {
+        id: 'org-m-1',
+        round: 'Semifinal 1ª Masc.',
+        venue: 'Central San Mateo · 19:00',
+        pairs: 'Ruiz / Navarro vs. Méndez / Castro',
+        category: 'Open Galicia Estrella',
+        status: 'En directo · 6-4, 3-2',
+      },
+      {
+        id: 'org-m-2',
+        round: 'Final 2ª Fem.',
+        venue: 'Pista 2 Coruña · 20:30',
+        pairs: 'Casal / Seoane vs. Blanco / Vázquez',
+        category: 'Copa Invierno Rías Altas',
+        status: 'Convocada',
+      },
+      {
+        id: 'org-m-3',
+        round: 'Cuartos Mixto',
+        venue: 'Sede Vigo · Mañana 18:00',
+        pairs: 'Quintana / Paz vs. Regueiro / Lago',
+        category: 'Liga Territorial',
+        status: 'Confirmado',
       },
     ];
 
@@ -970,7 +1139,7 @@ export const ContextualDashboard: React.FC = () => {
                 { tab: 'agenda' as const, path: '/gestion/reservas', icon: Calendar, label: 'Calendario' },
                 { tab: 'invoicing' as const, path: '/gestion/facturacion', icon: Receipt, label: 'Premios' },
                 { tab: 'web_editor' as const, path: '/gestion/web', icon: Globe, label: 'Mi Web' },
-                { tab: 'settings' as const, path: '/gestion/ajustes', icon: Zap, label: 'Ajustes' },
+                { tab: 'ai_agent' as const, path: '/gestion/agente-ia', icon: Bot, label: 'Agente IA' },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
@@ -1091,48 +1260,129 @@ export const ContextualDashboard: React.FC = () => {
           </div>
         </section>
 
-        {/* Lista coherente de pruebas y ligas */}
+        {/* Carrusel horizontal compacto: Cruces destacados (como Partidas en Inicio) */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
-              Próximas pruebas y ligas
-            </h2>
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                Cruces en curso
+              </h2>
+              <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#8B5CF6] dark:text-[#C4B5FD] text-[11px] font-extrabold tabular-nums shrink-0">
+                {highlightedBracketMatches.length}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigateAdmin('matches', '/gestion/partidas')}
+              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer transition-opacity whitespace-nowrap shrink-0"
+            >
+              <span>Ver cuadros</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          </div>
+
+          <AdminHorizontalScroll bleedOnMobile fadeSurface="page" trackClassName="flex gap-4 pb-1">
+            {highlightedBracketMatches.map((bm) => (
+              <button
+                key={bm.id}
+                type="button"
+                onClick={() => navigateAdmin('matches', '/gestion/partidas')}
+                className="w-[78vw] min-w-[264px] max-w-[304px] snap-start shrink-0 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/35 dark:hover:border-[#B7F229]/50 p-4 sm:p-5 text-left transition cursor-pointer space-y-3.5 shadow-2xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 tabular-nums">
+                      {bm.venue}
+                    </div>
+                    <div className="text-[15px] font-extrabold text-[#0B1A2D] dark:text-white leading-snug line-clamp-2 mt-0.5">
+                      {bm.pairs}
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[10.5px] font-extrabold shrink-0 whitespace-nowrap">
+                    {bm.round}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] text-[11.5px]">
+                  <span className="text-[#64748B] dark:text-slate-400 font-medium truncate">
+                    {bm.category}
+                  </span>
+                  <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] shrink-0 whitespace-nowrap">
+                    {bm.status}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </AdminHorizontalScroll>
+        </section>
+
+        {/* Tarjetas 3 cols coherentes con Inicio: Próximas pruebas y ligas */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <h2 className="text-[20px] leading-[26px] font-bold text-[#0B1A2D] dark:text-white tracking-tight">
+                Próximas pruebas y ligas
+              </h2>
+              <p className="text-[12px] text-[#64748B] dark:text-slate-400 mt-0.5">
+                Circuito oficial · {activeCircuitEvents.length} competiciones activas
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => navigateAdmin('tournaments', '/gestion/torneos')}
-              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <span>Ver calendario</span>
+              <span>Ver torneos</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
-          <div className={ADMIN_DIVIDER_LIST_CLASS}>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
             {activeCircuitEvents.map((ev) => (
               <button
                 key={ev.id}
                 type="button"
                 onClick={() => navigateAdmin('tournaments', '/gestion/torneos')}
-                className="w-full text-left p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5F7F8]/70 dark:hover:bg-[#132A45]/40 transition cursor-pointer"
+                className="w-full min-w-0 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs cursor-pointer transition hover:border-[#0B1A2D]/35 dark:hover:border-white/30 text-left active:scale-[0.99] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-3"
               >
-                <div className="space-y-1 min-w-0">
-                  <div className="font-bold text-sm text-[#0B1A2D] dark:text-white">{ev.name}</div>
-                  <div className="text-xs text-[#64748B] dark:text-slate-400 tabular-nums">
-                    {ev.venue} · {ev.dates}
+                <div className="flex items-start justify-between gap-3 min-w-0">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-[#C4B5FD] text-[12px] font-bold tracking-tight shrink-0 whitespace-nowrap tabular-nums">
+                        <Calendar className="w-3 h-3 text-[#8B5CF6] shrink-0" />
+                        <span>{ev.dates}</span>
+                      </span>
+                    </div>
+                    <h4 className="text-[15.5px] sm:text-[16px] font-bold text-[#0B1A2D] dark:text-white break-words leading-snug">
+                      {ev.name}
+                    </h4>
+                    <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-300 truncate leading-snug inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{ev.venue}</span>
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col items-end justify-between gap-1 shrink-0">
+                    <span className="text-[13.5px] font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
+                      {ev.pairs}
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${
+                        ev.status === 'En juego' || ev.status === 'Cuadro completo'
+                          ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
+                          : 'bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
+                      }`}
+                    >
+                      {ev.status}
+                    </span>
                   </div>
                 </div>
-                <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
-                  <span className="text-xs font-extrabold text-[#0B1A2D] dark:text-white tabular-nums">
-                    {ev.pairs}
-                  </span>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                      ev.status === 'En juego' || ev.status === 'Cuadro completo'
-                        ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
-                        : 'bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200'
-                    }`}
-                  >
-                    {ev.status}
+
+                <div className="flex items-center justify-between pt-2.5 border-t border-[#E5E7EB] dark:border-[#1A314D] text-[12px]">
+                  <span className="font-medium text-[#64748B] dark:text-slate-400">{ev.prize}</span>
+                  <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
+                    <span>Abrir cuadro</span>
+                    <ArrowRight className="w-3 h-3" />
                   </span>
                 </div>
               </button>

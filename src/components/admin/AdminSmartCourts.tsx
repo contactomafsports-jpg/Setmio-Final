@@ -18,11 +18,12 @@ import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
   ADMIN_CARD_CLASS,
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
-  ADMIN_TABS_TRACK,
-  ADMIN_TAB_ACTIVE,
-  ADMIN_TAB_INACTIVE,
+  AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
 } from './AdminUI';
@@ -172,35 +173,43 @@ export const AdminSmartCourts: React.FC = () => {
             Dispositivos vinculados a pistas ({filteredDevices.length})
           </h2>
 
-          <div className={`${ADMIN_TABS_TRACK} grid-cols-3 text-xs`}>
+          <AdminHorizontalScroll
+            fadeSurface="page"
+            bleedOnMobile
+            activeKey={filterType}
+            trackClassName="flex items-center gap-2"
+          >
             <button
               type="button"
+              aria-pressed={filterType === 'all'}
               onClick={() => setFilterType('all')}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-full font-bold transition cursor-pointer tabular-nums ${
-                filterType === 'all' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+              className={`${ADMIN_CHIP_BASE} ${
+                filterType === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               Todos ({venueDevices.length})
             </button>
             <button
               type="button"
+              aria-pressed={filterType === 'light_relay'}
               onClick={() => setFilterType('light_relay')}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-full font-bold transition cursor-pointer ${
-                filterType === 'light_relay' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+              className={`${ADMIN_CHIP_BASE} ${
+                filterType === 'light_relay' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               Luces
             </button>
             <button
               type="button"
+              aria-pressed={filterType === 'pin_pad_lock'}
               onClick={() => setFilterType('pin_pad_lock')}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-full font-bold transition cursor-pointer ${
-                filterType === 'pin_pad_lock' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+              className={`${ADMIN_CHIP_BASE} ${
+                filterType === 'pin_pad_lock' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               Cerraduras PIN
             </button>
-          </div>
+          </AdminHorizontalScroll>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

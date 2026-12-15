@@ -2,7 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { checkPermission } from '../../lib/permissions';
 import { AdminSectionHeader } from './AdminSectionHeader';
-import { AdminHorizontalScroll } from './AdminUI';
+import {
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
+  AdminHorizontalScroll,
+} from './AdminUI';
 import {
   AiChannelId,
   AiConversacion,
@@ -785,12 +790,9 @@ export function AdminAIAgent() {
         }
       />
 
-      {/* Navegación interna minimalista */}
-      <nav
-        aria-label="Secciones de Agente IA"
-        className="pb-3 border-b border-slate-200/80 dark:border-[#1A314D]"
-      >
-        <AdminHorizontalScroll fadeSurface="page" activeKey={activeSubTab} trackClassName="flex items-center gap-1.5">
+      {/* Navegación interna estilo global */}
+      <nav aria-label="Secciones de Agente IA">
+        <AdminHorizontalScroll fadeSurface="page" bleedOnMobile activeKey={activeSubTab} trackClassName="flex items-center gap-2">
           {subTabs.map((tab) => {
             const isActive = activeSubTab === tab.id;
             return (
@@ -800,10 +802,8 @@ export function AdminAIAgent() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveSubTab(tab.id)}
-                className={`min-h-[38px] px-4 py-2 rounded-full text-xs sm:text-[13px] font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
-                  isActive
-                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#0E2239]'
+                className={`${ADMIN_CHIP_BASE} ${
+                  isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
                 <span>{tab.label}</span>

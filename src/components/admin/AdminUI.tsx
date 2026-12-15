@@ -485,7 +485,7 @@ export const AdminHorizontalScroll: React.FC<{
       const elLeft = elRect.left - containerRect.left + container.scrollLeft;
       const elRight = elLeft + elRect.width;
 
-      const leftReserve = 36;
+      const leftReserve = 44;
       const rightReserve = 48;
       const visibleLeft = container.scrollLeft + (container.scrollLeft > 8 ? leftReserve : 8);
       const visibleRight = container.scrollLeft + container.clientWidth - rightReserve;
@@ -580,43 +580,47 @@ export const AdminHorizontalScroll: React.FC<{
   const fadeColors =
     fadeSurface === 'card'
       ? {
-          left: 'from-white via-white/90 to-transparent dark:from-[#0E2239] dark:via-[#0E2239]/90 dark:to-transparent',
-          right: 'from-white via-white/90 to-transparent dark:from-[#0E2239] dark:via-[#0E2239]/90 dark:to-transparent',
+          left: 'from-white via-white/95 via-40% to-transparent dark:from-[#0E2239] dark:via-[#0E2239]/95 dark:via-40% dark:to-transparent',
+          right: 'from-white via-white/95 via-40% to-transparent dark:from-[#0E2239] dark:via-[#0E2239]/95 dark:via-40% dark:to-transparent',
         }
       : fadeSurface === 'track'
         ? {
-            left: 'from-[#E5E7EB] via-[#E5E7EB]/90 to-transparent dark:from-[#071220] dark:via-[#071220]/90 dark:to-transparent',
-            right: 'from-[#E5E7EB] via-[#E5E7EB]/90 to-transparent dark:from-[#071220] dark:via-[#071220]/90 dark:to-transparent',
+            left: 'from-[#E5E7EB] via-[#E5E7EB]/95 via-40% to-transparent dark:from-[#071220] dark:via-[#071220]/95 dark:via-40% dark:to-transparent',
+            right: 'from-[#E5E7EB] via-[#E5E7EB]/95 via-40% to-transparent dark:from-[#071220] dark:via-[#071220]/95 dark:via-40% dark:to-transparent',
           }
         : fadeSurface === 'deep'
           ? {
-              left: 'from-[#0B1A2D] via-[#0B1A2D]/90 to-transparent',
-              right: 'from-[#0B1A2D] via-[#0B1A2D]/90 to-transparent',
+              left: 'from-[#0B1A2D] via-[#0B1A2D]/95 via-40% to-transparent',
+              right: 'from-[#0B1A2D] via-[#0B1A2D]/95 via-40% to-transparent',
             }
           : {
-              left: 'from-[#F5F7F8] via-[#F5F7F8]/90 to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/90 dark:to-transparent',
-              right: 'from-[#F5F7F8] via-[#F5F7F8]/90 to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/90 dark:to-transparent',
+              left: 'from-[#F5F7F8] via-[#F5F7F8]/95 via-40% to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/95 dark:via-40% dark:to-transparent',
+              right: 'from-[#F5F7F8] via-[#F5F7F8]/95 via-40% to-transparent dark:from-[#0B1A2D] dark:via-[#0B1A2D]/95 dark:via-40% dark:to-transparent',
             };
 
   return (
     <div className={`relative min-w-0 ${bleedOnMobile ? '-mx-4 sm:mx-0' : ''} ${className}`}>
       <div
         ref={containerRef}
-        className={`overflow-x-auto hide-scrollbar overscroll-x-contain ${
-          bleedOnMobile ? 'pl-4 pr-12 sm:pl-0 sm:pr-14' : canScrollRight ? 'pr-10' : ''
-        } ${trackClassName}`}
+        className="overflow-x-auto hide-scrollbar overscroll-x-contain"
       >
-        {children}
+        <div
+          className={`min-w-full w-max ${
+            bleedOnMobile ? 'pl-4 pr-10 sm:pl-0 sm:pr-12' : canScrollRight ? 'pr-10' : ''
+          } ${trackClassName}`}
+        >
+          {children}
+        </div>
       </div>
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 left-0 w-7 sm:w-9 bg-gradient-to-r ${fadeColors.left} transition-opacity duration-150 ${
+        className={`pointer-events-none absolute inset-y-0 left-0 w-8 sm:w-11 bg-gradient-to-r ${fadeColors.left} transition-opacity duration-150 ${
           canScrollLeft ? 'opacity-100' : 'opacity-0'
         }`}
       />
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 right-0 w-7 sm:w-9 bg-gradient-to-l ${fadeColors.right} transition-opacity duration-150 ${
+        className={`pointer-events-none absolute inset-y-0 right-0 w-8 sm:w-11 bg-gradient-to-l ${fadeColors.right} transition-opacity duration-150 ${
           canScrollRight ? 'opacity-100' : 'opacity-0'
         }`}
       />

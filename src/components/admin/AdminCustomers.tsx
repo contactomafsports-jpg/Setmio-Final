@@ -40,15 +40,15 @@ import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
   ADMIN_FORM_ERROR_CLASS,
   ADMIN_FORM_HELPER_CLASS,
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_FORM_SECTION_CLASS,
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
-  ADMIN_TABS_TRACK,
-  ADMIN_TAB_ACTIVE,
-  ADMIN_TAB_INACTIVE,
   AdminConfirmModal,
   AdminFormSheet,
   AdminHorizontalScroll,
@@ -1215,42 +1215,47 @@ export const AdminCustomers: React.FC<{
       />
 
       {/* Selector de Pestañas Consistente con el Sistema de Diseño Global */}
-      <div className="p-1 bg-slate-100 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] rounded-full grid grid-cols-2 gap-1 w-full sm:w-fit sm:inline-grid text-xs sm:text-sm select-none shadow-2xs">
+      <AdminHorizontalScroll
+        fadeSurface="page"
+        bleedOnMobile
+        activeKey={crmSubTab}
+        trackClassName="flex items-center gap-2"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={crmSubTab === 'members'}
           onClick={() => {
             setCrmSubTab('members');
             if (typeof window !== 'undefined') {
               window.history.pushState({}, '', buildClubAdminPath('/gestion/clientes', currentTenant.slug));
             }
           }}
-          className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-            crmSubTab === 'members'
-              ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+          className={`${ADMIN_CHIP_BASE} ${
+            crmSubTab === 'members' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
           }`}
         >
-          <Users className="w-4 h-4 shrink-0" />
+          <Users className="w-3.5 h-3.5 shrink-0" />
           <span>Clientes ({venueScopedCustomers.length})</span>
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={crmSubTab === 'groups'}
           onClick={() => {
             setCrmSubTab('groups');
             if (typeof window !== 'undefined') {
               window.history.pushState({}, '', buildClubAdminPath('/gestion/clientes/grupos', currentTenant.slug));
             }
           }}
-          className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-            crmSubTab === 'groups'
-              ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
+          className={`${ADMIN_CHIP_BASE} ${
+            crmSubTab === 'groups' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
           }`}
         >
-          <MessageCircle className="w-4 h-4 shrink-0" />
+          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
           <span>Grupos ({venueScopedGroups.length})</span>
         </button>
-      </div>
+      </AdminHorizontalScroll>
 
       {/* VISTA 1: DIRECTORIO DE CLIENTES */}
       {crmSubTab === 'members' && (
@@ -1289,7 +1294,7 @@ export const AdminCustomers: React.FC<{
           />
 
           {/* Cabecera Fija (Sticky) para Búsqueda y Filtros a Ancho Completo */}
-          <div className="sticky top-[52px] sm:top-[56px] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-slate-50/90 dark:bg-[#0B1A2D]/90 backdrop-blur-md border-b border-slate-200/70 dark:border-white/10 transition-colors">
+          <div className="sticky top-[52px] sm:top-[56px] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-white/10 transition-colors">
             <div className="flex flex-col gap-2.5 w-full">
               <div className="relative w-full">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -1302,15 +1307,13 @@ export const AdminCustomers: React.FC<{
                 />
               </div>
 
-              <AdminHorizontalScroll fadeSurface="page" activeKey={filterType} trackClassName="flex items-center gap-2">
+              <AdminHorizontalScroll fadeSurface="page" bleedOnMobile activeKey={filterType} trackClassName="flex items-center gap-2">
                 <button
                   type="button"
                   aria-pressed={filterType === 'all'}
                   onClick={() => setFilterType('all')}
-                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap shrink-0 tabular-nums ${
-                    filterType === 'all'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
-                      : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                  className={`${ADMIN_CHIP_BASE} ${
+                    filterType === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
                   Todos ({venueScopedCustomers.length})
@@ -1319,10 +1322,8 @@ export const AdminCustomers: React.FC<{
                   type="button"
                   aria-pressed={filterType === 'members'}
                   onClick={() => setFilterType('members')}
-                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap shrink-0 tabular-nums ${
-                    filterType === 'members'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
-                      : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                  className={`${ADMIN_CHIP_BASE} ${
+                    filterType === 'members' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
                   Socios ({venueScopedCustomers.filter((c) => c.isMember).length})
@@ -1331,10 +1332,8 @@ export const AdminCustomers: React.FC<{
                   type="button"
                   aria-pressed={filterType === 'non_members'}
                   onClick={() => setFilterType('non_members')}
-                  className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap shrink-0 tabular-nums ${
-                    filterType === 'non_members'
-                      ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
-                      : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                  className={`${ADMIN_CHIP_BASE} ${
+                    filterType === 'non_members' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                   }`}
                 >
                   No socios ({venueScopedCustomers.filter((c) => !c.isMember).length})
@@ -1533,7 +1532,7 @@ export const AdminCustomers: React.FC<{
               />
 
               {/* Cabecera Fija (Sticky) para Búsqueda y Filtros de Grupo a Ancho Completo */}
-              <div className="sticky top-[52px] sm:top-[56px] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-slate-50/90 dark:bg-[#0B1A2D]/90 backdrop-blur-md border-b border-slate-200/70 dark:border-white/10 transition-colors">
+              <div className="sticky top-[52px] sm:top-[56px] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-3 bg-[#F5F7F8]/95 dark:bg-[#0B1A2D]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-white/10 transition-colors">
                 <div className="flex flex-col gap-2.5 w-full">
                   <div className="relative w-full">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -1546,7 +1545,7 @@ export const AdminCustomers: React.FC<{
                     />
                   </div>
 
-                  <AdminHorizontalScroll fadeSurface="page" activeKey={groupCategoryFilter} trackClassName="flex items-center gap-2">
+                  <AdminHorizontalScroll fadeSurface="page" bleedOnMobile activeKey={groupCategoryFilter} trackClassName="flex items-center gap-2">
                     {[
                       { id: 'all', label: `Todos (${venueScopedGroups.length})` },
                       { id: 'level', label: 'Nivel ELO' },
@@ -1559,10 +1558,8 @@ export const AdminCustomers: React.FC<{
                         type="button"
                         aria-pressed={groupCategoryFilter === cat.id}
                         onClick={() => setGroupCategoryFilter(cat.id as any)}
-                        className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer text-center whitespace-nowrap shrink-0 tabular-nums ${
-                          groupCategoryFilter === cat.id
-                            ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-2xs'
-                            : 'bg-white/80 dark:bg-[#0E2239]/80 border border-slate-200/80 dark:border-[#1A314D] text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white'
+                        className={`${ADMIN_CHIP_BASE} ${
+                          groupCategoryFilter === cat.id ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                         }`}
                       >
                         {cat.label}
@@ -2148,22 +2145,30 @@ export const AdminCustomers: React.FC<{
         {selectedGroupForAction && (
           <div className="space-y-4">
             {/* Sub-tabs: Lista Actual vs Gestión Masiva */}
-            <div className={`${ADMIN_TABS_TRACK} w-full grid grid-cols-2`}>
+            <AdminHorizontalScroll fadeSurface="card" activeKey={groupMembersTab} trackClassName="flex items-center gap-2">
               <button
                 type="button"
+                role="tab"
+                aria-selected={groupMembersTab === 'current'}
                 onClick={() => setGroupMembersTab('current')}
-                className={groupMembersTab === 'current' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE}
+                className={`${ADMIN_CHIP_BASE} ${
+                  groupMembersTab === 'current' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                }`}
               >
                 Miembros Actuales ({selectedGroupForAction.playerNames.length})
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={groupMembersTab === 'bulk'}
                 onClick={() => setGroupMembersTab('bulk')}
-                className={groupMembersTab === 'bulk' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE}
+                className={`${ADMIN_CHIP_BASE} ${
+                  groupMembersTab === 'bulk' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                }`}
               >
                 Añadir / Quitar en Lote
               </button>
-            </div>
+            </AdminHorizontalScroll>
 
             {/* TAB 1: Lista de Miembros Actuales */}
             {groupMembersTab === 'current' && (

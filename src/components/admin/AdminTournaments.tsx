@@ -57,9 +57,6 @@ import {
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
   ADMIN_SEARCH_INPUT_CLASS,
-  ADMIN_TABS_TRACK,
-  ADMIN_TAB_ACTIVE,
-  ADMIN_TAB_INACTIVE,
   AdminCollapsibleTitle,
   AdminFormSheet,
   AdminHorizontalScroll,
@@ -1609,27 +1606,36 @@ export const AdminTournaments: React.FC = () => {
             ]}
           />
 
-          {/* Selector de Pestañas con contadores */}
-          <div className={`${ADMIN_TABS_TRACK} grid grid-cols-2 w-full sm:w-fit sm:inline-grid text-xs sm:text-sm`}>
+          {/* Pestañas principales estilo global sin contenedor exterior */}
+          <AdminHorizontalScroll
+            fadeSurface="page"
+            bleedOnMobile
+            activeKey={activeTab}
+            trackClassName="flex items-center gap-2"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'tournaments'}
               onClick={() => setActiveTab('tournaments')}
-              className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition text-center cursor-pointer whitespace-nowrap tabular-nums ${
-                activeTab === 'tournaments' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+              className={`${ADMIN_CHIP_BASE} ${
+                activeTab === 'tournaments' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               Competiciones ({filteredTournaments.length})
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'rankings'}
               onClick={() => setActiveTab('rankings')}
-              className={`min-h-[40px] px-4 py-2 rounded-full font-bold transition text-center cursor-pointer whitespace-nowrap tabular-nums ${
-                activeTab === 'rankings' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+              className={`${ADMIN_CHIP_BASE} ${
+                activeTab === 'rankings' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
               }`}
             >
               Rankings ({rankings.length})
             </button>
-          </div>
+          </AdminHorizontalScroll>
 
           {activeTab === 'tournaments' && (
             <div className="space-y-5">
@@ -1648,6 +1654,7 @@ export const AdminTournaments: React.FC = () => {
 
                 <AdminHorizontalScroll
                   fadeSurface="page"
+                  bleedOnMobile
                   activeKey={statusFilter}
                   trackClassName="flex items-center gap-2"
                 >
@@ -2106,42 +2113,40 @@ export const AdminTournaments: React.FC = () => {
             </div>
           </div>
 
-          {/* Pestañas globales fuera de la primera sección, sin contenedor y directamente sobre la información */}
-          <div className="w-full sm:w-fit max-w-full">
-            <AdminHorizontalScroll
-              fadeSurface="track"
-              activeKey={detailSubTab}
-              className={`${ADMIN_TABS_TRACK} w-full sm:w-fit max-w-full overflow-hidden text-xs sm:text-sm`}
-              trackClassName="flex items-center gap-1"
-            >
-              {[
-                { id: 'resumen' as const, label: 'Resumen', icon: Award },
-                { id: 'inscripciones' as const, label: `Inscripciones (${realTotalPairs})`, icon: Users },
-                { id: 'cuadros' as const, label: 'Cuadros', icon: GitBranch },
-                { id: 'partidos' as const, label: `Partidos (${tournamentBrackets.length})`, icon: Clock },
-                { id: 'bases' as const, label: 'Bases', icon: FileText },
-                { id: 'ajustes' as const, label: 'Ajustes', icon: Settings },
-              ].map((tab) => {
-                const Icon = tab.icon;
-                const isActive = detailSubTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setDetailSubTab(tab.id)}
-                    className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-full font-bold transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0 tabular-nums ${
-                      isActive ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5 shrink-0" />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </AdminHorizontalScroll>
-          </div>
+          {/* Pestañas píldora globales fuera de la primera sección, sin contenedor encima, desplazables con activa visible */}
+          <AdminHorizontalScroll
+            fadeSurface="page"
+            bleedOnMobile
+            activeKey={detailSubTab}
+            trackClassName="flex items-center gap-2"
+          >
+            {[
+              { id: 'resumen' as const, label: 'Resumen', icon: Award },
+              { id: 'inscripciones' as const, label: `Inscripciones (${realTotalPairs})`, icon: Users },
+              { id: 'cuadros' as const, label: 'Cuadros', icon: GitBranch },
+              { id: 'partidos' as const, label: `Partidos (${tournamentBrackets.length})`, icon: Clock },
+              { id: 'bases' as const, label: 'Bases', icon: FileText },
+              { id: 'ajustes' as const, label: 'Ajustes', icon: Settings },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = detailSubTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setDetailSubTab(tab.id)}
+                  className={`${ADMIN_CHIP_BASE} ${
+                    isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </AdminHorizontalScroll>
 
           {/* 1. RESUMEN */}
           {detailSubTab === 'resumen' && (
@@ -2304,7 +2309,9 @@ export const AdminTournaments: React.FC = () => {
                 </div>
                 <AdminHorizontalScroll
                   fadeSurface="page"
+                  bleedOnMobile
                   activeKey={inscriptionCategoryFilter}
+                  className="sm:min-w-0 sm:flex-1"
                   trackClassName="flex items-center gap-2"
                 >
                   <button
@@ -2481,8 +2488,10 @@ export const AdminTournaments: React.FC = () => {
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <AdminHorizontalScroll
                   fadeSurface="page"
+                  bleedOnMobile
                   activeKey={activeCategoryName}
-                  trackClassName="flex items-center gap-2 py-0.5"
+                  className="lg:min-w-0 lg:flex-1"
+                  trackClassName="flex items-center gap-2"
                 >
                   {selectedTournament.categories.map((cat) => (
                     <button
@@ -2499,29 +2508,29 @@ export const AdminTournaments: React.FC = () => {
                   ))}
                 </AdminHorizontalScroll>
 
-                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                  <div className={ADMIN_TABS_TRACK}>
-                    <button
-                      type="button"
-                      onClick={() => setBracketViewMode('horizontal')}
-                      className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                        bracketViewMode === 'horizontal' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
-                      }`}
-                    >
-                      <GitBranch className="w-3.5 h-3.5" />
-                      <span>Cuadro Horizontal</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBracketViewMode('list')}
-                      className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                        bracketViewMode === 'list' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
-                      }`}
-                    >
-                      <List className="w-3.5 h-3.5" />
-                      <span>Formato Lista</span>
-                    </button>
-                  </div>
+                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+                  <button
+                    type="button"
+                    aria-pressed={bracketViewMode === 'horizontal'}
+                    onClick={() => setBracketViewMode('horizontal')}
+                    className={`${ADMIN_CHIP_BASE} ${
+                      bracketViewMode === 'horizontal' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                    }`}
+                  >
+                    <GitBranch className="w-3.5 h-3.5" />
+                    <span>Cuadro Horizontal</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={bracketViewMode === 'list'}
+                    onClick={() => setBracketViewMode('list')}
+                    className={`${ADMIN_CHIP_BASE} ${
+                      bracketViewMode === 'list' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                    }`}
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    <span>Formato Lista</span>
+                  </button>
 
                   <button
                     type="button"
@@ -2755,7 +2764,7 @@ export const AdminTournaments: React.FC = () => {
                           key={label}
                           type="button"
                           onClick={() => scrollBracketToRound(idx)}
-                          className="min-h-[34px] px-3 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-[#B7F229]/25 dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 whitespace-nowrap cursor-pointer transition shrink-0"
+                          className={`${ADMIN_CHIP_BASE} ${ADMIN_CHIP_INACTIVE}`}
                         >
                           {label}
                         </button>
@@ -3311,7 +3320,9 @@ export const AdminTournaments: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <AdminHorizontalScroll
                   fadeSurface="page"
+                  bleedOnMobile
                   activeKey={scheduleStatusFilter}
+                  className="sm:min-w-0 sm:flex-1"
                   trackClassName="flex items-center gap-2"
                 >
                   {[

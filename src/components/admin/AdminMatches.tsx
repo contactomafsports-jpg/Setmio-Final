@@ -30,6 +30,9 @@ import {
 import { NewMatchModal } from './NewMatchModal';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
   AdminCollapsibleTitle,
   AdminConfirmModal,
   AdminHorizontalScroll,
@@ -1659,52 +1662,55 @@ export const AdminMatches: React.FC = () => {
           </button>
         </div>
 
-        {/* Fila 2: Pestañas de estado simétricas y cómodas en 360px */}
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-slate-100/90 dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] w-full">
+        {/* Fila 2: Pestañas de estado unificadas (misma línea de píldoras que toda la app) */}
+        <AdminHorizontalScroll
+          fadeSurface="page"
+          bleedOnMobile
+          activeKey={statusFilter}
+          trackClassName="flex items-center gap-2"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={statusFilter === 'all'}
             onClick={() => setStatusFilter('all')}
-            className={`w-full min-h-[40px] px-2 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm transition cursor-pointer font-bold flex items-center justify-center gap-1 text-center min-w-0 ${
-              statusFilter === 'all'
-                ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            className={`${ADMIN_CHIP_BASE} ${
+              statusFilter === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
             }`}
           >
-            <span>Todas</span>
-            <span className="text-[11px] opacity-75 tabular-nums shrink-0">({venueFilteredMatches.length})</span>
+            <span>Todas ({venueFilteredMatches.length})</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={statusFilter === 'open'}
             onClick={() => setStatusFilter('open')}
-            className={`w-full min-h-[40px] px-2 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm transition cursor-pointer font-bold flex items-center justify-center gap-1 text-center min-w-0 ${
-              statusFilter === 'open'
-                ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            className={`${ADMIN_CHIP_BASE} ${
+              statusFilter === 'open' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
             }`}
           >
-            <span>Buscando</span>
-            <span className="text-[11px] opacity-75 tabular-nums shrink-0">({venueFilteredMatches.filter((m) => m.players.length < 4).length})</span>
+            <span>Buscando ({venueFilteredMatches.filter((m) => m.players.length < 4).length})</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={statusFilter === 'full'}
             onClick={() => setStatusFilter('full')}
-            className={`w-full min-h-[40px] px-2 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm transition cursor-pointer font-bold flex items-center justify-center gap-1 text-center min-w-0 ${
-              statusFilter === 'full'
-                ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D] shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            className={`${ADMIN_CHIP_BASE} ${
+              statusFilter === 'full' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
             }`}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0" />
-            <span>Completa</span>
-            <span className="text-[11px] opacity-75 tabular-nums shrink-0">({fullMatchesCount})</span>
+            <span>Completa ({fullMatchesCount})</span>
           </button>
-        </div>
+        </AdminHorizontalScroll>
 
         {/* Fila 3: Filtro local de fecha */}
         <AdminHorizontalScroll
           fadeSurface="page"
+          bleedOnMobile
           activeKey={dateFilter}
-          trackClassName="flex items-center gap-2 pb-0.5"
+          trackClassName="flex items-center gap-2"
         >
           {[
             { id: 'all' as const, label: 'Todas las fechas' },
@@ -1719,10 +1725,8 @@ export const AdminMatches: React.FC = () => {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setDateFilter(opt.id)}
-                className={`min-h-[36px] px-3.5 py-1 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer border ${
-                  active
-                    ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
-                    : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D] hover:text-[#0B1A2D] dark:hover:text-white'
+                className={`${ADMIN_CHIP_BASE} ${
+                  active ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                 }`}
               >
                 {opt.label}

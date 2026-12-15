@@ -18,7 +18,15 @@ import {
   FileText,
   Receipt,
 } from 'lucide-react';
-import { AdminCollapsibleTitle, AdminKPIStrip, useScrollResetOnOpen } from './AdminUI';
+import {
+  ADMIN_CHIP_ACTIVE,
+  ADMIN_CHIP_BASE,
+  ADMIN_CHIP_INACTIVE,
+  AdminCollapsibleTitle,
+  AdminHorizontalScroll,
+  AdminKPIStrip,
+  useScrollResetOnOpen,
+} from './AdminUI';
 import { AdminDocumentViewer, AdminDocumentPayload } from './AdminDocumentViewer';
 
 export interface AdminMemberData {
@@ -370,35 +378,39 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         ]}
       />
 
-      {/* 4 Pestañas limpias */}
-      <nav
-        aria-label="Secciones de la ficha de cliente"
-        className="grid grid-cols-4 border-b border-slate-200/80 dark:border-white/10"
-      >
-        {(
-          [
-            { id: 'actividad', label: 'Actividad' },
-            { id: 'pagos', label: 'Pagos' },
-            { id: 'notas', label: 'Notas' },
-            { id: 'datos', label: 'Datos' },
-          ] as { id: ProfileTab; label: string }[]
-        ).map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[44px] py-3 text-xs sm:text-sm font-bold text-center border-b-2 transition cursor-pointer ${
-                isActive
-                  ? 'border-[#0B1A2D] dark:border-[#B7F229] text-[#0B1A2D] dark:text-white'
-                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      {/* Pestañas píldora estilo global desplazables */}
+      <nav aria-label="Secciones de la ficha de cliente">
+        <AdminHorizontalScroll
+          fadeSurface="page"
+          bleedOnMobile
+          activeKey={activeTab}
+          trackClassName="flex items-center gap-2"
+        >
+          {(
+            [
+              { id: 'actividad', label: 'Actividad' },
+              { id: 'pagos', label: 'Pagos' },
+              { id: 'notas', label: 'Notas' },
+              { id: 'datos', label: 'Datos' },
+            ] as { id: ProfileTab; label: string }[]
+          ).map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.id)}
+                className={`${ADMIN_CHIP_BASE} ${
+                  isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </AdminHorizontalScroll>
       </nav>
 
       {/* CONTENIDO DE PESTAÑA */}
