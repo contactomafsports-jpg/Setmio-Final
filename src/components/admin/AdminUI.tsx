@@ -149,7 +149,8 @@ interface AdminShellState {
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'setmio_admin_sidebar_collapsed';
 
 interface AdminShellContextValue extends AdminShellState {
-  setHeaderSync: (patch: Partial<AdminShellState>) => void;
+  setHeaderSync: (patch: Partial<AdminShellState>, owner?: symbol) => void;
+  clearHeaderSync: (owner: symbol) => void;
   setHasEmbeddedDetail: (active: boolean) => void;
   isSidebarCollapsed: boolean;
   toggleSidebarCollapsed: () => void;
@@ -169,10 +170,131 @@ const DEFAULT_SHELL_STATE: AdminShellState = {
 const AdminShellContext = createContext<AdminShellContextValue>({
   ...DEFAULT_SHELL_STATE,
   setHeaderSync: () => {},
+  clearHeaderSync: () => {},
   setHasEmbeddedDetail: () => {},
   isSidebarCollapsed: false,
   toggleSidebarCollapsed: () => {},
 });
+
+export function computeIsHeaderTitleCollapsed(targetEl: HTMLElement | null): boolean {
+  if (typeof window === 'undefined' || !targetEl || !targetEl.isConnected) return false;
+  const headerEl = document.querySelector<HTMLElement>('[data-admin-header="true"]');
+  const headerRect = headerEl?.getBoundingClientRect();
+  const headerBottom =
+    headerRect && headerRect.height > 0 ? Math.max(40, headerRect.bottom) : 56;
+  const headingEl = targetEl.matches('h1,h2,h3')
+    ? targetEl
+    : targetEl.querySelector<HTMLElement>('h1') || targetEl;
+  const rect = headingEl.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) return false;
+  // Solo colapsar cuando el título grande ha salido por completo por encima de la barra fija
+  return rect.bottom <= headerBottom - 1;
+}
+
+export function useHeaderCollapseObserver(
+  targetRef: React.RefObject<HTMLElement | null>,
+  enabled: boolean,
+  onChange: (collapsed: boolean) => void,
+  syncKey?: string | number | boolean
+) {
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  useLayoutEffect(() => {
+    if (!enabled) return;
+    const el = targetRef.current;
+    if (!el) return;
+
+    let lastValue: boolean | null = null;
+    let rafId: number | null = null;
+    let cancelled = false;
+
+    const evaluate = () => {
+      if (cancelled) return;
+      const currentEl = targetRef.current;
+      if (!currentEl) return;
+      const next = computeIsHeaderTitleCollapsed(currentEl);
+      if (next !== lastValue) {
+        lastValue = next;
+        onChangeRef.current(next);
+      }
+    };
+
+    const scheduleEvaluate = () => {
+      evaluate();
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        evaluate();
+      });
+    };
+
+    evaluate();
+    const r1 = requestAnimationFrame(() => {
+      evaluate();
+      requestAnimationFrame(evaluate);
+    });
+    const t1 = window.setTimeout(evaluate, 60);
+    const t2 = window.setTimeout(evaluate, 180);
+    const t3 = window.setTimeout(evaluate, 350);
+
+    const onWindowScroll = () => evaluate();
+    const onDocumentScroll = (e: Event) => {
+      const target = e.target;
+      if (
+        target === document ||
+        target === document.documentElement ||
+        target === document.body
+      ) {
+        evaluate();
+      }
+    };
+
+    window.addEventListener('scroll', onWindowScroll, { passive: true });
+    document.addEventListener('scroll', onDocumentScroll, { passive: true, capture: true });
+    window.addEventListener('resize', scheduleEvaluate, { passive: true });
+    window.addEventListener('pageshow', scheduleEvaluate);
+
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(scheduleEvaluate, {
+        root: null,
+        rootMargin: '-56px 0px 0px 0px',
+        threshold: [0, 0.25, 0.5, 0.75, 1],
+      });
+      io.observe(el);
+    }
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(scheduleEvaluate);
+      ro.observe(el);
+      const headerEl = document.querySelector<HTMLElement>('[data-admin-header="true"]');
+      if (headerEl) ro.observe(headerEl);
+    }
+
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) evaluate();
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(r1);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+      window.removeEventListener('scroll', onWindowScroll);
+      document.removeEventListener('scroll', onDocumentScroll, true);
+      window.removeEventListener('resize', scheduleEvaluate);
+      window.removeEventListener('pageshow', scheduleEvaluate);
+      io?.disconnect();
+      ro?.disconnect();
+    };
+  }, [targetRef, enabled, syncKey]);
+}
 
 export const AdminShellProvider: React.FC<{
   adminTab: AdminTab;
@@ -182,6 +304,14 @@ export const AdminShellProvider: React.FC<{
   const primaryKey = primaryTabIds?.join(',') || '';
   const primaryTabIdsRef = useRef(primaryTabIds);
   primaryTabIdsRef.current = primaryTabIds;
+
+  const activeOwnerRef = useRef<symbol | null>(null);
+  const lastRouteKeyRef = useRef<string>(`${adminTab}:${primaryKey}`);
+  const currentRouteKey = `${adminTab}:${primaryKey}`;
+  if (lastRouteKeyRef.current !== currentRouteKey) {
+    lastRouteKeyRef.current = currentRouteKey;
+    activeOwnerRef.current = null;
+  }
 
   const [state, setState] = useState<AdminShellState>(() => ({
     ...DEFAULT_SHELL_STATE,
@@ -211,6 +341,7 @@ export const AdminShellProvider: React.FC<{
   }, []);
 
   useLayoutEffect(() => {
+    if (activeOwnerRef.current !== null) return;
     setState((prev) => {
       const nextArchetype = getAdminPageArchetype(adminTab, false, null, primaryTabIdsRef.current);
       if (
@@ -240,7 +371,17 @@ export const AdminShellProvider: React.FC<{
   }, [adminTab, primaryKey]);
 
   const setHeaderSync = useCallback(
-    (patch: Partial<AdminShellState>) => {
+    (patch: Partial<AdminShellState>, owner?: symbol) => {
+      if (owner) {
+        const keys = Object.keys(patch);
+        const isOnlyCollapseUpdate = keys.length === 1 && keys[0] === 'isTitleCollapsed';
+        if (isOnlyCollapseUpdate && activeOwnerRef.current && activeOwnerRef.current !== owner) {
+          return;
+        }
+        if (!isOnlyCollapseUpdate) {
+          activeOwnerRef.current = owner;
+        }
+      }
       setState((prev) => {
         const next: AdminShellState = { ...prev, ...patch };
         next.pageArchetype = getAdminPageArchetype(
@@ -273,6 +414,40 @@ export const AdminShellProvider: React.FC<{
     [adminTab, primaryKey]
   );
 
+  const clearHeaderSync = useCallback(
+    (owner: symbol) => {
+      if (activeOwnerRef.current !== owner) return;
+      activeOwnerRef.current = null;
+      setState((prev) => {
+        const nextArchetype = getAdminPageArchetype(adminTab, false, null, primaryTabIdsRef.current);
+        if (
+          prev.stickyTitle === '' &&
+          !prev.isTitleCollapsed &&
+          !prev.hasEmbeddedDetail &&
+          !prev.heroOverlayHeader &&
+          prev.pageArchetypeOverride === null &&
+          prev.backAction === null &&
+          prev.statusBadge === null &&
+          prev.pageArchetype === nextArchetype
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          stickyTitle: '',
+          isTitleCollapsed: false,
+          hasEmbeddedDetail: false,
+          heroOverlayHeader: false,
+          pageArchetypeOverride: null,
+          backAction: null,
+          statusBadge: null,
+          pageArchetype: nextArchetype,
+        };
+      });
+    },
+    [adminTab, primaryKey]
+  );
+
   const setHasEmbeddedDetail = useCallback(
     (active: boolean) => {
       setState((prev) => {
@@ -296,11 +471,19 @@ export const AdminShellProvider: React.FC<{
     () => ({
       ...state,
       setHeaderSync,
+      clearHeaderSync,
       setHasEmbeddedDetail,
       isSidebarCollapsed,
       toggleSidebarCollapsed,
     }),
-    [state, setHeaderSync, setHasEmbeddedDetail, isSidebarCollapsed, toggleSidebarCollapsed]
+    [
+      state,
+      setHeaderSync,
+      clearHeaderSync,
+      setHasEmbeddedDetail,
+      isSidebarCollapsed,
+      toggleSidebarCollapsed,
+    ]
   );
 
   return (
@@ -340,6 +523,10 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
   className = '',
 }) => {
   const titleTriggerRef = useRef<HTMLDivElement>(null);
+  const ownerRef = useRef<symbol | null>(null);
+  if (!ownerRef.current) ownerRef.current = Symbol('AdminCollapsibleTitle');
+  const owner = ownerRef.current;
+
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
   const badgeRef = useRef(badge);
@@ -349,47 +536,42 @@ export const AdminCollapsibleTitle: React.FC<AdminCollapsibleTitleProps> = ({
   const stableBackAction = useCallback(() => {
     onBackRef.current?.();
   }, []);
-  const { setHeaderSync } = useAdminShell();
+  const { setHeaderSync, clearHeaderSync } = useAdminShell();
 
-  useEffect(() => {
-    setHeaderSync({
-      stickyTitle: compactTitle || title,
-      isTitleCollapsed: false,
-      backAction: hasBack ? stableBackAction : null,
-      hasEmbeddedDetail: variant === 'detalle',
-      statusBadge: variant === 'detalle' ? (badgeRef.current ?? null) : null,
-    });
-    return () => {
-      setHeaderSync({
-        stickyTitle: '',
-        isTitleCollapsed: false,
-        backAction: null,
-        hasEmbeddedDetail: false,
-        statusBadge: null,
-      });
-    };
-  }, [title, compactTitle, variant, hasBack, badgeSig, setHeaderSync, stableBackAction]);
-
-  useEffect(() => {
-    const el = titleTriggerRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const isScrolledDown = typeof window === 'undefined' || window.scrollY > 8;
-        setHeaderSync({
-          isTitleCollapsed:
-            isScrolledDown && !entry.isIntersecting && entry.boundingClientRect.top < 56,
-        });
-      },
+  useLayoutEffect(() => {
+    setHeaderSync(
       {
-        root: null,
-        rootMargin: '-56px 0px 0px 0px',
-        threshold: 0,
-      }
+        stickyTitle: compactTitle || title,
+        isTitleCollapsed: computeIsHeaderTitleCollapsed(titleTriggerRef.current),
+        backAction: hasBack ? stableBackAction : null,
+        hasEmbeddedDetail: variant === 'detalle',
+        heroOverlayHeader: false,
+        pageArchetypeOverride: null,
+        statusBadge: variant === 'detalle' ? (badgeRef.current ?? null) : null,
+      },
+      owner
     );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [setHeaderSync]);
+  }, [title, compactTitle, variant, hasBack, badgeSig, setHeaderSync, stableBackAction, owner]);
+
+  useLayoutEffect(() => {
+    return () => {
+      clearHeaderSync(owner);
+    };
+  }, [clearHeaderSync, owner]);
+
+  const handleCollapseChange = useCallback(
+    (collapsed: boolean) => {
+      setHeaderSync({ isTitleCollapsed: collapsed }, owner);
+    },
+    [setHeaderSync, owner]
+  );
+
+  useHeaderCollapseObserver(
+    titleTriggerRef,
+    true,
+    handleCollapseChange,
+    `${title}|${compactTitle || ''}|${variant}`
+  );
 
   return (
     <div
@@ -650,47 +832,44 @@ export const AdminFormHeader: React.FC<AdminFormHeaderProps> = ({
   className = '',
 }) => {
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const ownerRef = useRef<symbol | null>(null);
+  if (!ownerRef.current) ownerRef.current = Symbol('AdminFormHeader');
+  const owner = ownerRef.current;
+
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
   const stableBackAction = useCallback(() => {
     onBackRef.current();
   }, []);
-  const { setHeaderSync } = useAdminShell();
+  const { setHeaderSync, clearHeaderSync } = useAdminShell();
 
-  useEffect(() => {
-    setHeaderSync({
-      stickyTitle: compactTitle || title,
-      backAction: stableBackAction,
-      pageArchetypeOverride: 'formulario',
-    });
-    return () => {
-      setHeaderSync({
-        stickyTitle: '',
-        isTitleCollapsed: false,
-        backAction: null,
-        pageArchetypeOverride: null,
-      });
-    };
-  }, [title, compactTitle, setHeaderSync, stableBackAction]);
-
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setHeaderSync({
-          isTitleCollapsed: !entry.isIntersecting && entry.boundingClientRect.top < 64,
-        });
-      },
+  useLayoutEffect(() => {
+    setHeaderSync(
       {
-        root: null,
-        rootMargin: '-56px 0px 0px 0px',
-        threshold: 0,
-      }
+        stickyTitle: compactTitle || title,
+        isTitleCollapsed: computeIsHeaderTitleCollapsed(sentinelRef.current),
+        backAction: stableBackAction,
+        pageArchetypeOverride: 'formulario',
+        heroOverlayHeader: false,
+      },
+      owner
     );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [setHeaderSync]);
+  }, [title, compactTitle, setHeaderSync, stableBackAction, owner]);
+
+  useLayoutEffect(() => {
+    return () => {
+      clearHeaderSync(owner);
+    };
+  }, [clearHeaderSync, owner]);
+
+  const handleCollapseChange = useCallback(
+    (collapsed: boolean) => {
+      setHeaderSync({ isTitleCollapsed: collapsed }, owner);
+    },
+    [setHeaderSync, owner]
+  );
+
+  useHeaderCollapseObserver(sentinelRef, true, handleCollapseChange, `${title}|${compactTitle || ''}`);
 
   return (
     <div className={`space-y-2.5 ${className}`}>
@@ -1000,6 +1179,7 @@ export interface AdminTaskSheetProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   maxWidthClass?: string;
+  shouldRestoreScrollOnClose?: () => boolean;
 }
 
 export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
@@ -1010,9 +1190,12 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
   children,
   footer,
   maxWidthClass = 'sm:max-w-lg',
+  shouldRestoreScrollOnClose,
 }) => {
   const savedScrollYRef = useRef<number | null>(null);
   const wasOpenRef = useRef(false);
+  const shouldRestoreRef = useRef(shouldRestoreScrollOnClose);
+  shouldRestoreRef.current = shouldRestoreScrollOnClose;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -1023,7 +1206,8 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
       wasOpenRef.current = false;
       const targetY = savedScrollYRef.current;
       savedScrollYRef.current = null;
-      if (targetY !== null) {
+      const allowRestore = shouldRestoreRef.current ? shouldRestoreRef.current() : true;
+      if (allowRestore && targetY !== null) {
         requestAnimationFrame(() => {
           window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
         });
@@ -1035,9 +1219,12 @@ export const AdminTaskSheet: React.FC<AdminTaskSheetProps> = ({
     return () => {
       if (wasOpenRef.current && savedScrollYRef.current !== null && typeof window !== 'undefined') {
         const targetY = savedScrollYRef.current;
-        requestAnimationFrame(() => {
-          window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
-        });
+        const allowRestore = shouldRestoreRef.current ? shouldRestoreRef.current() : true;
+        if (allowRestore) {
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+          });
+        }
       }
     };
   }, []);

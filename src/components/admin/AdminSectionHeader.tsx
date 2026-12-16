@@ -3,7 +3,13 @@ import { Building2, Check, ChevronDown, Layers } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getAdminNavConfig } from '../../lib/adminNavigation';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
-import { AdminCollapsibleTitle, getReactNodeSignature, useAdminShell } from './AdminUI';
+import {
+  AdminCollapsibleTitle,
+  computeIsHeaderTitleCollapsed,
+  getReactNodeSignature,
+  useAdminShell,
+  useHeaderCollapseObserver,
+} from './AdminUI';
 
 export interface AdminSectionHeaderProps {
   title: string;
@@ -72,7 +78,11 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
     currentUser.role === 'TENANT_OWNER' ||
     currentUser.role === 'TENANT_ADMIN';
 
-  const { pageArchetype, setHeaderSync } = useAdminShell();
+  const { pageArchetype, setHeaderSync, clearHeaderSync } = useAdminShell();
+  const secondaryOwnerRef = useRef<symbol | null>(null);
+  if (!secondaryOwnerRef.current) secondaryOwnerRef.current = Symbol('AdminSectionHeaderSecondary');
+  const secondaryOwner = secondaryOwnerRef.current;
+
   const isPrincipal =
     variant === 'principal' ||
     variant === 'greeting' ||
@@ -98,46 +108,54 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
   const rightDatumSig = getReactNodeSignature(rightDatum);
 
   // Sincroniza vistas secundarias (Todas, TPV Pagos/Productos, Detalle producto tienda) con cabecera fija al salir el título
-  useEffect(() => {
-    if (isPrincipal) return;
-    setHeaderSync({
-      pageArchetypeOverride: variant === 'secondary' ? 'secundaria' : null,
-      stickyTitle: compactTitle || title,
-      backAction: hasResolvedBack ? stableSecondaryBack : null,
-      statusBadge: rightDatumRef.current ?? null,
-    });
-    return () => {
-      setHeaderSync({
-        pageArchetypeOverride: null,
-        stickyTitle: '',
-        isTitleCollapsed: false,
-        backAction: null,
-        statusBadge: null,
-      });
-    };
-  }, [isPrincipal, variant, title, compactTitle, hasResolvedBack, rightDatumSig, setHeaderSync, stableSecondaryBack]);
-
-  useEffect(() => {
-    if (isPrincipal) return;
-    const el = secondarySentinelRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const isScrolledDown = typeof window === 'undefined' || window.scrollY > 8;
-        setHeaderSync({
-          isTitleCollapsed:
-            isScrolledDown && !entry.isIntersecting && entry.boundingClientRect.top < 56,
-        });
-      },
+  useLayoutEffect(() => {
+    if (isPrincipal) {
+      clearHeaderSync(secondaryOwner);
+      return;
+    }
+    setHeaderSync(
       {
-        root: null,
-        rootMargin: '-56px 0px 0px 0px',
-        threshold: 0,
-      }
+        pageArchetypeOverride: variant === 'secondary' ? 'secundaria' : null,
+        stickyTitle: compactTitle || title,
+        isTitleCollapsed: computeIsHeaderTitleCollapsed(secondarySentinelRef.current),
+        backAction: hasResolvedBack ? stableSecondaryBack : null,
+        heroOverlayHeader: false,
+        statusBadge: rightDatumRef.current ?? null,
+      },
+      secondaryOwner
     );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [isPrincipal, setHeaderSync]);
+  }, [
+    isPrincipal,
+    variant,
+    title,
+    compactTitle,
+    hasResolvedBack,
+    rightDatumSig,
+    setHeaderSync,
+    clearHeaderSync,
+    stableSecondaryBack,
+    secondaryOwner,
+  ]);
+
+  useLayoutEffect(() => {
+    return () => {
+      clearHeaderSync(secondaryOwner);
+    };
+  }, [clearHeaderSync, secondaryOwner]);
+
+  const handleSecondaryCollapse = useCallback(
+    (collapsed: boolean) => {
+      setHeaderSync({ isTitleCollapsed: collapsed }, secondaryOwner);
+    },
+    [setHeaderSync, secondaryOwner]
+  );
+
+  useHeaderCollapseObserver(
+    secondarySentinelRef,
+    !isPrincipal,
+    handleSecondaryCollapse,
+    `${title}|${compactTitle || ''}|${variant || ''}`
+  );
 
   useEffect(() => {
     if (!isVenueSelectorOpen) return;

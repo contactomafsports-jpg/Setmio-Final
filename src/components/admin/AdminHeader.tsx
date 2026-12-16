@@ -84,7 +84,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
   return (
     <header
-      className={`pointer-events-auto flex min-h-14 py-1.5 w-full px-3.5 sm:px-6 items-center justify-between gap-2.5 transition-all duration-200 shrink-0 ${
+      data-admin-header="true"
+      className={`pointer-events-auto flex h-14 min-h-14 py-1 w-full px-3.5 sm:px-6 items-center justify-between gap-2.5 transition-colors duration-200 shrink-0 ${
         heroOverlayHeader ? 'relative' : 'sticky top-0 z-40'
       } ${
         isOverlayActive
@@ -123,9 +124,10 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             )}
           </div>
         ) : (
-          <div className="relative flex items-center min-w-0 min-h-10 flex-1">
+          <div className="relative flex items-center min-w-0 h-10 flex-1 overflow-hidden">
             {!showCollapsedTitle ? (
               <button
+                key="header-logo"
                 type="button"
                 onClick={() => onSelectTab?.('dashboard')}
                 className="inline-flex min-w-0 max-w-[140px] sm:max-w-[170px] items-center rounded-md p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229] cursor-pointer animate-in fade-in duration-150 motion-reduce:animate-none"
@@ -135,8 +137,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 <SetmioLogo variant="horizontal" size="md" className="max-w-full" />
               </button>
             ) : (
-              <div className="inline-flex items-center min-w-0 max-w-full animate-in fade-in duration-150 motion-reduce:animate-none">
-                <span className="text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate">
+              <div
+                key="header-collapsed-title"
+                className="inline-flex items-center min-w-0 w-full animate-in fade-in duration-150 motion-reduce:animate-none"
+              >
+                <span className="block w-full text-[15.5px] leading-tight font-extrabold text-[#0B1A2D] dark:text-white tracking-tight truncate whitespace-nowrap">
                   {stickyTitle || 'Inicio'}
                 </span>
               </div>

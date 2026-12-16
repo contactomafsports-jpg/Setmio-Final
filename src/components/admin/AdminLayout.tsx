@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp, AdminTab } from '../../context/AppContext';
 import {
   LogOut,
@@ -59,6 +59,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
 
   const { pageArchetype, heroOverlayHeader, isSidebarCollapsed, toggleSidebarCollapsed } = useAdminShell();
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const skipMoreScrollRestoreRef = useRef(false);
 
   useEffect(() => {
     if (!isProfileModalOpen) return;
@@ -103,6 +104,11 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
       return;
     }
 
+    if (isAdminPanelOpen) {
+      skipMoreScrollRestoreRef.current = true;
+    }
+    const isSameTab = tab === adminTab;
+
     if (tab === 'customers') {
       setSelectedCustomerId(null);
       if (typeof window !== 'undefined' && window.location.pathname.includes('/gestion/jugadores/')) {
@@ -111,7 +117,11 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
     }
     setAdminTab(tab);
     setIsAdminPanelOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: (isSameTab ? 'smooth' : 'instant') as ScrollBehavior,
+    });
   };
 
   // Barra inferior móvil solo en Principal; oculta en Secundaria, Detalle y Formularios
@@ -469,6 +479,13 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
       <AdminTaskSheet
         isOpen={isAdminPanelOpen}
         onClose={() => setIsAdminPanelOpen(false)}
+        shouldRestoreScrollOnClose={() => {
+          if (skipMoreScrollRestoreRef.current) {
+            skipMoreScrollRestoreRef.current = false;
+            return false;
+          }
+          return true;
+        }}
         title="Más"
         subtitle="Módulos y configuración"
       >

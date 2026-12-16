@@ -872,6 +872,7 @@ export function App() {
     if (currentView === 'admin') {
       if (adminTab === 'agenda' && shouldRestoreAgendaScroll) {
         setShouldRestoreAgendaScroll(false);
+        consumeScrollSnapshot('origin:agenda');
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             window.scrollTo({ top: agendaScrollY, left: 0, behavior: 'instant' });

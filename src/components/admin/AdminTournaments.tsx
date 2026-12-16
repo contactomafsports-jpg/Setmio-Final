@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import {
@@ -62,7 +62,9 @@ import {
   AdminHorizontalScroll,
   AdminKPIStrip,
   AdminTaskSheet,
+  computeIsHeaderTitleCollapsed,
   useAdminShell,
+  useHeaderCollapseObserver,
   useScrollResetOnOpen,
 } from './AdminUI';
 import { AdminDocumentPayload, AdminDocumentViewer } from './AdminDocumentViewer';
@@ -531,7 +533,10 @@ export const AdminTournaments: React.FC = () => {
   const [bracketViewMode, setBracketViewMode] = useState<'horizontal' | 'list'>('horizontal');
   const bracketScrollRef = useRef<HTMLDivElement>(null);
   const detailHeroHeadingRef = useRef<HTMLHeadingElement>(null);
-  const { setHeaderSync } = useAdminShell();
+  const detailOwnerRef = useRef<symbol | null>(null);
+  if (!detailOwnerRef.current) detailOwnerRef.current = Symbol('AdminTournamentsDetail');
+  const detailOwner = detailOwnerRef.current;
+  const { setHeaderSync, clearHeaderSync } = useAdminShell();
 
   // Match detail sheet + Acta document viewer
   const [selectedBracketMatchForDetail, setSelectedBracketMatchForDetail] = useState<TournamentBracketMatch | null>(null);
@@ -670,20 +675,16 @@ export const AdminTournaments: React.FC = () => {
     () => tournaments.find((item) => item.id === selectedTournamentId) || tournaments[0],
     [tournaments, selectedTournamentId]
   );
+  const isDetailView = Boolean(selectedTournamentId && selectedTournament);
 
-  useScrollResetOnOpen(Boolean(selectedTournamentId));
+  useScrollResetOnOpen(isDetailView);
 
-  // Sync 2nd-level Pro Player tournament detail with global AdminHeader 'detalle' archetype + IntersectionObserver
-  useEffect(() => {
-    if (!selectedTournamentId || !selectedTournament) {
-      setHeaderSync({
-        pageArchetypeOverride: null,
-        heroOverlayHeader: false,
-        stickyTitle: '',
-        isTitleCollapsed: false,
-        backAction: null,
-        statusBadge: null,
-      });
+  const handleBackToListRef = useRef<() => void>(() => {});
+
+  // Sync 2nd-level Pro Player tournament detail with global AdminHeader 'detalle' archetype + geometry collapse observer
+  useLayoutEffect(() => {
+    if (!isDetailView || !selectedTournament) {
+      clearHeaderSync(detailOwner);
       return;
     }
 
@@ -694,70 +695,50 @@ export const AdminTournaments: React.FC = () => {
         ? 'bg-sky-600 text-white border-sky-600'
         : 'bg-slate-100 dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]';
 
-    setHeaderSync({
-      pageArchetypeOverride: 'detalle',
-      heroOverlayHeader: true,
-      stickyTitle: selectedTournament.title,
-      isTitleCollapsed: false,
-      backAction: () => {
-        setSelectedTournamentId(null);
-        if (typeof window !== 'undefined') {
-          window.history.pushState(
-            {},
-            '',
-            buildClubAdminPath('/gestion/competiciones', currentTenant.slug)
-          );
-          window.requestAnimationFrame(() => {
-            const y = consumeScrollSnapshot('origin:tournaments_detail');
-            if (y !== null) {
-              window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
-            }
-          });
-        }
+    setHeaderSync(
+      {
+        pageArchetypeOverride: 'detalle',
+        heroOverlayHeader: true,
+        stickyTitle: selectedTournament.title,
+        isTitleCollapsed: computeIsHeaderTitleCollapsed(detailHeroHeadingRef.current),
+        backAction: () => handleBackToListRef.current(),
+        statusBadge: (
+          <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 whitespace-nowrap ${detailBadgeClass}`}>
+            {STATUS_LABELS[selectedTournament.status]}
+          </span>
+        ),
       },
-      statusBadge: (
-        <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 whitespace-nowrap ${detailBadgeClass}`}>
-          {STATUS_LABELS[selectedTournament.status]}
-        </span>
-      ),
-    });
+      detailOwner
+    );
+  }, [
+    isDetailView,
+    selectedTournament?.id,
+    selectedTournament?.title,
+    selectedTournament?.status,
+    setHeaderSync,
+    clearHeaderSync,
+    detailOwner,
+  ]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const target = detailHeroHeadingRef.current;
-    let observer: IntersectionObserver | null = null;
-    if (target && typeof IntersectionObserver !== 'undefined') {
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          const isScrolledDown = typeof window === 'undefined' || window.scrollY > 8;
-          setHeaderSync({
-            isTitleCollapsed:
-              isScrolledDown && !entry.isIntersecting && entry.boundingClientRect.top < 56,
-          });
-        },
-        {
-          threshold: 0,
-          rootMargin: '-56px 0px 0px 0px',
-        }
-      );
-      observer.observe(target);
-    }
+  const handleDetailCollapse = useCallback(
+    (collapsed: boolean) => {
+      setHeaderSync({ isTitleCollapsed: collapsed }, detailOwner);
+    },
+    [setHeaderSync, detailOwner]
+  );
 
+  useHeaderCollapseObserver(
+    detailHeroHeadingRef,
+    isDetailView,
+    handleDetailCollapse,
+    selectedTournament?.id || ''
+  );
+
+  useLayoutEffect(() => {
     return () => {
-      observer?.disconnect();
+      clearHeaderSync(detailOwner);
     };
-  }, [selectedTournamentId, selectedTournament?.id, selectedTournament?.title, selectedTournament?.status, currentTenant.slug]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    return () => {
-      setHeaderSync({
-        pageArchetypeOverride: null,
-        heroOverlayHeader: false,
-        stickyTitle: '',
-        isTitleCollapsed: false,
-        backAction: null,
-        statusBadge: null,
-      });
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [clearHeaderSync, detailOwner]);
 
   // Keep selectedDrawCategory & settingsForm synchronized with selectedTournament
   useEffect(() => {
@@ -908,13 +889,14 @@ export const AdminTournaments: React.FC = () => {
         buildClubAdminPath('/gestion/competiciones', currentTenant.slug)
       );
       window.requestAnimationFrame(() => {
-        const y = consumeScrollSnapshot('origin:tournaments_detail');
-        if (y !== null) {
-          window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
-        }
+        window.requestAnimationFrame(() => {
+          const y = consumeScrollSnapshot('origin:tournaments_detail');
+          window.scrollTo({ top: y ?? 0, left: 0, behavior: 'instant' as ScrollBehavior });
+        });
       });
     }
   };
+  handleBackToListRef.current = handleBackToList;
 
   const handleBlockCourtsInAgenda = () => {
     if (!selectedTournament) return;
