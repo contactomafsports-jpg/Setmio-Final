@@ -85,27 +85,24 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   return (
     <header
       data-admin-header="true"
-      className={`pointer-events-auto flex h-14 min-h-14 py-1 w-full px-3.5 sm:px-6 items-center justify-between gap-2.5 transition-colors duration-200 shrink-0 ${
+      aria-hidden={isOverlayActive || undefined}
+      className={`flex h-14 min-h-14 py-1 w-full px-3.5 sm:px-6 items-center justify-between gap-2.5 transition-[opacity,background-color,border-color] duration-200 shrink-0 ${
         heroOverlayHeader ? 'relative' : 'sticky top-0 z-40'
       } ${
         isOverlayActive
-          ? 'bg-gradient-to-b from-[#071220]/70 via-[#071220]/28 to-transparent border-b border-transparent'
-          : 'bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D]'
+          ? 'opacity-0 pointer-events-none border-b border-transparent'
+          : 'pointer-events-auto opacity-100 bg-[#F5F7F8]/92 dark:bg-[#0B1A2D]/92 backdrop-blur-md border-b border-[#E5E7EB]/85 dark:border-[#1A314D]'
       }`}
     >
       {/* Left: fixed-height slot preventing layout jump when title collapses on scroll */}
       <div className="flex items-center gap-2.5 min-w-0 flex-1 min-h-10">
         {isSubPageMode ? (
           <div className="relative flex items-center gap-2.5 min-w-0 flex-1 min-h-10">
-            {effectiveBackAction && (
+            {!isOverlayActive && effectiveBackAction && (
               <button
                 type="button"
                 onClick={effectiveBackAction}
-                className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0 ${
-                  isOverlayActive
-                    ? 'bg-[#071220]/55 hover:bg-[#071220]/80 border border-white/25 text-white backdrop-blur-md shadow-sm'
-                    : 'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45]'
-                }`}
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0 bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/50 dark:hover:bg-[#132A45]"
                 title="Volver"
                 aria-label="Volver"
               >

@@ -8,6 +8,7 @@ import {
 } from '../../types/database';
 import {
   Activity,
+  ArrowLeft,
   ArrowRight,
   Award,
   Building2,
@@ -89,6 +90,58 @@ const STATUS_LABELS: Record<Tournament['status'], string> = {
   completed: 'Finalizado',
   upcoming: 'Próximo',
 };
+
+const SHORT_MONTHS_ES = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
+
+function formatTournamentDateRangeEs(rawDates?: string): string {
+  if (!rawDates) return '';
+  const trimmed = rawDates.trim();
+  const rangeMatch = trimmed.match(
+    /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s*[-–]\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/
+  );
+  if (rangeMatch) {
+    const startDay = parseInt(rangeMatch[1], 10);
+    const startMonthIdx = parseInt(rangeMatch[2], 10) - 1;
+    const endYear = parseInt(rangeMatch[6], 10);
+    const startYear = rangeMatch[3] ? parseInt(rangeMatch[3], 10) : endYear;
+    const endDay = parseInt(rangeMatch[4], 10);
+    const endMonthIdx = parseInt(rangeMatch[5], 10) - 1;
+    const startMonth = SHORT_MONTHS_ES[startMonthIdx] || '';
+    const endMonth = SHORT_MONTHS_ES[endMonthIdx] || '';
+    if (startMonth && endMonth) {
+      if (startYear === endYear && startMonthIdx === endMonthIdx) {
+        if (startDay === endDay) return `${startDay} ${endMonth} ${endYear}`;
+        return `${startDay}–${endDay} ${endMonth} ${endYear}`;
+      }
+      if (startYear === endYear) {
+        return `${startDay} ${startMonth} – ${endDay} ${endMonth} ${endYear}`;
+      }
+      return `${startDay} ${startMonth} ${startYear} – ${endDay} ${endMonth} ${endYear}`;
+    }
+  }
+  const singleMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (singleMatch) {
+    const day = parseInt(singleMatch[1], 10);
+    const monthIdx = parseInt(singleMatch[2], 10) - 1;
+    const year = parseInt(singleMatch[3], 10);
+    const month = SHORT_MONTHS_ES[monthIdx] || '';
+    if (month) return `${day} ${month} ${year}`;
+  }
+  return trimmed;
+}
 
 const normalizeMatchStatus = (m: TournamentBracketMatch): 'live' | 'completed' | 'scheduled' => {
   if (m.status === 'live') return 'live';
@@ -542,6 +595,7 @@ export const AdminTournaments: React.FC = () => {
   // Match detail sheet + Acta document viewer
   const [selectedBracketMatchForDetail, setSelectedBracketMatchForDetail] = useState<TournamentBracketMatch | null>(null);
   const [actaViewerDoc, setActaViewerDoc] = useState<AdminDocumentPayload | null>(null);
+  const [bannerImgError, setBannerImgError] = useState(false);
 
   // Fullscreen poster lightbox state (NOT a form)
   const [posterModalUrl, setPosterModalUrl] = useState<string | null>(null);
@@ -693,8 +747,8 @@ export const AdminTournaments: React.FC = () => {
       selectedTournament.status === 'registration_open'
         ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
         : selectedTournament.status === 'in_progress'
-        ? 'bg-sky-600 text-white border-sky-600'
-        : 'bg-slate-100 dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]';
+        ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
+        : 'bg-[#E5E7EB]/85 dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]';
 
     setHeaderSync(
       {
@@ -743,6 +797,7 @@ export const AdminTournaments: React.FC = () => {
 
   // Keep selectedDrawCategory & settingsForm synchronized with selectedTournament
   useEffect(() => {
+    setBannerImgError(false);
     if (!selectedTournament) return;
     const catNames = selectedTournament.categories.map((c) => c.name);
     if (!selectedDrawCategory || !catNames.includes(selectedDrawCategory)) {
@@ -1998,140 +2053,133 @@ export const AdminTournaments: React.FC = () => {
         </div>
       ) : (
         /* ======================================================================
-           VISTA 2: PÁGINA DETALLE DEL TORNEO (BARRA INTEGRADA EN IMAGEN + PESTAÑAS GLOBALES FUERA)
+           VISTA 2: PÁGINA DETALLE DEL TORNEO
            ====================================================================== */
-        <div className="space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
-          {/* Primera sección: Hero full-bleed con barra atrás integrada en la imagen */}
-          <div className="relative -mx-4 sm:-mx-7 lg:-mx-9 -mt-5 sm:-mt-7 lg:-mt-9 bg-[#071220] overflow-hidden text-white">
-            <img
-              src={
-                selectedTournament.bannerUrl === sanmateoTournamentImg
-                  ? sanmateoHeroCourtImg
-                  : selectedTournament.bannerUrl || sanmateoHeroCourtImg
-              }
-              alt={selectedTournament.title}
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-              }}
-              className="absolute inset-0 w-full h-full object-cover object-center opacity-75 brightness-[0.82] contrast-[1.06]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#071220]/82 via-[#0B1A2D]/58 to-[#071220]/96" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#071220]/92 via-[#0B1A2D]/60 to-[#071220]/35" />
+        <div className="pt-1 pb-20 sm:pb-16 space-y-5 sm:space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
+          {/* Primera sección: franja de imagen contenida (sin texto sobre la foto) + cuerpo #0B1A2D */}
+          <header className="rounded-[24px] overflow-hidden bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs">
+            <div className="relative h-28 sm:h-36 w-full overflow-hidden bg-[#0B1A2D]">
+              {!bannerImgError ? (
+                <img
+                  src={
+                    selectedTournament.bannerUrl === sanmateoTournamentImg
+                      ? sanmateoHeroCourtImg
+                      : selectedTournament.bannerUrl || sanmateoHeroCourtImg
+                  }
+                  alt={selectedTournament.title}
+                  referrerPolicy="no-referrer"
+                  onError={() => setBannerImgError(true)}
+                  className="w-full h-full object-cover object-center"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-[#0B1A2D] via-[#0E2239] to-[#0B1A2D] flex items-center justify-center">
+                  <Trophy className="w-8 h-8 text-[#B7F229]/45" />
+                </div>
+              )}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B1A2D]/45 via-transparent to-[#0B1A2D]/25"
+              />
 
-            <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-7 lg:px-9 pt-16 sm:pt-20 pb-6 sm:pb-7 space-y-4">
-              {/* Estado y fechas (sin etiqueta de formato arriba) */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <span
-                  className={`px-3 py-1 rounded-full font-extrabold text-[11px] uppercase tracking-wide whitespace-nowrap shadow-xs ${
-                    selectedTournament.status === 'registration_open'
-                      ? 'bg-[#B7F229] text-[#0B1A2D]'
-                      : selectedTournament.status === 'in_progress'
-                      ? 'bg-sky-600 text-white'
-                      : 'bg-white/15 text-white border border-white/25 backdrop-blur-sm'
-                  }`}
+              <button
+                type="button"
+                onClick={handleBackToList}
+                className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#0B1A2D]/70 hover:bg-[#0B1A2D]/90 border border-white/25 text-white backdrop-blur-md shadow-sm inline-flex items-center justify-center transition active:scale-95 cursor-pointer"
+                title="Volver"
+                aria-label="Volver a Competiciones"
+              >
+                <ArrowLeft className="w-[18px] h-[18px] stroke-[2.2]" />
+              </button>
+            </div>
+
+            <div className="bg-[#0B1A2D] px-4 py-4 sm:px-6 sm:py-5 space-y-3.5 text-white">
+              <div className="space-y-1.5 min-w-0">
+                <h1
+                  ref={detailHeroHeadingRef}
+                  className="text-[22px] sm:text-[26px] leading-[1.18] font-extrabold tracking-tight text-white break-words"
                 >
-                  {STATUS_LABELS[selectedTournament.status]}
-                </span>
-
-                <span className="px-2.5 py-1 rounded-full bg-[#071220]/55 border border-white/15 backdrop-blur-sm text-[12px] font-bold text-slate-100 tabular-nums whitespace-nowrap">
-                  {selectedTournament.dates}
-                </span>
+                  {selectedTournament.title}
+                </h1>
+                <p className="text-[13px] font-medium text-white/75 tabular-nums whitespace-nowrap text-left truncate">
+                  {formatTournamentDateRangeEs(selectedTournament.dates)}
+                </p>
               </div>
 
-              {/* Título editorial + club y acciones */}
-              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pt-1 sm:pt-2">
-                <div className="space-y-1.5 min-w-0 max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-200 drop-shadow-xs">
-                    <span className="text-[#B7F229]">
-                      {selectedTournament.venueName || currentTenant.name}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{selectedTournament.rankingCategory || 'Circuito oficial'}</span>
-                  </div>
-                  <h1
-                    ref={detailHeroHeadingRef}
-                    className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight drop-shadow-sm"
-                  >
-                    {selectedTournament.title}
-                  </h1>
-                  <p className="text-xs sm:text-[13px] text-slate-100/95 line-clamp-2 drop-shadow-xs">
-                    {selectedTournament.description}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                {selectedTournament.status === 'registration_open' && (
                   <button
                     type="button"
-                    onClick={() => handleOpenPoster(selectedTournament.bannerUrl)}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#071220]/60 hover:bg-[#071220]/85 border border-white/20 backdrop-blur-md text-white font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    onClick={() => {
+                      setSelectedTournamentForInscription(selectedTournament.id);
+                      setPairCategory(selectedTournament.categories[0]?.name || '');
+                      setIsInscriptionModalOpen(true);
+                    }}
+                    className="min-h-[44px] sm:min-h-[48px] px-4 sm:px-5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap shadow-xs"
                   >
-                    <ImageIcon className="w-3.5 h-3.5 text-[#B7F229]" />
-                    <span>Ver cartel</span>
+                    <Users className="w-4 h-4 shrink-0" />
+                    <span>Inscribir pareja</span>
                   </button>
+                )}
 
-                  <button
-                    type="button"
-                    onClick={handleOpenBasesViewer}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#071220]/60 hover:bg-[#071220]/85 border border-white/20 backdrop-blur-md text-white font-bold text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-[#B7F229]" />
-                    <span>Visor bases</span>
-                  </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenPoster(selectedTournament.bannerUrl)}
+                  className="min-h-[44px] sm:min-h-[48px] px-4 sm:px-5 py-2 rounded-full bg-white/10 hover:bg-white/18 border border-white/20 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                >
+                  <ImageIcon className="w-4 h-4 text-[#B7F229] shrink-0" />
+                  <span>Ver cartel</span>
+                </button>
 
-                  {selectedTournament.status !== 'completed' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedTournamentForInscription(selectedTournament.id);
-                        setPairCategory(selectedTournament.categories[0]?.name || '');
-                        setIsInscriptionModalOpen(true);
-                      }}
-                      className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm"
-                    >
-                      <Users className="w-3.5 h-3.5" />
-                      <span>Inscribir pareja</span>
-                    </button>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={handleOpenBasesViewer}
+                  className="min-h-[44px] sm:min-h-[48px] px-4 sm:px-5 py-2 rounded-full bg-white/10 hover:bg-white/18 border border-white/20 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                >
+                  <FileText className="w-4 h-4 text-[#B7F229] shrink-0" />
+                  <span>Bases</span>
+                </button>
               </div>
             </div>
-          </div>
+          </header>
 
-          {/* Pestañas píldora globales fuera de la primera sección, sin contenedor encima, desplazables con activa visible */}
-          <AdminHorizontalScroll
-            fadeSurface="page"
-            bleedOnMobile
-            activeKey={detailSubTab}
-            trackClassName="flex items-center gap-2"
-          >
-            {[
-              { id: 'resumen' as const, label: 'Resumen', icon: Award },
-              { id: 'inscripciones' as const, label: `Inscripciones (${realTotalPairs})`, icon: Users },
-              { id: 'cuadros' as const, label: 'Cuadros', icon: GitBranch },
-              { id: 'partidos' as const, label: `Partidos (${tournamentBrackets.length})`, icon: Clock },
-              { id: 'bases' as const, label: 'Bases', icon: FileText },
-              { id: 'ajustes' as const, label: 'Ajustes', icon: Settings },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const isActive = detailSubTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setDetailSubTab(tab.id)}
-                  className={`${ADMIN_CHIP_BASE} ${
-                    isActive ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </AdminHorizontalScroll>
+          {/* Pestañas píldora globales fuera de la primera sección, sin contenedor envolvente, desplazables con activa visible */}
+          <nav aria-label="Secciones de la competición">
+            <AdminHorizontalScroll
+              fadeSurface="page"
+              bleedOnMobile
+              activeKey={`${detailSubTab}:${Boolean(selectedBracketMatchForDetail)}:${selectedTournament.id}`}
+              trackClassName="flex items-center gap-2"
+            >
+              {[
+                { id: 'resumen' as const, label: 'Resumen', icon: Award },
+                { id: 'inscripciones' as const, label: `Inscripciones (${realTotalPairs})`, icon: Users },
+                { id: 'cuadros' as const, label: 'Cuadros', icon: GitBranch },
+                { id: 'partidos' as const, label: `Partidos (${tournamentBrackets.length})`, icon: Clock },
+                { id: 'bases' as const, label: 'Bases', icon: FileText },
+                { id: 'ajustes' as const, label: 'Ajustes', icon: Settings },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = detailSubTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setDetailSubTab(tab.id)}
+                    className={`${ADMIN_CHIP_BASE} ${
+                      isActive
+                        ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229] shadow-2xs'
+                        : ADMIN_CHIP_INACTIVE
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </AdminHorizontalScroll>
+          </nav>
 
           {/* 1. RESUMEN */}
           {detailSubTab === 'resumen' && (
