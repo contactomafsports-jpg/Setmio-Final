@@ -73,7 +73,7 @@ import { AdminDocumentPayload, AdminDocumentViewer } from './AdminDocumentViewer
 import { formatEuro, formatIntegerEs, getRelativeIsoDate } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import sanmateoTournamentImg from '../../assets/images/sanmateo_advantage_tournament_1796951140225.jpg';
-import sanmateoHeroCourtImg from '../../assets/images/sanmateo_hero_court_1796951141150.jpg';
+import padelCompetitionBannerImg from '../../assets/images/padel_competition_banner_1797432147237.jpg';
 
 type DetailTabId = 'resumen' | 'inscripciones' | 'cuadros' | 'partidos' | 'bases' | 'ajustes';
 
@@ -590,7 +590,7 @@ export const AdminTournaments: React.FC = () => {
   const detailOwnerRef = useRef<symbol | null>(null);
   if (!detailOwnerRef.current) detailOwnerRef.current = Symbol('AdminTournamentsDetail');
   const detailOwner = detailOwnerRef.current;
-  const { setHeaderSync, clearHeaderSync } = useAdminShell();
+  const { setHeaderSync, clearHeaderSync, isSidebarCollapsed } = useAdminShell();
 
   // Match detail sheet + Acta document viewer
   const [selectedBracketMatchForDetail, setSelectedBracketMatchForDetail] = useState<TournamentBracketMatch | null>(null);
@@ -2055,21 +2055,27 @@ export const AdminTournaments: React.FC = () => {
         /* ======================================================================
            VISTA 2: PÁGINA DETALLE DEL TORNEO
            ====================================================================== */
-        <div className="pt-1 pb-20 sm:pb-16 space-y-5 sm:space-y-6 animate-in fade-in duration-150 motion-reduce:animate-none">
-          {/* Primera sección: franja de imagen contenida (sin texto sobre la foto) + cuerpo #0B1A2D */}
-          <header className="rounded-[24px] overflow-hidden bg-[#0B1A2D] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs">
-            <div className="relative h-28 sm:h-36 w-full overflow-hidden bg-[#0B1A2D]">
+        <div className="pb-20 sm:pb-16 space-y-4 sm:space-y-5 animate-in fade-in duration-150 motion-reduce:animate-none">
+          {/* Primera sección sin contenedor: franja superior a sangre completa + título, fecha y acciones sobre el fondo de página */}
+          <section aria-label={selectedTournament.title} className="space-y-3.5 sm:space-y-4">
+            <div
+              className={`relative -mt-5 sm:-mt-7 lg:-mt-9 -mx-4 sm:-mx-7 lg:-mx-9 h-28 sm:h-36 md:h-40 overflow-hidden bg-[#0B1A2D] ${
+                isSidebarCollapsed
+                  ? 'xl:w-[calc(100vw-76px)] xl:ml-[calc(50%-(50vw-38px))] xl:mr-0'
+                  : '2xl:w-[calc(100vw-16rem)] 2xl:ml-[calc(50%-(50vw-8rem))] 2xl:mr-0'
+              }`}
+            >
               {!bannerImgError ? (
                 <img
                   src={
-                    selectedTournament.bannerUrl === sanmateoTournamentImg
-                      ? sanmateoHeroCourtImg
-                      : selectedTournament.bannerUrl || sanmateoHeroCourtImg
+                    selectedTournament.bannerUrl && selectedTournament.bannerUrl !== sanmateoTournamentImg
+                      ? selectedTournament.bannerUrl
+                      : padelCompetitionBannerImg
                   }
                   alt={selectedTournament.title}
                   referrerPolicy="no-referrer"
                   onError={() => setBannerImgError(true)}
-                  className="w-full h-full object-cover object-center"
+                  className="w-full h-full object-cover object-[center_56%]"
                 />
               ) : (
                 <div className="w-full h-full bg-gradient-to-br from-[#0B1A2D] via-[#0E2239] to-[#0B1A2D] flex items-center justify-center">
@@ -2078,7 +2084,7 @@ export const AdminTournaments: React.FC = () => {
               )}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B1A2D]/45 via-transparent to-[#0B1A2D]/25"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B1A2D]/45 via-transparent to-transparent"
               />
 
               <button
@@ -2092,20 +2098,20 @@ export const AdminTournaments: React.FC = () => {
               </button>
             </div>
 
-            <div className="bg-[#0B1A2D] px-4 py-4 sm:px-6 sm:py-5 space-y-3.5 text-white">
-              <div className="space-y-1.5 min-w-0">
+            <div className="space-y-3 min-w-0">
+              <div className="space-y-1 min-w-0 text-left">
                 <h1
                   ref={detailHeroHeadingRef}
-                  className="text-[22px] sm:text-[26px] leading-[1.18] font-extrabold tracking-tight text-white break-words"
+                  className="text-[22px] sm:text-[26px] leading-[1.18] font-extrabold tracking-tight text-[#0B1A2D] dark:text-white break-words"
                 >
                   {selectedTournament.title}
                 </h1>
-                <p className="text-[13px] font-medium text-white/75 tabular-nums whitespace-nowrap text-left truncate">
+                <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums whitespace-nowrap text-left truncate">
                   {formatTournamentDateRangeEs(selectedTournament.dates)}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2.5 min-w-0">
                 {selectedTournament.status === 'registration_open' && (
                   <button
                     type="button"
@@ -2114,9 +2120,9 @@ export const AdminTournaments: React.FC = () => {
                       setPairCategory(selectedTournament.categories[0]?.name || '');
                       setIsInscriptionModalOpen(true);
                     }}
-                    className="min-h-[44px] sm:min-h-[48px] px-4 sm:px-5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap shadow-xs"
+                    className="min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[11.5px] sm:text-[13px] inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
                   >
-                    <Users className="w-4 h-4 shrink-0" />
+                    <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                     <span>Inscribir pareja</span>
                   </button>
                 )}
@@ -2124,23 +2130,23 @@ export const AdminTournaments: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleOpenPoster(selectedTournament.bannerUrl)}
-                  className="min-h-[44px] sm:min-h-[48px] px-4 sm:px-5 py-2 rounded-full bg-white/10 hover:bg-white/18 border border-white/20 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                  className="min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-bold text-[11.5px] sm:text-[13px] inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <ImageIcon className="w-4 h-4 text-[#B7F229] shrink-0" />
+                  <ImageIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>Ver cartel</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleOpenBasesViewer}
-                  className="min-h-[44px] sm:min-h-[48px] px-4 sm:px-5 py-2 rounded-full bg-white/10 hover:bg-white/18 border border-white/20 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                  className="min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-4 py-2 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white font-bold text-[11.5px] sm:text-[13px] inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <FileText className="w-4 h-4 text-[#B7F229] shrink-0" />
+                  <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                   <span>Bases</span>
                 </button>
               </div>
             </div>
-          </header>
+          </section>
 
           {/* Pestañas píldora globales fuera de la primera sección, sin contenedor envolvente, desplazables con activa visible */}
           <nav aria-label="Secciones de la competición">
