@@ -24,6 +24,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { cleanVenueShortName } from '../../lib/bookingStatus';
+import { formatLevelEs, getRelativeIsoDate } from '../../lib/format';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   ADMIN_BTN_PRIMARY,
@@ -200,7 +201,14 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
         id: 'cal-1',
         rivalClub: 'Club Pádel Coruña Indoor',
         rivalTeam: 'Pádel Coruña Pro A',
-        date: 'Domingo 20 Diciembre 2026',
+        date: (() => {
+          const iso = getRelativeIsoDate(4);
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const wd = dt.toLocaleDateString('es-ES', { weekday: 'long' });
+          const mon = dt.toLocaleDateString('es-ES', { month: 'long' }).toLowerCase();
+          return `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${d} ${mon} ${y}`;
+        })(),
         time: '11:00',
         address: 'Rúa Severo Ochoa 24, Polígono A Grela, 15008 A Coruña',
         mapCoordinates: '43.3551,-8.4239',
@@ -234,7 +242,13 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-1',
         round: 'Jornada 1',
-        date: '22 Nov 2026',
+        date: (() => {
+          const iso = getRelativeIsoDate(-21);
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const mon = dt.toLocaleDateString('es-ES', { month: 'short' }).toLowerCase().replace('.', '');
+          return `${String(d).padStart(2, '0')} ${mon} ${y}`;
+        })(),
         time: '11:00',
         homeTeam: 'Pádel San Mateo A',
         awayTeam: 'Club Tenis Coruña Pádel',
@@ -252,7 +266,13 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-2',
         round: 'Jornada 2',
-        date: '29 Nov 2026',
+        date: (() => {
+          const iso = getRelativeIsoDate(-14);
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const mon = dt.toLocaleDateString('es-ES', { month: 'short' }).toLowerCase().replace('.', '');
+          return `${String(d).padStart(2, '0')} ${mon} ${y}`;
+        })(),
         time: '12:00',
         homeTeam: 'Squash Santiago Pádel',
         awayTeam: 'Pádel San Mateo A',
@@ -270,7 +290,13 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-3',
         round: 'Jornada 3',
-        date: '06 Dic 2026',
+        date: (() => {
+          const iso = getRelativeIsoDate(-7);
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const mon = dt.toLocaleDateString('es-ES', { month: 'short' }).toLowerCase().replace('.', '');
+          return `${String(d).padStart(2, '0')} ${mon} ${y}`;
+        })(),
         time: '18:00',
         homeTeam: 'Pádel San Mateo A',
         awayTeam: 'Ferrol Pádel Club 1ª',
@@ -288,7 +314,13 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-4',
         round: 'Jornada 4',
-        date: '20 Dic 2026',
+        date: (() => {
+          const iso = getRelativeIsoDate(4);
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const mon = dt.toLocaleDateString('es-ES', { month: 'short' }).toLowerCase().replace('.', '');
+          return `${String(d).padStart(2, '0')} ${mon} ${y}`;
+        })(),
         time: '11:00',
         homeTeam: 'Pádel Coruña Pro A',
         awayTeam: 'Pádel San Mateo A',
@@ -301,7 +333,13 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-5',
         round: 'Jornada 5',
-        date: '27 Dic 2026',
+        date: (() => {
+          const iso = getRelativeIsoDate(11);
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const mon = dt.toLocaleDateString('es-ES', { month: 'short' }).toLowerCase().replace('.', '');
+          return `${String(d).padStart(2, '0')} ${mon} ${y}`;
+        })(),
         time: '17:30',
         homeTeam: 'Pádel San Mateo A',
         awayTeam: 'Indoor Vigo Pádel Team',
@@ -339,7 +377,14 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
         id: 'cal-2',
         rivalClub: 'Ferrol Pádel Club',
         rivalTeam: 'Ferrol Pádel Femenino',
-        date: 'Sábado 19 Diciembre 2026',
+        date: (() => {
+          const iso = getRelativeIsoDate(3);
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const wd = dt.toLocaleDateString('es-ES', { weekday: 'long' });
+          const mon = dt.toLocaleDateString('es-ES', { month: 'long' }).toLowerCase();
+          return `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${d} ${mon} ${y}`;
+        })(),
         time: '17:00',
         address: 'Camiño da Malata s/n, 15405 Ferrol',
         mapCoordinates: '43.4900,-8.2400',
@@ -367,7 +412,13 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-f1',
         round: 'Jornada 1',
-        date: '29 Nov 2026',
+        date: (() => {
+          const iso = getRelativeIsoDate(-14);
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const mon = dt.toLocaleDateString('es-ES', { month: 'short' }).toLowerCase().replace('.', '');
+          return `${String(d).padStart(2, '0')} ${mon} ${y}`;
+        })(),
         time: '10:00',
         homeTeam: 'Pádel San Mateo Fem',
         awayTeam: 'Pádel Narón Fem B',
@@ -380,7 +431,13 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-f2',
         round: 'Jornada 2',
-        date: '06 Dic 2026',
+        date: (() => {
+          const iso = getRelativeIsoDate(-7);
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const mon = dt.toLocaleDateString('es-ES', { month: 'short' }).toLowerCase().replace('.', '');
+          return `${String(d).padStart(2, '0')} ${mon} ${y}`;
+        })(),
         time: '12:00',
         homeTeam: 'Club Marítimo Oza',
         awayTeam: 'Pádel San Mateo Fem',
@@ -426,7 +483,13 @@ const INITIAL_TEAMS: ClubTeamFull[] = [
       {
         id: 'mat-v1',
         round: 'Jornada 1',
-        date: '05 Dic 2026',
+        date: (() => {
+          const iso = getRelativeIsoDate(-8);
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const mon = dt.toLocaleDateString('es-ES', { month: 'short' }).toLowerCase().replace('.', '');
+          return `${String(d).padStart(2, '0')} ${mon} ${y}`;
+        })(),
         time: '19:00',
         homeTeam: 'Pádel San Mateo +40',
         awayTeam: 'Betanzos Padel Master',
@@ -526,7 +589,14 @@ export const AdminTeams: React.FC = () => {
   const [newCalloutForm, setNewCalloutForm] = useState({
     rivalClub: 'Club Pádel Dársena',
     rivalTeam: 'Dársena Máster A',
-    date: 'Domingo 27 Diciembre 2026',
+    date: (() => {
+      const iso = getRelativeIsoDate(7);
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const wd = dt.toLocaleDateString('es-ES', { weekday: 'long' });
+      const mon = dt.toLocaleDateString('es-ES', { month: 'long' }).toLowerCase();
+      return `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${d} ${mon} ${y}`;
+    })(),
     time: '11:30',
     address: 'Paseo Marítimo s/n, A Coruña',
     mapCoordinates: '43.3680,-8.4010',
@@ -1080,7 +1150,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                         </div>
 
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-[#B7F229] border border-slate-200/70 dark:border-[#1A314D] text-[10px] font-bold tabular-nums">
-                          Nivel {p.level.toFixed(2)}
+                          Nivel {formatLevelEs(p.level)}
                         </span>
                       </div>
 
@@ -1900,7 +1970,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                 <input
                   type="text"
                   required
-                  placeholder="Ej: Domingo 20 Diciembre 2026"
+                  placeholder="Ej: Domingo 20 diciembre 2026"
                   value={newCalloutForm.date}
                   onChange={(e) => setNewCalloutForm({ ...newCalloutForm, date: e.target.value })}
                   className={ADMIN_INPUT_CLASS}

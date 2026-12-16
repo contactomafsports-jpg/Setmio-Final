@@ -1418,7 +1418,7 @@ export const AdminCafePOS: React.FC<{
     {
       id: 'TX-095',
       time: '11:05',
-      date: '12 Dic',
+      date: '12 dic',
       shift: 'Turno Mañana',
       concept: '2x Bote Head Pro S + 1x Grip Perforado',
       amount: 15.0,
@@ -1435,7 +1435,7 @@ export const AdminCafePOS: React.FC<{
     {
       id: 'TX-094',
       time: '21:15',
-      date: '12 Dic',
+      date: '12 dic',
       shift: 'Turno Noche',
       concept: 'Reserva Pista 4 (21:30) — Cuota 1/4',
       amount: 7.5,
@@ -1541,6 +1541,7 @@ export const AdminCafePOS: React.FC<{
   const [catalogModalOpen, setCatalogModalOpen] = useState(false);
   const [selectedProductDetail, setSelectedProductDetail] = useState<CafeProduct | null>(null);
   const [productToDelete, setProductToDelete] = useState<CafeProduct | null>(null);
+  const [returnToDetailProductId, setReturnToDetailProductId] = useState<string | null>(null);
 
   useScrollResetOnOpen(isCatalogManagementOpen || transactionsModalOpen);
 
@@ -1553,10 +1554,12 @@ export const AdminCafePOS: React.FC<{
   );
 
   const openProductDetail = (prod: CafeProduct) => {
+    setReturnToDetailProductId(null);
     setSelectedProductDetail(prod);
   };
 
   const closeProductDetail = () => {
+    setReturnToDetailProductId(null);
     setSelectedProductDetail(null);
   };
 
@@ -1986,6 +1989,13 @@ export const AdminCafePOS: React.FC<{
   const handleCloseProductSheet = () => {
     setIsProductSheetOpen(false);
     setEditingCafeProductId(null);
+    if (returnToDetailProductId) {
+      const targetProd = cafeProducts.find((p) => p.id === returnToDetailProductId) || null;
+      setReturnToDetailProductId(null);
+      if (targetProd) {
+        setSelectedProductDetail(targetProd);
+      }
+    }
     if (typeof window !== 'undefined' && window.location.pathname.includes('/productos/nuevo')) {
       setAdminTab('pos_cafe');
       window.history.replaceState(
@@ -3640,10 +3650,12 @@ export const AdminCafePOS: React.FC<{
         }
         onClose={closeProductDetail}
         onEdit={(prod) => {
+          setReturnToDetailProductId(prod.id);
           setSelectedProductDetail(null);
           openEditProductModal(prod);
         }}
         onDelete={(prod) => {
+          setReturnToDetailProductId(prod.id);
           setSelectedProductDetail(null);
           setProductToDelete(prod);
         }}
@@ -3654,12 +3666,23 @@ export const AdminCafePOS: React.FC<{
           ====================================================================== */}
       <AdminConfirmModal
         isOpen={Boolean(productToDelete)}
-        onClose={() => setProductToDelete(null)}
+        onClose={() => {
+          const fallbackProd =
+            (returnToDetailProductId
+              ? cafeProducts.find((p) => p.id === returnToDetailProductId)
+              : null) || productToDelete;
+          setProductToDelete(null);
+          if (returnToDetailProductId && fallbackProd) {
+            setSelectedProductDetail(fallbackProd);
+          }
+          setReturnToDetailProductId(null);
+        }}
         onConfirm={() => {
           if (!productToDelete) return;
           deleteCafeProduct(productToDelete.id);
           triggerDemoToast('Producto Eliminado', `"${productToDelete.name}" retirado del catálogo.`, 'info');
           setProductToDelete(null);
+          setReturnToDetailProductId(null);
         }}
         title="¿Eliminar este producto?"
         description="Esta acción retirará el artículo del catálogo del TPV y de la cafetería de forma permanente."

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CustomerItem, PlayerGroup, PlayerGroupConvocatoria } from '../../types/database';
-import { formatEuro } from '../../lib/format';
+import { formatEuro, formatLevelEs } from '../../lib/format';
 import { PlayerAvatar } from './modalShared';
 import {
   Users,
@@ -184,7 +184,7 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
 
     triggerDemoToast(
       'Cliente registrado',
-      `Ficha creada para ${newPlayer.name} con nivel ${newPlayer.level.toFixed(2)}. ${feeChargedNotice}`,
+      `Ficha creada para ${newPlayer.name} con nivel ${formatLevelEs(newPlayer.level)}. ${feeChargedNotice}`,
       'success'
     );
 
@@ -645,8 +645,9 @@ export const AdminCustomers: React.FC<{
 
   React.useEffect(() => {
     const handleUrlPlayer = () => {
-      const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
-      
+      const rawPathname = typeof window !== 'undefined' ? window.location.pathname : '';
+      const pathname = rawPathname.replace(/^\/(?:club|p)\/[^/]+/, '') || '/';
+
       // Chequear si es ruta directa al módulo de grupos (/admin/socios/grupos, etc.)
       if (
         pathname === '/admin/socios/grupos' ||
@@ -1282,10 +1283,10 @@ export const AdminCustomers: React.FC<{
               {
                 id: 'crm-level',
                 label: 'Nivel medio',
-                value: (
+                value: formatLevelEs(
                   venueScopedCustomers.reduce((sum, c) => sum + (c.level || 3.5), 0) /
-                  (venueScopedCustomers.length || 1)
-                ).toFixed(2),
+                    (venueScopedCustomers.length || 1)
+                ),
                 icon: Activity,
               },
             ]}
@@ -1367,8 +1368,8 @@ export const AdminCustomers: React.FC<{
                 const venueLabel =
                   isMultiVenueActive && isAllVenues ? getVenueLabelById(customer.venueId) : '';
                 const secondaryDatum = venueLabel
-                  ? `Nivel ${customer.level.toFixed(2)} · ${venueLabel}`
-                  : `Nivel ${customer.level.toFixed(2)}`;
+                  ? `Nivel ${formatLevelEs(customer.level)} · ${venueLabel}`
+                  : `Nivel ${formatLevelEs(customer.level)}`;
 
                 return (
                   <button
@@ -1622,7 +1623,7 @@ export const AdminCustomers: React.FC<{
 
                     const baseDatum =
                       group.minLevel && group.maxLevel
-                        ? `Nivel ${group.minLevel.toFixed(2)}–${group.maxLevel.toFixed(2)}`
+                        ? `Nivel ${formatLevelEs(group.minLevel)}–${formatLevelEs(group.maxLevel)}`
                         : categoryLabel;
 
                     const secondaryDatum =
@@ -1741,7 +1742,9 @@ export const AdminCustomers: React.FC<{
         submitLabel="Guardar grupo"
         summaryLeft={`${selectedPlayerNamesForGroup.length} jugadores seleccionados`}
         summaryRight={
-          newGroupCategory === 'level' ? `Nivel ${newGroupMinLevel} – ${newGroupMaxLevel}` : undefined
+          newGroupCategory === 'level'
+            ? `Nivel ${formatLevelEs(newGroupMinLevel)} – ${formatLevelEs(newGroupMaxLevel)}`
+            : undefined
         }
       >
         <form id="new-group-form" onSubmit={handleCreateGroupSubmit} className="space-y-4">
@@ -1754,7 +1757,7 @@ export const AdminCustomers: React.FC<{
               <input
                 type="text"
                 required
-                placeholder="Ej: Nivel 3.5 a 4.0, Escuela Tardes, Jugadores Sede Narón..."
+                placeholder="Ej: Nivel 3,50 a 4,00, Escuela Tardes, Jugadores Sede Narón..."
                 value={newGroupName}
                 onChange={(e) => setNewGroupName(e.target.value)}
                 className={ADMIN_INPUT_CLASS}
@@ -1884,7 +1887,7 @@ export const AdminCustomers: React.FC<{
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="text-[10px] tabular-nums px-2 py-0.5 rounded-full bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] font-bold">
-                        Nivel {player.level.toFixed(2)}
+                        Nivel {formatLevelEs(player.level)}
                       </span>
                       {player.isMember && (
                         <span className="text-[10px] font-bold text-slate-500">
@@ -2121,7 +2124,7 @@ export const AdminCustomers: React.FC<{
 
                         <div className="flex items-center gap-2">
                           <span className="px-2.5 py-0.5 rounded-full tabular-nums font-bold text-[11px] bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/45">
-                            Niv {customer ? customer.level.toFixed(2) : '3.80'}
+                            Niv {customer ? formatLevelEs(customer.level) : '3,80'}
                           </span>
                           <button
                             type="button"
@@ -2209,7 +2212,7 @@ export const AdminCustomers: React.FC<{
                             />
                             <div className="truncate">
                               <span className="font-bold text-[#0B1A2D] dark:text-white block truncate">{cust.name}</span>
-                              <span className="text-[10px] text-slate-400 tabular-nums">{cust.phone} · Nivel {cust.level.toFixed(2)}</span>
+                              <span className="text-[10px] text-slate-400 tabular-nums">{cust.phone} · Nivel {formatLevelEs(cust.level)}</span>
                             </div>
                           </div>
 

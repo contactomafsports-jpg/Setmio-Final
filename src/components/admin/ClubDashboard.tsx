@@ -112,7 +112,7 @@ export const ClubDashboard: React.FC = () => {
           label: navConfig.isAcademy ? 'Horarios' : 'Reservas',
         },
         { tab: 'matches' as const, path: '/gestion/partidas', icon: Trophy, label: 'Partidas' },
-        { tab: 'tournaments' as const, path: '/gestion/torneos', icon: Award, label: 'Torneos' },
+        { tab: 'tournaments' as const, path: '/gestion/competiciones', icon: Award, label: 'Competiciones' },
         {
           tab: 'academy' as const,
           path: '/gestion/escuela',
@@ -508,9 +508,9 @@ export const ClubDashboard: React.FC = () => {
           />
 
           <AdminKPICard
-            label="Facturación hoy"
+            label="Reservas hoy"
             value={formatEuro(totalTodayBookingsAmount)}
-            hint={`Cobrado ${formatEuro(paidTodaySum)} · ${todayActiveBookings.length} res.`}
+            hint={`Cobrado ${formatEuro(paidTodaySum)} · ${todayActiveBookings.length} ${todayActiveBookings.length === 1 ? 'reserva' : 'reservas'}`}
             icon={Euro}
             size="standard"
             onClick={() => navigateAdmin(bookingsListTab, bookingsListPath)}

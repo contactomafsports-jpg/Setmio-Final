@@ -288,7 +288,7 @@ const routeForAdminTab: Record<AdminTab, string> = {
   teams: '/gestion/equipos',
   academy: '/gestion/escuela',
   staff: '/gestion/personal',
-  tournaments: '/gestion/torneos',
+  tournaments: '/gestion/competiciones',
   shop: '/gestion/tienda',
   new_product: '/gestion/tienda/productos/nuevo',
   smart_courts: '/gestion/pistas-inteligentes',
@@ -633,6 +633,9 @@ const readRoute = () => {
     if (remainingPath === '/gestion/socios' || remainingPath.startsWith('/gestion/socios/')) {
       admin = 'customers';
     }
+    if (remainingPath === '/gestion/torneos' || remainingPath.startsWith('/gestion/torneos/')) {
+      admin = 'tournaments';
+    }
     if (
       remainingPath === '/gestion/tpv' ||
       (remainingPath.startsWith('/gestion/tpv') && remainingPath !== '/gestion/tpv/productos/nuevo') ||
@@ -671,7 +674,12 @@ const readRoute = () => {
       admin = 'staff';
     } else if (remainingPath === '/admin/equipos' || remainingPath.startsWith('/admin/equipos/')) {
       admin = 'teams';
-    } else if (remainingPath === '/admin/torneos' || remainingPath.startsWith('/admin/torneos/')) {
+    } else if (
+      remainingPath === '/admin/torneos' ||
+      remainingPath.startsWith('/admin/torneos/') ||
+      remainingPath === '/admin/competiciones' ||
+      remainingPath.startsWith('/admin/competiciones/')
+    ) {
       admin = 'tournaments';
     } else if (remainingPath === '/admin/clientes/nuevo' || remainingPath === '/admin/socios/nuevo') {
       admin = 'new_customer';
@@ -2221,7 +2229,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       currentView === 'admin' &&
       ((adminTab === 'customers' &&
         (currentPath.startsWith(`${prefix}/gestion/clientes/`) ||
-          currentPath.startsWith('/gestion/clientes/'))) ||
+          currentPath.startsWith('/gestion/clientes/') ||
+          currentPath.startsWith(`${prefix}/gestion/jugadores/`) ||
+          currentPath.startsWith('/gestion/jugadores/'))) ||
+        (adminTab === 'tournaments' &&
+          (currentPath.startsWith(`${prefix}/gestion/competiciones/`) ||
+            currentPath.startsWith('/gestion/competiciones/') ||
+            currentPath.startsWith(`${prefix}/gestion/torneos/`) ||
+            currentPath.startsWith('/gestion/torneos/'))) ||
+        (adminTab === 'matches' &&
+          ((currentPath.startsWith(`${prefix}/gestion/partidas/`) &&
+            currentPath !== `${prefix}/gestion/partidas/nueva`) ||
+            (currentPath.startsWith('/gestion/partidas/') &&
+              currentPath !== '/gestion/partidas/nueva'))) ||
+        (adminTab === 'pos_cafe' &&
+          (currentPath === `${prefix}/gestion/tpv/productos` ||
+            currentPath === `${prefix}/gestion/tpv/pagos` ||
+            currentPath === '/gestion/tpv/productos' ||
+            currentPath === '/gestion/tpv/pagos')) ||
         (adminTab === 'settings' &&
           (currentPath === `${prefix}/gestion/ajustes/sedes` ||
             currentPath === '/gestion/ajustes/sedes' ||
@@ -3917,7 +3942,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     {
       id: 'notif-2',
       title: 'Partida Abierta Play! convocada',
-      message: 'Se ha abierto una nueva partida de nivel 3.80 - 4.50 en Pista 2. Quedan 2 plazas libres.',
+      message: 'Se ha abierto una nueva partida de nivel 3,80 - 4,50 en Pista 2. Quedan 2 plazas libres.',
       type: 'match',
       timestamp: 'Hoy, 09:30',
       read: false,
@@ -3925,7 +3950,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       originLabel: 'Partidas Abiertas',
       metadata: {
         'Partida': 'Play! Dobles Masculina / Mixta',
-        'Nivel ELO': '3.80 — 4.50',
+        'Nivel ELO': '3,80 — 4,50',
         'Pista': 'Pista 2 — Cristal Indoor Pro',
         'Plazas Ocupadas': '2 / 4 plazas',
         'Precio Plaza': '7,00 € / jugador',

@@ -44,7 +44,7 @@ import {
   useAdminShell,
   useScrollResetOnOpen,
 } from './AdminUI';
-import { formatEuro, formatDateDdMmYyyy, formatTime24h, getTodayIso } from '../../lib/format';
+import { formatEuro, formatDateDdMmYyyy, formatLevelEs, formatTime24h, getTodayIso } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
 import {
   PlayerAvatar,
@@ -115,7 +115,7 @@ export const AdminMatches: React.FC = () => {
   // Filters State (Sede única + filtros locales de fecha y estado)
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState<MatchDatePreset>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'full'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'full' | 'finished'>('all');
   const [levelFilter, setLevelFilter] = useState<'all' | 'iniciacion' | 'intermedio' | 'avanzado'>('all');
   const [genderFilter, setGenderFilter] = useState<'all' | 'male' | 'female' | 'mixed'>('all');
   const [visibilityFilter, setVisibilityFilter] = useState<'all' | 'public' | 'private_group'>('all');
@@ -341,7 +341,7 @@ export const AdminMatches: React.FC = () => {
   const [memberPricePerPlayer, setMemberPricePerPlayer] = useState(6.0);
   const [matchMode, setMatchMode] = useState<'competitive' | 'friendly'>('competitive');
   const [visibility, setVisibility] = useState<'public' | 'private' | 'group'>('public');
-  const [restrictedGroupName, setRestrictedGroupName] = useState('Comunidad Nivel 3.5 - 4.25');
+  const [restrictedGroupName, setRestrictedGroupName] = useState('Comunidad Nivel 3,50 - 4,25');
   const [audienceCategory, setAudienceCategory] = useState<'groups' | 'teams'>('groups');
   const [convocatoriaAudienceCategory, setConvocatoriaAudienceCategory] = useState<'groups' | 'teams'>('teams');
   const [gender, setGender] = useState<'male' | 'female' | 'mixed'>('male');
@@ -352,19 +352,39 @@ export const AdminMatches: React.FC = () => {
   const formatMatchTimeWithDuration = (startTimeStr: string, durationMinutes: number = 90) =>
     formatMatchTimeWithDurationSafe(startTimeStr, durationMinutes);
 
-  // Helper simplificado para fechas legibles estilo "Jue, 1 Oct · 19:30" (sin "Invalid Date")
+  // Helper simplificado para fechas legibles estilo "Jue, 1 oct · 19:30" (sin "Invalid Date")
   const formatSimplifiedMatchDate = (startTimeStr: string) => {
     const { hasExplicitDate, dateObj } = parseSafeDateParts(startTimeStr);
     const timePart = extractTimeHmSafe(startTimeStr, '19:30');
     const weekday = dateObj.toLocaleDateString('es-ES', { weekday: 'short' });
     const capWeekday = (weekday.charAt(0).toUpperCase() + weekday.slice(1)).replace('.', '');
     const month = dateObj.toLocaleDateString('es-ES', { month: 'short' });
-    const capMonth = (month.charAt(0).toUpperCase() + month.slice(1)).replace('.', '');
+    const cleanMonth = month.toLowerCase().replace('.', '');
     const dayNum = dateObj.getDate();
     if (!hasExplicitDate) {
-      return `Hoy · ${capWeekday}, ${dayNum} ${capMonth} · ${timePart}`;
+      return `Hoy · ${capWeekday}, ${dayNum} ${cleanMonth} · ${timePart}`;
     }
-    return `${capWeekday}, ${dayNum} ${capMonth} · ${timePart}`;
+    return `${capWeekday}, ${dayNum} ${cleanMonth} · ${timePart}`;
+  };
+
+  const isMatchFinished = (m: OpenMatch): boolean => {
+    if (m.status === 'canceled') return false;
+    const todayIso = getTodayIso();
+    const matchDateIso = m.startTime?.includes('T')
+      ? m.startTime.split('T')[0]
+      : (m.startTime || '').slice(0, 10);
+    if (!matchDateIso || !/^\d{4}-\d{2}-\d{2}$/.test(matchDateIso)) return false;
+    if (matchDateIso < todayIso) return true;
+    if (matchDateIso > todayIso) return false;
+    const startHm = extractTimeHmSafe(m.startTime, '19:30');
+    const [hh, mm] = startHm.split(':').map(Number);
+    const endMinutes =
+      (Number.isFinite(hh) ? hh : 19) * 60 +
+      (Number.isFinite(mm) ? mm : 30) +
+      (m.durationMinutes || 90);
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    return endMinutes <= nowMinutes;
   };
 
   // Pistas filtradas por la sede seleccionada en el formulario de creación
@@ -419,16 +439,16 @@ export const AdminMatches: React.FC = () => {
   }
 
   const registeredClubMembers: ClubPlayerOption[] = useMemo(() => [
-    { name: 'Carlos Méndez', level: 4.85, memberNum: '#108', isMember: true, label: 'Carlos Méndez (Socio #108 · Nivel 4.85)' },
-    { name: 'Pablo Vello', level: 4.80, memberNum: '#019', isMember: true, label: 'Pablo Vello (Socio #019 · Nivel 4.80)' },
-    { name: 'Laura Senra', level: 5.00, memberNum: 'Pro', isMember: true, label: 'Laura Senra (Socia Pro · Nivel 5.00)' },
-    { name: 'Rosa Carballo', level: 3.90, memberNum: '#042', isMember: true, label: 'Rosa Carballo (Socia #042 · Nivel 3.90)' },
-    { name: 'Mateo Varela', level: 4.15, memberNum: '#055', isMember: true, label: 'Mateo Varela (Socio #055 · Nivel 4.15)' },
-    { name: 'Iván Gómez', level: 3.45, memberNum: '#087', isMember: true, label: 'Iván Gómez (Socio #087 · Nivel 3.45)' },
-    { name: 'Lucas Piñeiro', level: 3.85, memberNum: 'Inv', isMember: false, label: 'Lucas Piñeiro (Invitado Frecuente · Nivel 3.85)' },
-    { name: 'David Castro', level: 4.10, memberNum: 'Inv', isMember: false, label: 'David Castro (Invitado Regular · Nivel 4.10)' },
-    { name: 'Elena Permuy', level: 2.75, memberNum: '#033', isMember: true, label: 'Elena Permuy (Socia #033 · Nivel 2.75)' },
-    { name: 'Carla Noche', level: 3.00, memberNum: '#061', isMember: true, label: 'Carla Noche (Socia #061 · Nivel 3.00)' },
+    { name: 'Carlos Méndez', level: 4.85, memberNum: '#108', isMember: true, label: 'Carlos Méndez (Socio #108 · Nivel 4,85)' },
+    { name: 'Pablo Vello', level: 4.80, memberNum: '#019', isMember: true, label: 'Pablo Vello (Socio #019 · Nivel 4,80)' },
+    { name: 'Laura Senra', level: 5.00, memberNum: 'Pro', isMember: true, label: 'Laura Senra (Socia Pro · Nivel 5,00)' },
+    { name: 'Rosa Carballo', level: 3.90, memberNum: '#042', isMember: true, label: 'Rosa Carballo (Socia #042 · Nivel 3,90)' },
+    { name: 'Mateo Varela', level: 4.15, memberNum: '#055', isMember: true, label: 'Mateo Varela (Socio #055 · Nivel 4,15)' },
+    { name: 'Iván Gómez', level: 3.45, memberNum: '#087', isMember: true, label: 'Iván Gómez (Socio #087 · Nivel 3,45)' },
+    { name: 'Lucas Piñeiro', level: 3.85, memberNum: 'Inv', isMember: false, label: 'Lucas Piñeiro (Invitado Frecuente · Nivel 3,85)' },
+    { name: 'David Castro', level: 4.10, memberNum: 'Inv', isMember: false, label: 'David Castro (Invitado Regular · Nivel 4,10)' },
+    { name: 'Elena Permuy', level: 2.75, memberNum: '#033', isMember: true, label: 'Elena Permuy (Socia #033 · Nivel 2,75)' },
+    { name: 'Carla Noche', level: 3.00, memberNum: '#061', isMember: true, label: 'Carla Noche (Socia #061 · Nivel 3,00)' },
   ], []);
 
   // Source of matches: if openMatches happens to be empty, always ensure fallback to INITIAL_OPEN_MATCHES
@@ -449,12 +469,18 @@ export const AdminMatches: React.FC = () => {
   const totalOpenSlots = venueFilteredMatches.reduce(
     (acc, m) =>
       acc +
-      (m.status === 'canceled' || m.status === 'full'
+      (isMatchFinished(m) || m.status === 'canceled' || m.status === 'full'
         ? 0
         : Math.max(0, 4 - m.players.length)),
     0
   );
-  const fullMatchesCount = venueFilteredMatches.filter((m) => m.players.length >= 4).length;
+  const openMatchesCount = venueFilteredMatches.filter(
+    (m) => !isMatchFinished(m) && m.players.length < 4 && m.status !== 'canceled'
+  ).length;
+  const fullMatchesCount = venueFilteredMatches.filter(
+    (m) => !isMatchFinished(m) && m.players.length >= 4 && m.status !== 'canceled'
+  ).length;
+  const finishedMatchesCount = venueFilteredMatches.filter((m) => isMatchFinished(m)).length;
   const activePlayersCount = venueFilteredMatches.reduce((acc, m) => acc + m.players.length, 0);
   const pendingRequestsTotal = venueFilteredMatches.reduce(
     (acc, m) => acc + (m.slotRequests ? m.slotRequests.filter((r) => r.status === 'pending').length : 0),
@@ -472,6 +498,7 @@ export const AdminMatches: React.FC = () => {
   const filteredMatches = useMemo(() => {
     return venueFilteredMatches.filter((m) => {
       const isFull = m.players.length >= 4;
+      const isFinished = isMatchFinished(m);
 
       // Search term
       const searchLower = search.toLowerCase();
@@ -485,8 +512,9 @@ export const AdminMatches: React.FC = () => {
       // Status
       const matchStatus =
         statusFilter === 'all' ||
-        (statusFilter === 'open' && !isFull) ||
-        (statusFilter === 'full' && isFull);
+        (statusFilter === 'open' && !isFinished && !isFull && m.status !== 'canceled') ||
+        (statusFilter === 'full' && !isFinished && isFull && m.status !== 'canceled') ||
+        (statusFilter === 'finished' && isFinished);
 
       // Level
       const matchLevel =
@@ -885,7 +913,7 @@ export const AdminMatches: React.FC = () => {
 
     triggerDemoToast(
       'Solicitud de Plaza Registrada',
-      `Solicitud de ${reqPlayerName} (Nivel ${reqPlayerLevel.toFixed(2)}) enviada al organizador para ${slotRequestTargetMatch.courtName}.`,
+      `Solicitud de ${reqPlayerName} (Nivel ${formatLevelEs(reqPlayerLevel)}) enviada al organizador para ${slotRequestTargetMatch.courtName}.`,
       'success'
     );
 
@@ -1000,7 +1028,7 @@ export const AdminMatches: React.FC = () => {
       `🏆 Convocatoria de Pádel: ${openSlots} plaza${openSlots > 1 ? 's' : ''} libre${openSlots > 1 ? 's' : ''} en ${match.courtName}`
     );
     setConvocatoriaCustomMessage(
-      `Partida abierta nivel ${match.minLevel.toFixed(2)} - ${match.maxLevel.toFixed(2)} el ${dateFormatted} a las ${timeFormatted} h en ${match.courtName}. Quedan ${openSlots} plaza(s) disponible(s). Cuota individual: ${formatEuro(match.pricePerPlayer)} (Pago con monedero o tarjeta).`
+      `Partida abierta nivel ${formatLevelEs(match.minLevel)} - ${formatLevelEs(match.maxLevel)} el ${dateFormatted} a las ${timeFormatted} h en ${match.courtName}. Quedan ${openSlots} ${openSlots === 1 ? 'plaza disponible' : 'plazas disponibles'}. Cuota individual: ${formatEuro(match.pricePerPlayer)} (Pago con monedero o tarjeta).`
     );
     setConvocatoriaChannels(['push', 'email', 'whatsapp']);
   };
@@ -1064,7 +1092,7 @@ export const AdminMatches: React.FC = () => {
       `🏆 Convocatoria de Pádel: ${openSlots} plaza${openSlots > 1 ? 's' : ''} libre${openSlots > 1 ? 's' : ''} en ${match.courtName}`
     );
     setHubMessage(
-      `Partida abierta nivel ${match.minLevel.toFixed(2)} - ${match.maxLevel.toFixed(2)} el ${dateFormatted} a las ${timeFormatted} h en ${match.courtName}. Quedan ${openSlots} plaza(s) disponible(s). Cuota individual: ${formatEuro(match.pricePerPlayer)} (Pago con monedero o tarjeta).`
+      `Partida abierta nivel ${formatLevelEs(match.minLevel)} - ${formatLevelEs(match.maxLevel)} el ${dateFormatted} a las ${timeFormatted} h en ${match.courtName}. Quedan ${openSlots} ${openSlots === 1 ? 'plaza disponible' : 'plazas disponibles'}. Cuota individual: ${formatEuro(match.pricePerPlayer)} (Pago con monedero o tarjeta).`
     );
   };
 
@@ -1084,7 +1112,7 @@ export const AdminMatches: React.FC = () => {
       targetSummary = `Grupo: ${grp?.name || 'Grupo de socios'}`;
       recipientsCount = grp?.memberCount || 12;
     } else {
-      targetSummary = `Nivel ${shareNotifyMatch.minLevel.toFixed(2)} - ${shareNotifyMatch.maxLevel.toFixed(2)} (ELO ${(shareNotifyMatch.minLevel * 350).toFixed(0)} - ${(shareNotifyMatch.maxLevel * 350).toFixed(0)})`;
+      targetSummary = `Nivel ${formatLevelEs(shareNotifyMatch.minLevel)} - ${formatLevelEs(shareNotifyMatch.maxLevel)} (ELO ${(shareNotifyMatch.minLevel * 350).toFixed(0)} - ${(shareNotifyMatch.maxLevel * 350).toFixed(0)})`;
       recipientsCount = 18;
     }
 
@@ -1138,18 +1166,23 @@ export const AdminMatches: React.FC = () => {
               : Math.max(0, liveDetailMatch.pricePerPlayer - 1.5);
           const matchDetailRequests = liveDetailMatch.slotRequests || [];
           const pendingRequests = matchDetailRequests.filter((r) => r.status === 'pending');
+          const liveFinished = isMatchFinished(liveDetailMatch);
           const matchStatusLabel =
             liveDetailMatch.status === 'canceled'
               ? 'Cancelada'
-              : liveDetailMatch.players.length >= 4
-                ? 'Completa'
-                : 'Abierta';
+              : liveFinished
+                ? 'Finalizada'
+                : liveDetailMatch.players.length >= 4
+                  ? 'Completa'
+                  : 'Abierta';
           const matchStatusToneClass =
             liveDetailMatch.status === 'canceled'
               ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/30'
-              : liveDetailMatch.players.length >= 4
-                ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
-                : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]';
+              : liveFinished
+                ? 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
+                : liveDetailMatch.players.length >= 4
+                  ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
+                  : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]';
           const matchStartHour = extractTimeHmSafe(liveDetailMatch.startTime);
 
           return (
@@ -1188,7 +1221,7 @@ export const AdminMatches: React.FC = () => {
                   </span>
                   <span className="text-slate-300 dark:text-slate-700">·</span>
                   <span className="tabular-nums font-semibold text-[#0B1A2D] dark:text-slate-200">
-                    Nivel {liveDetailMatch.minLevel.toFixed(2)} – {liveDetailMatch.maxLevel.toFixed(2)}
+                    Nivel {formatLevelEs(liveDetailMatch.minLevel)} – {formatLevelEs(liveDetailMatch.maxLevel)}
                   </span>
                   {liveDetailMatch.visibility === 'group' && (
                     <>
@@ -1286,7 +1319,7 @@ export const AdminMatches: React.FC = () => {
                                 {req.playerName}
                               </button>
                               <div className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums truncate">
-                                Nivel {req.playerLevel.toFixed(2)} · {req.position === 'reves' ? 'Revés' : req.position === 'both' ? 'Ambas' : 'Drive'} · {req.requestedAt}
+                                Nivel {formatLevelEs(req.playerLevel)} · {req.position === 'reves' ? 'Revés' : req.position === 'both' ? 'Ambas' : 'Drive'} · {req.requestedAt}
                               </div>
                             </div>
                           </div>
@@ -1354,7 +1387,7 @@ export const AdminMatches: React.FC = () => {
                               {p.name}
                             </div>
                             <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums truncate">
-                              Nivel {p.level.toFixed(2)} · {p.position === 'reves' ? 'Revés' : p.position === 'drive' ? 'Drive' : 'Ambas'}
+                              Nivel {formatLevelEs(p.level)} · {p.position === 'reves' ? 'Revés' : p.position === 'drive' ? 'Drive' : 'Ambas'}
                               {p.customPrice ? ` · ${formatEuro(p.customPrice)}` : ''}
                             </div>
                           </div>
@@ -1462,7 +1495,7 @@ export const AdminMatches: React.FC = () => {
                               <div className="min-w-0">
                                 <span className="font-semibold text-[#0B1A2D] dark:text-white line-clamp-2 break-words block" title={req.playerName}>{req.playerName}</span>
                                 <span className="text-[11px] text-[#64748B] tabular-nums">
-                                  Nivel {req.playerLevel.toFixed(2)} · {req.position === 'reves' ? 'Revés' : req.position === 'both' ? 'Ambas' : 'Drive'}
+                                  Nivel {formatLevelEs(req.playerLevel)} · {req.position === 'reves' ? 'Revés' : req.position === 'both' ? 'Ambas' : 'Drive'}
                                 </span>
                               </div>
                               {req.status === 'accepted' ? (
@@ -1498,7 +1531,7 @@ export const AdminMatches: React.FC = () => {
                       const timeStr = extractTimeHmSafe(m.startTime, '19:30');
                       const dateStr = formatModalDateEs(m.startTime, { compact: true });
                       const url = `https://${clubHostname}/partida/${m.id}`;
-                      const text = `🎾 *PARTIDA EN ${currentTenant.name.toUpperCase()}*\n📍 ${m.courtName}\n🗓 ${dateStr} · ${timeStr} h\n🎯 Nivel ${m.minLevel.toFixed(2)} – ${m.maxLevel.toFixed(2)}\n👥 Plazas: ${m.players.length}/4 (${openSlotsCount} libre${openSlotsCount > 1 ? 's' : ''})\n💳 Socio ${formatEuro(matchDetailSocioPrice)} · No socio ${formatEuro(m.pricePerPlayer)}\n\n👉 Apúntate aquí: ${url}`;
+                      const text = `🎾 *PARTIDA EN ${currentTenant.name.toUpperCase()}*\n📍 ${m.courtName}\n🗓 ${dateStr} · ${timeStr} h\n🎯 Nivel ${formatLevelEs(m.minLevel)} – ${formatLevelEs(m.maxLevel)}\n👥 Plazas: ${m.players.length}/4 (${openSlotsCount} libre${openSlotsCount > 1 ? 's' : ''})\n💳 Socio ${formatEuro(matchDetailSocioPrice)} · No socio ${formatEuro(m.pricePerPlayer)}\n\n👉 Apúntate aquí: ${url}`;
                       if (typeof window !== 'undefined') {
                         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
                       }
@@ -1628,13 +1661,13 @@ export const AdminMatches: React.FC = () => {
           {
             label: 'Partidas',
             value: venueFilteredMatches.length,
-            hint: `${fullMatchesCount} completas`,
+            hint: `${fullMatchesCount} ${fullMatchesCount === 1 ? 'completa' : 'completas'}`,
             icon: Calendar,
           },
           {
             label: 'Plazas libres',
             value: totalOpenSlots,
-            hint: `${activePlayersCount} jugadores`,
+            hint: `${activePlayersCount} ${activePlayersCount === 1 ? 'jugador' : 'jugadores'}`,
             icon: UserPlus,
           },
           {
@@ -1658,7 +1691,7 @@ export const AdminMatches: React.FC = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por pista, jugador, nivel o fecha..."
+              placeholder="Buscar partida, pista o nivel"
               className="w-full h-12 pl-10.5 pr-10 rounded-full bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] text-sm font-medium text-[#0B1A2D] dark:text-white placeholder-slate-400 shadow-xs focus:outline-none focus:border-[#0B1A2D] dark:focus:border-[#B7F229] transition-colors"
             />
             {search && (
@@ -1722,7 +1755,7 @@ export const AdminMatches: React.FC = () => {
               statusFilter === 'open' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
             }`}
           >
-            <span>Buscando ({venueFilteredMatches.filter((m) => m.players.length < 4).length})</span>
+            <span>Buscando ({openMatchesCount})</span>
           </button>
           <button
             type="button"
@@ -1735,6 +1768,17 @@ export const AdminMatches: React.FC = () => {
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#B7F229] shrink-0" />
             <span>Completa ({fullMatchesCount})</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={statusFilter === 'finished'}
+            onClick={() => setStatusFilter('finished')}
+            className={`${ADMIN_CHIP_BASE} ${
+              statusFilter === 'finished' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+            }`}
+          >
+            <span>Finalizadas ({finishedMatchesCount})</span>
           </button>
         </AdminHorizontalScroll>
 
@@ -1847,6 +1891,7 @@ export const AdminMatches: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {filteredMatches.map((m) => {
             const isFull = m.players.length >= 4;
+            const isFinished = isMatchFinished(m);
             const openSlots = Math.max(0, 4 - m.players.length);
             const startTimeFormatted = m.startTime.includes('T')
               ? m.startTime.replace('Z', '').split('T')[1]?.slice(0, 5) || '19:30'
@@ -1889,7 +1934,11 @@ export const AdminMatches: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {isFull ? (
+                    {isFinished ? (
+                      <span className="inline-flex items-center gap-1 bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] whitespace-nowrap shrink-0">
+                        <span>Finalizada</span>
+                      </span>
+                    ) : isFull ? (
                       <span className="inline-flex items-center gap-1 bg-[#B7F229]/22 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-[#B7F229]/55 whitespace-nowrap shrink-0">
                         <Check className="w-3 h-3 stroke-[2.5] shrink-0" />
                         <span>Completa</span>
@@ -1945,7 +1994,7 @@ export const AdminMatches: React.FC = () => {
                   <div className="font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5 min-w-0">
                     <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold whitespace-nowrap">Nivel:</span>
                     <span className="text-[#0B1A2D] dark:text-white font-bold bg-white dark:bg-[#0E2239] px-2 py-0.5 rounded-md border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs text-xs sm:text-[13px] whitespace-nowrap tabular-nums">
-                      {m.minLevel.toFixed(2)} – {m.maxLevel.toFixed(2)}
+                      {formatLevelEs(m.minLevel)} – {formatLevelEs(m.maxLevel)}
                     </span>
                   </div>
 
@@ -1985,7 +2034,7 @@ export const AdminMatches: React.FC = () => {
                             }
                           }}
                           className="relative group/avatar cursor-pointer hover:scale-105 transition-transform shrink-0"
-                          title={`${p.name} · Nivel ${p.level.toFixed(2)} (${p.position === 'drive' ? 'Drive' : p.position === 'reves' ? 'Revés' : 'Ambas'})`}
+                          title={`${p.name} · Nivel ${formatLevelEs(p.level)} (${p.position === 'drive' ? 'Drive' : p.position === 'reves' ? 'Revés' : 'Ambas'})`}
                         >
                           <div
                             className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full ${
@@ -2141,9 +2190,9 @@ export const AdminMatches: React.FC = () => {
             <div className="grid grid-cols-2 gap-1.5">
               {[
                 { id: 'all', label: 'Todos los niveles' },
-                { id: 'iniciacion', label: 'Iniciación (≤3.25)' },
-                { id: 'intermedio', label: 'Intermedio (3.0 - 4.25)' },
-                { id: 'avanzado', label: 'Avanzado (≥4.0)' },
+                { id: 'iniciacion', label: 'Iniciación (≤3,25)' },
+                { id: 'intermedio', label: 'Intermedio (3,00 - 4,25)' },
+                { id: 'avanzado', label: 'Avanzado (≥4,00)' },
               ].map((lvl) => {
                 const selected = tempLevelFilter === lvl.id;
                 return (
@@ -2262,7 +2311,7 @@ export const AdminMatches: React.FC = () => {
         title="Inscribir o Invitar Jugador"
         subtitle={
           selectedMatchForAdd
-            ? `${selectedMatchForAdd.courtName} · Nivel ${selectedMatchForAdd.minLevel.toFixed(2)} - ${selectedMatchForAdd.maxLevel.toFixed(2)}`
+            ? `${selectedMatchForAdd.courtName} · Nivel ${formatLevelEs(selectedMatchForAdd.minLevel)} - ${formatLevelEs(selectedMatchForAdd.maxLevel)}`
             : undefined
         }
       >
@@ -2484,7 +2533,7 @@ export const AdminMatches: React.FC = () => {
         title={t('matches.requestSlotModalTitle', 'Solicitud de Plaza por Nivel')}
         subtitle={
           slotRequestTargetMatch
-            ? `${slotRequestTargetMatch.courtName} · Rango ${slotRequestTargetMatch.minLevel.toFixed(2)} - ${slotRequestTargetMatch.maxLevel.toFixed(2)}`
+            ? `${slotRequestTargetMatch.courtName} · Rango ${formatLevelEs(slotRequestTargetMatch.minLevel)} - ${formatLevelEs(slotRequestTargetMatch.maxLevel)}`
             : undefined
         }
       >
@@ -2773,7 +2822,7 @@ export const AdminMatches: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-200/80 dark:border-[#1A314D]">
-                <span>Rango requerido: <strong className="tabular-nums">{notifyGroupMatch.minLevel.toFixed(2)} - {notifyGroupMatch.maxLevel.toFixed(2)}</strong></span>
+                <span>Rango requerido: <strong className="tabular-nums">{formatLevelEs(notifyGroupMatch.minLevel)} - {formatLevelEs(notifyGroupMatch.maxLevel)}</strong></span>
                 <span className="font-bold text-[#0B1A2D] dark:text-white tabular-nums">
                   {formatEuro(notifyGroupMatch.pricePerPlayer)}/jugador
                 </span>
@@ -3023,7 +3072,7 @@ export const AdminMatches: React.FC = () => {
 
                 <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/70 dark:border-[#1A314D]">
                   <span className="tabular-nums">
-                    Nivel <strong className="text-[#0B1A2D] dark:text-white">{shareNotifyMatch.minLevel.toFixed(2)} - {shareNotifyMatch.maxLevel.toFixed(2)}</strong>
+                    Nivel <strong className="text-[#0B1A2D] dark:text-white">{formatLevelEs(shareNotifyMatch.minLevel)} - {formatLevelEs(shareNotifyMatch.maxLevel)}</strong>
                   </span>
                   <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                     {formatEuro(shareNotifyMatch.pricePerPlayer)}/jugador
@@ -3176,7 +3225,7 @@ export const AdminMatches: React.FC = () => {
                       <span className="font-bold text-[#0B1A2D] dark:text-white flex items-center justify-between">
                         <span>Rango ELO seleccionado</span>
                         <span className="tabular-nums text-[#0B1A2D] dark:text-[#B7F229]">
-                          {shareNotifyMatch.minLevel.toFixed(2)} - {shareNotifyMatch.maxLevel.toFixed(2)}
+                          {formatLevelEs(shareNotifyMatch.minLevel)} - {formatLevelEs(shareNotifyMatch.maxLevel)}
                         </span>
                       </span>
                       <p className="text-[11px] text-slate-600 dark:text-slate-400">
@@ -3240,7 +3289,7 @@ export const AdminMatches: React.FC = () => {
                         >
                           {CLUB_PLAYERS_LIST.map((p) => (
                             <option key={p.id} value={p.name}>
-                              {p.name} (Nivel {p.level.toFixed(2)} · {p.phone})
+                              {p.name} (Nivel {formatLevelEs(p.level)} · {p.phone})
                             </option>
                           ))}
                         </select>

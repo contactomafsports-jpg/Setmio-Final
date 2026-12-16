@@ -967,18 +967,18 @@ export const AdminShopOrders: React.FC<{
   // Datos de gráfico
   const monthlySales = useMemo(
     () => [
-      { label: 'Ene', fullLabel: 'Enero', sales: 4200, orders: 48 },
-      { label: 'Feb', fullLabel: 'Febrero', sales: 3800, orders: 41 },
-      { label: 'Mar', fullLabel: 'Marzo', sales: 5600, orders: 62 },
-      { label: 'Abr', fullLabel: 'Abril', sales: 6100, orders: 70 },
-      { label: 'May', fullLabel: 'Mayo', sales: 7400, orders: 84 },
-      { label: 'Jun', fullLabel: 'Junio', sales: 8900, orders: 98 },
-      { label: 'Jul', fullLabel: 'Julio', sales: 9200, orders: 104 },
-      { label: 'Ago', fullLabel: 'Agosto', sales: 7800, orders: 86 },
-      { label: 'Sep', fullLabel: 'Septiembre', sales: 11200, orders: 128 },
-      { label: 'Oct', fullLabel: 'Octubre', sales: 12450, orders: 142 },
-      { label: 'Nov', fullLabel: 'Noviembre', sales: 13100, orders: 150 },
-      { label: 'Dic', fullLabel: 'Diciembre', sales: 14800, orders: 168 },
+      { label: 'Ene', fullLabel: 'enero', sales: 4200, orders: 48 },
+      { label: 'Feb', fullLabel: 'febrero', sales: 3800, orders: 41 },
+      { label: 'Mar', fullLabel: 'marzo', sales: 5600, orders: 62 },
+      { label: 'Abr', fullLabel: 'abril', sales: 6100, orders: 70 },
+      { label: 'May', fullLabel: 'mayo', sales: 7400, orders: 84 },
+      { label: 'Jun', fullLabel: 'junio', sales: 8900, orders: 98 },
+      { label: 'Jul', fullLabel: 'julio', sales: 9200, orders: 104 },
+      { label: 'Ago', fullLabel: 'agosto', sales: 7800, orders: 86 },
+      { label: 'Sep', fullLabel: 'septiembre', sales: 11200, orders: 128 },
+      { label: 'Oct', fullLabel: 'octubre', sales: 12450, orders: 142 },
+      { label: 'Nov', fullLabel: 'noviembre', sales: 13100, orders: 150 },
+      { label: 'Dic', fullLabel: 'diciembre', sales: 14800, orders: 168 },
     ],
     []
   );

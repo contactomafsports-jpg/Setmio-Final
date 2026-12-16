@@ -114,8 +114,13 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
 
     if (tab === 'customers') {
       setSelectedCustomerId(null);
-      if (typeof window !== 'undefined' && window.location.pathname.includes('/gestion/jugadores/')) {
-        window.history.pushState({}, '', buildClubAdminPath('/gestion/jugadores', currentTenant.slug));
+      if (
+        typeof window !== 'undefined' &&
+        /\/gestion\/(?:clientes|jugadores|socios)\/[^/]+/.test(window.location.pathname) &&
+        !window.location.pathname.endsWith('/grupos') &&
+        !window.location.pathname.endsWith('/nuevo')
+      ) {
+        window.history.pushState({}, '', buildClubAdminPath('/gestion/clientes', currentTenant.slug));
       }
     }
     consumeScrollSnapshot(`origin:${tab}`);

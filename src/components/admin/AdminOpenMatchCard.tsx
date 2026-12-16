@@ -2,7 +2,7 @@ import React from 'react';
 import { Building2, Clock, Plus } from 'lucide-react';
 import { Court, OpenMatch } from '../../types/database';
 import { ClubVenue } from '../../context/AppContext';
-import { formatEuro, getTodayIso } from '../../lib/format';
+import { formatEuro, formatLevelEs, getTodayIso } from '../../lib/format';
 import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
 import { extractTimeHmSafe, parseSafeDateParts } from './modalShared';
 
@@ -26,9 +26,9 @@ const formatCarouselMatchDateTime = (startTimeStr: string, todayIso: string): st
   const weekday = dateObj.toLocaleDateString('es-ES', { weekday: 'short' });
   const capWeekday = (weekday.charAt(0).toUpperCase() + weekday.slice(1)).replace('.', '');
   const month = dateObj.toLocaleDateString('es-ES', { month: 'short' });
-  const capMonth = (month.charAt(0).toUpperCase() + month.slice(1)).replace('.', '');
+  const cleanMonth = month.toLowerCase().replace('.', '');
   const dayNum = dateObj.getDate();
-  return `${capWeekday}, ${dayNum} ${capMonth} · ${timePart}`;
+  return `${capWeekday}, ${dayNum} ${cleanMonth} · ${timePart}`;
 };
 
 export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
@@ -113,7 +113,7 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
               Nivel:
             </span>
             <span className="text-[#0B1A2D] dark:text-white font-bold bg-white dark:bg-[#0E2239] px-2 py-0.5 rounded-md border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs text-[12.5px] whitespace-nowrap tabular-nums">
-              {match.minLevel.toFixed(2)} – {match.maxLevel.toFixed(2)}
+              {formatLevelEs(match.minLevel)} – {formatLevelEs(match.maxLevel)}
             </span>
           </div>
 
@@ -142,7 +142,7 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
               <div
                 key={`${match.id}-p-${idx}`}
                 className="relative shrink-0"
-                title={`${p.name} · Nivel ${p.level.toFixed(2)} (${
+                title={`${p.name} · Nivel ${formatLevelEs(p.level)} (${
                   p.position === 'drive' ? 'Drive' : p.position === 'reves' ? 'Revés' : 'Ambas'
                 })`}
               >

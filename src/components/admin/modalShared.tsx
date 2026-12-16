@@ -259,24 +259,28 @@ export const formatModalDateEs = (
   const weekday = dateObj.toLocaleDateString(locale, { weekday: options?.compact ? 'short' : 'long' });
   const month = dateObj.toLocaleDateString(locale, { month: options?.compact ? 'short' : 'long' });
   const capWeekday = (weekday.charAt(0).toUpperCase() + weekday.slice(1)).replace(/\.$/, '');
-  const capMonth = (month.charAt(0).toUpperCase() + month.slice(1)).replace(/\.$/, '');
+  const cleanMonth = month.replace(/\.$/, '');
+  const formattedMonth =
+    locale === 'es-ES'
+      ? cleanMonth.toLowerCase()
+      : cleanMonth.charAt(0).toUpperCase() + cleanMonth.slice(1);
   const day = dateObj.getDate();
   const year = dateObj.getFullYear();
 
   if (!hasExplicitDate) {
     const todayPrefix = options?.language === 'en' ? 'Today' : 'Hoy';
     return options?.compact
-      ? `${todayPrefix} · ${capWeekday}, ${day} ${capMonth}`
-      : `${todayPrefix} · ${capWeekday}, ${day} de ${capMonth}`;
+      ? `${todayPrefix} · ${capWeekday}, ${day} ${formattedMonth}`
+      : `${todayPrefix} · ${capWeekday}, ${day} de ${formattedMonth}`;
   }
 
   if (options?.compact) {
-    return `${capWeekday}, ${day} ${capMonth} ${year}`;
+    return `${capWeekday}, ${day} ${formattedMonth} ${year}`;
   }
 
   return locale === 'en-US'
-    ? `${capWeekday}, ${capMonth} ${day}, ${year}`
-    : `${capWeekday}, ${day} de ${capMonth}, ${year}`;
+    ? `${capWeekday}, ${formattedMonth} ${day}, ${year}`
+    : `${capWeekday}, ${day} de ${formattedMonth}, ${year}`;
 };
 
 export const extractIsoDateSafe = (raw?: string): string => {

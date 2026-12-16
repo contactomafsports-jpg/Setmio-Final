@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, ArrowLeft, Check, CheckCircle2, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, X, type LucideIcon } from 'lucide-react';
 import type { AdminTab } from '../../context/AppContext';
 
 export function getReactNodeSignature(node: React.ReactNode): string {
@@ -827,10 +827,20 @@ export const AdminHorizontalScroll: React.FC<{
       />
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 right-0 w-8 sm:w-11 bg-gradient-to-l ${fadeColors.right} transition-opacity duration-150 ${
+        className={`pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-12 bg-gradient-to-l ${fadeColors.right} flex items-center justify-end pr-1.5 transition-opacity duration-150 ${
           canScrollRight ? 'opacity-100' : 'opacity-0'
         }`}
-      />
+      >
+        <span
+          className={`w-5 h-5 rounded-full flex items-center justify-center shadow-2xs border ${
+            fadeSurface === 'deep'
+              ? 'bg-[#132A45] border-white/15 text-white'
+              : 'bg-white/95 dark:bg-[#0E2239]/95 border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
+          }`}
+        >
+          <ChevronRight className="w-3 h-3 stroke-[2.2]" />
+        </span>
+      </div>
     </div>
   );
 };

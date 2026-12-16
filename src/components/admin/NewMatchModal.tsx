@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OpenMatch } from '../../types/database';
-import { formatDateDdMmYyyy, formatEuro } from '../../lib/format';
+import { formatDateDdMmYyyy, formatEuro, formatLevelEs } from '../../lib/format';
 import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
 import {
   Users,
@@ -377,7 +377,7 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
                 >
                   {customers.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} {c.isMember ? '(Socio)' : '(Cliente)'} · Nivel {c.level?.toFixed(1) || '4.0'}
+                      {c.name} {c.isMember ? '(Socio)' : '(Cliente)'} · Nivel {formatLevelEs(c.level ?? 4.0)}
                     </option>
                   ))}
                 </select>

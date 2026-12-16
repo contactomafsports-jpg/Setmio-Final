@@ -387,8 +387,8 @@ export const AdminInvoices: React.FC = () => {
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:px-5 sm:py-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide bg-[#B7F229]/22 text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229] border border-[#B7F229]/50 inline-flex items-center gap-1.5 shrink-0">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] inline-flex items-center gap-1.5 shrink-0">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400" />
                 <span>Veri*factu · AEAT</span>
               </span>
               <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -775,18 +775,18 @@ export const AdminInvoices: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowVerifactuModal(inv)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#B7F229]/22 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] border border-[#B7F229]/45 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
                         >
-                          <ShieldCheck className="w-3 h-3" />
+                          <ShieldCheck className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
                           <span>AEAT OK</span>
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={() => setSyncConfirmTarget(inv)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#8B5CF6]/12 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
                         >
-                          <Clock className="w-3 h-3 text-[#8B5CF6]" />
+                          <Clock className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
                           <span>Enviar AEAT</span>
                         </button>
                       )
@@ -993,20 +993,20 @@ export const AdminInvoices: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setShowVerifactuModal(inv)}
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#B7F229]/22 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] border border-[#B7F229]/45 hover:brightness-95 transition cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-200/70 dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer"
                               title="Ver detalles de verificación tributaria Veri*factu"
                             >
-                              <ShieldCheck className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
+                              <ShieldCheck className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
                               <span>Sincronizada</span>
                             </button>
                           ) : (
                             <button
                               type="button"
                               onClick={() => setSyncConfirmTarget(inv)}
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:hover:bg-[#8B5CF6]/30 dark:text-white border border-[#8B5CF6]/30 transition cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F5F7F8] dark:bg-[#071220] hover:bg-slate-200/70 dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D] transition cursor-pointer"
                               title="Sincronizar ahora con la AEAT"
                             >
-                              <Clock className="w-3 h-3 text-[#8B5CF6]" />
+                              <Clock className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
                               <span>Pendiente</span>
                             </button>
                           )}

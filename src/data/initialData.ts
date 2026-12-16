@@ -2897,7 +2897,7 @@ export const INITIAL_RANKINGS: ClubRanking[] = [
     name: 'Ranking Masculino 1ª Categoría',
     category: 'Masculino Pro',
     season: 'Temporada 2026',
-    description: 'Circuito competitivo de nivel avanzado (Nivel FEP ≥ 4.0). Determina la siembra oficial para cruces en cuadros de torneos.',
+    description: 'Circuito competitivo de nivel avanzado (Nivel FEP ≥ 4,0). Determina la siembra oficial para cruces en cuadros de torneos.',
     active: true,
     linkedTournamentIds: ['t-2027-02', 't-2027-04'],
     leaderboard: [
@@ -2945,7 +2945,7 @@ export const INITIAL_PLAYER_GROUPS: PlayerGroup[] = [
   {
     id: 'grp-level-35-40',
     tenantId: 'tenant-san-mateo-01',
-    name: 'Nivel 3.5 a 4.0',
+    name: 'Nivel 3,5 a 4,0',
     description: 'Comunidad de jugadores nivel intermedio-alto para dinamización de partidas niveladas entre semana.',
     category: 'level',
     minLevel: 3.5,
@@ -3060,9 +3060,9 @@ export const INITIAL_GROUP_CONVOCATORIAS: PlayerGroupConvocatoria[] = [
     id: 'cnv-1',
     tenantId: 'tenant-san-mateo-01',
     groupId: 'grp-level-35-40',
-    groupName: 'Nivel 3.5 a 4.0',
+    groupName: 'Nivel 3,5 a 4,0',
     type: 'match',
-    title: '1 Plaza Libre en Partida Nivel 3.5 - 4.0',
+    title: '1 Plaza Libre en Partida Nivel 3,5 - 4,0',
     message: 'Partida abierta hoy a las 19:30 en Pista 1 — Panorámica WPT. Queda 1 plaza disponible. Cuota socio 6,50 €.',
     actionUrl: 'https://padelsanmateo.es/partida/m-open-1',
     recipientsCount: 16,
@@ -3135,7 +3135,7 @@ export const INITIAL_INVOICES: Invoice[] = [
     customerEmail: 'diego.soto@email.es',
     customerPhone: '+34 622 33 44 55',
     customerAddress: 'Av. Finisterre 180, A Coruña',
-    concept: 'Cuota Trimestral Escuela Adultos Nivel 3.5',
+    concept: 'Cuota Trimestral Escuela Adultos Nivel 3,5',
     category: 'academy',
     items: [
       { id: 'ii-3', description: 'Curso Trimestral Adultos Perfeccionamiento', quantity: 1, unitPrice: 160.0, taxPercent: 21, total: 160.0 },

@@ -1004,7 +1004,7 @@ export const ContextualDashboard: React.FC = () => {
         id: 'org-ev-1',
         name: 'Open Galicia Estrella 2026',
         venue: 'C.P. San Mateo · 8 pistas',
-        dates: '18 – 21 Dic 2026',
+        dates: '18 – 21 dic 2026',
         pairs: '64 / 64 parejas',
         prize: '6.000 € en premios',
         status: 'Cuadro completo',
@@ -1013,7 +1013,7 @@ export const ContextualDashboard: React.FC = () => {
         id: 'org-ev-2',
         name: 'Copa Invierno Rías Altas',
         venue: 'A Coruña Padel Club',
-        dates: '09 – 11 Ene 2027',
+        dates: '09 – 11 ene 2027',
         pairs: '42 / 48 parejas',
         prize: '3.500 € en premios',
         status: 'Inscripciones abiertas',
@@ -1090,7 +1090,7 @@ export const ContextualDashboard: React.FC = () => {
           <div className="grid grid-cols-2 gap-3.5">
             <button
               type="button"
-              onClick={() => navigateAdmin('tournaments', '/gestion/torneos')}
+              onClick={() => navigateAdmin('tournaments', '/gestion/competiciones')}
               className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:brightness-95 active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#B7F229] transition cursor-pointer whitespace-nowrap"
             >
               <Trophy className="w-4 h-4 shrink-0" />
@@ -1109,7 +1109,7 @@ export const ContextualDashboard: React.FC = () => {
 
           <div className="grid grid-cols-4 gap-3.5 text-center pt-1.5">
             {[
-              { tab: 'tournaments' as const, path: '/gestion/torneos', icon: Trophy, label: 'Torneos' },
+              { tab: 'tournaments' as const, path: '/gestion/competiciones', icon: Trophy, label: 'Torneos' },
               { tab: 'matches' as const, path: '/gestion/partidas', icon: TrendingUp, label: 'Cuadros' },
               { tab: 'customers' as const, path: '/gestion/socios', icon: Users, label: 'Marcas' },
               { tab: 'courts_management' as const, path: '/gestion/pistas', icon: Building2, label: 'Sedes' },
@@ -1176,7 +1176,7 @@ export const ContextualDashboard: React.FC = () => {
           <div className="grid grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
             <button
               type="button"
-              onClick={() => navigateAdmin('tournaments', '/gestion/torneos')}
+              onClick={() => navigateAdmin('tournaments', '/gestion/competiciones')}
               className="col-span-2 lg:col-span-6 rounded-[20px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 sm:p-6 text-left text-white shadow-[0_12px_28px_rgba(11,26,45,0.16)] hover:bg-[#132A45] transition cursor-pointer flex flex-col justify-between gap-4"
             >
               <div className="flex items-start justify-between gap-3">
@@ -1329,7 +1329,7 @@ export const ContextualDashboard: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={() => navigateAdmin('tournaments', '/gestion/torneos')}
+              onClick={() => navigateAdmin('tournaments', '/gestion/competiciones')}
               className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:opacity-80 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>Ver torneos</span>
@@ -1342,7 +1342,7 @@ export const ContextualDashboard: React.FC = () => {
               <button
                 key={ev.id}
                 type="button"
-                onClick={() => navigateAdmin('tournaments', '/gestion/torneos')}
+                onClick={() => navigateAdmin('tournaments', '/gestion/competiciones')}
                 className="w-full min-w-0 bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs cursor-pointer transition hover:border-[#0B1A2D]/35 dark:hover:border-white/30 text-left active:scale-[0.99] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-3"
               >
                 <div className="flex items-start justify-between gap-3 min-w-0">

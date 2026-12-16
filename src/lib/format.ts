@@ -24,6 +24,13 @@ export function formatNumberEs(value: number | string | null | undefined, decima
   return formatSpanishGrouped(num, decimals);
 }
 
+export function formatLevelEs(level: number | string | null | undefined, decimals = 2): string {
+  const raw = typeof level === 'string' ? level.replace(',', '.') : level;
+  const num = typeof raw === 'string' ? parseFloat(raw) : Number(raw ?? 0);
+  const safeNum = Number.isFinite(num) ? num : 0;
+  return formatSpanishGrouped(safeNum, decimals);
+}
+
 export function formatIntegerEs(value: number | string | null | undefined): string {
   const num = typeof value === 'string' ? parseFloat(value) : Number(value ?? 0);
   const safeInt = Number.isFinite(num) ? Math.round(num) : 0;

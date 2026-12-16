@@ -60,7 +60,7 @@ import {
   AdminTaskSheet,
   useScrollResetOnOpen,
 } from './AdminUI';
-import { formatEuro, formatTime24h } from '../../lib/format';
+import { formatEuro, formatLevelEs, formatTime24h } from '../../lib/format';
 
 export interface SchoolNoteEntry {
   id: string;
@@ -257,7 +257,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     name: 'Iniciación Técnica Adultos — Grupo Martes/Jueves',
     type: 'course_quarterly',
     durationLabel: 'Trimestral (3 meses · 24 clases)',
-    levelCategory: 'Nivel 1.5 - 2.5',
+    levelCategory: 'Nivel 1,50 - 2,50',
     coachName: 'Mateo Varela',
     coachId: 'coach-1',
     schedule: '19:00 - 20:00',
@@ -299,7 +299,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     name: 'Perfeccionamiento y Táctica de Paredes',
     type: 'course_monthly',
     durationLabel: 'Mensual (1 mes · 8 clases)',
-    levelCategory: 'Nivel 3.0 - 4.0',
+    levelCategory: 'Nivel 3,00 - 4,00',
     coachName: 'Laura Senra',
     coachId: 'coach-2',
     schedule: '18:30 - 19:30',
@@ -334,7 +334,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     name: 'Clase Suelta: Clínica de Salida de Pared & Bajada',
     type: 'single_class',
     durationLabel: 'Clase Suelta (90 min)',
-    levelCategory: 'Nivel Abierto (3.5+)',
+    levelCategory: 'Nivel Abierto (3,50+)',
     coachName: 'Mateo Varela',
     coachId: 'coach-1',
     schedule: 'Sábado 11:00 - 12:30',
@@ -391,7 +391,7 @@ const INITIAL_GROUPS: SchoolGroupItem[] = [
     name: 'Clase Suelta: Masterclass de Víbora y Remate por 3',
     type: 'single_class',
     durationLabel: 'Clase Suelta (90 min)',
-    levelCategory: 'Nivel Medio-Alto (4.0+)',
+    levelCategory: 'Nivel Medio-Alto (4,00+)',
     coachName: 'Laura Senra',
     coachId: 'coach-2',
     schedule: 'Domingo 10:30 - 12:00',
@@ -435,7 +435,7 @@ const INITIAL_COACHES_DATA: SchoolCoachItem[] = [
         id: 'pay-c1-1',
         date: '30/11/2026',
         amount: 840.0,
-        concept: 'Honorarios Escuela Noviembre 2026 (24h)',
+        concept: 'Honorarios Escuela noviembre 2026 (24h)',
         method: 'Transferencia bancaria SEPA',
         reference: 'TR-NOV-2026-04'
       },
@@ -443,7 +443,7 @@ const INITIAL_COACHES_DATA: SchoolCoachItem[] = [
         id: 'pay-c1-2',
         date: '31/10/2026',
         amount: 770.0,
-        concept: 'Honorarios Escuela Octubre 2026 (22h)',
+        concept: 'Honorarios Escuela octubre 2026 (22h)',
         method: 'Transferencia bancaria SEPA',
         reference: 'TR-OCT-2026-11'
       }
@@ -499,7 +499,7 @@ const INITIAL_COACHES_DATA: SchoolCoachItem[] = [
         id: 'pay-c3-1',
         date: '30/11/2026',
         amount: 512.0,
-        concept: 'Honorarios Competición Noviembre 2026',
+        concept: 'Honorarios Competición noviembre 2026',
         method: 'Transferencia bancaria SEPA',
         reference: 'TR-NOV-2026-08'
       }
@@ -731,7 +731,7 @@ export const AdminSchool: React.FC = () => {
   const [groupFormData, setGroupFormData] = useState({
     name: '',
     periodicity: 'course_monthly' as 'course_monthly' | 'course_quarterly',
-    levelCategory: 'Nivel 2.5 - 3.5',
+    levelCategory: 'Nivel 2,50 - 3,50',
     coachName: coaches[0]?.name || 'Mateo Varela',
     schedule: '19:00 - 20:00',
     days: ['Martes', 'Jueves'],
@@ -748,9 +748,9 @@ export const AdminSchool: React.FC = () => {
   // Class Form State (para Clases sueltas / clínicas puntuales)
   const [classFormData, setClassFormData] = useState({
     name: '',
-    date: 'Sábado 19 Diciembre',
+    date: 'Sábado 19 diciembre',
     schedule: '11:00 - 12:30',
-    levelCategory: 'Nivel Abierto (3.0+)',
+    levelCategory: 'Nivel Abierto (3,00+)',
     coachName: coaches[0]?.name || 'Mateo Varela',
     courtName: courts[1]?.name || 'Pista 2 Panorámica',
     memberFee: 18.0,
@@ -2468,7 +2468,7 @@ export const AdminSchool: React.FC = () => {
                               )}
                             </div>
                             <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                              {customerMatch?.isMember ? 'Socio Oficial' : 'Alumno Regular'} · Nivel {customerMatch?.level?.toFixed(2) || studentRecord?.level || '3.50'}
+                              {customerMatch?.isMember ? 'Socio Oficial' : 'Alumno Regular'} · Nivel {formatLevelEs(customerMatch?.level ?? studentRecord?.level ?? 3.5)}
                               {studentRecord ? ` · ${studentRecord.attendancesCount} asistencias` : ''}
                             </div>
                           </div>
@@ -2874,7 +2874,7 @@ export const AdminSchool: React.FC = () => {
                           {pay.concept}
                         </div>
                         <span className="tabular-nums font-extrabold text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
-                          {pay.amount.toFixed(2)} €
+                          {formatEuro(pay.amount)}
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
@@ -2905,7 +2905,7 @@ export const AdminSchool: React.FC = () => {
                           <td className="py-2.5 px-3 text-[#64748B] dark:text-slate-400">{pay.method}</td>
                           <td className="py-2.5 px-3 tabular-nums text-[11px] text-[#64748B] dark:text-slate-400">{pay.reference}</td>
                           <td className="py-2.5 px-3 text-right tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                            {pay.amount.toFixed(2)} €
+                            {formatEuro(pay.amount)}
                           </td>
                         </tr>
                       ))}
@@ -3343,7 +3343,7 @@ export const AdminSchool: React.FC = () => {
                                 {st.name}
                               </div>
                               <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
-                                Nivel {st.level} · {st.attendancesCount} sesiones
+                                Nivel {formatLevelEs(st.level)} · {st.attendancesCount} sesiones
                               </div>
                             </div>
                           </button>
@@ -3854,7 +3854,7 @@ export const AdminSchool: React.FC = () => {
             <input
               type="text"
               required
-              placeholder="Ej: Iniciación Técnica Adultos Nivel 2.5"
+              placeholder="Ej: Iniciación Técnica Adultos Nivel 2,50"
               value={groupFormData.name}
               onChange={(e) => setGroupFormData({ ...groupFormData, name: e.target.value })}
               className={`${ADMIN_INPUT_CLASS} font-bold`}
@@ -4176,10 +4176,10 @@ export const AdminSchool: React.FC = () => {
               onChange={(e) => setInviteSelectedUser(e.target.value)}
               className={ADMIN_INPUT_CLASS}
             >
-              <option value="Carlos Méndez">Carlos Méndez (Nivel 3.85 · Socio)</option>
-              <option value="Diego Soto">Diego Soto (Nivel 3.90 · Socio)</option>
-              <option value="Javier Fraga">Javier Fraga (Nivel 4.10 · No Socio)</option>
-              <option value="Elena Permuy">Elena Permuy (Nivel 3.50 · Socia)</option>
+              <option value="Carlos Méndez">Carlos Méndez (Nivel 3,85 · Socio)</option>
+              <option value="Diego Soto">Diego Soto (Nivel 3,90 · Socio)</option>
+              <option value="Javier Fraga">Javier Fraga (Nivel 4,10 · No Socio)</option>
+              <option value="Elena Permuy">Elena Permuy (Nivel 3,50 · Socia)</option>
               <option value="Rodrigo Suárez">Rodrigo Suárez (En Lista de Espera)</option>
               <option value="Marta Carballo">Marta Carballo (En Lista de Espera)</option>
             </select>
@@ -4411,7 +4411,7 @@ export const AdminSchool: React.FC = () => {
         eyebrow="Escuela · Alumnos"
         formId="school-student-form"
         summaryLeft={studentFormData.name.trim() || 'Nuevo alumno'}
-        summaryRight={`Nivel ${studentFormData.level}`}
+        summaryRight={`Nivel ${formatLevelEs(studentFormData.level)}`}
         submitLabel="Matricular Alumno"
         maxWidthClass="sm:max-w-lg"
       >
@@ -4469,7 +4469,7 @@ export const AdminSchool: React.FC = () => {
               >
                 {[1.0, 1.5, 2.0, 2.5, 3.0, 3.25, 3.5, 3.75, 4.0, 4.25, 4.5, 5.0, 5.5, 6.0].map((lvl) => (
                   <option key={lvl} value={lvl.toFixed(1)}>
-                    Nivel {lvl.toFixed(1)} {lvl <= 2.5 ? '· Iniciación' : lvl <= 4.0 ? '· Intermedio' : '· Avanzado / Competición'}
+                    Nivel {formatLevelEs(lvl)} {lvl <= 2.5 ? '· Iniciación' : lvl <= 4.0 ? '· Intermedio' : '· Avanzado / Competición'}
                   </option>
                 ))}
               </select>

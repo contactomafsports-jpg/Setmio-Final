@@ -2,7 +2,7 @@ import React from 'react';
 import { Building2, Clock, Calendar, Check, Users } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Booking } from '../../types/database';
-import { formatDateDdMmYyyy, formatEuro } from '../../lib/format';
+import { formatDateDdMmYyyy, formatEuro, formatLevelEs } from '../../lib/format';
 import {
   cleanCourtDisplayName,
   cleanVenueShortName,
@@ -334,7 +334,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
                 <span className="truncate max-w-[135px]">{p.name}</span>
                 {typeof p.level === 'number' && !Number.isNaN(p.level) && (
                   <span className="text-[10.5px] font-bold tabular-nums text-[#64748B] dark:text-slate-400 shrink-0">
-                    {p.level.toFixed(2)}
+                    {formatLevelEs(p.level)}
                   </span>
                 )}
               </span>

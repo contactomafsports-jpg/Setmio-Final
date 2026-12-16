@@ -32,7 +32,7 @@ import {
   formatTimeRangeSafe,
   parseSafeDateParts,
 } from './modalShared';
-import { formatEuro } from '../../lib/format';
+import { formatEuro, formatLevelEs } from '../../lib/format';
 import { Booking } from '../../types/database';
 import {
   buildClubAdminPath,
@@ -755,7 +755,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                       {p.name}
                     </div>
                     <div className="text-[11.5px] text-[#64748B] dark:text-slate-400 tabular-nums truncate">
-                      Nivel {(p.level ?? 4.0).toFixed(2)} · Pos. {posCode}
+                      Nivel {formatLevelEs(p.level ?? 4.0)} · Pos. {posCode}
                     </div>
                   </div>
                 </div>
@@ -1218,7 +1218,7 @@ export const ReservationDrawer: React.FC<ReservationDrawerProps> = ({
                 </div>
               ) : isFreeCancellationWindow ? (
                 <div className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                  Cancelación gratuita ({hoursUntilMatch.toFixed(1)} h restantes) · Reembolso: {formatEuro(refundAmount)}
+                  Cancelación gratuita ({hoursUntilMatch.toFixed(1).replace('.', ',')} h restantes) · Reembolso: {formatEuro(refundAmount)}
                 </div>
               ) : (
                 <div className="font-semibold text-[#0B1A2D] dark:text-slate-200 tabular-nums">

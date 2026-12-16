@@ -80,11 +80,10 @@ const formatDayGroupHeader = (iso: string, todayStr: string, tomorrowStr: string
   try {
     const parts = iso.split('-').map(Number);
     const d = new Date(parts[0], parts[1] - 1, parts[2]);
-    const weekday = d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '');
-    const month = d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
-    const capWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
-    const capMonth = month.charAt(0).toUpperCase() + month.slice(1);
-    const formatted = `${capWeekday} ${d.getDate()} ${capMonth}`;
+    const weekday = d.toLocaleDateString('es-ES', { weekday: 'short' }).replace(/\.$/, '');
+    const month = d.toLocaleDateString('es-ES', { month: 'short' }).replace(/\.$/, '').toLowerCase();
+    const capWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1).toLowerCase();
+    const formatted = `${capWeekday} ${d.getDate()} ${month}`;
     if (iso === todayStr) return `Hoy · ${formatted}`;
     if (iso === tomorrowStr) return `Mañana · ${formatted}`;
     return formatted;
@@ -753,19 +752,22 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           {
             label: 'Reservas',
             value: metrics.totalCount,
-            hint: `${metrics.activeCount} activas`,
+            hint: `${metrics.activeCount} ${metrics.activeCount === 1 ? 'activa' : 'activas'}`,
             icon: CalendarCheck,
           },
           {
             label: 'Cobrado',
             value: formatEuro(metrics.collectedSum),
-            hint: `${metrics.paidCount} pagadas`,
+            hint: `${metrics.paidCount} ${metrics.paidCount === 1 ? 'pagada' : 'pagadas'}`,
             icon: Wallet,
           },
           {
             label: 'Pendiente',
             value: formatEuro(metrics.pendingSum),
-            hint: metrics.pendingCount > 0 ? `${metrics.pendingCount} cobros` : 'Al día',
+            hint:
+              metrics.pendingCount > 0
+                ? `${metrics.pendingCount} ${metrics.pendingCount === 1 ? 'cobro' : 'cobros'}`
+                : 'Al día',
             icon: Clock,
             accent: true,
           },
@@ -783,7 +785,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar por nombre, pista o sede"
+              placeholder="Buscar reserva, pista o sede"
               className={`${ADMIN_SEARCH_INPUT_CLASS} shadow-2xs text-[13px] sm:text-[13.5px] ${
                 searchTerm ? 'pr-10' : 'pr-4'
               }`}
@@ -830,7 +832,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             [
               { id: 'today', label: 'Hoy' },
               { id: 'tomorrow', label: 'Mañana' },
-              { id: 'week', label: 'Esta semana' },
+              { id: 'week', label: '7 días' },
             ] as const
           ).map((preset) => {
             const active = datePreset === preset.id;
