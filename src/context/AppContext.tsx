@@ -42,6 +42,7 @@ import {
   INITIAL_COACHES,
   INITIAL_ACADEMY_GROUPS,
   INITIAL_TOURNAMENTS,
+  buildInitialTournaments,
   INITIAL_PRODUCTS,
   INITIAL_BLOG_POSTS,
   INITIAL_SMART_DEVICES,
@@ -2979,7 +2980,60 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [coaches] = useState<Coach[]>(INITIAL_COACHES);
   const [academyGroups] = useState<AcademyGroup[]>(INITIAL_ACADEMY_GROUPS);
-  const [tournaments, setTournaments] = useState<Tournament[]>(() => readDemoState('setmio_demo_tournaments_v5', INITIAL_TOURNAMENTS));
+  const [tournaments, setTournaments] = useState<Tournament[]>(() => {
+    const freshSeed = buildInitialTournaments();
+    const freshById = new Map(freshSeed.map((t) => [t.id, t]));
+    const loaded = readDemoState<Tournament[]>('setmio_demo_tournaments_v6', freshSeed);
+    const todayIso = getTodayIso();
+    let storedSeedDate: string | null = null;
+    try {
+      storedSeedDate = typeof window !== 'undefined' ? window.localStorage.getItem('setmio_demo_tournaments_seed_date_v6') : null;
+    } catch {
+      storedSeedDate = null;
+    }
+
+    if (!Array.isArray(loaded) || loaded.length === 0) {
+      try {
+        if (typeof window !== 'undefined') window.localStorage.setItem('setmio_demo_tournaments_seed_date_v6', todayIso);
+      } catch {
+        // ignore storage errors
+      }
+      return freshSeed;
+    }
+
+    const nowMs = Date.now();
+    const isSeedStale =
+      (storedSeedDate !== null && storedSeedDate !== todayIso) ||
+      freshSeed.some((st) => {
+        const existing = loaded.find((lt) => lt.id === st.id);
+        if (!existing) return true;
+        if (st.status === 'registration_open' && (existing.registrationDeadline || '').slice(0, 10) <= todayIso) {
+          return true;
+        }
+        const durationMs =
+          (st.format === 'mexicano' || st.format === 'pozo' || st.format === 'americano' ? 35 : 75) *
+          60_000;
+        const hasExpiredLiveMatch = (existing.brackets || []).some((m) => {
+          if (m.status !== 'live' || !m.scheduledAt) return false;
+          const startMs = new Date(m.scheduledAt).getTime();
+          return Number.isFinite(startMs) && nowMs >= startMs + durationMs;
+        });
+        return hasExpiredLiveMatch;
+      });
+
+    try {
+      if (typeof window !== 'undefined') window.localStorage.setItem('setmio_demo_tournaments_seed_date_v6', todayIso);
+    } catch {
+      // ignore storage errors
+    }
+
+    if (!isSeedStale) {
+      return loaded;
+    }
+
+    const customUserTournaments = loaded.filter((t) => !freshById.has(t.id));
+    return [...customUserTournaments, ...freshSeed];
+  });
   const [rankings, setRankings] = useState<ClubRanking[]>(() => readDemoState('setmio_demo_rankings_v4', INITIAL_RANKINGS));
   const [playerGroups, setPlayerGroups] = useState<PlayerGroup[]>(() => readDemoState('setmio_demo_player_groups_v2', INITIAL_PLAYER_GROUPS));
   const [groupConvocatorias, setGroupConvocatorias] = useState<PlayerGroupConvocatoria[]>(() => readDemoState('setmio_demo_group_convocatorias_v2', INITIAL_GROUP_CONVOCATORIAS));
@@ -3097,7 +3151,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveDemoState('setmio_demo_courts_v3', courts);
     saveDemoState('setmio_demo_bookings_v4', bookings);
     saveDemoState('setmio_demo_matches_v5', openMatches);
-    saveDemoState('setmio_demo_tournaments_v5', tournaments);
+    saveDemoState('setmio_demo_tournaments_v6', tournaments);
     saveDemoState('setmio_demo_rankings_v4', rankings);
     saveDemoState('setmio_demo_page_blocks_v2', pageBlocks);
     saveDemoState('setmio_demo_cart_v1', cart);

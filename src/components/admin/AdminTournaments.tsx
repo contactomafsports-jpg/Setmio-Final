@@ -190,6 +190,7 @@ const getRoundSortWeight = (round?: string): number => {
   if (jornadaMatch) return 10 + parseInt(jornadaMatch[1], 10);
   const rondaMatch = clean.match(/^ronda\s*(\d+)/i);
   if (rondaMatch) return 10 + parseInt(rondaMatch[1], 10);
+  if (/^grupo\s+[úu]nico/i.test(clean)) return 25;
   const grupoMatch = clean.match(/^grupo\s*([a-z])/i);
   if (grupoMatch) return 20 + grupoMatch[1].charCodeAt(0) - 97;
   if (clean === 'cuartos' || clean === 'cuartos de final') return 100;
@@ -589,6 +590,18 @@ function formatTournamentWithDe(title?: string): string {
   return `de ${clean}`;
 }
 
+function getTournamentFeeScopeText(scope?: Tournament['entryFeeScope']): string {
+  if (scope === 'team') return 'por equipo';
+  if (scope === 'pair') return 'por pareja';
+  return 'por jugador';
+}
+
+function getTournamentFeeScopeShort(scope?: Tournament['entryFeeScope']): string {
+  if (scope === 'team') return '/equipo';
+  if (scope === 'pair') return '/pareja';
+  return '/jugador';
+}
+
 function getFormatBasesSpec(tournament: Tournament): {
   ballPolicySubtitle: string;
   scoringTitle: string;
@@ -609,11 +622,11 @@ function getFormatBasesSpec(tournament: Tournament): {
         scoringTitle: 'Puntuación y clasificación',
         scoringRows: [
           { label: 'Victoria en jornada', value: '3 pts' },
-          { label: 'Partido disputado', value: '1 pt' },
+          { label: 'Derrota en jornada', value: '1 pt' },
           { label: 'Desempate', value: 'Diferencia de juegos' },
           { label: 'Campeón de liga', value: `${champ} pts ranking` },
         ],
-        scoringSummary: `Liga regular: 3 pts victoria · 1 pt partido disputado · Campeón ${champ} pts ranking`,
+        scoringSummary: `Liga regular: 3 pts victoria · 1 pt derrota · Campeón ${champ} pts ranking`,
       };
     case 'league_and_elimination':
       return {
@@ -621,11 +634,11 @@ function getFormatBasesSpec(tournament: Tournament): {
         scoringTitle: 'Puntuación y clasificación',
         scoringRows: [
           { label: 'Victoria en grupo', value: '3 pts' },
-          { label: 'Partido disputado', value: '1 pt' },
-          { label: 'Campeón cuadro final', value: `${champ} pts` },
-          { label: 'Finalista cuadro final', value: `${fin} pts` },
+          { label: 'Derrota en grupo', value: '1 pt' },
+          { label: 'Pase a semifinales', value: '2 mejores/grupo · 4 en grupo único' },
+          { label: 'Campeón / Finalista', value: `${champ} / ${fin} pts` },
         ],
-        scoringSummary: `Grupos (3 pts victoria / 1 pt disputado) · Campeón ${champ} pts · Finalista ${fin} pts`,
+        scoringSummary: `Grupos (3 pts victoria / 1 pt derrota) · Campeón ${champ} pts · Finalista ${fin} pts`,
       };
     case 'americano':
       return {
@@ -645,11 +658,11 @@ function getFormatBasesSpec(tournament: Tournament): {
         scoringTitle: 'Puntuación y clasificación',
         scoringRows: [
           { label: 'Tanteo por partido', value: '21 puntos' },
-          { label: 'Emparejamiento', value: 'En vivo (1º+3º vs 2º+4º)' },
+          { label: 'Emparejamiento', value: 'En vivo (1º+4º vs 2º+3º)' },
           { label: 'Cómputo individual', value: 'Suma total de puntos' },
           { label: 'Desempate', value: 'Diferencia de tantos' },
         ],
-        scoringSummary: 'Mexicano a 21 puntos · Cruces dinámicos por clasificación acumulada',
+        scoringSummary: 'Mexicano a 21 puntos · Cruces dinámicos 1º+4º vs 2º+3º por clasificación acumulada',
       };
     case 'pozo':
       return {
@@ -657,11 +670,11 @@ function getFormatBasesSpec(tournament: Tournament): {
         scoringTitle: 'Puntuación y clasificación',
         scoringRows: [
           { label: 'Formato de turnos', value: '1 set · subida y bajada' },
-          { label: 'Victoria de turno', value: '3 pts · 1 pt disputado' },
+          { label: 'Victoria / derrota', value: '3 pts victoria · 1 pt derrota' },
           { label: 'Movilidad', value: 'Ganador sube · Perdedor baja' },
           { label: 'Cabeza de Pozo', value: 'Mantiene Pista 1 al ganar' },
         ],
-        scoringSummary: 'Pozo de parejas por pistas · 3 pts victoria · Ganador sube de pista',
+        scoringSummary: 'Pozo de parejas por pistas · 3 pts victoria · 1 pt derrota · Ganador sube de pista',
       };
     case 'club_ranking':
       return {
@@ -669,11 +682,11 @@ function getFormatBasesSpec(tournament: Tournament): {
         scoringTitle: 'Puntuación y clasificación',
         scoringRows: [
           { label: 'Victoria de partido', value: '3 pts' },
-          { label: 'Partido disputado', value: '1 pt' },
+          { label: 'Derrota de partido', value: '1 pt' },
           { label: 'Unidades', value: 'Ind. (Masc/Fem/Sub-16) · Mixta pareja' },
           { label: 'Desempate', value: 'Diferencia de juegos y PG' },
         ],
-        scoringSummary: 'Ranking del club: 3 pts victoria · 1 pt partido disputado · Ascenso por grupos',
+        scoringSummary: 'Ranking del club: 3 pts victoria · 1 pt derrota · Ascenso por grupos',
       };
     case 'teams':
       return {
@@ -682,10 +695,10 @@ function getFormatBasesSpec(tournament: Tournament): {
         scoringRows: [
           { label: 'Formato de jornada', value: 'Serie al mejor de 3 puntos' },
           { label: 'Victoria de serie', value: '3 pts' },
-          { label: 'Serie disputada', value: '1 pt' },
+          { label: 'Derrota de serie', value: '1 pt' },
           { label: 'Desempate', value: 'Diferencia de puntos y juegos' },
         ],
-        scoringSummary: 'Liguilla por equipos al mejor de 3 puntos · 3 pts serie ganada · 1 pt disputada',
+        scoringSummary: 'Liguilla por equipos al mejor de 3 puntos · 3 pts victoria · 1 pt derrota',
       };
     case 'consolation':
       return {
@@ -744,9 +757,15 @@ function getParticipantUnitInfo(
     : pairs;
   const hasPlayerEntries = scoped.some((p) => p.participantType === 'player');
   const hasPairEntries = scoped.some((p) => !p.participantType || p.participantType === 'pair');
+  const clubRankingFallbackPlayers =
+    format === 'club_ranking' &&
+    Boolean(categoryName) &&
+    scoped.length === 0 &&
+    !/mixt/i.test(categoryName || '');
   if (
     format === 'americano' ||
     format === 'mexicano' ||
+    clubRankingFallbackPlayers ||
     (hasPlayerEntries && !hasPairEntries)
   ) {
     return {
@@ -1621,10 +1640,10 @@ export const AdminTournaments: React.FC = () => {
 
     const detailBadgeClass =
       selectedTournament.status === 'registration_open'
-        ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
+        ? 'bg-[#B7F229] text-[#0B1A2D]'
         : selectedTournament.status === 'in_progress'
-        ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
-        : 'bg-[#E5E7EB]/85 dark:bg-[#0E2239] text-[#0B1A2D] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]';
+          ? 'bg-[#8B5CF6] text-white'
+          : 'bg-[#0B1A2D]/90 text-slate-200 border border-white/15';
 
     setHeaderSync(
       {
@@ -1634,8 +1653,8 @@ export const AdminTournaments: React.FC = () => {
         isTitleCollapsed: computeIsHeaderTitleCollapsed(detailHeroHeadingRef.current),
         backAction: () => handleBackToListRef.current(),
         statusBadge: (
-          <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 whitespace-nowrap ${detailBadgeClass}`}>
-            {STATUS_LABELS[selectedTournament.status]}
+          <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide shrink-0 whitespace-nowrap shadow-xs ${detailBadgeClass}`}>
+            {STATUS_LABELS[selectedTournament.status] || 'Finalizada'}
           </span>
         ),
       },
@@ -1837,7 +1856,11 @@ export const AdminTournaments: React.FC = () => {
 
   const handleSharePoster = async (channel: 'whatsapp' | 'copy') => {
     if (!selectedTournament) return;
-    const text = `${selectedTournament.title} (${selectedTournament.dates}) · ${currentTenant.name}`;
+    const matchedVenue = realVenues.find(
+      (v) => v.id === (selectedTournament as { venueId?: string }).venueId
+    );
+    const venueLabel = matchedVenue?.shortName || selectedTournament.venueName || currentTenant.name;
+    const text = `${selectedTournament.title} (${selectedTournament.dates}) · ${venueLabel}`;
     if (channel === 'copy' && typeof navigator !== 'undefined' && navigator.clipboard) {
       try {
         await navigator.clipboard.writeText(text);
@@ -2174,18 +2197,12 @@ export const AdminTournaments: React.FC = () => {
   const handleOpenBasesViewer = () => {
     if (!selectedTournament) return;
     const basesSpec = getFormatBasesSpec(selectedTournament);
-    const basesUnit = getParticipantUnitInfo(
-      selectedTournament.format,
-      selectedTournament.registeredPairs || []
+    const matchedVenue = realVenues.find(
+      (v) => v.id === (selectedTournament as { venueId?: string }).venueId
     );
-    const feeScope =
-      basesUnit.mode === 'mixed'
-        ? 'por jugador (cat. ind.) / por pareja (Mixta)'
-        : selectedTournament.entryFeeScope === 'team'
-          ? 'por equipo'
-          : selectedTournament.entryFeeScope === 'pair'
-            ? 'por pareja'
-            : 'por jugador';
+    const resolvedVenueName =
+      matchedVenue?.name || selectedTournament.venueName || currentTenant.name;
+    const feeScope = getTournamentFeeScopeText(selectedTournament.entryFeeScope);
     const welcomeText = hasTournamentWelcomePack(selectedTournament.welcomePack)
       ? selectedTournament.welcomePack!.trim()
       : 'Sin welcome pack';
@@ -2197,21 +2214,21 @@ export const AdminTournaments: React.FC = () => {
       id: `bases-${selectedTournament.id}`,
       number: `REG-${selectedTournament.id.toUpperCase()}`,
       title: `Bases Oficiales · ${selectedTournament.title}`,
-      subtitle: `${selectedTournament.venueName || currentTenant.name} · ${selectedTournament.dates}`,
+      subtitle: `${resolvedVenueName} · ${selectedTournament.dates}`,
       issueDate: selectedTournament.dates,
-      statusLabel: STATUS_LABELS[selectedTournament.status],
+      statusLabel: STATUS_LABELS[selectedTournament.status] || 'Finalizada',
       statusTone:
         selectedTournament.status === 'registration_open' || selectedTournament.status === 'completed'
           ? 'paid'
           : 'pending',
-      venueName: selectedTournament.venueName || currentTenant.name,
+      venueName: resolvedVenueName,
       paymentMethodLabel: selectedTournament.format
         ? FORMAT_LABELS[selectedTournament.format]
         : 'Eliminación directa',
       issuer: {
-        label: 'Organiza',
-        name: selectedTournament.venueName || currentTenant.name,
-        address: currentTenant.branding?.heroSubtitle || 'Comité oficial de competición del club',
+        label: 'Sede organizadora',
+        name: resolvedVenueName,
+        address: matchedVenue?.address || currentTenant.branding?.heroSubtitle || 'Comité oficial de competición del club',
       },
       recipient: {
         label: 'División / Ranking',
@@ -2259,8 +2276,7 @@ export const AdminTournaments: React.FC = () => {
       total: selectedTournament.entryFee,
       notes:
         selectedTournament.rulesSummary ||
-        selectedTournament.description ||
-        'Partidos al mejor de 3 sets con punto de oro en iguales. Normativa oficial del club.',
+        basesSpec.scoringSummary,
       shareRecipientHint: `${selectedTournament.title}`,
     });
   };
@@ -2302,11 +2318,13 @@ export const AdminTournaments: React.FC = () => {
       dates: newDates.trim() || 'Próxima edición',
       registrationDeadline: new Date().toISOString(),
       entryFee: Number(newEntryFee) || 0,
+      entryFeeScope: newFormat === 'teams' ? 'team' : newFormat === 'league' ? 'pair' : 'player',
       bannerUrl: sanmateoTournamentImg,
       venueId: !isAllVenues ? effectiveVenueId : realVenues[0]?.id,
       venueName: !isAllVenues
-        ? realVenues.find((v) => v.id === effectiveVenueId)?.name
-        : realVenues[0]?.name || currentTenant.name,
+        ? realVenues.find((v) => v.id === effectiveVenueId)?.shortName ||
+          realVenues.find((v) => v.id === effectiveVenueId)?.name
+        : realVenues[0]?.shortName || realVenues[0]?.name || currentTenant.name,
       format: newFormat,
       status: 'registration_open',
       categories: [{ name: catName, teamsCount: 0, maxTeams: 16 }],
@@ -2759,35 +2777,59 @@ export const AdminTournaments: React.FC = () => {
             }
           />
 
-          <AdminKPIStrip
-            mobileColumns={3}
-            items={[
-              {
-                label: 'Total',
-                value: venueScopedTournaments.length,
-                hint: isAllVenues
-                  ? 'Todas las sedes'
-                  : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
-                icon: Trophy,
-              },
-              {
-                label: 'Abiertas',
-                value: statusCounts.registration_open,
-                hint: 'Inscripción abierta',
-                icon: Activity,
-                accent: true,
-              },
-              {
-                label: 'Inscritos',
-                value: venueScopedTournaments.reduce(
-                  (acc, item) => acc + (item.registeredPairs?.length ?? item.categories.reduce((s, c) => s + c.teamsCount, 0)),
-                  0
-                ),
-                hint: 'Confirmados',
-                icon: Users,
-              },
-            ]}
-          />
+          {(() => {
+            let totalPlayers = 0;
+            let totalPairs = 0;
+            let totalSolos = 0;
+            let totalTeams = 0;
+            venueScopedTournaments.forEach((item) => {
+              (item.registeredPairs || []).forEach((p) => {
+                if (p.participantType === 'team') {
+                  totalTeams += 1;
+                  totalPlayers += p.rosterNames?.length || 4;
+                } else if (p.participantType === 'player') {
+                  totalSolos += 1;
+                  totalPlayers += 1;
+                } else {
+                  totalPairs += 1;
+                  totalPlayers += 2;
+                }
+              });
+            });
+            const breakdownParts = [
+              totalPairs > 0 ? `${totalPairs} par.` : null,
+              totalSolos > 0 ? `${totalSolos} ind.` : null,
+              totalTeams > 0 ? `${totalTeams} eq.` : null,
+            ].filter(Boolean);
+            return (
+              <AdminKPIStrip
+                mobileColumns={3}
+                items={[
+                  {
+                    label: 'Total',
+                    value: venueScopedTournaments.length,
+                    hint: isAllVenues
+                      ? 'Todas las sedes'
+                      : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
+                    icon: Trophy,
+                  },
+                  {
+                    label: 'Abiertas',
+                    value: statusCounts.registration_open,
+                    hint: 'Inscripción abierta',
+                    icon: Activity,
+                    accent: true,
+                  },
+                  {
+                    label: 'Jugadores',
+                    value: totalPlayers,
+                    hint: breakdownParts.length > 0 ? breakdownParts.join(' · ') : 'Sin inscritos',
+                    icon: Users,
+                  },
+                ]}
+              />
+            );
+          })()}
 
           {/* Pestañas principales estilo global sin contenedor exterior */}
           <AdminHorizontalScroll
@@ -2884,6 +2926,22 @@ export const AdminTournaments: React.FC = () => {
                     const unitInfo = getParticipantUnitInfo(tournament.format, pairsList);
                     const playersCount = pairsList.filter((p) => p.participantType === 'player').length;
                     const pairsCount = pairsList.filter((p) => !p.participantType || p.participantType === 'pair').length;
+                    const mixedMaxPlayers =
+                      unitInfo.mode === 'mixed'
+                        ? tournament.categories
+                            .filter((c) => !/mixt/i.test(c.name))
+                            .reduce((acc, c) => acc + c.maxTeams, 0)
+                        : 0;
+                    const mixedMaxPairs =
+                      unitInfo.mode === 'mixed'
+                        ? tournament.categories
+                            .filter((c) => /mixt/i.test(c.name))
+                            .reduce((acc, c) => acc + c.maxTeams, 0)
+                        : 0;
+                    const cardFeeLabel =
+                      tournament.entryFee > 0
+                        ? `${formatEuro(tournament.entryFee)}${getTournamentFeeScopeShort(tournament.entryFeeScope)}`
+                        : 'Gratuita';
 
                     return (
                       <article
@@ -2961,9 +3019,9 @@ export const AdminTournaments: React.FC = () => {
                             <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                             <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
                               {unitInfo.mode === 'mixed'
-                                ? `${playersCount} jug. · ${pairsCount} par.`
+                                ? `${playersCount}/${mixedMaxPlayers} jug. · ${pairsCount}/${mixedMaxPairs} par.`
                                 : `${totalPairs}/${maxPairs} ${unitInfo.plural}`}{' '}
-                              ({formatEuro(tournament.entryFee)})
+                              ({cardFeeLabel})
                             </span>
                           </div>
 
@@ -3276,7 +3334,10 @@ export const AdminTournaments: React.FC = () => {
                   {selectedTournament.title}
                 </h1>
                 <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums whitespace-nowrap text-left truncate">
-                  {formatTournamentDateRangeEs(selectedTournament.dates)}
+                  {formatTournamentDateRangeEs(selectedTournament.dates)} ·{' '}
+                  {realVenues.find((v) => v.id === (selectedTournament as { venueId?: string }).venueId)?.shortName ||
+                    selectedTournament.venueName ||
+                    currentTenant.name}
                 </p>
               </div>
 
@@ -3370,18 +3431,28 @@ export const AdminTournaments: React.FC = () => {
             const resumenUnit = getParticipantUnitInfo(selectedTournament.format, tournamentPairs);
             const resumenPlayersCount = tournamentPairs.filter((p) => p.participantType === 'player').length;
             const resumenPairsCount = tournamentPairs.filter((p) => !p.participantType || p.participantType === 'pair').length;
-            const feeScopeText =
-              resumenUnit.mode === 'mixed'
-                ? 'por jugador (ind.) / pareja (Mixta)'
-                : selectedTournament.entryFeeScope === 'team'
-                  ? 'por equipo'
-                  : selectedTournament.entryFeeScope === 'pair'
-                    ? 'por pareja'
-                    : 'por jugador';
+            const feeScopeText = getTournamentFeeScopeText(selectedTournament.entryFeeScope);
             const totalMaxTeams = selectedTournament.categories.reduce(
               (acc, c) => acc + c.maxTeams,
               0
             );
+            const mixedMaxPlayers =
+              resumenUnit.mode === 'mixed'
+                ? selectedTournament.categories
+                    .filter((c) => !/mixt/i.test(c.name))
+                    .reduce((acc, c) => acc + c.maxTeams, 0)
+                : 0;
+            const mixedMaxPairs =
+              resumenUnit.mode === 'mixed'
+                ? selectedTournament.categories
+                    .filter((c) => /mixt/i.test(c.name))
+                    .reduce((acc, c) => acc + c.maxTeams, 0)
+                : 0;
+            const matchedVenue = realVenues.find(
+              (v) => v.id === (selectedTournament as { venueId?: string }).venueId
+            );
+            const resolvedVenueFullName =
+              matchedVenue?.name || selectedTournament.venueName || currentTenant.name;
             const resumenRegisteredTitle =
               resumenUnit.mode === 'teams'
                 ? 'Equipos inscritos'
@@ -3394,6 +3465,10 @@ export const AdminTournaments: React.FC = () => {
               resumenUnit.mode === 'mixed'
                 ? `${resumenPlayersCount} jug. · ${resumenPairsCount} par.`
                 : `${realTotalPairs}`;
+            const resumenRegisteredHint =
+              resumenUnit.mode === 'mixed'
+                ? `Cap.: ${mixedMaxPlayers} jug. · ${mixedMaxPairs} par.`
+                : `${totalMaxTeams} ${resumenUnit.plural} máx.`;
             const prizesPresent = hasTournamentPrizes(selectedTournament.prizes);
             const welcomePackPresent = hasTournamentWelcomePack(selectedTournament.welcomePack);
             const formatLabel = selectedTournament.format
@@ -3423,7 +3498,7 @@ export const AdminTournaments: React.FC = () => {
                     {
                       label: resumenRegisteredTitle,
                       value: resumenRegisteredValue,
-                      hint: `${totalMaxTeams} plazas máx.`,
+                      hint: resumenRegisteredHint,
                       tone: 'delta',
                     },
                     {
@@ -3450,6 +3525,25 @@ export const AdminTournaments: React.FC = () => {
                     Ficha de la competición
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3.5 shadow-2xs flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center shrink-0">
+                        <Building2 className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                          Sede
+                        </div>
+                        <div className="font-bold text-[13.5px] sm:text-sm text-[#0B1A2D] dark:text-white mt-0.5 break-words">
+                          {resolvedVenueFullName}
+                        </div>
+                        {matchedVenue?.address && (
+                          <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 truncate">
+                            {matchedVenue.address}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
                     <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3.5 shadow-2xs flex items-start gap-3">
                       <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center shrink-0">
                         <GitBranch className="w-4 h-4" />
@@ -3484,6 +3578,23 @@ export const AdminTournaments: React.FC = () => {
                         </div>
                         <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 truncate">
                           {paymentChannelSummary}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3.5 shadow-2xs flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-[#B7F229] flex items-center justify-center shrink-0">
+                        <Medal className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                          Ranking vinculado
+                        </div>
+                        <div className="font-bold text-[13.5px] sm:text-sm text-[#0B1A2D] dark:text-white mt-0.5 break-words">
+                          {selectedTournament.rankingCategory || 'Circuito oficial del club'}
+                        </div>
+                        <div className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 truncate">
+                          {STATUS_LABELS[selectedTournament.status] || 'Finalizada'}
                         </div>
                       </div>
                     </div>
@@ -3784,7 +3895,15 @@ export const AdminTournaments: React.FC = () => {
                       inscriptionCategoryFilter === 'all' ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
                     }`}
                   >
-                    Todas ({realTotalPairs})
+                    {(() => {
+                      const allUnit = getParticipantUnitInfo(selectedTournament.format, tournamentPairs);
+                      if (allUnit.mode === 'mixed') {
+                        const pCnt = tournamentPairs.filter((p) => p.participantType === 'player').length;
+                        const prCnt = tournamentPairs.filter((p) => !p.participantType || p.participantType === 'pair').length;
+                        return `Todas (${pCnt} jug. · ${prCnt} par.)`;
+                      }
+                      return `Todas (${realTotalPairs})`;
+                    })()}
                   </button>
                   {selectedTournament.categories.map((cat) => {
                     const count = tournamentPairs.filter((p) => p.category === cat.name).length;
@@ -4065,16 +4184,18 @@ export const AdminTournaments: React.FC = () => {
                                   : `Clasificación Liga Round Robin · ${activeCategoryName}`;
                     const standingsSubtitle =
                       activeTournamentFormat === 'pozo'
-                        ? 'Subidas y bajadas automáticas según resultado en pista.'
+                        ? 'Subidas y bajadas automáticas según resultado en pista (3 pts victoria, 1 pt derrota).'
                         : activeTournamentFormat === 'league_and_elimination'
-                          ? 'Las dos mejores parejas de cada grupo avanzan al cuadro eliminatorio.'
+                          ? groupStandingsSections.length > 0
+                            ? 'Las dos mejores parejas de cada grupo avanzan a semifinales (3 pts victoria, 1 pt derrota).'
+                            : 'Grupo único todos contra todos (3 pts victoria, 1 pt derrota): las 4 parejas avanzan a semifinales (1ª vs 4ª y 2ª vs 3ª).'
                           : activeTournamentFormat === 'americano'
                             ? 'Rotación de compañeros por ronda: suma directa de los puntos anotados en pista.'
                             : activeTournamentFormat === 'mexicano'
-                              ? 'Rondas emparejadas por nivel acumulado: 1º+3º vs 2º+4º en pista principal.'
+                              ? 'Rondas emparejadas por nivel acumulado: 1º+4º vs 2º+3º en pista principal.'
                               : activeTournamentFormat === 'teams'
-                                ? 'Enfrentamientos de 3 puntos por jornada: 3 pts serie ganada, 1 pt disputada.'
-                                : 'Puntuación acumulativa: 3 pts por victoria, 1 pt por partido disputado.';
+                                ? 'Enfrentamientos de 3 puntos por jornada: 3 pts victoria, 1 pt derrota.'
+                                : 'Puntuación acumulativa: 3 pts por victoria, 1 pt por derrota.';
                     const colDifLabel =
                       activeTournamentFormat === 'teams' ? 'Dif' : 'Dif';
 
@@ -5556,6 +5677,18 @@ export const AdminTournaments: React.FC = () => {
           {/* 5. BASES (Listado limpio sin cajas anidadas) */}
           {detailSubTab === 'bases' && (() => {
             const basesSpec = getFormatBasesSpec(selectedTournament);
+            const feeScopeText = getTournamentFeeScopeText(selectedTournament.entryFeeScope);
+            const matchedVenue = realVenues.find(
+              (v) => v.id === (selectedTournament as { venueId?: string }).venueId
+            );
+            const resolvedVenueName =
+              matchedVenue?.name || selectedTournament.venueName || currentTenant.name;
+            const paymentChannelSummary =
+              selectedTournament.paymentMethod === 'online'
+                ? 'Pago online'
+                : selectedTournament.paymentMethod === 'club'
+                  ? 'Pago en club'
+                  : 'Pago online o en club';
             return (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in duration-150 motion-reduce:animate-none">
               <div className="md:col-span-2 space-y-5">
@@ -5577,6 +5710,31 @@ export const AdminTournaments: React.FC = () => {
                   <div className="divide-y divide-[#E5E7EB] dark:divide-[#1A314D] text-xs">
                     <div className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-1.5">
                       <span className="text-[#64748B] dark:text-slate-400 text-[11px] uppercase font-bold sm:w-40 shrink-0">
+                        Sede
+                      </span>
+                      <div className="min-w-0 flex-1 sm:text-right font-bold text-[#0B1A2D] dark:text-white">
+                        {resolvedVenueName}
+                      </div>
+                    </div>
+
+                    <div className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-1.5">
+                      <span className="text-[#64748B] dark:text-slate-400 text-[11px] uppercase font-bold sm:w-40 shrink-0">
+                        Inscripción
+                      </span>
+                      <div className="min-w-0 flex-1 sm:text-right space-y-0.5">
+                        <div className="font-bold tabular-nums text-[#0B1A2D] dark:text-white">
+                          {selectedTournament.entryFee > 0
+                            ? `${formatEuro(selectedTournament.entryFee)} ${feeScopeText}`
+                            : 'Inscripción gratuita'}
+                        </div>
+                        <span className="text-[11px] text-[#64748B] dark:text-slate-400 block">
+                          {paymentChannelSummary}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-1.5">
+                      <span className="text-[#64748B] dark:text-slate-400 text-[11px] uppercase font-bold sm:w-40 shrink-0">
                         Formato oficial
                       </span>
                       <div className="min-w-0 flex-1 sm:text-right space-y-0.5">
@@ -5584,7 +5742,7 @@ export const AdminTournaments: React.FC = () => {
                           {selectedTournament.format ? FORMAT_LABELS[selectedTournament.format] : 'Eliminación directa'}
                         </div>
                         <span className="text-[11px] text-[#64748B] dark:text-slate-400 block">
-                          {selectedTournament.rulesSummary || 'Partidos al mejor de 3 sets con punto de oro en iguales.'}
+                          {selectedTournament.rulesSummary || basesSpec.scoringSummary}
                         </span>
                       </div>
                     </div>

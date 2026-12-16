@@ -2427,7 +2427,7 @@ const T11_PAIRS: RegisteredPair[] = [
   makeDemoPair('t11-p10', 't-2027-11', 'Nivel Intermedio Femenino', 'Alba Mosquera', 3.6, 'Uxía Castro', 3.55, 'paid', 'online'),
 ];
 
-const T7_BRACKETS: NonNullable<Tournament['brackets']> = [
+const buildT7Brackets = (): NonNullable<Tournament['brackets']> => [
   // Femenino Absoluto (Mexicano por nivel · 35 min/ronda)
   buildScheduledTournamentMatch(
     {
@@ -2456,8 +2456,8 @@ const T7_BRACKETS: NonNullable<Tournament['brackets']> = [
       team1: 'Paula Loureiro / Marta Rúa',
       team2: 'Alba Mosquera / Uxía Castro',
       courtName: 'Pista 2 — Indoor Vigo',
-      set1Team1: 12,
-      set1Team2: 9,
+      set1Team1: 13,
+      set1Team2: 8,
       winner: 1,
     },
     buildRelativeFromNow(-120),
@@ -2490,8 +2490,8 @@ const T7_BRACKETS: NonNullable<Tournament['brackets']> = [
       team1: 'Ana Belén Vázquez / Uxía Castro',
       team2: 'Alba Mosquera / Lucía Fernández',
       courtName: 'Pista 2 — Indoor Vigo',
-      set1Team1: 11,
-      set1Team2: 10,
+      set1Team1: 12,
+      set1Team2: 9,
       winner: 1,
     },
     buildRelativeFromNow(-70),
@@ -2521,8 +2521,8 @@ const T7_BRACKETS: NonNullable<Tournament['brackets']> = [
       round: 'Ronda 3 · Final por nivel',
       matchIndex: 6,
       seed1: '5ª-8ª · P2',
-      team1: 'Alba Mosquera / Ana Belén Vázquez',
-      team2: 'Uxía Castro / Lucía Fernández',
+      team1: 'Uxía Castro / Lucía Fernández',
+      team2: 'Ana Belén Vázquez / Alba Mosquera',
       courtName: 'Pista 2 — Indoor Vigo',
     },
     buildRelativeFromNow(30),
@@ -2579,7 +2579,7 @@ const T7_BRACKETS: NonNullable<Tournament['brackets']> = [
   ),
 ];
 
-const T11_BRACKETS: NonNullable<Tournament['brackets']> = [
+const buildT11Brackets = (): NonNullable<Tournament['brackets']> => [
   // Nivel Intermedio Masculino (3 pistas Pozo)
   buildScheduledTournamentMatch(
     {
@@ -2801,8 +2801,8 @@ const T11_BRACKETS: NonNullable<Tournament['brackets']> = [
       round: 'Ronda 3 · Pozo',
       matchIndex: 5,
       seed1: 'Pista 4',
-      team1: 'Ganador Pista 4 (R2)',
-      team2: 'Ganador Pista 5 (Sube)',
+      team1: 'Ganadora Pista 4 (R2)',
+      team2: 'Ganadora Pista 5 (Sube)',
       courtName: 'Pista 4 · Cabeza de Pozo',
     },
     buildRelativeFromNow(35),
@@ -2824,16 +2824,33 @@ const T11_BRACKETS: NonNullable<Tournament['brackets']> = [
   ),
 ];
 
-export const INITIAL_TOURNAMENTS: Tournament[] = [
+const withComputedTournamentDates = (
+  t: Omit<Tournament, 'dates'>,
+  minIso: string,
+  maxIso: string
+): Tournament => ({
+  ...t,
+  dates: computeTournamentDateRangeFromMatches(t.brackets || [], minIso, maxIso),
+});
+
+export const buildInitialTournaments = (): Tournament[] => {
+  const todayIso = getRelativeIsoDate(0);
+  const yesterdayIso = getRelativeIsoDate(-1);
+  const tomorrowIso = getRelativeIsoDate(1);
+  const twoDaysAgoIso = getRelativeIsoDate(-2);
+  const fourDaysAgoIso = getRelativeIsoDate(-4);
+  const t7Brackets = buildT7Brackets();
+  const t11Brackets = buildT11Brackets();
+
+  return [
   // 1. ELIMINACIÓN DIRECTA · INSCRIPCIÓN ABIERTA (Futuro: +7 a +9 días, sin partidos jugados ni campeones)
-  {
+  withComputedTournamentDates({
     id: 't-2027-01',
     tenantId: 'tenant-san-mateo-01',
     venueId: 'venue-san-mateo',
     venueName: 'Sede Narón',
     title: 'I Open Invierno Pádel San Mateo',
     slug: 'open-invierno-sanmateo',
-    dates: formatTournamentShortRange(getRelativeIsoDate(7), getRelativeIsoDate(9)),
     registrationDeadline: `${getRelativeIsoDate(6)}T23:59:00`,
     entryFee: 26.0,
     entryFeeScope: 'player',
@@ -2938,18 +2955,17 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     status: 'registration_open',
     prizes: '1.800 € en premios, palas de gama alta y trofeos oficiales del club.',
     description: 'Cuadros federados y amateurs de fin de semana en Narón con welcome pack técnico para todos los inscritos.',
-  },
+  }, getRelativeIsoDate(7), getRelativeIsoDate(9)),
 
   // 2. ELIMINACIÓN DIRECTA · EN JUEGO (Ayer a mañana: Cuartos jugados ayer, Semifinal 1 ahora, Semifinal 2 y Final mañana)
-  {
+  withComputedTournamentDates({
     id: 't-2027-02',
     tenantId: 'tenant-san-mateo-01',
     venueId: 'venue-coruna',
     venueName: 'Sede A Coruña',
     title: 'Torneo Nocturno Matogrande Express',
     slug: 'torneo-matogrande-express',
-    dates: formatTournamentShortRange(YESTERDAY_ISO, TOMORROW_ISO),
-    registrationDeadline: `${TWO_DAYS_AGO_ISO}T20:00:00`,
+    registrationDeadline: `${twoDaysAgoIso}T20:00:00`,
     entryFee: 22.0,
     entryFeeScope: 'player',
     bannerUrl: sanmateoTournamentImg,
@@ -3101,17 +3117,16 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     status: 'in_progress',
     prizes: '600 € en material Pro Shop y bonos de pista.',
     description: 'Formato eliminatoria rápida en las pistas cubiertas de A Coruña.',
-  },
+  }, yesterdayIso, tomorrowIso),
 
   // 3. FASE DE GRUPOS MÁS ELIMINATORIAS · EN JUEGO (Vigo · Hace 2 días a mañana; Grupo Femenino completo 6 partidos)
-  {
+  withComputedTournamentDates({
     id: 't-2027-03',
     tenantId: 'tenant-san-mateo-01',
     venueId: 'venue-vigo',
     venueName: 'Sede Vigo',
     title: 'Copa Rías Baixas Grupos + Final',
     slug: 'copa-rias-baixas-vigo',
-    dates: formatTournamentShortRange(TWO_DAYS_AGO_ISO, TOMORROW_ISO),
     registrationDeadline: `${getRelativeIsoDate(-3)}T20:00:00`,
     entryFee: 24.0,
     entryFeeScope: 'player',
@@ -3122,7 +3137,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     officialBall: 'Bullpadel Next Pro',
     welcomePack: 'Toalla técnica + Agua mineral',
     rulesSummary:
-      'Fase de grupos round robin (3 pts por victoria, 1 pt por partido disputado). Las dos mejores parejas de cada grupo (y las 4 de Grupo Único Femenino) pasan a semifinales y final eliminatorias.',
+      'Fase de grupos round robin (3 pts por victoria, 1 pt por derrota). En categorías con dos grupos (1ª Masculina) pasan las 2 mejores parejas de cada grupo; en Grupo Único (1ª Femenina, 4 parejas) avanzan las 4 parejas a semifinales (1ª vs 4ª y 2ª vs 3ª).',
     rankingPoints: { champion: 450, finalist: 280, semifinalist: 180, quarterfinalist: 95 },
     categories: [
       { name: '1ª Masculina', gender: 'masculino', divisionLabel: '1ª', ageGroup: 'Absoluto', teamsCount: 6, maxTeams: 8 },
@@ -3374,17 +3389,16 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     status: 'in_progress',
     prizes: '1.200 € en premios y plazas Circuito Gallego.',
     description: 'Fase de grupos seguida de cuadro eliminatorio final en Vigo.',
-  },
+  }, twoDaysAgoIso, tomorrowIso),
 
   // 4. ELIMINACIÓN DIRECTA · FINALIZADA CON CAMPEÓN (Hace 4 días a ayer)
-  {
+  withComputedTournamentDates({
     id: 't-2027-04',
     tenantId: 'tenant-san-mateo-01',
     venueId: 'venue-san-mateo',
     venueName: 'Sede Narón',
     title: 'Master Otoño Club San Mateo',
     slug: 'master-otono-san-mateo',
-    dates: formatTournamentShortRange(FOUR_DAYS_AGO_ISO, YESTERDAY_ISO),
     registrationDeadline: `${getRelativeIsoDate(-5)}T20:00:00`,
     entryFee: 28.0,
     entryFeeScope: 'player',
@@ -3562,17 +3576,16 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     status: 'completed',
     prizes: '1.500 € en premios + Trofeos Oro.',
     description: 'Edición finalizada con cuadros completos y reparto oficial de puntos para el ranking del club.',
-  },
+  }, fourDaysAgoIso, yesterdayIso),
 
   // 5. LIGA O ROUND ROBIN CON CLASIFICACIÓN (Veteranos +40 · Santiago · -10 a +7 días, Jornadas 1-2 jugadas, Jornada 3 programada)
-  {
+  withComputedTournamentDates({
     id: 't-2027-05',
     tenantId: 'tenant-san-mateo-01',
     venueId: 'venue-santiago',
     venueName: 'Sede Santiago',
     title: 'Liga Regular Veteranos +40 Tambre',
     slug: 'liga-veteranos-40-tambre',
-    dates: formatTournamentShortRange(getRelativeIsoDate(-10), getRelativeIsoDate(7)),
     registrationDeadline: `${getRelativeIsoDate(-11)}T23:59:00`,
     entryFee: 35.0,
     entryFeeScope: 'pair',
@@ -3583,7 +3596,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     officialBall: 'Head Padel Pro',
     welcomePack: 'Sin welcome pack',
     rulesSummary:
-      'Liga todos contra todos (Round Robin) a una vuelta por jornadas. Victoria suma 3 puntos, partido disputado suma 1 punto. Desempate por diferencia de juegos.',
+      'Liga todos contra todos (Round Robin) a una vuelta por jornadas. Victoria suma 3 puntos, derrota suma 1 punto. Desempate por diferencia de juegos.',
     rankingPoints: { champion: 400, finalist: 260, semifinalist: 160, quarterfinalist: 90 },
     categories: [
       { name: 'Veteranos +40 Masculina', gender: 'masculino', divisionLabel: '1ª +40', ageGroup: 'Veteranos', teamsCount: 4, maxTeams: 8 },
@@ -3747,17 +3760,16 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     status: 'in_progress',
     prizes: 'Trofeos oficiales y cena de clausura en el club.',
     description: 'Liga regular por jornadas para categoría Veteranos +40 en las pistas indoor de Santiago.',
-  },
+  }, getRelativeIsoDate(-10), getRelativeIsoDate(7)),
 
   // 6. AMERICANO CON ROTACIONES Y PUNTOS (Mixta + Menores Sub-16 · A Coruña · Finalizado hace 3 días)
-  {
+  withComputedTournamentDates({
     id: 't-2027-06',
     tenantId: 'tenant-san-mateo-01',
     venueId: 'venue-coruna',
     venueName: 'Sede A Coruña',
     title: 'Americano Rotaciones Matogrande',
     slug: 'americano-rotaciones-matogrande',
-    dates: formatTournamentShortRange(getRelativeIsoDate(-3), getRelativeIsoDate(-3)),
     registrationDeadline: `${getRelativeIsoDate(-4)}T21:00:00`,
     entryFee: 15.0,
     entryFeeScope: 'player',
@@ -3897,18 +3909,17 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     status: 'completed',
     prizes: 'No hay premios',
     description: 'Americano social con rotación continua de compañeros y clasificación individual por puntos anotados.',
-  },
+  }, getRelativeIsoDate(-3), getRelativeIsoDate(-3)),
 
   // 7. MEXICANO CON RONDAS POR NIVEL (Hoy · En juego · Vigo · Rondas 1-2 pasadas, Ronda 3 en juego/programada)
-  {
+  withComputedTournamentDates({
     id: 't-2027-07',
     tenantId: 'tenant-san-mateo-01',
     venueId: 'venue-vigo',
     venueName: 'Sede Vigo',
     title: 'Mexicano por Nivel Arena Vigo',
     slug: 'mexicano-nivel-arena-vigo',
-    dates: computeTournamentDateRangeFromMatches(T7_BRACKETS, TODAY_ISO, TODAY_ISO),
-    registrationDeadline: `${YESTERDAY_ISO}T23:59:00`,
+    registrationDeadline: `${yesterdayIso}T23:59:00`,
     entryFee: 16.0,
     entryFeeScope: 'player',
     bannerUrl: sanmateoTournamentImg,
@@ -3918,28 +3929,27 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     officialBall: 'Head Padel Pro S',
     welcomePack: 'Bote de bolas oficial',
     rulesSummary:
-      'Formato Mexicano con emparejamiento dinámico por puntuación acumulada: en cada nueva ronda los 4 primeros juegan en Pista 1 (1º+3º vs 2º+4º). Partidos individuales a 21 puntos.',
+      'Formato Mexicano con emparejamiento dinámico por puntuación acumulada: en cada nueva ronda los 4 primeros juegan en Pista 1 (1º+4º vs 2º+3º) y los siguientes en Pista 2 (5º+8º vs 6º+7º). Partidos individuales a 21 puntos.',
     rankingPoints: { champion: 280, finalist: 190, semifinalist: 130, quarterfinalist: 75 },
     categories: [
       { name: 'Femenino Absoluto', gender: 'femenino', divisionLabel: 'Única', ageGroup: 'Absoluto', teamsCount: 8, maxTeams: 8 },
       { name: 'Masculino Veteranos +45', gender: 'masculino', divisionLabel: '+45', ageGroup: 'Veteranos', teamsCount: 4, maxTeams: 8 },
     ],
     registeredPairs: T7_PAIRS,
-    brackets: T7_BRACKETS,
+    brackets: t7Brackets,
     status: 'in_progress',
     prizes: 'Bonos de pista por valor de 150 € para el Top 2.',
     description: 'Mexicano dinámico con cruces reordenados en cada ronda según la clasificación en vivo.',
-  },
+  }, todayIso, todayIso),
 
   // 8. RANKING DEL CLUB POR CATEGORÍAS (Narón · -14 a +21 días · 1ª Masc/1ª Fem/Sub-16 Fem individuales; Mixta por parejas)
-  {
+  withComputedTournamentDates({
     id: 't-2027-08',
     tenantId: 'tenant-san-mateo-01',
     venueId: 'venue-san-mateo',
     venueName: 'Sede Narón',
     title: 'Ranking del Club por Categorías 2026',
     slug: 'ranking-club-categorias-2026',
-    dates: formatTournamentShortRange(getRelativeIsoDate(-14), getRelativeIsoDate(21)),
     registrationDeadline: `${getRelativeIsoDate(14)}T23:59:00`,
     entryFee: 18.0,
     entryFeeScope: 'player',
@@ -3950,7 +3960,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     officialBall: 'Bullpadel Next Pro',
     welcomePack: 'Sin welcome pack',
     rulesSummary:
-      'Ranking continuo del club con inscripción individual (1ª Masculina, 1ª Femenina y Menores Sub-16 Femenino) y categoría por parejas (Mixta). Victoria suma 3 puntos, partido disputado suma 1 punto.',
+      'Ranking continuo del club con inscripción de 18 € por jugador (individual en 1ª Masculina, 1ª Femenina y Menores Sub-16 Femenino; por parejas en Mixta). Victoria suma 3 puntos, derrota suma 1 punto.',
     rankingPoints: { champion: 500, finalist: 340, semifinalist: 220, quarterfinalist: 120 },
     categories: [
       { name: '1ª Masculina', gender: 'masculino', divisionLabel: '1ª', ageGroup: 'Absoluto', teamsCount: 4, maxTeams: 16 },
@@ -4198,17 +4208,16 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     status: 'in_progress',
     prizes: 'Wildcard al Master Final y Trofeo Ranking Oficial.',
     description: 'Clasificación periódica oficial del club por categorías con jornadas puntuables y ascensos.',
-  },
+  }, getRelativeIsoDate(-14), getRelativeIsoDate(21)),
 
   // 9. COMPETICIÓN POR EQUIPOS (A Coruña · -12 a +14 días · Jornadas 1-2 jugadas, Jornada 3 viva/programada hasta fecha de fin)
-  {
+  withComputedTournamentDates({
     id: 't-2027-09',
     tenantId: 'tenant-san-mateo-01',
     venueId: 'venue-coruna',
     venueName: 'Sede A Coruña',
     title: 'Liga Interclubes por Equipos Galicia',
     slug: 'liga-interclubes-equipos-galicia',
-    dates: formatTournamentShortRange(getRelativeIsoDate(-12), getRelativeIsoDate(14)),
     registrationDeadline: `${getRelativeIsoDate(-13)}T23:59:00`,
     entryFee: 120.0,
     entryFeeScope: 'team',
@@ -4219,7 +4228,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     officialBall: 'Bullpadel Next Pro',
     welcomePack: 'Polo técnico oficial de equipo',
     rulesSummary:
-      'Liguilla por equipos al mejor de 3 puntos por jornada (Pareja 1, Pareja 2 y Pareja 3). Victoria de jornada suma 3 puntos; encuentro disputado suma 1 punto.',
+      'Liguilla por equipos al mejor de 3 puntos por jornada (Pareja 1, Pareja 2 y Pareja 3). Victoria de jornada suma 3 puntos; derrota suma 1 punto.',
     rankingPoints: { champion: 650, finalist: 420, semifinalist: 260, quarterfinalist: 140 },
     categories: [
       { name: 'Equipos Masculino Absoluto', gender: 'masculino', divisionLabel: '1ª Equipos', ageGroup: 'Absoluto', teamsCount: 4, maxTeams: 8 },
@@ -4385,17 +4394,16 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     status: 'in_progress',
     prizes: '2.000 € en material para el club campeón y Copa Interclubes.',
     description: 'Competición interclubes por escuadras con cruces a 3 puntos por jornada.',
-  },
+  }, getRelativeIsoDate(-12), getRelativeIsoDate(14)),
 
   // 10. TORNEO CON CUADRO DE CONSOLACIÓN (Santiago · Hace 5 a 2 días · Finalizado)
-  {
+  withComputedTournamentDates({
     id: 't-2027-10',
     tenantId: 'tenant-san-mateo-01',
     venueId: 'venue-santiago',
     venueName: 'Sede Santiago',
     title: 'Open Santiago con Consolación',
     slug: 'open-santiago-consolacion',
-    dates: formatTournamentShortRange(getRelativeIsoDate(-5), TWO_DAYS_AGO_ISO),
     registrationDeadline: `${getRelativeIsoDate(-6)}T20:00:00`,
     entryFee: 24.0,
     entryFeeScope: 'player',
@@ -4742,18 +4750,17 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     status: 'completed',
     prizes: 'Trofeos y material deportivo en Cuadro Principal y Consolación.',
     description: 'Torneo oficial con doble oportunidad: cuadro principal eliminatorio y cuadro de consolación.',
-  },
+  }, getRelativeIsoDate(-5), twoDaysAgoIso),
 
   // 11. POZO POR PISTAS Y SUBIDAS/BAJADAS (Hoy · En juego · Santiago)
-  {
+  withComputedTournamentDates({
     id: 't-2027-11',
     tenantId: 'tenant-san-mateo-01',
     venueId: 'venue-santiago',
     venueName: 'Sede Santiago',
     title: 'Pozo Nocturno Tambre',
     slug: 'pozo-nocturno-tambre',
-    dates: computeTournamentDateRangeFromMatches(T11_BRACKETS, TODAY_ISO, TODAY_ISO),
-    registrationDeadline: `${YESTERDAY_ISO}T22:00:00`,
+    registrationDeadline: `${yesterdayIso}T22:00:00`,
     entryFee: 14.0,
     entryFeeScope: 'player',
     bannerUrl: sanmateoTournamentImg,
@@ -4763,19 +4770,22 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     officialBall: 'Bullpadel Next Pro',
     welcomePack: 'Bebida isotónica + Overgrip',
     rulesSummary:
-      'Formato Pozo por parejas con turnos cronometrados a 1 set. Al finalizar cada ronda la pareja ganadora sube de pista y la perdedora baja; en la pista principal la pareja ganadora conserva Cabeza de Pozo. Victoria suma 3 puntos y partido disputado suma 1 punto.',
+      'Formato Pozo por parejas con turnos cronometrados a 1 set. Al finalizar cada ronda la pareja ganadora sube de pista y la perdedora baja; en la pista principal la pareja ganadora conserva Cabeza de Pozo. Victoria suma 3 puntos y derrota suma 1 punto.',
     rankingPoints: { champion: 260, finalist: 180, semifinalist: 120, quarterfinalist: 70 },
     categories: [
       { name: 'Nivel Intermedio Masculino', gender: 'masculino', divisionLabel: 'Intermedio', ageGroup: 'Absoluto', teamsCount: 6, maxTeams: 8 },
       { name: 'Nivel Intermedio Femenino', gender: 'femenino', divisionLabel: 'Intermedio', ageGroup: 'Absoluto', teamsCount: 4, maxTeams: 8 },
     ],
     registeredPairs: T11_PAIRS,
-    brackets: T11_BRACKETS,
+    brackets: t11Brackets,
     status: 'in_progress',
     prizes: 'Bono de 2 sesiones de pista para la pareja campeona de Pozo.',
     description: 'Pozo dinámico con subidas y bajadas de pista en directo en las pistas indoor de Santiago.',
-  },
-];
+  }, todayIso, todayIso),
+  ];
+};
+
+export const INITIAL_TOURNAMENTS: Tournament[] = buildInitialTournaments();
 
 export const INITIAL_PRODUCTS: Product[] = [
   {
