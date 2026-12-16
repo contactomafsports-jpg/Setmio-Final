@@ -46,12 +46,14 @@ import {
 } from './AdminUI';
 import { formatEuro, formatDateDdMmYyyy, formatLevelEs, formatTime24h, getTodayIso } from '../../lib/format';
 import { buildClubAdminPath, cleanVenueShortName } from '../../lib/bookingStatus';
+import { inferSpanishGenderByName } from '../../lib/demoMetrics';
 import {
   PlayerAvatar,
   WhatsAppMark,
   extractTimeHmSafe,
   formatMatchTimeWithDurationSafe,
   formatModalDateEs,
+  getInitials,
   parseSafeDateParts,
 } from './modalShared';
 
@@ -183,15 +185,17 @@ export const AdminMatches: React.FC = () => {
   const [hubSubject, setHubSubject] = useState<string>('');
   const [hubMessage, setHubMessage] = useState<string>('');
 
-  const CLUB_PLAYERS_LIST = [
-    { id: 'p-1', name: 'Carlos Méndez', level: 3.85, phone: '+34 611 22 33 44', email: 'carlos.mendez@galiciapadel.com' },
-    { id: 'p-2', name: 'Diego Soto', level: 3.90, phone: '+34 622 33 44 55', email: 'diego.soto@email.es' },
-    { id: 'p-3', name: 'Brais Quintana', level: 4.20, phone: '+34 633 44 55 66', email: 'brais.padel@email.es' },
-    { id: 'p-4', name: 'Lucía Casal', level: 3.65, phone: '+34 644 55 66 77', email: 'lucia.casal@email.es' },
-    { id: 'p-5', name: 'Marcos Seijo', level: 4.10, phone: '+34 655 66 77 88', email: 'marcos.seijo@email.es' },
-    { id: 'p-6', name: 'Mateo Varela', level: 4.10, phone: '+34 666 77 88 99', email: 'mateo.varela@email.es' },
-    { id: 'p-7', name: 'Lucas Piñeiro', level: 3.85, phone: '+34 677 88 99 00', email: 'lucas.pineiro@email.es' },
-  ];
+  const CLUB_PLAYERS_LIST = useMemo(
+    () =>
+      customers.slice(0, 12).map((c) => ({
+        id: c.id,
+        name: c.name,
+        level: Number(c.level || 3.5),
+        phone: c.phone,
+        email: c.email,
+      })),
+    [customers]
+  );
 
   // Deep Link & URL Sync para /gestion/partidas/:id
   React.useEffect(() => {
@@ -438,18 +442,25 @@ export const AdminMatches: React.FC = () => {
     label: string;
   }
 
-  const registeredClubMembers: ClubPlayerOption[] = useMemo(() => [
-    { name: 'Carlos Méndez', level: 4.85, memberNum: '#108', isMember: true, label: 'Carlos Méndez (Socio #108 · Nivel 4,85)' },
-    { name: 'Pablo Vello', level: 4.80, memberNum: '#019', isMember: true, label: 'Pablo Vello (Socio #019 · Nivel 4,80)' },
-    { name: 'Laura Senra', level: 5.00, memberNum: 'Pro', isMember: true, label: 'Laura Senra (Socia Pro · Nivel 5,00)' },
-    { name: 'Rosa Carballo', level: 3.90, memberNum: '#042', isMember: true, label: 'Rosa Carballo (Socia #042 · Nivel 3,90)' },
-    { name: 'Mateo Varela', level: 4.15, memberNum: '#055', isMember: true, label: 'Mateo Varela (Socio #055 · Nivel 4,15)' },
-    { name: 'Iván Gómez', level: 3.45, memberNum: '#087', isMember: true, label: 'Iván Gómez (Socio #087 · Nivel 3,45)' },
-    { name: 'Lucas Piñeiro', level: 3.85, memberNum: 'Inv', isMember: false, label: 'Lucas Piñeiro (Invitado Frecuente · Nivel 3,85)' },
-    { name: 'David Castro', level: 4.10, memberNum: 'Inv', isMember: false, label: 'David Castro (Invitado Regular · Nivel 4,10)' },
-    { name: 'Elena Permuy', level: 2.75, memberNum: '#033', isMember: true, label: 'Elena Permuy (Socia #033 · Nivel 2,75)' },
-    { name: 'Carla Noche', level: 3.00, memberNum: '#061', isMember: true, label: 'Carla Noche (Socia #061 · Nivel 3,00)' },
-  ], []);
+  const registeredClubMembers: ClubPlayerOption[] = useMemo(
+    () =>
+      customers.slice(0, 16).map((c) => {
+        const isFemale = inferSpanishGenderByName(c.name) === 'f';
+        const roleTag = c.isMember
+          ? `${isFemale ? 'Socia' : 'Socio'} #${(c.memberNum || '').replace(/^#/, '') || 'Club'}`
+          : isFemale
+          ? 'Invitada'
+          : 'Invitado';
+        return {
+          name: c.name,
+          level: Number(c.level || 3.5),
+          memberNum: c.isMember ? `#${(c.memberNum || '').replace(/^#/, '')}` : 'Inv',
+          isMember: Boolean(c.isMember),
+          label: `${c.name} (${roleTag} · Nivel ${formatLevelEs(Number(c.level || 3.5))})`,
+        };
+      }),
+    [customers]
+  );
 
   // Source of matches: if openMatches happens to be empty, always ensure fallback to INITIAL_OPEN_MATCHES
   const effectiveMatches = useMemo(() => {
@@ -1082,7 +1093,7 @@ export const AdminMatches: React.FC = () => {
     setSelectedGroupId(bestMatchingGroup ? bestMatchingGroup.id : playerGroups[0]?.id || '');
     setShareChannel('whatsapp');
     setSegmentType('level');
-    setSelectedIndividualPlayer(CLUB_PLAYERS_LIST[0].name);
+    setSelectedIndividualPlayer(CLUB_PLAYERS_LIST[0]?.name || 'Carlos Méndez');
 
     const openSlots = Math.max(1, 4 - match.players.length);
     const dateFormatted = formatModalDateEs(match.startTime, { compact: true });
@@ -2041,7 +2052,7 @@ export const AdminMatches: React.FC = () => {
                               idx === 0 ? 'bg-[#0B1A2D]' : 'bg-slate-700 dark:bg-slate-800'
                             } text-white font-bold text-xs flex items-center justify-center shadow-xs border border-white/20`}
                           >
-                            {p.name.slice(0, 2).toUpperCase()}
+                            {getInitials(p.name)}
                           </div>
                           <span className="absolute -bottom-1 -right-1 bg-slate-700 text-[9px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center border border-white dark:border-slate-900">
                             {p.position === 'drive' ? 'D' : p.position === 'reves' ? 'R' : 'A'}

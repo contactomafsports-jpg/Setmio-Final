@@ -26,6 +26,7 @@ import {
   VerifactuStatus,
   CustomerItem,
   VenueSettingsOverride,
+  POSTransactionItem,
 } from '../types/database';
 import {
   INITIAL_TENANT,
@@ -50,6 +51,7 @@ import {
   INITIAL_INVOICES,
   INITIAL_SAAS_INVOICES,
   INITIAL_CUSTOMERS,
+  INITIAL_POS_TRANSACTIONS,
 } from '../data/initialData';
 import { fallbackLng, SupportedLanguage, TRANSLATIONS } from '../lib/i18n';
 import { i18n } from '../i18n';
@@ -1097,6 +1099,9 @@ interface AppContextType {
   deleteCafeProduct: (id: string) => void;
   recordCafeSale: (product: CafeProduct, qty: number) => void;
 
+  posTransactions: POSTransactionItem[];
+  recordPosTransaction: (tx: Omit<POSTransactionItem, 'id'> & { id?: string }) => POSTransactionItem;
+
   auditLogs: AuditLogItem[];
   addAuditLog: (entry: { actor?: string; role?: string; action: string; target: string; details: string; timestamp?: string; venueId?: string; venueName?: string }) => void;
   notifications: NotificationItem[];
@@ -1110,6 +1115,7 @@ interface AppContextType {
   addCustomer: (customer: Omit<CustomerItem, 'id' | 'memberNum' | 'matches' | 'balance' | 'level'> & { memberNum?: string; balance?: number; isMember?: boolean; level?: number }) => CustomerItem;
   updateCustomer: (id: string, updates: Partial<CustomerItem>) => void;
   deleteCustomer: (id: string) => void;
+  topUpCustomerWallet: (customerId: string, amount: number, paymentMethodLabel?: string, venueId?: string) => number;
   selectedCustomerId: string | null;
   setSelectedCustomerId: (id: string | null) => void;
   playerOriginTab: AdminTab | null;
@@ -2911,7 +2917,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [bookings, setBookings] = useState<Booking[]>(() => {
     const todayIso = getTodayIso();
-    const loaded = readDemoState<Booking[]>('setmio_demo_bookings_v2', INITIAL_BOOKINGS);
+    const loaded = readDemoState<Booking[]>('setmio_demo_bookings_v3', INITIAL_BOOKINGS);
     if (!Array.isArray(loaded) || loaded.length === 0) return INITIAL_BOOKINGS;
     const sanitizeBooking = (b: Booking): Booking => ({
       ...b,
@@ -2931,7 +2937,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [openMatches, setOpenMatches] = useState<OpenMatch[]>(() => {
     const freshSeed = buildInitialOpenMatches();
     const freshById = new Map(freshSeed.map((m) => [m.id, m]));
-    const loaded = readDemoState<OpenMatch[]>('setmio_demo_matches_v3', freshSeed);
+    const loaded = readDemoState<OpenMatch[]>('setmio_demo_matches_v4', freshSeed);
     if (!Array.isArray(loaded) || loaded.length === 0) {
       return freshSeed;
     }
@@ -2967,7 +2973,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [coaches] = useState<Coach[]>(INITIAL_COACHES);
   const [academyGroups] = useState<AcademyGroup[]>(INITIAL_ACADEMY_GROUPS);
   const [tournaments, setTournaments] = useState<Tournament[]>(() => readDemoState('setmio_demo_tournaments_v4', INITIAL_TOURNAMENTS));
-  const [rankings, setRankings] = useState<ClubRanking[]>(() => readDemoState('setmio_demo_rankings_v3', INITIAL_RANKINGS));
+  const [rankings, setRankings] = useState<ClubRanking[]>(() => readDemoState('setmio_demo_rankings_v4', INITIAL_RANKINGS));
   const [playerGroups, setPlayerGroups] = useState<PlayerGroup[]>(() => readDemoState('setmio_demo_player_groups_v2', INITIAL_PLAYER_GROUPS));
   const [groupConvocatorias, setGroupConvocatorias] = useState<PlayerGroupConvocatoria[]>(() => readDemoState('setmio_demo_group_convocatorias_v2', INITIAL_GROUP_CONVOCATORIAS));
   const [products, setProducts] = useState<Product[]>(() => readDemoState('setmio_demo_shop_products_v2', INITIAL_PRODUCTS));
@@ -3006,7 +3012,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [blogPosts] = useState<BlogPost[]>(INITIAL_BLOG_POSTS);
   const [pageBlocks, setPageBlocks] = useState<PageBlock[]>(() => readDemoState('setmio_demo_page_blocks_v2', INITIAL_PAGE_BLOCKS));
   const [smartDevices, setSmartDevices] = useState<SmartCourtDevice[]>(INITIAL_SMART_DEVICES);
-  const [cafeProducts, setCafeProducts] = useState<CafeProduct[]>(INITIAL_CAFE_PRODUCTS);
+  const [cafeProducts, setCafeProducts] = useState<CafeProduct[]>(() =>
+    readDemoState('setmio_demo_cafe_v2', INITIAL_CAFE_PRODUCTS)
+  );
+  const [posTransactions, setPosTransactions] = useState<POSTransactionItem[]>(() =>
+    readDemoState('setmio_demo_pos_transactions_v1', INITIAL_POS_TRANSACTIONS)
+  );
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(INITIAL_AUDIT_LOGS);
 
   // E-commerce Cart
@@ -3077,14 +3088,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [favorites, setFavorites] = useState<string[]>(() => readDemoState('setmio_demo_favorites_v1', ['prod-1', 'court-1', 'coach-1', 't-2026-01']));
   useEffect(() => {
     saveDemoState('setmio_demo_courts_v3', courts);
-    saveDemoState('setmio_demo_bookings_v2', bookings);
-    saveDemoState('setmio_demo_matches_v3', openMatches);
+    saveDemoState('setmio_demo_bookings_v3', bookings);
+    saveDemoState('setmio_demo_matches_v4', openMatches);
     saveDemoState('setmio_demo_tournaments_v4', tournaments);
-    saveDemoState('setmio_demo_rankings_v3', rankings);
+    saveDemoState('setmio_demo_rankings_v4', rankings);
     saveDemoState('setmio_demo_page_blocks_v2', pageBlocks);
     saveDemoState('setmio_demo_cart_v1', cart);
     saveDemoState('setmio_demo_favorites_v1', favorites);
-  }, [courts, bookings, openMatches, tournaments, rankings, pageBlocks, cart, favorites]);
+    saveDemoState('setmio_demo_cafe_v2', cafeProducts);
+    saveDemoState('setmio_demo_pos_transactions_v1', posTransactions);
+  }, [courts, bookings, openMatches, tournaments, rankings, pageBlocks, cart, favorites, cafeProducts, posTransactions]);
 
   const toggleFavorite = (itemId: string) => {
     setFavorites((prev) => {
@@ -3444,7 +3457,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setBookings((prev) => {
       const updated = [newBooking, ...prev];
-      saveDemoState('setmio_demo_bookings_v2', updated);
+      saveDemoState('setmio_demo_bookings_v3', updated);
       return updated;
     });
 
@@ -3491,7 +3504,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateBooking = (bookingId: string, updates: Partial<Booking>) => {
     setBookings((prev) => {
       const updated = prev.map((booking) => (booking.id === bookingId ? { ...booking, ...updates } : booking));
-      saveDemoState('setmio_demo_bookings_v2', updated);
+      saveDemoState('setmio_demo_bookings_v3', updated);
       return updated;
     });
     triggerDemoToast('Reserva actualizada', 'Los cambios se han guardado en el historial del club.', 'success');
@@ -3501,7 +3514,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const targetBooking = bookings.find((b) => b.id === bookingId);
     setBookings((prev) => {
       const updated = prev.map((b) => (b.id === bookingId ? { ...b, status: 'canceled' as const } : b));
-      saveDemoState('setmio_demo_bookings_v2', updated);
+      saveDemoState('setmio_demo_bookings_v3', updated);
       return updated;
     });
     setAuditLogs((prev) => [
@@ -3529,7 +3542,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const targetBooking = bookings.find((b) => b.id === bookingId);
     setBookings((prev) => {
       const updated = prev.filter((b) => b.id !== bookingId);
-      saveDemoState('setmio_demo_bookings_v2', updated);
+      saveDemoState('setmio_demo_bookings_v3', updated);
       return updated;
     });
     setAuditLogs((prev) => [
@@ -3574,7 +3587,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           participants: updatedParticipants,
         };
       });
-      saveDemoState('setmio_demo_bookings_v2', updated);
+      saveDemoState('setmio_demo_bookings_v3', updated);
       return updated;
     });
   };
@@ -3920,6 +3933,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
+  const recordPosTransaction = useCallback(
+    (tx: Omit<POSTransactionItem, 'id'> & { id?: string }): POSTransactionItem => {
+      const computeNextTxId = (list: POSTransactionItem[]) => {
+        const maxNum = list.reduce((max, item) => {
+          const m = /^TX-(\d+)$/.exec(item.id || '');
+          return m ? Math.max(max, Number(m[1])) : max;
+        }, 400);
+        return `TX-${maxNum + 1}`;
+      };
+      const resolvedId = tx.id || computeNextTxId(posTransactions);
+      const created: POSTransactionItem = {
+        ...tx,
+        id: resolvedId,
+        dateIso: tx.dateIso || getTodayIso(),
+      };
+      setPosTransactions((prev) => {
+        const safeId = prev.some((p) => p.id === created.id) ? computeNextTxId(prev) : created.id;
+        const next = [{ ...created, id: safeId }, ...prev];
+        saveDemoState('setmio_demo_pos_transactions_v1', next);
+        return next;
+      });
+      return created;
+    },
+    [posTransactions]
+  );
+
   // Notifications state with ID deduplication guarantee and rich origin metadata
   const [notifications, setNotifications] = useState<NotificationItem[]>([
     {
@@ -4030,7 +4069,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // CRM Player Profile & Customers Database
   const [customers, setCustomers] = useState<CustomerItem[]>(() => {
-    return readDemoState<CustomerItem[]>('setmio_customers_v2', INITIAL_CUSTOMERS);
+    return readDemoState<CustomerItem[]>('setmio_customers_v3', INITIAL_CUSTOMERS);
   });
 
   const addCustomer = useCallback(
@@ -4058,7 +4097,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCustomers((prev) => {
         const next = [newCust, ...prev];
         try {
-          localStorage.setItem('setmio_customers_v2', JSON.stringify(next));
+          localStorage.setItem('setmio_customers_v3', JSON.stringify(next));
         } catch {
           // ignore
         }
@@ -4073,7 +4112,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCustomers((prev) => {
       const next = prev.map((c) => (c.id === id ? { ...c, ...updates } : c));
       try {
-        localStorage.setItem('setmio_customers_v2', JSON.stringify(next));
+        localStorage.setItem('setmio_customers_v3', JSON.stringify(next));
       } catch {
         // ignore
       }
@@ -4085,13 +4124,93 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCustomers((prev) => {
       const next = prev.filter((c) => c.id !== id);
       try {
-        localStorage.setItem('setmio_customers_v2', JSON.stringify(next));
+        localStorage.setItem('setmio_customers_v3', JSON.stringify(next));
       } catch {
         // ignore
       }
       return next;
     });
   }, []);
+
+  const topUpCustomerWallet = useCallback(
+    (
+      customerId: string,
+      amount: number,
+      paymentMethodLabel: string = 'Tarjeta',
+      venueId?: string
+    ): number => {
+      const safeAmount = Math.max(0, Number(amount || 0));
+      const targetCustomer = customers.find((c) => c.id === customerId);
+      const nextBalance = Number(((targetCustomer?.balance || 0) + safeAmount).toFixed(2));
+      setCustomers((prev) => {
+        const next = prev.map((c) =>
+          c.id === customerId
+            ? { ...c, balance: Number((c.balance + safeAmount).toFixed(2)) }
+            : c
+        );
+        try {
+          localStorage.setItem('setmio_customers_v3', JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      if (safeAmount > 0 && targetCustomer) {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const resolvedVenueId =
+          venueId && venueId !== 'all'
+            ? venueId
+            : targetCustomer.venueId || 'venue-san-mateo';
+        const venueObj = INITIAL_VENUES.find((v) => v.id === resolvedVenueId);
+        const venueShort =
+          resolvedVenueId === 'venue-san-mateo'
+            ? 'Narón'
+            : resolvedVenueId === 'venue-coruna'
+            ? 'A Coruña'
+            : resolvedVenueId === 'venue-santiago'
+            ? 'Santiago'
+            : resolvedVenueId === 'venue-vigo'
+            ? 'Vigo'
+            : venueObj?.shortName || 'Narón';
+        const shiftLabel =
+          now.getHours() < 14
+            ? 'Turno Mañana'
+            : now.getHours() < 20
+            ? 'Turno Tarde'
+            : 'Turno Noche';
+        const memberTag =
+          targetCustomer.isMember && targetCustomer.memberNum
+            ? ` (#${targetCustomer.memberNum.replace(/^#/, '')})`
+            : '';
+        recordPosTransaction({
+          time: `${hh}:${mm}`,
+          date: 'Hoy',
+          dateIso: getTodayIso(),
+          shift: shiftLabel,
+          concept: `Recarga Monedero Socio${memberTag}`,
+          amount: safeAmount,
+          paymentMethod: paymentMethodLabel,
+          venueId: resolvedVenueId,
+          venueName: venueShort,
+          customerId: targetCustomer.id,
+          customerName: targetCustomer.name,
+          cashierName: currentUser.name,
+          items: [
+            {
+              name: `Recarga Monedero Club${memberTag}`,
+              qty: 1,
+              unitPrice: safeAmount,
+              category: 'Monedero',
+            },
+          ],
+        });
+      }
+      return nextBalance;
+    },
+    [customers, currentUser.name, recordPosTransaction]
+  );
 
   // CRM Player Profile Navigation
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
@@ -4458,7 +4577,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // MÓDULO DE PAGOS, FACTURACIÓN Y VERI*FACTU
   // ==========================================
   const [invoices, setInvoices] = useState<Invoice[]>(() =>
-    readDemoState('setmio_demo_invoices_v2', INITIAL_INVOICES)
+    readDemoState('setmio_demo_invoices_v3', INITIAL_INVOICES)
   );
 
   const [saasInvoices, setSaasInvoices] = useState<PlatformSaaSInvoice[]>(() =>
@@ -4480,7 +4599,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           verifactu_error_message: undefined,
         };
       });
-      saveDemoState('setmio_demo_invoices_v2', next);
+      saveDemoState('setmio_demo_invoices_v3', next);
       return next;
     });
     triggerDemoToast(
@@ -4507,7 +4626,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           verifactu_error_message: undefined,
         };
       });
-      saveDemoState('setmio_demo_invoices_v2', next);
+      saveDemoState('setmio_demo_invoices_v3', next);
       triggerDemoToast(
         'Lote Veri*factu Sincronizado',
         `Se han transmitido ${count} facturas pendientes a la Agencia Tributaria (AEAT) con firma digital y hash encadenado.`,
@@ -4520,13 +4639,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createInvoice = useCallback((invoiceData: Partial<Invoice>) => {
     const subtotal = Number(((invoiceData.total || 28.0) / 1.21).toFixed(2));
     const taxAmount = Number(((invoiceData.total || 28.0) - subtotal).toFixed(2));
+    const nextFacNumber = (list: Invoice[]) => {
+      const maxNum = list.reduce((max, inv) => {
+        const m = /^FAC-2026-(\d+)$/.exec(inv.number || '');
+        return m ? Math.max(max, Number(m[1])) : max;
+      }, 100);
+      return `FAC-2026-${String(maxNum + 1).padStart(5, '0')}`;
+    };
+    const resolvedNumber = invoiceData.number || nextFacNumber(invoices);
     const newInv: Invoice = {
       id: `inv-${Date.now()}`,
       tenantId: currentTenant.id,
-      number: `FAC-2026-00${Math.floor(100 + Math.random() * 900)}`,
+      number: resolvedNumber,
       series: '2026',
-      issueDate: new Date().toISOString().slice(0, 10),
-      dueDate: new Date().toISOString().slice(0, 10),
+      issueDate: getTodayIso(),
+      dueDate: getTodayIso(),
       status: invoiceData.status || 'paid',
       type: invoiceData.type || 'standard',
       customerName: invoiceData.customerName || 'Cliente General',
@@ -4553,8 +4680,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...invoiceData,
     };
     setInvoices((prev) => {
-      const next = [newInv, ...prev];
-      saveDemoState('setmio_demo_invoices_v2', next);
+      const safeNumber =
+        !invoiceData.number && prev.some((i) => i.number === newInv.number)
+          ? nextFacNumber(prev)
+          : newInv.number;
+      const next = [{ ...newInv, number: safeNumber }, ...prev];
+      saveDemoState('setmio_demo_invoices_v3', next);
       return next;
     });
     triggerDemoToast(
@@ -4563,7 +4694,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'success'
     );
     return newInv;
-  }, [currentTenant.id, triggerDemoToast]);
+  }, [currentTenant.id, invoices, triggerDemoToast]);
 
   const markInvoicePaid = useCallback((invoiceId: string) => {
     setInvoices((prev) => {
@@ -4572,7 +4703,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? { ...inv, status: 'paid' as const, paymentDate: new Date().toISOString() }
           : inv
       );
-      saveDemoState('setmio_demo_invoices_v2', next);
+      saveDemoState('setmio_demo_invoices_v3', next);
       return next;
     });
     triggerDemoToast('Cobro Registrado', 'La factura ha sido marcada como Pagada.', 'success');
@@ -4580,16 +4711,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const createRectificativeInvoice = useCallback((originalInvoiceId: string, reason: string) => {
     let createdRec: Invoice | null = null;
+    const nextRecNumber = (list: Invoice[]) => {
+      const maxNum = list.reduce((max, inv) => {
+        const m = /^REC-2026-(\d+)$/.exec(inv.number || '');
+        return m ? Math.max(max, Number(m[1])) : max;
+      }, 0);
+      return `REC-2026-${String(maxNum + 1).padStart(5, '0')}`;
+    };
     setInvoices((prev) => {
       const orig = prev.find((inv) => inv.id === originalInvoiceId);
       if (!orig) return prev;
+      const recNumber = nextRecNumber(prev);
       createdRec = {
         id: `inv-rec-${Date.now()}`,
         tenantId: orig.tenantId,
-        number: `REC-2026-000${Math.floor(10 + Math.random() * 90)}`,
+        number: recNumber,
         series: 'REC-2026',
-        issueDate: new Date().toISOString().slice(0, 10),
-        dueDate: new Date().toISOString().slice(0, 10),
+        issueDate: getTodayIso(),
+        dueDate: getTodayIso(),
         status: 'rectified',
         type: 'rectificative',
         customerId: orig.customerId,
@@ -4611,13 +4750,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         paymentDate: new Date().toISOString(),
         verifactu_status: 'synced',
         verifactu_hash: Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join(''),
-        verifactu_qr_data: `https://aeat.es/verifactu?nif=B15998877&num=REC&tot=${(-orig.total).toFixed(2)}`,
+        verifactu_qr_data: `https://aeat.es/verifactu?nif=B15998877&num=${encodeURIComponent(recNumber)}&tot=${(-orig.total).toFixed(2)}`,
         verifactu_synced_at: new Date().toISOString(),
         notes: `Rectifica a la factura original ${orig.number}. Motivo: ${reason}`,
       };
       const updatedOrig = { ...orig, status: 'rectified' as const };
       const next = [createdRec, ...prev.map((i) => (i.id === originalInvoiceId ? updatedOrig : i))];
-      saveDemoState('setmio_demo_invoices_v2', next);
+      saveDemoState('setmio_demo_invoices_v3', next);
       return next;
     });
     triggerDemoToast(
@@ -4840,6 +4979,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateCafeProduct,
         deleteCafeProduct,
         recordCafeSale,
+        posTransactions,
+        recordPosTransaction,
 
         auditLogs,
         addAuditLog,
@@ -4853,6 +4994,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addCustomer,
         updateCustomer,
         deleteCustomer,
+        topUpCustomerWallet,
 
         selectedCustomerId,
         setSelectedCustomerId,

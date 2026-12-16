@@ -14,6 +14,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { buildDemoDatasetForClub } from '../../data/aiAgentDemoData';
 import { formatEuro, getTodayIso } from '../../lib/format';
+import { resolvePaymentStatus } from '../../lib/bookingStatus';
 import { ADMIN_CHIP_BASE, ADMIN_CHIP_INACTIVE, AdminHorizontalScroll } from './AdminUI';
 
 interface ProposedAction {
@@ -111,8 +112,12 @@ export const AdminAIChatModal: React.FC = () => {
     });
 
     const todayBookings = scopedBookings.filter((b) => b.startTime.startsWith(todayIso));
-    const pendingPayments = scopedBookings.filter((b) => b.paymentStatus !== 'paid');
-    const pendingTotal = pendingPayments.reduce((acc, b) => acc + (b.totalPrice || 0), 0);
+    const pendingPayments = scopedBookings.filter((b) => resolvePaymentStatus(b).pendingAmount > 0);
+    const pendingTotal = Number(
+      pendingPayments
+        .reduce((acc, b) => acc + resolvePaymentStatus(b).pendingAmount, 0)
+        .toFixed(2)
+    );
 
     const openFutureMatches = openMatches
       .filter((m) => {
@@ -236,9 +241,10 @@ export const AdminAIChatModal: React.FC = () => {
         };
       }
       const firstPending = pendingPayments[0];
+      const firstPendingAmount = resolvePaymentStatus(firstPending).pendingAmount;
       const previewList = pendingPayments
         .slice(0, 3)
-        .map((b) => `• ${b.creatorName} (${formatEuro(b.totalPrice)})`)
+        .map((b) => `• ${b.creatorName} (${formatEuro(resolvePaymentStatus(b).pendingAmount)})`)
         .join('\n');
       return {
         id: `ai-${Date.now()}`,
@@ -249,9 +255,9 @@ export const AdminAIChatModal: React.FC = () => {
           id: `act-${Date.now()}`,
           kind: 'reminder',
           title: 'Enviar recordatorio de pago',
-          detail: `Preparar aviso demo para ${firstPending.creatorName} (${formatEuro(firstPending.totalPrice)}) y el resto de cobros pendientes.`,
+          detail: `Preparar aviso demo para ${firstPending.creatorName} (${formatEuro(firstPendingAmount)}) y el resto de cobros pendientes.`,
           bookingId: firstPending.id,
-          price: firstPending.totalPrice,
+          price: firstPendingAmount,
           status: 'pending',
         },
       };

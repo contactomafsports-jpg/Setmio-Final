@@ -34,6 +34,10 @@ import {
   resolveBookingStatus,
   resolvePaymentStatus,
 } from '../../lib/bookingStatus';
+import {
+  computeLiveCourtOccupancy,
+  computeTodayBookingMetrics,
+} from '../../lib/demoMetrics';
 
 export const ClubDashboard: React.FC = () => {
   const {
@@ -138,65 +142,39 @@ export const ClubDashboard: React.FC = () => {
     [allowedTabs, navConfig.isAcademy]
   );
 
-  const nonConsolidatedVenues = venues.filter((v) => v.id !== 'all');
   const todayIso = getTodayIso();
+  const scopedVenueKey = isConsolidatedView ? 'all' : selectedVenueId;
 
-  const venueCourts = isConsolidatedView
-    ? courts
-    : courts.filter((c) => (c.venueId || 'venue-san-mateo') === selectedVenueId);
-
-  const totalCourtsCount =
-    venueCourts.length ||
-    (isConsolidatedView
-      ? nonConsolidatedVenues.reduce((acc, v) => acc + v.courtsCount, 0)
-      : selectedVenue.courtsCount) ||
-    24;
-
-  const occupiedCourtsCount = Math.min(
-    totalCourtsCount,
-    isConsolidatedView
-      ? nonConsolidatedVenues.reduce((acc, v) => acc + v.occupiedCourtsNow, 0)
-      : selectedVenue.occupiedCourtsNow || 0
+  const {
+    totalCourts: totalCourtsCount,
+    occupiedCourts: occupiedCourtsCount,
+    occupancyPercent: occupancyPercentage,
+  } = React.useMemo(
+    () =>
+      computeLiveCourtOccupancy(
+        courts,
+        bookings,
+        scopedVenueKey,
+        new Date(),
+        openMatches
+      ),
+    [courts, bookings, scopedVenueKey, openMatches]
   );
-  const occupancyPercentage =
-    totalCourtsCount > 0 ? Math.round((occupiedCourtsCount / totalCourtsCount) * 100) : 0;
 
   const activeVenueLabel = isConsolidatedView
     ? 'Todas las sedes'
     : cleanVenueShortName(selectedVenue.shortName || selectedVenue.name, selectedVenueId);
 
-  const todayActiveBookings = React.useMemo(() => {
-    return bookings.filter((b) => {
-      if (b.status === 'canceled') return false;
-      const bDate = b.startTime.includes('T') ? b.startTime.split('T')[0] : b.startTime.slice(0, 10);
-      if (bDate !== todayIso) return false;
-      if (!isConsolidatedView) {
-        const court = courts.find((c) => c.id === b.courtId);
-        const vId = b.venueId || court?.venueId || 'venue-san-mateo';
-        if (vId !== selectedVenueId) return false;
-      }
-      return true;
-    });
-  }, [bookings, courts, isConsolidatedView, selectedVenueId, todayIso]);
-
-  const { paidTodaySum, pendingTodaySum, pendingTodayCount } = React.useMemo(() => {
-    let paid = 0;
-    let pending = 0;
-    let pendingCount = 0;
-    for (const b of todayActiveBookings) {
-      const payment = resolvePaymentStatus(b);
-      paid += payment.paidAmount;
-      pending += payment.pendingAmount;
-      if (payment.pendingAmount > 0) pendingCount += 1;
-    }
-    return {
-      paidTodaySum: Math.round(paid * 100) / 100,
-      pendingTodaySum: Math.round(pending * 100) / 100,
-      pendingTodayCount: pendingCount,
-    };
-  }, [todayActiveBookings]);
-
-  const totalTodayBookingsAmount = Math.round((paidTodaySum + pendingTodaySum) * 100) / 100;
+  const {
+    todayBookings: todayActiveBookings,
+    paidTodaySum,
+    pendingTodaySum,
+    totalTodayAmount: totalTodayBookingsAmount,
+    pendingTodayCount,
+  } = React.useMemo(
+    () => computeTodayBookingMetrics(bookings, courts, scopedVenueKey, todayIso),
+    [bookings, courts, scopedVenueKey, todayIso]
+  );
 
   const incompleteOpenMatches = React.useMemo(() => {
     const now = new Date();

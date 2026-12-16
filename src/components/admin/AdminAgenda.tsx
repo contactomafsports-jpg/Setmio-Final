@@ -201,11 +201,11 @@ export const AdminAgenda: React.FC = () => {
       const weekday = d.toLocaleDateString('es-ES', { weekday: 'short' });
       const month = d.toLocaleDateString('es-ES', { month: 'short' });
       const capWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1).replace('.', '');
-      const capMonth = month.charAt(0).toUpperCase() + month.slice(1).replace('.', '');
+      const cleanMonth = month.toLowerCase().replace('.', '');
       if (isViewingToday) {
-        return `Hoy, ${d.getDate()} ${capMonth}`;
+        return `Hoy, ${d.getDate()} ${cleanMonth}`;
       }
-      return `${capWeekday}, ${d.getDate()} ${capMonth}`;
+      return `${capWeekday}, ${d.getDate()} ${cleanMonth}`;
     } catch {
       return currentDate;
     }
@@ -218,8 +218,8 @@ export const AdminAgenda: React.FC = () => {
       const weekday = d.toLocaleDateString('es-ES', { weekday: 'short' });
       const month = d.toLocaleDateString('es-ES', { month: 'short' });
       const capWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1).replace('.', '');
-      const capMonth = month.charAt(0).toUpperCase() + month.slice(1).replace('.', '');
-      return `${capWeekday}, ${d.getDate()} ${capMonth}`;
+      const cleanMonth = month.toLowerCase().replace('.', '');
+      return `${capWeekday}, ${d.getDate()} ${cleanMonth}`;
     } catch {
       return currentDate;
     }

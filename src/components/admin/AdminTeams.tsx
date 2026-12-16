@@ -26,6 +26,7 @@ import {
 import { cleanVenueShortName } from '../../lib/bookingStatus';
 import { formatLevelEs, getRelativeIsoDate } from '../../lib/format';
 import { AdminSectionHeader } from './AdminSectionHeader';
+import { getInitials } from './modalShared';
 import {
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
@@ -1130,7 +1131,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
                             />
                           ) : (
                             <div className="w-12 h-12 rounded-2xl bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] font-extrabold text-sm flex items-center justify-center shrink-0">
-                              {p.name.slice(0, 2).toUpperCase()}
+                              {getInitials(p.name)}
                             </div>
                           )}
 
@@ -1708,7 +1709,7 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
               <div className={`${ADMIN_CARD_CLASS} p-6 space-y-4`}>
                 <div className="flex items-start gap-4">
                   <div className="w-16 h-16 rounded-2xl bg-[#0B1A2D] text-[#B7F229] dark:bg-[#B7F229] dark:text-[#0B1A2D] font-extrabold text-xl flex items-center justify-center shrink-0">
-                    {selectedTeam.coachName.slice(0, 2).toUpperCase()}
+                    {getInitials(selectedTeam.coachName)}
                   </div>
 
                   <div className="space-y-1">

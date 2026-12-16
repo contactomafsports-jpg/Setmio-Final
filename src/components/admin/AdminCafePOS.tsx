@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
-import { CafeProduct, Booking } from '../../types/database';
+import { CafeProduct, Booking, POSTransactionItem } from '../../types/database';
 import {
   Coffee,
   ShoppingCart,
@@ -63,8 +63,9 @@ import {
   useAdminShell,
   useScrollResetOnOpen,
 } from './AdminUI';
-import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatQuantity } from '../../lib/format';
+import { formatEuro, formatDateDdMmYyyy, formatTime24h, formatQuantity, getTodayIso } from '../../lib/format';
 import { buildClubAdminPath } from '../../lib/bookingStatus';
+import { extractBookingDateIso } from '../../lib/demoMetrics';
 import {
   SETMIO_COURT_INDOOR_SVG,
   SETMIO_TPV_PLACEHOLDERS,
@@ -91,20 +92,7 @@ interface LinkedChargeMeta {
   memberName?: string;
 }
 
-export interface POSTransactionItem {
-  id: string;
-  time: string;
-  date?: string;
-  shift?: string;
-  concept: string;
-  amount: number;
-  paymentMethod: string;
-  venueId?: string;
-  venueName?: string;
-  customerName?: string;
-  cashierName?: string;
-  items?: Array<{ name: string; qty: number; unitPrice: number; category?: string }>;
-}
+export type { POSTransactionItem };
  
 export const formatVenueDisplayName = (name?: string, venueId?: string): string => {
   if (venueId === 'venue-san-mateo') return 'Narón';
@@ -985,6 +973,8 @@ export const AdminCafePOS: React.FC<{
     updateCafeProduct,
     deleteCafeProduct,
     recordCafeSale,
+    posTransactions,
+    recordPosTransaction,
     triggerDemoToast,
     bookings,
     markBookingPaid,
@@ -1003,6 +993,7 @@ export const AdminCafePOS: React.FC<{
     toggleClubOpenState,
     currentUser,
     customers,
+    updateCustomer,
     t,
   } = useApp();
 
@@ -1159,296 +1150,7 @@ export const AdminCafePOS: React.FC<{
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<string>('all');
   const [paymentSearch, setPaymentSearch] = useState<string>('');
 
-  const [posTransactions, setPosTransactions] = useState<POSTransactionItem[]>([
-    // === SEDE NARÓN (venue-san-mateo) ===
-    {
-      id: 'TX-101',
-      time: '09:15',
-      date: 'Hoy',
-      shift: 'Turno Mañana',
-      concept: '2x Agua Mineral + 1x Café Espresso',
-      amount: 5.5,
-      paymentMethod: 'Tarjeta',
-      venueId: 'venue-san-mateo',
-      venueName: 'Narón',
-      customerName: 'Carlos Méndez',
-      cashierName: 'Marcos Soto (Recepción)',
-      items: [
-        { name: 'Agua Mineral 50cl', qty: 2, unitPrice: 1.5, category: 'Bebidas' },
-        { name: 'Café Espresso', qty: 1, unitPrice: 2.5, category: 'Café' },
-      ],
-    },
-    {
-      id: 'TX-102',
-      time: '10:00',
-      date: 'Hoy',
-      shift: 'Turno Mañana',
-      concept: 'Reserva Pista 2 (10:00) — Cuota 1/4',
-      amount: 7.0,
-      paymentMethod: 'Efectivo',
-      venueId: 'venue-san-mateo',
-      venueName: 'Narón',
-      customerName: 'Diego Soto',
-      cashierName: 'Laura Senra (Mostrador)',
-      items: [
-        { name: 'Reserva Pista 2 (10:00) — Cuota 1/4', qty: 1, unitPrice: 7.0, category: 'Reserva Pista' },
-      ],
-    },
-    {
-      id: 'TX-104',
-      time: '12:45',
-      date: 'Hoy',
-      shift: 'Turno Mañana',
-      concept: 'Recarga Monedero Socio (#SM-390)',
-      amount: 50.0,
-      paymentMethod: 'Tarjeta',
-      venueId: 'venue-san-mateo',
-      venueName: 'Narón',
-      customerName: 'Elena Permuy',
-      cashierName: 'Marcos Soto (Recepción)',
-      items: [
-        { name: 'Recarga Monedero Club (#SM-390)', qty: 1, unitPrice: 50.0, category: 'Monedero' },
-      ],
-    },
-    {
-      id: 'TX-105',
-      time: '13:10',
-      date: 'Hoy',
-      shift: 'Turno Mañana',
-      concept: '1x Overgrip Wilson + 1x Agua 1.5L',
-      amount: 4.5,
-      paymentMethod: 'Bizum / Online',
-      venueId: 'venue-san-mateo',
-      venueName: 'Narón',
-      customerName: 'Javier Fraga',
-      cashierName: 'Laura Senra (Mostrador)',
-      items: [
-        { name: 'Overgrip Wilson Pro', qty: 1, unitPrice: 2.5, category: 'Grip/Pelotas' },
-        { name: 'Agua Mineral 1.5L', qty: 1, unitPrice: 2.0, category: 'Bebidas' },
-      ],
-    },
-    {
-      id: 'TX-106',
-      time: '13:30',
-      date: 'Hoy',
-      shift: 'Turno Mañana',
-      concept: 'Reserva Pista 1 (12:30) — Cuota 1/4',
-      amount: 7.0,
-      paymentMethod: 'Efectivo',
-      venueId: 'venue-san-mateo',
-      venueName: 'Narón',
-      customerName: 'Manuel Piñeiro',
-      cashierName: 'Marcos Soto (Recepción)',
-      items: [
-        { name: 'Reserva Pista 1 (12:30) — Cuota 1/4', qty: 1, unitPrice: 7.0, category: 'Reserva Pista' },
-      ],
-    },
-
-    // === SEDE A CORUÑA (venue-coruna) ===
-    {
-      id: 'TX-201',
-      time: '11:20',
-      date: 'Hoy',
-      shift: 'Turno Mañana',
-      concept: 'Bote Bolas Head Pro S + 2x Powerade',
-      amount: 12.0,
-      paymentMethod: 'Monedero Socio',
-      venueId: 'venue-coruna',
-      venueName: 'A Coruña',
-      customerName: 'Ana Belén Vázquez',
-      cashierName: 'Carlos M. (Entrenador)',
-      items: [
-        { name: 'Bote Bolas Head Pro S', qty: 1, unitPrice: 6.0, category: 'Grip/Pelotas' },
-        { name: 'Isotónico Powerade', qty: 2, unitPrice: 3.0, category: 'Bebidas' },
-      ],
-    },
-    {
-      id: 'TX-202',
-      time: '12:15',
-      date: 'Hoy',
-      shift: 'Turno Mañana',
-      concept: 'Reserva Pista Panorámica 1 — Completa (4/4)',
-      amount: 28.0,
-      paymentMethod: 'Tarjeta',
-      venueId: 'venue-coruna',
-      venueName: 'A Coruña',
-      customerName: 'Roberto Paz',
-      cashierName: 'Iria Varela (Recepción)',
-      items: [
-        { name: 'Reserva Pista Panorámica 1 — Completa', qty: 1, unitPrice: 28.0, category: 'Reserva Pista' },
-      ],
-    },
-    {
-      id: 'TX-203',
-      time: '13:00',
-      date: 'Hoy',
-      shift: 'Turno Mañana',
-      concept: '2x Estrella Galicia + 1x Tosta Jamón',
-      amount: 9.5,
-      paymentMethod: 'Efectivo',
-      venueId: 'venue-coruna',
-      venueName: 'A Coruña',
-      customerName: 'Marcos Rúa',
-      cashierName: 'Carlos M. (Entrenador)',
-      items: [
-        { name: 'Estrella Galicia Especial', qty: 2, unitPrice: 2.5, category: 'Bebidas' },
-        { name: 'Tosta Jamón Ibérico', qty: 1, unitPrice: 4.5, category: 'Snacks' },
-      ],
-    },
-    {
-      id: 'TX-204',
-      time: '13:45',
-      date: 'Hoy',
-      shift: 'Turno Mañana',
-      concept: '3x Protector Pala Bullpadel Custom',
-      amount: 8.5,
-      paymentMethod: 'Tarjeta',
-      venueId: 'venue-coruna',
-      venueName: 'A Coruña',
-      customerName: 'Sandra Loureiro',
-      cashierName: 'Iria Varela (Recepción)',
-      items: [
-        { name: 'Protector Pala Bullpadel', qty: 3, unitPrice: 2.83, category: 'Grip/Pelotas' },
-      ],
-    },
-
-    // === SEDE SANTIAGO (venue-santiago) ===
-    {
-      id: 'TX-301',
-      time: '09:40',
-      date: 'Hoy',
-      shift: 'Turno Mañana',
-      concept: 'Menú Desayuno Pádel (Café + Zumo + Tostada)',
-      amount: 6.5,
-      paymentMethod: 'Efectivo',
-      venueId: 'venue-santiago',
-      venueName: 'Santiago',
-      customerName: 'Antón Ramos',
-      cashierName: 'Nuria Pose (Recepción)',
-      items: [
-        { name: 'Café con Leche', qty: 1, unitPrice: 1.8, category: 'Café' },
-        { name: 'Zumo de Naranja Natural', qty: 1, unitPrice: 2.5, category: 'Bebidas' },
-        { name: 'Tostada con Tomate y AOVE', qty: 1, unitPrice: 2.2, category: 'Snacks' },
-      ],
-    },
-    {
-      id: 'TX-302',
-      time: '11:00',
-      date: 'Hoy',
-      shift: 'Turno Mañana',
-      concept: 'Clase Particular con Entrenador (60 min)',
-      amount: 35.0,
-      paymentMethod: 'Monedero Socio',
-      venueId: 'venue-santiago',
-      venueName: 'Santiago',
-      customerName: 'Laura Senra',
-      cashierName: 'Javier Conde (Coach)',
-      items: [
-        { name: 'Clase Particular Pádel 60 min', qty: 1, unitPrice: 35.0, category: 'Clase' },
-      ],
-    },
-    {
-      id: 'TX-303',
-      time: '12:30',
-      date: 'Hoy',
-      shift: 'Turno Mañana',
-      concept: '1x Agua Mineral 50cl + 1x Barrita Proteica',
-      amount: 3.5,
-      paymentMethod: 'Tarjeta',
-      venueId: 'venue-santiago',
-      venueName: 'Santiago',
-      customerName: 'David Castro',
-      cashierName: 'Nuria Pose (Recepción)',
-      items: [
-        { name: 'Agua Mineral 50cl', qty: 1, unitPrice: 1.5, category: 'Bebidas' },
-        { name: 'Barrita Proteica Powerbar', qty: 1, unitPrice: 2.0, category: 'Snacks' },
-      ],
-    },
-
-    // === HISTÓRICOS / TURNOS ANTERIORES ===
-    {
-      id: 'TX-098',
-      time: '18:40',
-      date: 'Ayer',
-      shift: 'Turno Tarde',
-      concept: 'Reserva Pista 1 (18:30) — Pago Total (4/4)',
-      amount: 28.0,
-      paymentMethod: 'Tarjeta',
-      venueId: 'venue-san-mateo',
-      venueName: 'Narón',
-      customerName: 'Pablo Vello',
-      cashierName: 'Laura Senra (Mostrador)',
-      items: [
-        { name: 'Reserva Pista 1 (18:30) — Completa', qty: 1, unitPrice: 28.0, category: 'Reserva Pista' },
-      ],
-    },
-    {
-      id: 'TX-097',
-      time: '19:15',
-      date: 'Ayer',
-      shift: 'Turno Tarde',
-      concept: '2x Estrella Galicia 0,0 + 1x Patatas Artesanas',
-      amount: 6.5,
-      paymentMethod: 'Efectivo',
-      venueId: 'venue-san-mateo',
-      venueName: 'Narón',
-      customerName: 'Marcos Soto',
-      cashierName: 'Carlos M. (Entrenador)',
-      items: [
-        { name: 'Estrella Galicia 0,0', qty: 2, unitPrice: 2.25, category: 'Bebidas' },
-        { name: 'Patatas Fritas Artesanas', qty: 1, unitPrice: 2.0, category: 'Snacks' },
-      ],
-    },
-    {
-      id: 'TX-096',
-      time: '20:30',
-      date: 'Ayer',
-      shift: 'Turno Noche',
-      concept: 'Clase Particular Pádel 60 min (Bono)',
-      amount: 35.0,
-      paymentMethod: 'Monedero Socio',
-      venueId: 'venue-coruna',
-      venueName: 'A Coruña',
-      customerName: 'Laura Senra',
-      cashierName: 'Mateo Varela (Admin)',
-      items: [
-        { name: 'Clase Particular 60 min', qty: 1, unitPrice: 35.0, category: 'Clase' },
-      ],
-    },
-    {
-      id: 'TX-095',
-      time: '11:05',
-      date: '12 dic',
-      shift: 'Turno Mañana',
-      concept: '2x Bote Head Pro S + 1x Grip Perforado',
-      amount: 15.0,
-      paymentMethod: 'Tarjeta',
-      venueId: 'venue-san-mateo',
-      venueName: 'Narón',
-      customerName: 'David Castro',
-      cashierName: 'Marcos Soto (Recepción)',
-      items: [
-        { name: 'Bote Bolas Head Pro S', qty: 2, unitPrice: 6.0, category: 'Grip/Pelotas' },
-        { name: 'Grip Perforado', qty: 1, unitPrice: 3.0, category: 'Grip/Pelotas' },
-      ],
-    },
-    {
-      id: 'TX-094',
-      time: '21:15',
-      date: '12 dic',
-      shift: 'Turno Noche',
-      concept: 'Reserva Pista 4 (21:30) — Cuota 1/4',
-      amount: 7.5,
-      paymentMethod: 'Bizum / Online',
-      venueId: 'venue-santiago',
-      venueName: 'Santiago',
-      customerName: 'Lucas Piñeiro',
-      cashierName: 'Mateo Varela (Admin)',
-      items: [
-        { name: 'Reserva Pista 4 (21:30) — Cuota 1/4', qty: 1, unitPrice: 7.5, category: 'Reserva Pista' },
-      ],
-    },
-  ]);
+  const [isChargeConfirmOpen, setIsChargeConfirmOpen] = useState(false);
 
   // Transacciones dinámicas filtradas en tiempo real según la consulta (Todas las sedes o sede concreta)
   const activeShiftTransactions = useMemo(() => {
@@ -1457,7 +1159,10 @@ export const AdminCafePOS: React.FC<{
   }, [posTransactions, isAllPosVenues, consultationVenueId]);
 
   const activeShiftSalesTotal = useMemo(() => {
-    const todayTxs = activeShiftTransactions.filter((tx) => tx.date === 'Hoy' || !tx.date);
+    const todayIso = getTodayIso();
+    const todayTxs = activeShiftTransactions.filter(
+      (tx) => tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date
+    );
     return todayTxs.reduce((sum, tx) => sum + tx.amount, 0);
   }, [activeShiftTransactions]);
 
@@ -1494,8 +1199,9 @@ export const AdminCafePOS: React.FC<{
   }, [resolvedLocalPosVenueId]);
 
   const arqueoTransactions = useMemo(() => {
+    const todayIso = getTodayIso();
     return posTransactions.filter((tx) => {
-      const isToday = tx.date === 'Hoy' || !tx.date;
+      const isToday = tx.date === 'Hoy' || tx.dateIso === todayIso || !tx.date;
       if (!isToday) return false;
       return !tx.venueId || tx.venueId === arqueoVenueFilter;
     });
@@ -1509,21 +1215,24 @@ export const AdminCafePOS: React.FC<{
   }, [arqueoTransactions, sessionSalesTotalOverride, arqueoVenueFilter, resolvedLocalPosVenueId]);
 
   const arqueoCardTotal = useMemo(() => {
+    if (arqueoSalesTotal === 0) return 0;
     return arqueoTransactions
       .filter((t) => {
         const pm = t.paymentMethod.toLowerCase();
         return pm.includes('tarjeta') || pm.includes('datáfono') || pm.includes('terminal');
       })
       .reduce((a, b) => a + b.amount, 0);
-  }, [arqueoTransactions]);
+  }, [arqueoTransactions, arqueoSalesTotal]);
 
   const arqueoCashTotal = useMemo(() => {
+    if (arqueoSalesTotal === 0) return 0;
     return arqueoTransactions
       .filter((t) => t.paymentMethod.toLowerCase().includes('efectivo'))
       .reduce((a, b) => a + b.amount, 0);
-  }, [arqueoTransactions]);
+  }, [arqueoTransactions, arqueoSalesTotal]);
 
   const arqueoWalletTotal = useMemo(() => {
+    if (arqueoSalesTotal === 0) return 0;
     return arqueoTransactions
       .filter((t) => {
         const pm = t.paymentMethod.toLowerCase();
@@ -1535,7 +1244,53 @@ export const AdminCafePOS: React.FC<{
         );
       })
       .reduce((a, b) => a + b.amount, 0);
-  }, [arqueoTransactions]);
+  }, [arqueoTransactions, arqueoSalesTotal]);
+
+  const arqueoCategoryBreakdown = useMemo(() => {
+    if (arqueoSalesTotal === 0) {
+      return { bebidasSnacks: 0, cafe: 0, bookings: 0, topupsMaterial: 0 };
+    }
+    let bebidasSnacks = 0;
+    let cafe = 0;
+    let bookingsSum = 0;
+    let topupsMaterial = 0;
+
+    arqueoTransactions.forEach((tx) => {
+      if (tx.items && tx.items.length > 0) {
+        tx.items.forEach((it) => {
+          const lineTotal = Number((it.qty * it.unitPrice).toFixed(2));
+          const cat = (it.category || '').toLowerCase();
+          if (cat === 'bebidas' || cat === 'snacks' || cat === 'bocadillos') {
+            bebidasSnacks += lineTotal;
+          } else if (cat === 'café' || cat === 'cafe') {
+            cafe += lineTotal;
+          } else if (cat === 'reserva pista' || cat === 'clase') {
+            bookingsSum += lineTotal;
+          } else {
+            topupsMaterial += lineTotal;
+          }
+        });
+      } else {
+        const c = tx.concept.toLowerCase();
+        if (c.includes('reserva') || c.includes('clase')) {
+          bookingsSum += tx.amount;
+        } else if (c.includes('recarga') || c.includes('grip') || c.includes('bola') || c.includes('protector')) {
+          topupsMaterial += tx.amount;
+        } else if (c.includes('café') || c.includes('cafe')) {
+          cafe += tx.amount;
+        } else {
+          bebidasSnacks += tx.amount;
+        }
+      }
+    });
+
+    return {
+      bebidasSnacks: Number(bebidasSnacks.toFixed(2)),
+      cafe: Number(cafe.toFixed(2)),
+      bookings: Number(bookingsSum.toFixed(2)),
+      topupsMaterial: Number(topupsMaterial.toFixed(2)),
+    };
+  }, [arqueoTransactions, arqueoSalesTotal]);
 
   // Catálogo / Detalle secundario de Producto TPV
   const [catalogModalOpen, setCatalogModalOpen] = useState(false);
@@ -1729,6 +1484,15 @@ export const AdminCafePOS: React.FC<{
       if (item.meta?.bookingId) {
         markBookingPaid(item.meta.bookingId, item.meta.participantName);
       }
+      if (item.meta?.isWalletTopup && item.meta.memberId) {
+        const target = customers.find((c) => c.id === item.meta?.memberId);
+        if (target) {
+          const added = item.product.price * item.qty;
+          updateCustomer(target.id, {
+            balance: Number((target.balance + added).toFixed(2)),
+          });
+        }
+      }
       if (!item.meta) {
         recordCafeSale(item.product, item.qty);
       }
@@ -1742,22 +1506,44 @@ export const AdminCafePOS: React.FC<{
 
     const methodLabel = availablePaymentMethods.find((m) => m.id === paymentMethod)?.label || 'TPV';
 
+    const linkedBookingId = posCart.find((i) => i.meta?.bookingId)?.meta?.bookingId;
+    const customerMetaId = posCart.find((i) => i.meta?.memberId)?.meta?.memberId;
     const customerMeta =
       posCart.find((i) => i.meta?.memberName)?.meta?.memberName ||
       posCart.find((i) => i.meta?.participantName)?.meta?.participantName ||
+      (linkedBookingId ? bookings.find((b) => b.id === linkedBookingId)?.creatorName : undefined) ||
       'Cliente Mostrador';
+    const matchedCustomer =
+      (customerMetaId ? customers.find((c) => c.id === customerMetaId) : undefined) ||
+      customers.find((c) => c.name.trim().toLowerCase() === customerMeta.trim().toLowerCase());
 
-    const newTx: POSTransactionItem = {
-      id: `TX-${Date.now().toString().slice(-4)}`,
+    if (
+      paymentMethod === 'member_wallet' &&
+      matchedCustomer &&
+      !posCart.some((i) => i.meta?.isWalletTopup)
+    ) {
+      updateCustomer(matchedCustomer.id, {
+        balance: Math.max(0, Number((matchedCustomer.balance - cartTotal).toFixed(2))),
+      });
+    }
+
+    const nowHour = new Date().getHours();
+    const shiftLabel =
+      nowHour < 14 ? 'Turno Mañana' : nowHour < 20 ? 'Turno Tarde' : 'Turno Noche';
+
+    const createdTx = recordPosTransaction({
       time: formatTime24h(new Date()),
       date: 'Hoy',
-      shift: 'Turno Mañana',
+      dateIso: getTodayIso(),
+      shift: shiftLabel,
       concept: posCart.map((i) => `${i.qty}x ${i.product.name}`).join(', '),
-      amount: cartTotal,
+      amount: Number(cartTotal.toFixed(2)),
       paymentMethod: methodLabel,
       venueId: chosenVenueId,
       venueName: chosenVenueName,
+      customerId: matchedCustomer?.id,
       customerName: customerMeta,
+      bookingId: linkedBookingId,
       cashierName: currentUser?.name || 'Recepción Mostrador',
       items: posCart.map((i) => ({
         name: i.product.name,
@@ -1765,16 +1551,18 @@ export const AdminCafePOS: React.FC<{
         unitPrice: i.product.price,
         category: i.product.category,
       })),
-    };
+    });
 
-    setPosTransactions((prev) => [newTx, ...prev]);
-    setSessionSalesTotal((prev) => prev + cartTotal);
+    if (sessionSalesTotalOverride !== null) {
+      setSessionSalesTotal((prev) => prev + cartTotal);
+    }
 
     triggerDemoToast(
       'Venta Cobrada en TPV',
-      `Ticket #${newTx.id} emitido en ${chosenVenueName} por ${formatEuro(cartTotal)} (${methodLabel}).`,
+      `Ticket #${createdTx.id} emitido en ${chosenVenueName} por ${formatEuro(cartTotal)} (${methodLabel}).`,
       'success'
     );
+    setIsChargeConfirmOpen(false);
     setPosCart([]);
   };
 
@@ -2093,15 +1881,26 @@ export const AdminCafePOS: React.FC<{
     return true;
   });
 
-  const filteredBookings = bookings.filter((b) => {
+  const filteredBookings = useMemo(() => {
+    const todayIso = getTodayIso();
     const term = bookingSearch.toLowerCase().trim();
-    const matchTerm = !term || b.creatorName.toLowerCase().includes(term) || b.courtName.toLowerCase().includes(term);
-    if (!matchTerm) return false;
-    if (hasMultipleVenues && posVenueFilter !== 'all') {
-      if (b.venueId && b.venueId !== posVenueFilter) return false;
-    }
-    return true;
-  });
+    return bookings
+      .filter((b) => {
+        if (b.status === 'canceled') return false;
+        if (!term && extractBookingDateIso(b.startTime) !== todayIso) return false;
+        const matchTerm =
+          !term ||
+          b.creatorName.toLowerCase().includes(term) ||
+          b.courtName.toLowerCase().includes(term) ||
+          (b.participants || []).some((p) => p.name.toLowerCase().includes(term));
+        if (!matchTerm) return false;
+        if (hasMultipleVenues && posVenueFilter !== 'all') {
+          if (b.venueId && b.venueId !== posVenueFilter) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  }, [bookings, bookingSearch, hasMultipleVenues, posVenueFilter]);
 
   const filteredMembers = walletMembers.filter((m) => {
     const term = walletSearch.toLowerCase().trim();
@@ -2819,7 +2618,7 @@ export const AdminCafePOS: React.FC<{
               {/* Botón CTA principal de cobro en Verde Lima Setmio */}
               <button
                 type="button"
-                onClick={handleChargeSale}
+                onClick={() => setIsChargeConfirmOpen(true)}
                 disabled={posCart.length === 0}
                 className="w-full min-h-[48px] py-3.5 px-5 rounded-full bg-[#B7F229] hover:brightness-95 disabled:bg-slate-200 disabled:text-slate-600 dark:disabled:bg-[#132A45] dark:disabled:text-slate-300 disabled:border disabled:border-slate-300 dark:disabled:border-[#1A314D] disabled:opacity-100 disabled:cursor-not-allowed text-[#0B1A2D] font-black text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
               >
@@ -2936,7 +2735,7 @@ export const AdminCafePOS: React.FC<{
               </button>
               <button
                 type="button"
-                onClick={handleChargeSale}
+                onClick={() => setIsChargeConfirmOpen(true)}
                 className="min-h-[40px] h-10 px-4 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-xs transition cursor-pointer active:scale-95"
               >
                 Cobrar
@@ -3482,21 +3281,21 @@ export const AdminCafePOS: React.FC<{
             <div className="p-3.5 rounded-[20px] bg-slate-50 dark:bg-[#071220] border border-slate-200/80 dark:border-[#1A314D] space-y-2 text-xs">
               <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
                 <span className="text-slate-700 dark:text-slate-300 font-medium">Bebidas & Snacks</span>
-                <span className="font-bold tabular-nums">{formatEuro(arqueoSalesTotal * 0.32)}</span>
+                <span className="font-bold tabular-nums">{formatEuro(arqueoCategoryBreakdown.bebidasSnacks)}</span>
               </div>
               <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
                 <span className="text-slate-700 dark:text-slate-300 font-medium">Cafetería & Desayunos</span>
-                <span className="font-bold tabular-nums">{formatEuro(arqueoSalesTotal * 0.16)}</span>
+                <span className="font-bold tabular-nums">{formatEuro(arqueoCategoryBreakdown.cafe)}</span>
               </div>
               <div className="flex justify-between items-center pb-1.5 border-b border-slate-200/60 dark:border-slate-800">
                 <span className="text-slate-700 dark:text-slate-300 font-medium">Reservas de Pistas Cobradas</span>
                 <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
-                  {formatEuro(arqueoSalesTotal * 0.38)}
+                  {formatEuro(arqueoCategoryBreakdown.bookings)}
                 </span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-slate-700 dark:text-slate-300 font-medium">Recargas de Saldo y Material</span>
-                <span className="font-bold tabular-nums">{formatEuro(arqueoSalesTotal * 0.14)}</span>
+                <span className="font-bold tabular-nums">{formatEuro(arqueoCategoryBreakdown.topupsMaterial)}</span>
               </div>
             </div>
           </div>
@@ -4342,6 +4141,15 @@ export const AdminCafePOS: React.FC<{
         isOpen={isProductSheetOpen}
         onClose={handleCloseProductSheet}
         localVenueId={resolvedLocalPosVenueId}
+      />
+
+      <AdminConfirmModal
+        isOpen={isChargeConfirmOpen}
+        title="Confirmar cobro en TPV"
+        description={`Se emitirá un ticket en ${formatVenueDisplayName(localPosVenue?.shortName || localPosVenue?.name, resolvedLocalPosVenueId)} por ${formatEuro(cartTotal)} (${activePaymentMethodObj?.label || 'TPV'}) para ${formatQuantity(posCart.reduce((acc, i) => acc + i.qty, 0), 'artículo', 'artículos')}.`}
+        confirmLabel={`Cobrar ${formatEuro(cartTotal)}`}
+        onClose={() => setIsChargeConfirmOpen(false)}
+        onConfirm={handleChargeSale}
       />
     </div>
   );

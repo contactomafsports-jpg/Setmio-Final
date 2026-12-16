@@ -4,7 +4,7 @@ import { Court, OpenMatch } from '../../types/database';
 import { ClubVenue } from '../../context/AppContext';
 import { formatEuro, formatLevelEs, getTodayIso } from '../../lib/format';
 import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
-import { extractTimeHmSafe, parseSafeDateParts } from './modalShared';
+import { extractTimeHmSafe, getInitials, parseSafeDateParts } from './modalShared';
 
 interface AdminOpenMatchCardProps {
   match: OpenMatch;
@@ -151,7 +151,7 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
                     idx === 0 ? 'bg-[#0B1A2D] dark:bg-[#132A45]' : 'bg-[#64748B] dark:bg-[#1A314D]'
                   } text-white font-bold text-[11px] flex items-center justify-center shadow-xs border border-white/20`}
                 >
-                  {p.name.slice(0, 2).toUpperCase()}
+                  {getInitials(p.name)}
                 </div>
                 <span className="absolute -bottom-1 -right-1 bg-[#0B1A2D] dark:bg-[#071220] text-[9px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center border border-white dark:border-[#0E2239]">
                   {p.position === 'drive' ? 'D' : p.position === 'reves' ? 'R' : 'A'}

@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { checkPermission } from '../../lib/permissions';
+import { getTodayIso } from '../../lib/format';
+import { computeTodayBookingMetrics } from '../../lib/demoMetrics';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
   ADMIN_CHIP_ACTIVE,
@@ -41,6 +43,8 @@ export function AdminAIAgent() {
     currentTenant,
     currentUser,
     venues,
+    selectedVenueId,
+    isConsolidatedView,
     courts,
     bookings,
     academyGroups,
@@ -159,22 +163,28 @@ export function AdminAIAgent() {
     [venueScopedConversations]
   );
 
+  const scopedVenueKey = isConsolidatedView ? 'all' : selectedVenueId || 'all';
   const clubCourts = useMemo(
-    () => courts.filter((c) => !c.tenantId || c.tenantId === clubId),
-    [courts, clubId]
+    () =>
+      courts.filter((c) => {
+        if (c.tenantId && c.tenantId !== clubId) return false;
+        if (scopedVenueKey !== 'all' && c.venueId && c.venueId !== scopedVenueKey) return false;
+        return true;
+      }),
+    [courts, clubId, scopedVenueKey]
   );
 
-  const todayIso = useMemo(() => new Date().toISOString().split('T')[0], []);
-  const liveContext = useMemo(
-    () => ({
+  const todayIso = useMemo(() => getTodayIso(), []);
+  const liveContext = useMemo(() => {
+    const todayMetrics = computeTodayBookingMetrics(bookings, courts, scopedVenueKey, todayIso);
+    return {
       courtsCount: clubCourts.length,
-      todayBookingsCount: bookings.filter((b) => b.startTime.startsWith(todayIso) && b.status !== 'canceled').length,
+      todayBookingsCount: todayMetrics.bookingsCount,
       academyGroupsCount: academyGroups.length,
       tournamentsCount: tournaments.length,
       productsCount: products.length,
-    }),
-    [clubCourts, bookings, todayIso, academyGroups.length, tournaments.length, products.length]
-  );
+    };
+  }, [clubCourts.length, bookings, courts, scopedVenueKey, todayIso, academyGroups.length, tournaments.length, products.length]);
 
   const pendingReviewCount = useMemo(
     () =>

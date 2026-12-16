@@ -97,7 +97,7 @@ export interface AiPendingAction {
   id: string;
   conversacion_id: string;
   club_id: string;
-  tipo: 'crear_reserva' | 'inscribir_prueba' | 'aplicar_descuento';
+  tipo: 'crear_reserva' | 'inscribir_prueba' | 'aplicar_descuento' | 'modificar_reserva';
   titulo: string;
   resumen: string;
   courtId?: string;

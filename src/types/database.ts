@@ -693,6 +693,31 @@ export interface CafeProduct {
   imageUrl?: string;
 }
 
+export interface POSTransactionLineItem {
+  name: string;
+  qty: number;
+  unitPrice: number;
+  category?: string;
+}
+
+export interface POSTransactionItem {
+  id: string;
+  time: string;
+  date?: string;
+  dateIso?: string;
+  shift?: string;
+  concept: string;
+  amount: number;
+  paymentMethod: string;
+  venueId?: string;
+  venueName?: string;
+  customerId?: string;
+  customerName?: string;
+  cashierName?: string;
+  bookingId?: string;
+  items?: POSTransactionLineItem[];
+}
+
 export interface AuditLogItem {
   id: string;
   timestamp: string;

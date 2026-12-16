@@ -10,6 +10,7 @@ import {
   AiRevisionItem,
 } from '../types/aiAgent';
 import { AI_CHANNEL_ORDER, AI_CHANNEL_REGISTRY } from '../services/aiChannelsConnector';
+import { getTodayIso } from '../lib/format';
 
 export interface ClubAiAgentDataset {
   canales: AiCanal[];
@@ -81,7 +82,7 @@ export function buildDemoDatasetForClub(
       ultima_actividad: isoAgo(6),
       ultima_actividad_label: 'Hace 6 min',
       fecha_bucket: 'today',
-      ultimo_mensaje: '¿Me podéis pasar con recepción para revisar un cargo duplicado del bono?',
+      ultimo_mensaje: '¿Me podéis confirmar cambio de compañero para mi partida de hoy en Pista 1?',
       reserva_conseguida: false,
       tiempo_respuesta_seg: 4,
       valoracion: 4,
@@ -284,7 +285,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       autor: 'cliente',
       autor_nombre: 'Carlos Méndez',
-      texto: 'Hola, acabo de recargar 50 € en mi bono desde la web pero veo dos cobros pendientes en la tarjeta.',
+      texto: 'Hola, he reservado con mi pareja habitual en Pista 1 Panorámica WPT, pero vendrá David Castro en lugar de un compañero.',
       hora: '10:44',
       canal: 'whatsapp',
       created_at: isoAgo(10),
@@ -295,7 +296,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       autor: 'IA',
       autor_nombre: `Asistente IA · ${clubShortName}`,
-      texto: 'Entiendo perfectamente. Por seguridad en consultas sobre pagos o devoluciones, paso tu conversación directamente con el equipo de recepción del club para que lo revise de inmediato.',
+      texto: 'Entendido perfectamente. Como la reserva ya está pagada al 100 % y el cambio afecta a los jugadores inscritos, paso tu consulta al equipo de recepción para actualizar la lista.',
       hora: '10:44',
       canal: 'whatsapp',
       created_at: isoAgo(9),
@@ -306,7 +307,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       autor: 'cliente',
       autor_nombre: 'Carlos Méndez',
-      texto: '¿Me podéis pasar con recepción para revisar un cargo duplicado del bono?',
+      texto: '¿Me podéis confirmar cambio de compañero para mi partida de hoy en Pista 1?',
       hora: '10:48',
       canal: 'whatsapp',
       created_at: isoAgo(6),
@@ -330,7 +331,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       autor: 'IA',
       autor_nombre: `Asistente IA · ${clubShortName}`,
-      texto: `Hola Diego, soy el asistente virtual con IA de ${clubName}. He consultado disponibilidad para hoy: tenemos libre la Pista 3 Indoor Cristal de 19:30 a 21:00 por 28,00 € (7,00 €/jugador). ¿Confirmas que la reserve a tu nombre?`,
+      texto: `Hola Diego, soy el asistente virtual con IA de ${clubName}. He consultado disponibilidad para hoy: tenemos libre la Pista 3 — Panorámica Pro de 19:30 a 21:00 por 42,00 € (10,50 €/jugador). ¿Confirmas que la reserve a tu nombre?`,
       hora: '10:15',
       canal: 'whatsapp',
       created_at: isoAgo(33),
@@ -422,7 +423,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       autor: 'IA',
       autor_nombre: `Asistente IA · ${clubShortName}`,
-      texto: 'Disponible Pista 1 Panorámica mañana de 18:00 a 19:30 (26,00 € tarifa socio). ¿Confirmamos la reserva?',
+      texto: 'Disponible Pista 1 — Panorámica WPT mañana de 18:00 a 19:30 por 45,00 € (40,50 € con descuento de socio). ¿Confirmamos la reserva?',
       hora: '09:12',
       canal: 'club_web',
       created_at: isoAgo(101),
@@ -550,7 +551,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       tipo: 'paso_a_persona',
       etiqueta: 'Pasó la conversación a una persona',
-      detalle: 'Motivo detectado: consulta de pagos o devoluciones.',
+      detalle: 'Motivo detectado: actualización de participantes en reserva confirmada.',
       hora: '10:44',
     },
     {
@@ -568,7 +569,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       tipo: 'pidio_confirmacion',
       etiqueta: 'Pidió confirmación al cliente',
-      detalle: 'Solicitó confirmación explícita antes de bloquear la Pista 3 Indoor (28,00 €).',
+      detalle: 'Solicitó confirmación explícita antes de bloquear la Pista 3 — Panorámica Pro (42,00 €).',
       hora: '10:15',
     },
     {
@@ -618,7 +619,7 @@ export function buildDemoDatasetForClub(
     },
   ];
 
-  const todayIso = new Date().toISOString().split('T')[0];
+  const todayIso = getTodayIso();
 
   const acciones_pendientes: AiPendingAction[] = [
     {
@@ -626,23 +627,26 @@ export function buildDemoDatasetForClub(
       conversacion_id: `conv-${clubId}-3`,
       club_id: clubId,
       tipo: 'crear_reserva',
-      titulo: 'Reserva de prueba · Pista 3 Indoor',
-      resumen: 'Bloquear 60 min hoy a las 18:30 para clase de prueba nivel 3.0 (Lucía Vázquez).',
-      courtName: 'Pista 3 Indoor',
+      titulo: 'Reserva de prueba · Pista 4 — Indoor Classic',
+      resumen: 'Bloquear 60 min hoy a las 18:30 para clase de prueba nivel 3,00 (Lucía Fernández).',
+      courtName: 'Pista 4 — Indoor Classic',
       fecha: todayIso,
       horaInicio: '18:30',
       duracionMin: 60,
-      importe: 18,
+      importe: 24,
       status: 'pendiente',
     },
     {
       id: `pend-${clubId}-2`,
       conversacion_id: `conv-${clubId}-1`,
       club_id: clubId,
-      tipo: 'aplicar_descuento',
-      titulo: 'Ajuste saldo monedero socio',
-      resumen: 'Aplicar bono compensación de 4,00 € tras incidencia de reserva duplicada.',
-      importe: 4,
+      tipo: 'modificar_reserva',
+      titulo: 'Actualizar jugador en reserva confirmada',
+      resumen: 'Sustituir participante en reserva de Pista 1 para Carlos Méndez (reserva pagada al 100 %).',
+      courtName: 'Pista 1 — Panorámica WPT',
+      fecha: todayIso,
+      horaInicio: '17:00',
+      duracionMin: 90,
       status: 'pendiente',
     },
   ];
@@ -710,7 +714,7 @@ export function buildDemoDatasetForClub(
       club_id: clubId,
       categoria: 'tarifas',
       titulo: 'Tarifas de pista indoor 90 minutos',
-      contenido: 'Mañana (08:30–16:30): 20 € pista (5 €/jugador). Tarde y fines de semana: 28 € pista (7 €/jugador). Descuento de 2 € para socios.',
+      contenido: 'Pistas Indoor Classic (90 min): 36,00 € (9,00 €/jugador). Pistas Panorámicas Pro y WPT (90 min): 42,00 € – 45,00 € (10,50 € – 11,25 €/jugador). Descuento del 10 % en tarifa para socios.',
       updated_at: 'Ayer · 18:20',
       updated_by: 'Mateo (Admin Club)',
       isDemo: true,

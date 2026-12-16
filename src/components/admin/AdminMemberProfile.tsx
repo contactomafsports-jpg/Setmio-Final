@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Booking, CustomerItem, Invoice } from '../../types/database';
+import { Booking, CustomerItem, Invoice, POSTransactionItem } from '../../types/database';
 import { formatDateEsShort, formatEuro, formatNumberEs, getTodayIso } from '../../lib/format';
 import { cleanCourtDisplayName, cleanVenueShortName } from '../../lib/bookingStatus';
+import { formatHandLabelByGender, inferSpanishGenderByName } from '../../lib/demoMetrics';
 import { extractTimeHmSafe, getInitials, resolvePlayerAvatarUrl } from './modalShared';
 import {
   ArrowUpRight,
@@ -32,6 +33,7 @@ import {
   ADMIN_INPUT_CLASS,
   AdminCollapsibleTitle,
   AdminCheckbox,
+  AdminConfirmModal,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -70,16 +72,9 @@ interface AdminMemberProfileProps {
 
 type ProfileTab = 'actividad' | 'pagos' | 'notas' | 'datos';
 
-interface WalletTopUpEntry {
-  id: string;
-  amount: number;
-  dateIso: string;
-  timestamp: string;
-}
-
 interface CustomerMovementRow {
   id: string;
-  kind: 'booking' | 'invoice' | 'topup';
+  kind: 'booking' | 'invoice' | 'topup' | 'pos';
   concept: string;
   dateIso: string;
   dateLabel: string;
@@ -91,6 +86,7 @@ interface CustomerMovementRow {
   statusLabel: string;
   booking?: Booking;
   invoice?: Invoice;
+  posTx?: POSTransactionItem;
 }
 
 // Preserva pestaña y scroll al navegar a detalle de reserva o partida y volver a este cliente
@@ -140,6 +136,8 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
     openBookingDetail,
     openMatchDetail,
     triggerDemoToast,
+    posTransactions,
+    topUpCustomerWallet,
   } = useApp();
 
   // Resolver registro actualizado del cliente
@@ -155,6 +153,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       position: member.position || 'Revés',
     };
   }, [customers, member]);
+  const isFemaleMember = inferSpanishGenderByName(liveMember.name) === 'f';
 
   const [activeTab, setActiveTab] = useState<ProfileTab>(() => {
     if (
@@ -191,7 +190,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   const [isPhotoViewerOpen, setIsPhotoViewerOpen] = useState(false);
   const [avatarImgError, setAvatarImgError] = useState(false);
   const [isEditDatosOpen, setIsEditDatosOpen] = useState(false);
-  const [walletTopUps, setWalletTopUps] = useState<WalletTopUpEntry[]>([]);
+  const [pendingTopUpAmount, setPendingTopUpAmount] = useState<number | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   const resolvedAvatarUrl = useMemo(
@@ -381,24 +380,41 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       });
     });
 
-    walletTopUps.forEach((top) => {
+    posTransactions.forEach((tx) => {
+      const matchesCustomer =
+        tx.customerId === liveMember.id ||
+        (tx.customerName || '').trim().toLowerCase() === normalizedMemberName;
+      if (!matchesCustomer) return;
+      if (tx.bookingId && playerBookings.some((b) => b.id === tx.bookingId)) return;
+
+      const isTopup =
+        tx.items?.some((it) => it.category === 'Monedero') ||
+        tx.concept.toLowerCase().includes('recarga monedero');
+      const txDateIso = tx.dateIso || todayIso;
+      const venueLabel = resolveVenueLabel(tx.venueId, tx.venueName, tx.venueName);
+      const dateLabel =
+        tx.date === 'Hoy' || txDateIso === todayIso
+          ? 'Hoy'
+          : tx.date || formatDateEsShort(txDateIso);
+
       rows.push({
-        id: top.id,
-        kind: 'topup',
-        concept: 'Recarga de monedero',
-        dateIso: top.dateIso,
-        dateLabel: top.dateIso === todayIso ? 'Hoy' : formatDateEsShort(top.dateIso),
-        sortKey: top.timestamp,
-        paymentMethodLabel: 'Recarga en recepción',
-        signedDirection: 'credit',
-        amountAbs: top.amount,
-        status: 'topup',
-        statusLabel: 'Recarga',
+        id: `mov-tx-${tx.id}`,
+        kind: isTopup ? 'topup' : 'pos',
+        concept: isTopup ? 'Recarga de monedero' : tx.concept,
+        dateIso: txDateIso,
+        dateLabel,
+        sortKey: `${txDateIso}T${tx.time || '12:00'}:00`,
+        paymentMethodLabel: `${tx.paymentMethod}${venueLabel ? ` · ${venueLabel}` : ''}`,
+        signedDirection: isTopup ? 'credit' : 'charge',
+        amountAbs: Math.abs(Number(tx.amount || 0)),
+        status: isTopup ? 'topup' : 'paid',
+        statusLabel: isTopup ? 'Recarga' : 'Cobrado',
+        posTx: tx,
       });
     });
 
     return rows.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
-  }, [playerBookings, customerExtraInvoices, walletTopUps, normalizedMemberName, todayIso, realVenues, courts]);
+  }, [playerBookings, customerExtraInvoices, posTransactions, liveMember.id, normalizedMemberName, todayIso, realVenues, courts]);
 
   const financialTotals = useMemo(() => {
     const paidCharges = customerMovements.reduce((sum, mov) => {
@@ -502,6 +518,52 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         taxLabel: 'IVA incluido (21%)',
         taxAmount: Number((amount - amount / 1.21).toFixed(2)),
         total: amount,
+        shareRecipientHint: liveMember.email || liveMember.name,
+      });
+      return;
+    }
+
+    if ((mov.kind === 'pos' || mov.kind === 'topup') && mov.posTx) {
+      const tx = mov.posTx;
+      setMemberViewerDoc({
+        kind: mov.kind === 'topup' ? 'recibo' : 'ticket',
+        id: `tx-doc-${tx.id}`,
+        number: mov.kind === 'topup' ? `REC-${tx.id}` : tx.id,
+        title: mov.kind === 'topup' ? `Recibo de recarga · ${tx.concept}` : `Ticket TPV · ${tx.concept}`,
+        subtitle: `${currentTenant.name}${tx.venueName ? ` · ${tx.venueName}` : ''}`,
+        issueDate: `${mov.dateLabel} · ${tx.time}`,
+        statusLabel: mov.statusLabel,
+        statusTone: 'paid',
+        venueName: tx.venueName || currentTenant.name,
+        paymentMethodLabel: tx.paymentMethod,
+        recipient: {
+          label: 'Cliente / Socio',
+          name: liveMember.name,
+          taxId: liveMember.isMember ? `Socio #${liveMember.memberNum}` : undefined,
+          email: liveMember.email,
+          phone: liveMember.phone,
+        },
+        items:
+          tx.items && tx.items.length > 0
+            ? tx.items.map((it, idx) => ({
+                id: `${tx.id}-${idx}`,
+                description: it.name,
+                subtitle: it.category,
+                quantity: it.qty,
+                unitPrice: it.unitPrice,
+                taxPercent: it.category === 'Monedero' ? 0 : 10,
+                total: Number((it.qty * it.unitPrice).toFixed(2)),
+              }))
+            : [
+                {
+                  id: tx.id,
+                  description: tx.concept,
+                  quantity: 1,
+                  unitPrice: tx.amount,
+                  total: tx.amount,
+                },
+              ],
+        total: tx.amount,
         shareRecipientHint: liveMember.email || liveMember.name,
       });
       return;
@@ -624,17 +686,12 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   };
 
   const handleWalletTopUp = (amount: number) => {
-    const nextBalance = Number((liveMember.balance + amount).toFixed(2));
-    updateCustomer(liveMember.id, { balance: nextBalance });
-    setWalletTopUps((prev) => [
-      {
-        id: `topup-${Date.now()}-${amount}`,
-        amount,
-        dateIso: todayIso,
-        timestamp: new Date().toISOString(),
-      },
-      ...prev,
-    ]);
+    const nextBalance = topUpCustomerWallet(
+      liveMember.id,
+      amount,
+      'Tarjeta',
+      selectedVenueId !== 'all' ? selectedVenueId : liveMember.venueId
+    );
     triggerDemoToast(
       'Saldo actualizado',
       `Recarga de ${formatEuro(amount)} aplicada a ${liveMember.name}. Nuevo saldo: ${formatEuro(nextBalance)}.`,
@@ -762,7 +819,11 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           <div className="min-w-0 flex-1 space-y-1.5">
             <AdminCollapsibleTitle
               variant="detalle"
-              eyebrow={liveMember.isMember ? `Socio ${liveMember.memberNum}` : 'Cliente'}
+              eyebrow={
+                liveMember.isMember
+                  ? `${isFemaleMember ? 'Socia' : 'Socio'} ${liveMember.memberNum}`
+                  : 'Cliente'
+              }
               title={liveMember.name}
               onBack={() => {
                 pendingMemberProfileRestore = null;
@@ -777,7 +838,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
 
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm font-medium text-[#64748B] dark:text-slate-300">
               <span>
-                {liveMember.position || 'Revés'} · {liveMember.hand || 'Diestro'}
+                {liveMember.position || 'Revés'} · {formatHandLabelByGender(liveMember.hand, liveMember.name)}
               </span>
             </div>
 
@@ -1118,7 +1179,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   <button
                     key={amt}
                     type="button"
-                    onClick={() => handleWalletTopUp(amt)}
+                    onClick={() => setPendingTopUpAmount(amt)}
                     className="min-h-[44px] px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:border-[#0B1A2D] dark:hover:border-[#B7F229] text-[#0B1A2D] dark:text-white tabular-nums font-bold text-xs sm:text-sm transition cursor-pointer active:scale-95 shadow-2xs"
                   >
                     +{amt} €
@@ -1191,7 +1252,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               ) : (
                 <div className="space-y-2.5">
                   {customerMovements.map((mov) => {
-                    const isClickable = mov.kind === 'booking' || mov.kind === 'invoice';
+                    const isClickable = mov.kind === 'booking' || mov.kind === 'invoice' || Boolean(mov.posTx);
                     const formattedSignedAmount =
                       mov.status === 'canceled'
                         ? formatEuro(0)
@@ -1420,7 +1481,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                         liveMember.isMember ? STATUS_CHIP_PAID : STATUS_CHIP_NEUTRAL
                       }`}
                     >
-                      {liveMember.isMember ? 'Socio del club' : 'No socio'}
+                      {liveMember.isMember ? (isFemaleMember ? 'Socia del club' : 'Socio del club') : 'No socio'}
                     </span>
                   </dd>
                 </div>
@@ -1458,7 +1519,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 <div className="px-4 py-3.5 flex items-center justify-between gap-4">
                   <dt className="text-xs font-semibold text-[#64748B] dark:text-slate-400">Mano hábil</dt>
                   <dd className="text-sm font-bold text-[#0B1A2D] dark:text-white text-right">
-                    {liveMember.hand || 'Diestro'}
+                    {formatHandLabelByGender(liveMember.hand, liveMember.name)}
                   </dd>
                 </div>
               </dl>
@@ -1636,8 +1697,8 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                   onChange={(e) => setFormData({ ...formData, hand: e.target.value })}
                   className={ADMIN_INPUT_CLASS}
                 >
-                  <option value="Diestro">Diestro</option>
-                  <option value="Zurdo">Zurdo</option>
+                  <option value="Diestro">{inferSpanishGenderByName(formData.name) === 'f' ? 'Diestra' : 'Diestro'}</option>
+                  <option value="Zurdo">{inferSpanishGenderByName(formData.name) === 'f' ? 'Zurda' : 'Zurdo'}</option>
                 </select>
               </div>
             </div>
@@ -1713,12 +1774,30 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             <div className="text-center">
               <p className="text-base font-extrabold text-white">{liveMember.name}</p>
               <p className="text-xs font-semibold text-white/70 tabular-nums mt-0.5">
-                {liveMember.isMember ? `Socio ${liveMember.memberNum}` : 'Cliente'} · Nivel {formatNumberEs(liveMember.level, 2)}
+                {liveMember.isMember ? `${isFemaleMember ? 'Socia' : 'Socio'} ${liveMember.memberNum}` : 'Cliente'} · Nivel {formatNumberEs(liveMember.level, 2)}
               </p>
             </div>
           </div>
         </div>
       )}
+
+      <AdminConfirmModal
+        isOpen={pendingTopUpAmount !== null}
+        title="Confirmar recarga de monedero"
+        description={
+          pendingTopUpAmount !== null
+            ? `Se añadirán +${formatEuro(pendingTopUpAmount)} al saldo de ${liveMember.name} (nuevo saldo: ${formatEuro(liveMember.balance + pendingTopUpAmount)}) y quedará registrado en Pagos y TPV.`
+            : ''
+        }
+        confirmLabel={pendingTopUpAmount !== null ? `Recargar +${pendingTopUpAmount} €` : 'Confirmar'}
+        onClose={() => setPendingTopUpAmount(null)}
+        onConfirm={() => {
+          if (pendingTopUpAmount !== null) {
+            handleWalletTopUp(pendingTopUpAmount);
+          }
+          setPendingTopUpAmount(null);
+        }}
+      />
     </div>
   );
 };

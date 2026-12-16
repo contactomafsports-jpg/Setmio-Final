@@ -20,6 +20,7 @@ import { buildClubAdminPath } from '../../lib/bookingStatus';
 import { NewBookingModal } from './NewBookingModal';
 import { NewMatchModal } from './NewMatchModal';
 import { AdminAIChatModal } from './AdminAIChatModal';
+import { getInitials } from './modalShared';
 import {
   AdminShellProvider,
   AdminTaskSheet,
@@ -424,7 +425,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                 />
               ) : (
                 <span className="text-[#B7F229] font-black text-xs bg-[#0B1A2D] w-full h-full flex items-center justify-center select-none">
-                  {currentUser.name.slice(0, 2).toUpperCase()}
+                  {getInitials(currentUser.name)}
                 </span>
               )}
             </div>
@@ -615,7 +616,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                   />
                 ) : (
                   <div className="w-11 h-11 rounded-full bg-[#0B1A2D] text-[#B7F229] font-black text-sm flex items-center justify-center shrink-0">
-                    {currentUser.name.slice(0, 2).toUpperCase()}
+                    {getInitials(currentUser.name)}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">

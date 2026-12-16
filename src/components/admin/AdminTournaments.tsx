@@ -109,7 +109,7 @@ const FORMAT_OPTIONS: Array<{ value: TournamentFormat; label: string }> = [
 const STATUS_LABELS: Record<Tournament['status'], string> = {
   registration_open: 'Inscripción abierta',
   in_progress: 'En juego',
-  completed: 'Finalizado',
+  completed: 'Finalizada',
   upcoming: 'Próximo',
 };
 
@@ -1366,7 +1366,7 @@ export const AdminTournaments: React.FC = () => {
             avatarUrl: c.avatarUrl,
           }))
         : [
-            { id: 'c-1', name: 'Carlos Méndez', email: 'carlos.mendez@galiciapadel.com', phone: '+34 611 22 33 44', level: 4.85, avatarUrl: undefined },
+            { id: 'c-1', name: 'Carlos Méndez', email: 'carlos.mendez@galiciapadel.com', phone: '+34 611 22 33 44', level: 3.85, avatarUrl: undefined },
             { id: 'c-2', name: 'Diego Soto', email: 'diego.soto@email.es', phone: '+34 622 33 44 55', level: 3.9, avatarUrl: undefined },
             { id: 'c-3', name: 'Mateo Varela', email: 'mateo@tuclubdepadel.es', phone: '+34 600 11 22 33', level: 4.15, avatarUrl: undefined },
             { id: 'c-4', name: 'Rosa Carballo', email: 'rosa.carballo@email.es', phone: '+34 633 11 44 22', level: 3.9, avatarUrl: undefined },
@@ -2164,7 +2164,7 @@ export const AdminTournaments: React.FC = () => {
           playerId: 'p-1',
           playerName: 'Carlos Méndez',
           isMember: true,
-          level: 4.85,
+          level: 3.85,
           points: 1250,
           matchesWon: 14,
           matchesPlayed: 16,
@@ -2668,7 +2668,7 @@ export const AdminTournaments: React.FC = () => {
                     { id: 'all', label: `Todos (${statusCounts.all})` },
                     { id: 'registration_open', label: `Inscripción abierta (${statusCounts.registration_open})` },
                     { id: 'in_progress', label: `En juego (${statusCounts.in_progress})` },
-                    { id: 'completed', label: `Finalizados (${statusCounts.completed})` },
+                    { id: 'completed', label: `Finalizadas (${statusCounts.completed})` },
                   ].map((f) => (
                     <button
                       key={f.id}
@@ -4184,7 +4184,9 @@ export const AdminTournaments: React.FC = () => {
                             {[
                               ...(cuartosMatches.length > 0 ? ['Cuartos de final'] : []),
                               ...(semiMatches.length > 0 ? ['Semifinales'] : []),
-                              'Final y Campeón',
+                              /femenin|fem\b|chicas|damas|veteranas/i.test(activeCategoryName)
+                                ? 'Final y Campeonas'
+                                : 'Final y Campeón',
                             ].map((label, idx) => (
                               <button
                                 key={label}
@@ -4599,7 +4601,11 @@ export const AdminTournaments: React.FC = () => {
                               >
                                 <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5">
                                   <Trophy className="w-3.5 h-3.5" />
-                                  <span>Final y Campeón</span>
+                                  <span>
+                                    {/femenin|fem\b|chicas|damas|veteranas/i.test(activeCategoryName)
+                                      ? 'Final y Campeonas'
+                                      : 'Final y Campeón'}
+                                  </span>
                                 </span>
                                 <span
                                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -4758,7 +4764,9 @@ export const AdminTournaments: React.FC = () => {
                                   {finalCompletedWinner ? (
                                     <>
                                       <span className="text-[10px] uppercase font-extrabold tracking-wider text-[#0B1A2D] dark:text-[#B7F229] block">
-                                        Campeones oficiales
+                                        {/femenin|fem\b|chicas|damas|veteranas/i.test(activeCategoryName)
+                                          ? 'Campeonas oficiales'
+                                          : 'Campeones oficiales'}
                                       </span>
                                       <div className="font-extrabold text-sm text-[#0B1A2D] dark:text-white leading-snug">
                                         {finalCompletedWinner}
@@ -4770,11 +4778,15 @@ export const AdminTournaments: React.FC = () => {
                                   ) : (
                                     <>
                                       <span className="text-[10px] uppercase font-bold tracking-wider text-[#64748B] dark:text-slate-400 block">
-                                        Campeón por definir
+                                        {/femenin|fem\b|chicas|damas|veteranas/i.test(activeCategoryName)
+                                          ? 'Campeonas por definir'
+                                          : 'Campeón por definir'}
                                       </span>
                                       <div className="text-xs font-semibold text-[#0B1A2D] dark:text-slate-200">
                                         {isRegistrationOpen
-                                          ? 'Sin campeón durante la inscripción'
+                                          ? /femenin|fem\b|chicas|damas|veteranas/i.test(activeCategoryName)
+                                            ? 'Sin campeonas durante la inscripción'
+                                            : 'Sin campeón durante la inscripción'
                                           : 'Se asignará al completar la Final'}
                                       </div>
                                     </>
@@ -4972,7 +4984,11 @@ export const AdminTournaments: React.FC = () => {
                           {/* Final y Campeón agrupados en columna en vista lista */}
                           <div className="space-y-3">
                             <div className="text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400 px-1 flex items-center justify-between">
-                              <span>Final y Campeón</span>
+                              <span>
+                                {/femenin|fem\b|chicas|damas|veteranas/i.test(activeCategoryName)
+                                  ? 'Final y Campeonas'
+                                  : 'Final y Campeón'}
+                              </span>
                               <span className="text-[10px] text-[#0B1A2D] dark:text-[#B7F229] font-bold">Trofeo Oficial</span>
                             </div>
 
@@ -5065,10 +5081,21 @@ export const AdminTournaments: React.FC = () => {
                                 </div>
                               )}
                               <div className="text-[10px] uppercase font-bold tracking-wider text-[#64748B] dark:text-slate-400">
-                                {finalCompletedWinner ? 'Campeones oficiales' : 'Campeón por definir'}
+                                {finalCompletedWinner
+                                  ? /femenin|fem\b|chicas|damas|veteranas/i.test(activeCategoryName)
+                                    ? 'Campeonas oficiales'
+                                    : 'Campeones oficiales'
+                                  : /femenin|fem\b|chicas|damas|veteranas/i.test(activeCategoryName)
+                                    ? 'Campeonas por definir'
+                                    : 'Campeón por definir'}
                               </div>
                               <div className="font-extrabold text-sm text-[#0B1A2D] dark:text-[#B7F229]">
-                                {finalCompletedWinner || (isRegistrationOpen ? 'Sin campeón · Inscripción abierta' : 'Pendiente de resolución')}
+                                {finalCompletedWinner ||
+                                  (isRegistrationOpen
+                                    ? /femenin|fem\b|chicas|damas|veteranas/i.test(activeCategoryName)
+                                      ? 'Sin campeonas · Inscripción abierta'
+                                      : 'Sin campeón · Inscripción abierta'
+                                    : 'Pendiente de resolución')}
                               </div>
                             </div>
                           </div>
