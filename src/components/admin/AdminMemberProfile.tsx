@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CustomerItem } from '../../types/database';
 import { formatDateEsShort, formatEuro, getTodayIso } from '../../lib/format';
-import { extractTimeHmSafe, PlayerAvatar } from './modalShared';
+import { extractTimeHmSafe, getInitials, resolvePlayerAvatarUrl } from './modalShared';
 import {
   Calendar,
   Check,
@@ -92,6 +92,47 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('actividad');
   const [memberViewerDoc, setMemberViewerDoc] = useState<AdminDocumentPayload | null>(null);
+  const [isPhotoViewerOpen, setIsPhotoViewerOpen] = useState(false);
+  const [avatarImgError, setAvatarImgError] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  const resolvedAvatarUrl = useMemo(
+    () => resolvePlayerAvatarUrl(liveMember.name, liveMember.avatarUrl, customers),
+    [liveMember.name, liveMember.avatarUrl, customers]
+  );
+
+  useEffect(() => {
+    setAvatarImgError(false);
+    setIsPhotoViewerOpen(false);
+  }, [liveMember.id, resolvedAvatarUrl]);
+
+  useEffect(() => {
+    if (!isPhotoViewerOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsPhotoViewerOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isPhotoViewerOpen]);
+
+  const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result) return;
+      setAvatarImgError(false);
+      updateCustomer(liveMember.id, { avatarUrl: result });
+      triggerDemoToast(
+        'Foto actualizada',
+        `Se ha actualizado la foto de ${liveMember.name}.`,
+        'success'
+      );
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Notes & Tags local drafts synced to customer
   const [notesDraft, setNotesDraft] = useState<string>(liveMember.internalNotes || '');
@@ -273,17 +314,53 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
   };
 
   return (
-    <div className="max-w-4xl mx-auto pb-20 sm:pb-16 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
-      {/* Cabecera minimalista del cliente */}
-      <header className="pb-6 border-b border-slate-200/80 dark:border-white/10 space-y-5">
+    <div className="max-w-4xl mx-auto pt-1 pb-20 sm:pb-16 space-y-6 sm:space-y-7 font-sans text-[#0B1A2D] dark:text-slate-100 antialiased">
+      {/* Cabecera de ficha de cliente en superficie elevada del sistema global */}
+      <header className="rounded-[24px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] p-4 sm:p-6 shadow-2xs space-y-5">
         <div className="flex items-start gap-4">
-          <PlayerAvatar
-            name={liveMember.name}
-            avatar={liveMember.avatarUrl}
-            customers={customers}
-            size="lg"
-            className="shrink-0 mt-1"
-          />
+          <div className="flex flex-col items-center gap-1.5 shrink-0 pt-0.5">
+            {resolvedAvatarUrl && !avatarImgError ? (
+              <button
+                type="button"
+                onClick={() => setIsPhotoViewerOpen(true)}
+                className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] cursor-pointer transition hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229]"
+                title={`Ver foto de ${liveMember.name}`}
+                aria-label={`Ver foto de ${liveMember.name} a tamaño completo`}
+              >
+                <img
+                  src={resolvedAvatarUrl}
+                  alt={liveMember.name}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarImgError(true)}
+                  className="w-full h-full object-cover"
+                />
+              </button>
+            ) : (
+              <div
+                className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-[#0B1A2D] dark:bg-[#071220] text-white border border-[#E5E7EB] dark:border-[#1A314D] font-extrabold text-lg sm:text-xl flex items-center justify-center select-none"
+                aria-label={liveMember.name}
+              >
+                {getInitials(liveMember.name)}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => photoInputRef.current?.click()}
+              className="px-2 py-0.5 rounded-full text-[11px] font-bold text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-[#B7F229] hover:bg-[#F5F7F8] dark:hover:bg-[#071220] transition cursor-pointer whitespace-nowrap"
+            >
+              Cambiar foto
+            </button>
+
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoFileChange}
+              className="hidden"
+              aria-label="Seleccionar nueva foto de cliente"
+            />
+          </div>
 
           <div className="min-w-0 flex-1 space-y-1.5">
             <AdminCollapsibleTitle
@@ -298,29 +375,25 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               }
             />
 
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-              <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-[#B7F229]">
-                Nivel {liveMember.level.toFixed(2)}
-              </span>
-              <span className="text-slate-300 dark:text-slate-700">·</span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm font-medium text-[#64748B] dark:text-slate-300">
               <span>
-                {liveMember.position || 'Revés'} ({liveMember.hand || 'Diestro'})
+                {liveMember.position || 'Revés'} · {liveMember.hand || 'Diestro'}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 pt-0.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#64748B] dark:text-slate-400">
               <span className="tabular-nums">{liveMember.phone}</span>
-              <span className="text-slate-300 dark:text-slate-700">·</span>
-              <span className="truncate">{liveMember.email}</span>
+              <span className="text-[#E5E7EB] dark:text-[#1A314D]">·</span>
+              <span className="break-all">{liveMember.email}</span>
             </div>
           </div>
         </div>
 
         {/* Acciones de contacto + 1 botón principal ("Nueva reserva") */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 pt-1">
           <a
             href={`tel:${cleanPhoneHref}`}
-            className="min-h-[48px] flex-1 sm:flex-none px-5 py-2.5 rounded-full border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
+            className="min-h-[48px] flex-1 sm:flex-none px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
           >
             <Phone className="w-4 h-4 shrink-0" />
             <span>Llamar</span>
@@ -330,7 +403,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[48px] flex-1 sm:flex-none px-5 py-2.5 rounded-full border border-slate-200 dark:border-[#1A314D] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
+            className="min-h-[48px] flex-1 sm:flex-none px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
           >
             <MessageCircle className="w-4 h-4 shrink-0 text-[#0B1A2D] dark:text-[#B7F229]" />
             <span>WhatsApp</span>
@@ -415,7 +488,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
       </nav>
 
       {/* CONTENIDO DE PESTAÑA */}
-      <div className="pt-6 space-y-8">
+      <div className="space-y-8">
         {/* TAB 1: ACTIVIDAD */}
         {activeTab === 'actividad' && (
           <div className="space-y-8">
@@ -1057,6 +1130,43 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
         onClose={() => setMemberViewerDoc(null)}
         documentData={memberViewerDoc}
       />
+
+      {isPhotoViewerOpen && resolvedAvatarUrl && !avatarImgError && (
+        <div
+          className="fixed inset-0 z-[120] bg-[#0B1A2D]/92 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-8 animate-in fade-in duration-150 motion-reduce:animate-none"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Foto de ${liveMember.name}`}
+          onClick={() => setIsPhotoViewerOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setIsPhotoViewerOpen(false)}
+            className="absolute top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition cursor-pointer"
+            aria-label="Cerrar visor de foto"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          <div
+            className="max-w-lg w-full flex flex-col items-center gap-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={resolvedAvatarUrl}
+              alt={liveMember.name}
+              referrerPolicy="no-referrer"
+              className="max-h-[75vh] w-auto max-w-full rounded-[24px] object-contain border border-white/15 shadow-2xl bg-[#071220]"
+            />
+            <div className="text-center">
+              <p className="text-base font-extrabold text-white">{liveMember.name}</p>
+              <p className="text-xs font-semibold text-white/70 tabular-nums mt-0.5">
+                {liveMember.isMember ? `Socio ${liveMember.memberNum}` : 'Cliente'} · Nivel {liveMember.level.toFixed(2)}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

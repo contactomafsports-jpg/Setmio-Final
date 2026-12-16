@@ -1346,15 +1346,15 @@ export const AdminCustomers: React.FC<{
             </div>
           </div>
 
-          {/* Listado Responsivo Minimalista: Nombre + Nivel + Estado */}
-          <div className="mb-8 divide-y divide-slate-200/70 dark:divide-white/10 border-y border-slate-200/70 dark:border-white/10">
+          {/* Listado en tarjeta-fila del sistema global */}
+          <div className="mb-8 space-y-2.5">
             {filtered.length === 0 ? (
-              <div className="py-12 px-4 text-center space-y-3">
-                <Users className="w-7 h-7 mx-auto text-slate-400 dark:text-slate-500" />
+              <div className="py-12 px-4 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs text-center space-y-3">
+                <Users className="w-7 h-7 mx-auto text-[#64748B] dark:text-slate-400" />
                 <p className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                   No hay clientes que coincidan
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#64748B] dark:text-slate-400">
                   Prueba con otro término de búsqueda o cambia el filtro activo.
                 </p>
                 <button
@@ -1369,55 +1369,59 @@ export const AdminCustomers: React.FC<{
                 </button>
               </div>
             ) : (
-              filtered.map((customer) => (
-                <button
-                  key={customer.id}
-                  type="button"
-                  onClick={() => handleSelectCustomer(customer)}
-                  className="w-full min-h-[60px] py-3.5 px-1 sm:px-3 flex items-center justify-between gap-3 text-left hover:bg-slate-100/70 dark:hover:bg-white/[0.03] transition cursor-pointer group"
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <PlayerAvatar
-                      name={customer.name}
-                      avatar={customer.avatarUrl}
-                      customers={customerList}
-                      size="md"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div
-                        className="font-bold text-sm text-[#0B1A2D] dark:text-white line-clamp-2 break-words"
-                        title={customer.name}
-                      >
-                        {customer.name}
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="tabular-nums font-semibold text-slate-700 dark:text-slate-300">
-                          Nivel {customer.level.toFixed(2)}
-                        </span>
-                        <span className="text-slate-300 dark:text-slate-700">·</span>
-                        {customer.isMember ? (
-                          <span
-                            className="font-semibold text-[#0B1A2D] dark:text-[#B7F229] line-clamp-2 break-words"
-                            title={`Socio ${customer.memberNum}`}
-                          >
-                            Socio {customer.memberNum}
-                          </span>
-                        ) : (
-                          <span>No socio</span>
-                        )}
-                        {isMultiVenueActive && isAllVenues && getVenueLabelById(customer.venueId) && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
-                            <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
-                            <span>{getVenueLabelById(customer.venueId)}</span>
-                          </span>
-                        )}
+              filtered.map((customer) => {
+                const venueLabel =
+                  isMultiVenueActive && isAllVenues ? getVenueLabelById(customer.venueId) : '';
+                const secondaryDatum = venueLabel
+                  ? `Nivel ${customer.level.toFixed(2)} · ${venueLabel}`
+                  : `Nivel ${customer.level.toFixed(2)}`;
+
+                return (
+                  <button
+                    key={customer.id}
+                    type="button"
+                    onClick={() => handleSelectCustomer(customer)}
+                    className="w-full min-h-[78px] px-3.5 py-3 sm:px-4 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs hover:border-[#0B1A2D]/30 dark:hover:border-[#64748B]/60 flex items-center justify-between gap-3 text-left transition cursor-pointer group active:scale-[0.99]"
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <PlayerAvatar
+                        name={customer.name}
+                        avatar={customer.avatarUrl}
+                        customers={customerList}
+                        size="md"
+                        className="!w-11 !h-11 !rounded-full"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div
+                          className="font-bold text-[14.5px] sm:text-[15px] leading-snug text-[#0B1A2D] dark:text-white break-words"
+                          title={customer.name}
+                        >
+                          {customer.name}
+                        </div>
+                        <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums break-words">
+                          {secondaryDatum}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] shrink-0 transition-transform group-hover:translate-x-0.5" />
-                </button>
-              ))
+                    <div className="flex items-center gap-2 shrink-0">
+                      {customer.isMember ? (
+                        <span
+                          className="px-2.5 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold tabular-nums whitespace-nowrap"
+                          title={`Socio ${customer.memberNum}`}
+                        >
+                          Socio {customer.memberNum}
+                        </span>
+                      ) : (
+                        <span className="px-2.5 py-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 text-[11px] font-semibold whitespace-nowrap">
+                          No socio
+                        </span>
+                      )}
+                      <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] shrink-0 transition-transform group-hover:translate-x-0.5" />
+                    </div>
+                  </button>
+                );
+              })
             )}
           </div>
         </div>
@@ -1574,16 +1578,16 @@ export const AdminCustomers: React.FC<{
                 </div>
               </div>
 
-              {/* Grid de Grupos de Jugadores */}
+              {/* Listado de Grupos de Jugadores en tarjeta-fila */}
               {filteredGroups.length === 0 ? (
-                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-[#071220] text-slate-400 mx-auto flex items-center justify-center">
+                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs space-y-3">
+                  <div className="w-12 h-12 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 mx-auto flex items-center justify-center">
                     <MessageCircle className="w-6 h-6" />
                   </div>
                   <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white">
                     No se encontraron grupos de jugadores
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+                  <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-sm mx-auto">
                     Crea tu primer grupo de distribución segmentado para convocar partidos y sustituir chats de WhatsApp.
                   </p>
                   <button
@@ -1596,7 +1600,7 @@ export const AdminCustomers: React.FC<{
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                <div className="space-y-2.5">
                   {filteredGroups.map((group) => {
                     const gVenueId = (group as { venueId?: string }).venueId;
                     const matchedGroupVenue = gVenueId
@@ -1611,150 +1615,78 @@ export const AdminCustomers: React.FC<{
                         ? getVenueLabelById(gVenueId)
                         : '';
 
+                    const categoryLabel =
+                      group.category === 'level'
+                        ? 'Nivel ELO'
+                        : group.category === 'academy'
+                          ? 'Escuela'
+                          : group.category === 'venue'
+                            ? groupVenueLabel
+                              ? `Sede ${groupVenueLabel}`
+                              : 'Sede'
+                            : 'Social';
+
+                    const baseDatum =
+                      group.minLevel && group.maxLevel
+                        ? `Nivel ${group.minLevel.toFixed(2)}–${group.maxLevel.toFixed(2)}`
+                        : categoryLabel;
+
+                    const secondaryDatum =
+                      isMultiVenueActive && isAllVenues && groupVenueLabel && !baseDatum.includes(groupVenueLabel)
+                        ? `${baseDatum} · ${groupVenueLabel}`
+                        : baseDatum;
+
+                    const previewPlayers = group.playerNames.slice(0, 3);
+
                     return (
-                      <div
+                      <button
                         key={group.id}
-                        className="p-5 sm:p-6 rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs hover:shadow-md transition-all flex flex-col justify-between space-y-5 group"
+                        type="button"
+                        onClick={() => {
+                          setSelectedGroupForAction(group);
+                          setIsGroupMembersModalOpen(true);
+                        }}
+                        className="w-full min-h-[78px] px-3.5 py-3 sm:px-4 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs hover:border-[#0B1A2D]/30 dark:hover:border-[#64748B]/60 flex items-center justify-between gap-3 text-left transition cursor-pointer group active:scale-[0.99]"
                       >
-                        <div className="space-y-4">
-                          {/* Encabezado: Categoría, Sede y Sustituto WhatsApp */}
-                          <div className="flex items-start justify-between gap-2 flex-wrap">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span
-                                className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
-                                  group.category === 'level'
-                                    ? 'bg-[#B7F229]/20 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/45'
-                                    : group.category === 'academy'
-                                    ? 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30'
-                                    : group.category === 'venue'
-                                    ? 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-slate-200 dark:border-[#1A314D]'
-                                    : 'bg-[#0B1A2D]/10 dark:bg-white/10 text-[#0B1A2D] dark:text-white border border-slate-200 dark:border-[#1A314D]'
-                                }`}
-                              >
-                                {group.category === 'level'
-                                  ? 'Nivel ELO'
-                                  : group.category === 'academy'
-                                  ? 'Escuela Tardes'
-                                  : group.category === 'venue'
-                                  ? (groupVenueLabel ? `Sede ${groupVenueLabel}` : 'Sede')
-                                  : 'Competición'}
-                              </span>
-                              {isMultiVenueActive && isAllVenues && groupVenueLabel && group.category !== 'venue' && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 text-[10.5px] font-bold whitespace-nowrap shrink-0">
-                                  <Building2 className="w-3 h-3 text-[#64748B] dark:text-[#B7F229] shrink-0" />
-                                  <span>{groupVenueLabel}</span>
-                                </span>
-                              )}
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          {previewPlayers.length > 0 ? (
+                            <div className="flex items-center -space-x-2.5 shrink-0" aria-hidden="true">
+                              {previewPlayers.map((playerName, pIdx) => (
+                                <PlayerAvatar
+                                  key={`${group.id}-av-${pIdx}`}
+                                  name={playerName}
+                                  customers={customerList}
+                                  size="sm"
+                                  className="!w-9 !h-9 !rounded-full ring-2 ring-white dark:ring-[#0E2239]"
+                                />
+                              ))}
                             </div>
-
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]">
-                              <MessageCircle className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
-                              <span>Sustituto WhatsApp</span>
-                            </span>
-                          </div>
-
-                          {/* Nombre y Descripción */}
-                          <div>
-                            <h3 className="text-base font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition">
-                              {group.name}
-                            </h3>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
-                              {group.description}
-                            </p>
-                          </div>
-
-                          {/* Nivel ELO si aplica */}
-                          {group.minLevel && group.maxLevel && (
-                            <div className="flex items-center justify-between text-xs py-2 border-y border-slate-100 dark:border-white/5">
-                              <span className="text-slate-500 dark:text-slate-400">Rango de Nivel:</span>
-                              <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">
-                                {group.minLevel.toFixed(2)} - {group.maxLevel.toFixed(2)}
-                              </span>
+                          ) : (
+                            <div className="w-11 h-11 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center text-[#0B1A2D] dark:text-[#B7F229] shrink-0">
+                              <Users className="w-5 h-5" />
                             </div>
                           )}
 
-                          {/* Jugadores y Avatares */}
-                          <div>
-                            <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
-                              <span>Miembros registrados</span>
-                              <span className="tabular-nums font-bold text-[#0B1A2D] dark:text-slate-200">
-                                {group.memberCount} jugadores
-                              </span>
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className="font-bold text-[14.5px] sm:text-[15px] leading-snug text-[#0B1A2D] dark:text-white break-words"
+                              title={group.name}
+                            >
+                              {group.name}
                             </div>
-
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {group.playerNames.slice(0, 5).map((playerName, pIdx) => (
-                                <div
-                                  key={pIdx}
-                                  className="w-8 h-8 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] text-white dark:text-[#0B1A2D] font-bold text-[10px] flex items-center justify-center flex-shrink-0 border border-white dark:border-[#0E2239] shadow-2xs"
-                                  title={playerName}
-                                >
-                                  {playerName.slice(0, 2).toUpperCase()}
-                                </div>
-                              ))}
-                              {group.playerNames.length > 5 && (
-                                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 pl-1">
-                                  +{group.playerNames.length - 5} más
-                                </span>
-                              )}
+                            <div className="text-xs font-medium text-[#64748B] dark:text-slate-400 mt-0.5 tabular-nums break-words">
+                              {secondaryDatum}
                             </div>
-                          </div>
-
-                          {/* Info de última convocatoria */}
-                          <div className="pt-2 border-t border-slate-100 dark:border-white/5 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                            <Send className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            <span className="truncate">
-                              {group.lastConvocatoriaAt
-                                ? `${group.lastConvocatoriaAt}: ${group.lastConvocatoriaSubject || 'Convocatoria'}`
-                                : 'Sin convocatorias recientes'}
-                            </span>
                           </div>
                         </div>
 
-                        {/* Botones de acción */}
-                        <div className="pt-4 border-t border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedGroupForAction(group);
-                              setIsGroupMembersModalOpen(true);
-                            }}
-                            className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/80 dark:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                          >
-                            <Users className="w-3.5 h-3.5" />
-                            <span>Ver ({group.memberCount})</span>
-                          </button>
-
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditGroup(group)}
-                              className="w-11 h-11 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer flex items-center justify-center shrink-0"
-                              title="Editar grupo"
-                            >
-                              <Edit3 className="w-4 h-4" />
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => setGroupToDelete(group)}
-                              className="w-11 h-11 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer flex items-center justify-center shrink-0"
-                              title="Eliminar grupo"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleOpenConvocatoriaModal(group)}
-                              className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs shadow-2xs transition flex items-center gap-1.5 active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
-                            >
-                              <Send className="w-3.5 h-3.5" />
-                              <span>Notificar</span>
-                            </button>
-                          </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="px-2.5 py-1 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] text-[11px] font-bold tabular-nums whitespace-nowrap">
+                            {group.memberCount} socios
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-[#64748B] dark:text-slate-400 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] shrink-0 transition-transform group-hover:translate-x-0.5" />
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -2329,7 +2261,7 @@ export const AdminCustomers: React.FC<{
               </div>
             )}
 
-            <div className="pt-2 flex justify-between gap-2 border-t border-slate-100 dark:border-[#1A314D]">
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-[#1A314D]">
               <button
                 type="button"
                 onClick={() => {
@@ -2339,15 +2271,43 @@ export const AdminCustomers: React.FC<{
                 className={ADMIN_BTN_PRIMARY}
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Notificar a este Grupo</span>
+                <span>Notificar</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setIsGroupMembersModalOpen(false)}
-                className={ADMIN_BTN_SECONDARY}
-              >
-                Cerrar
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = selectedGroupForAction;
+                    setIsGroupMembersModalOpen(false);
+                    handleOpenEditGroup(target);
+                  }}
+                  className="w-11 h-11 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#071220] transition cursor-pointer flex items-center justify-center shrink-0"
+                  title="Editar grupo"
+                  aria-label="Editar grupo"
+                >
+                  <Edit3 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = selectedGroupForAction;
+                    setIsGroupMembersModalOpen(false);
+                    setGroupToDelete(target);
+                  }}
+                  className="w-11 h-11 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer flex items-center justify-center shrink-0"
+                  title="Eliminar grupo"
+                  aria-label="Eliminar grupo"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsGroupMembersModalOpen(false)}
+                  className={ADMIN_BTN_SECONDARY}
+                >
+                  Cerrar
+                </button>
+              </div>
             </div>
           </div>
         )}
