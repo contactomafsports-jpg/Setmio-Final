@@ -476,7 +476,7 @@ export const AdminAIChatModal: React.FC = () => {
             <button
               type="button"
               onClick={openAdminAiSettingsFromChat}
-              className="w-10 h-10 rounded-full text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer"
+              className="w-10 h-10 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-white hover:bg-[#E5E7EB]/70 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer"
               title="Ajustes del Agente IA"
               aria-label="Ajustes del Agente IA"
             >
@@ -515,7 +515,7 @@ export const AdminAIChatModal: React.FC = () => {
                 <div
                   className={`max-w-[85%] rounded-2xl leading-relaxed ${
                     isUser
-                      ? 'bg-[#0B1A2D] text-white font-medium px-4 py-2.5 rounded-br-sm shadow-2xs'
+                      ? 'bg-[#0B1A2D] dark:bg-[#132A45] border border-[#0B1A2D] dark:border-[#1A314D] text-white font-medium px-4 py-2.5 rounded-br-sm shadow-2xs'
                       : 'bg-white dark:bg-[#0E2239] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] px-4 py-3 rounded-bl-sm shadow-2xs space-y-3'
                   }`}
                 >
@@ -540,7 +540,7 @@ export const AdminAIChatModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleActionDecision(msg.id, 'confirmed')}
-                            className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
+                            className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
                           >
                             <Check className="w-3.5 h-3.5 shrink-0" />
                             <span>Confirmar</span>

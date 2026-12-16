@@ -336,7 +336,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                               isActive
                                 ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] shadow-2xs'
                                 : isAi
-                                  ? 'text-[#0B1A2D] dark:text-[#B7F229] bg-[#B7F229]/25 dark:bg-[#B7F229]/15 hover:bg-[#B7F229]/40'
+                                  ? 'text-[#0B1A2D] dark:text-white bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/22'
                                   : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F5F7F8] dark:hover:bg-[#0E2239] hover:text-[#0B1A2D] dark:hover:text-white'
                             }`
                           : `w-full flex items-center justify-between px-3 py-2 rounded-full font-semibold ${
@@ -394,7 +394,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
         </div>
 
         <div
-          className={`border-t border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#050c17] flex items-center text-xs shrink-0 ${
+          className={`border-t border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] flex items-center text-xs shrink-0 ${
             isSidebarCollapsed ? 'justify-center p-2.5' : 'justify-between p-3'
           }`}
         >
@@ -439,7 +439,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
             <button
               type="button"
               onClick={logoutOrExitDemo}
-              className="w-10 h-10 flex items-center justify-center text-rose-500 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-full transition cursor-pointer shrink-0"
+              className="w-10 h-10 flex items-center justify-center text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-white dark:hover:bg-[#0E2239] rounded-full transition cursor-pointer shrink-0"
               title={t('club.nav.logout', 'Cerrar Sesión / Salir Demo')}
               aria-label={t('club.nav.logout', 'Cerrar Sesión / Salir Demo')}
             >
@@ -512,7 +512,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                 onClick={() => handleSelectTab(tab.id)}
                 className={`w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
                   isActive
-                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
+                    ? 'bg-[#0B1A2D] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D]'
                     : 'hover:bg-[#F5F7F8] dark:hover:bg-[#132A45]/60 text-[#0B1A2D] dark:text-white'
                 }`}
               >
@@ -520,7 +520,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                       isActive
-                        ? 'bg-[#B7F229] text-[#0B1A2D]'
+                        ? 'bg-[#B7F229] text-[#0B1A2D] dark:bg-[#0B1A2D] dark:text-[#B7F229]'
                         : isAi
                           ? 'bg-[#8B5CF6] text-white'
                           : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]'
@@ -533,7 +533,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                     <span
                       className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${
                         isActive
-                          ? 'bg-white/15 text-white dark:bg-[#B7F229]/20 dark:text-[#B7F229]'
+                          ? 'bg-white/15 text-white dark:bg-[#0B1A2D]/15 dark:text-[#0B1A2D]'
                           : 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                       }`}
                     >
@@ -543,7 +543,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                 </div>
 
                 {isActive ? (
-                  <Check className="w-4 h-4 text-[#B7F229] shrink-0" />
+                  <Check className="w-4 h-4 text-[#B7F229] dark:text-[#0B1A2D] shrink-0" />
                 ) : (
                   <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
                 )}
@@ -646,7 +646,7 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                     aria-hidden="true"
                     className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full transition-transform duration-200 pointer-events-none ${
                       adminTheme === 'dark'
-                        ? 'left-1 translate-x-full bg-[#132A45] border border-[#1E3B5C]'
+                        ? 'left-1 translate-x-full bg-[#132A45] border border-[#1A314D]'
                         : 'left-1 translate-x-0 bg-white border border-[#E5E7EB] shadow-2xs'
                     }`}
                   />
@@ -795,9 +795,9 @@ const AdminLayoutShell: React.FC<AdminLayoutProps> = ({ children }) => {
                     setIsProfileModalOpen(false);
                     logoutOrExitDemo();
                   }}
-                  className="w-full min-h-[46px] flex items-center gap-3 px-2 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[13.5px] font-semibold transition text-left cursor-pointer"
+                  className="w-full min-h-[46px] flex items-center gap-3 px-2 py-2 rounded-xl text-[#0B1A2D] dark:text-slate-200 hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[13.5px] font-semibold transition text-left cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4 text-rose-500 shrink-0" />
+                  <LogOut className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
                   <span>Cerrar sesión</span>
                 </button>
               </div>

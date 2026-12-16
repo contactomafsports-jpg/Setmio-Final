@@ -810,7 +810,7 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
           <button
             type="button"
             onClick={handlePublishLive}
-            className="min-h-[44px] px-5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-2xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
+            className="min-h-[44px] px-5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs shadow-2xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
           >
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>Publicar</span>
@@ -939,7 +939,7 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
                       <button
                         type="button"
                         onClick={() => logoInputRef.current?.click()}
-                        className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                        className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         <span>Subir logotipo</span>
@@ -952,7 +952,7 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
                             setLogoUrl('');
                             setPublishStatus('draft_pending');
                           }}
-                          className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer"
+                          className="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer"
                           title="Quitar logotipo"
                           aria-label="Quitar logotipo"
                         >
@@ -1015,7 +1015,7 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
                           setFaviconUrl('');
                           setPublishStatus('draft_pending');
                         }}
-                        className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer"
+                        className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#071220] transition cursor-pointer"
                         aria-label="Restablecer favicon"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -2013,12 +2013,12 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
                     </span>
                   )}
                   {slugCheckState === 'taken' && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] font-bold">
                       No disponible
                     </span>
                   )}
                   {slugCheckState === 'invalid' && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] font-bold">
                       Mínimo 3 caracteres alfanuméricos
                     </span>
                   )}
@@ -2071,7 +2071,7 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
                 />
                 <button
                   type="submit"
-                  className="min-h-[42px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="min-h-[42px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Vincular dominio</span>
@@ -2094,13 +2094,17 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
                           </span>
                         )}
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                             isVerified
-                              ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                              : 'bg-slate-100 dark:bg-[#071220] text-slate-500 dark:text-slate-400'
+                              ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 border-[#B7F229]/50 text-[#0B1A2D] dark:text-[#B7F229]'
+                              : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white'
                           }`}
                         >
-                          {isVerified ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                          {isVerified ? (
+                            <CheckCircle2 className="w-3 h-3" />
+                          ) : (
+                            <Clock className="w-3 h-3 text-[#8B5CF6]" />
+                          )}
                           <span>{isVerified ? 'SSL activo' : 'DNS pendiente'}</span>
                         </span>
                       </div>
@@ -2148,7 +2152,7 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
                           <button
                             type="button"
                             onClick={() => handleDeleteCustomDomain(dom)}
-                            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-rose-600 cursor-pointer"
+                            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white cursor-pointer"
                             title="Eliminar dominio"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -2306,7 +2310,7 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
                       <button
                         type="button"
                         onClick={() => setRedirects((prev) => prev.filter((r) => r.id !== rule.id))}
-                        className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-rose-600 cursor-pointer"
+                        className="w-7 h-7 rounded-full inline-flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white cursor-pointer"
                         title="Eliminar redirección"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -2390,7 +2394,7 @@ export const AdminWebEditor: React.FC<{ initialSection?: 'editor' | 'domain' }> 
                   setEditingPageId(null);
                   triggerDemoToast('Sección actualizada', `Cambios aplicados a "${editingPage.name}".`, 'success');
                 }}
-                className="min-h-[46px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-2xs transition cursor-pointer"
+                className="min-h-[46px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs shadow-2xs transition cursor-pointer"
               >
                 Listo
               </button>

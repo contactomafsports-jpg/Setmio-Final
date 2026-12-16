@@ -267,7 +267,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
         <button
           type="button"
           onClick={() => setNewThreadOpen((v) => !v)}
-          className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
+          className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>Nueva conversación</span>
@@ -336,7 +336,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
             <span className="font-bold text-[#0B1A2D] dark:text-white">
               Bandeja multicanal ({filteredConversations.length})
             </span>
-            <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
+            <span className="text-[11px] font-semibold text-[#8B5CF6] tabular-nums">
               {pendingActions.filter((p) => p.status === 'pendiente').length} por confirmar
             </span>
           </div>
@@ -484,9 +484,9 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onCreateBookingFromConv(activeConv)}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/15 border border-[#B7F229]/60 text-xs font-bold text-[#0B1A2D] dark:text-[#B7F229] hover:brightness-95 inline-flex items-center gap-1.5 transition cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
                   >
-                    <CalendarPlus className="w-3.5 h-3.5" />
+                    <CalendarPlus className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-slate-300" />
                     <span>Crear reserva</span>
                   </button>
 
@@ -496,7 +496,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                       onClick={() => onViewCustomerProfile(activeConv.cliente!.id!)}
                       className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] text-xs font-bold text-[#0B1A2D] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
-                      <User className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
+                      <User className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-300" />
                       <span>Ver ficha del cliente</span>
                     </button>
                   )}
@@ -552,12 +552,12 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                               : msg.autor_nombre || activeConv.cliente?.nombre || 'Cliente'}
                           </span>
                         ) : isAi ? (
-                          <span className="text-sky-600 dark:text-sky-400 inline-flex items-center gap-1">
+                          <span className="text-[#8B5CF6] inline-flex items-center gap-1">
                             <Bot className="w-3 h-3" />
                             IA del club
                           </span>
                         ) : (
-                          <span className="text-[#0B1A2D] dark:text-[#B7F229] inline-flex items-center gap-1">
+                          <span className="text-[#0B1A2D] dark:text-slate-200 inline-flex items-center gap-1">
                             <UserCheck className="w-3 h-3" />
                             Equipo del club · {msg.autor_nombre || 'Recepción'}
                           </span>
@@ -570,8 +570,8 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                           isClient
                             ? 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-100 rounded-tl-sm border border-slate-200/70 dark:border-[#1A314D]'
                             : isAi
-                            ? 'bg-[#0B1A2D] text-white rounded-tr-sm'
-                            : 'bg-[#F0FCCF] dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50 rounded-tr-sm'
+                            ? 'bg-[#0B1A2D] dark:bg-[#132A45] text-white border border-[#0B1A2D] dark:border-[#1A314D] rounded-tr-sm'
+                            : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] rounded-tr-sm'
                         }`}
                       >
                         <p className="whitespace-pre-wrap">{msg.texto}</p>
@@ -584,7 +584,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
               {/* Acciones propuestas por la IA con confirmación */}
               {activePendingActions.length > 0 && (
                 <div className="px-4 sm:px-5 py-3 bg-[#F5F7F8] dark:bg-[#071220] border-t border-slate-200/80 dark:border-[#1A314D] space-y-2.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B5CF6]">
                     Acciones propuestas por la IA (requieren confirmación)
                   </div>
                   {activePendingActions.map((act) => (
@@ -622,7 +622,7 @@ export const AiConversationsTab: React.FC<AiConversationsTabProps> = ({
                           <button
                             type="button"
                             onClick={() => onConfirmPendingAction(act.id)}
-                            className="min-h-[36px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                            className="min-h-[36px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <Check className="w-3.5 h-3.5" />
                             <span>Confirmar acción</span>

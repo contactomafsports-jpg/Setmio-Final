@@ -738,7 +738,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
           <button
             type="button"
             onClick={handleOpenNewBooking}
-            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer active:scale-95"
             title="Nueva reserva"
             aria-label="Nueva reserva"
           >
@@ -993,7 +993,7 @@ export const AllBookingsPage: React.FC<AllBookingsPageProps> = ({
             <button
               type="button"
               onClick={handleApplySheetFilters}
-              className="flex-[1.5] min-h-[46px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm shadow-xs transition cursor-pointer active:scale-95"
+              className="flex-[1.5] min-h-[46px] px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-sm shadow-xs transition cursor-pointer active:scale-95"
             >
               Aplicar
             </button>

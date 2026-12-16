@@ -66,7 +66,7 @@ const getVenueBadgeInfo = (venueId?: string) => {
   if (venueId === 'venue-san-mateo')
     return { name: 'Narón', dot: 'bg-[#B7F229]', accent: 'border-l-[#0B1A2D] dark:border-l-[#B7F229]' };
   if (venueId === 'venue-coruna')
-    return { name: 'A Coruña', dot: 'bg-sky-500', accent: 'border-l-sky-500' };
+    return { name: 'A Coruña', dot: 'bg-[#8B5CF6]', accent: 'border-l-[#8B5CF6]' };
   if (venueId === 'venue-santiago')
     return { name: 'Santiago', dot: 'bg-[#0B1A2D] dark:bg-white', accent: 'border-l-[#0B1A2D] dark:border-l-white' };
   if (venueId === 'venue-vigo')
@@ -459,7 +459,7 @@ export const AdminAgenda: React.FC = () => {
           <button
             type="button"
             onClick={() => handleNewBooking()}
-            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva reserva"
             aria-label="Nueva reserva"
           >
@@ -624,7 +624,7 @@ export const AdminAgenda: React.FC = () => {
                       className="absolute left-0 right-0 z-30 pointer-events-none flex items-center"
                       style={{ top: `${liveLineTop}px` }}
                     >
-                      <span className="ml-auto mr-0.5 px-1 py-0.5 rounded bg-sky-600 text-white text-[10px] font-bold tabular-nums leading-none">
+                      <span className="ml-auto mr-0.5 px-1 py-0.5 rounded bg-[#8B5CF6] text-white text-[10px] font-bold tabular-nums leading-none">
                         {`${String(Math.floor(nowMinutes / 60)).padStart(2, '0')}:${String(nowMinutes % 60).padStart(2, '0')}`}
                       </span>
                     </div>
@@ -658,7 +658,7 @@ export const AdminAgenda: React.FC = () => {
                                 : 'border-slate-100/70 dark:border-[#1A314D]/40'
                             } ${
                               slotDisabled
-                                ? 'bg-slate-50/75 dark:bg-[#081526]/70 cursor-not-allowed opacity-55'
+                                ? 'bg-slate-50/75 dark:bg-[#071220]/70 cursor-not-allowed opacity-55'
                                 : 'cursor-pointer group hover:bg-slate-50 dark:hover:bg-[#132A45]/40'
                             }`}
                             aria-label={
@@ -709,11 +709,11 @@ export const AdminAgenda: React.FC = () => {
                               style={{ top: `${topPx}px`, height: `${heightPx}px` }}
                               className={`absolute left-1 right-1 z-10 rounded-xl px-2 py-1.5 text-left flex flex-col justify-between border border-l-4 ${
                                 isLive
-                                  ? 'border-sky-500/45 border-l-sky-500 bg-sky-500/10 dark:bg-sky-500/20'
+                                  ? 'border-[#8B5CF6]/45 border-l-[#8B5CF6] bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/20'
                                   : `border-slate-200/90 dark:border-[#1A314D] ${venueInfo.accent} ${
                                       isFinished
-                                        ? 'bg-slate-50/95 dark:bg-[#09182B]/90 opacity-80'
-                                        : 'bg-white dark:bg-[#102642] shadow-2xs hover:border-[#0B1A2D]/40 dark:hover:border-white/30'
+                                        ? 'bg-slate-50/95 dark:bg-[#071220]/90 opacity-80'
+                                        : 'bg-white dark:bg-[#132A45] shadow-2xs hover:border-[#0B1A2D]/40 dark:hover:border-white/30'
                                     }`
                               } transition cursor-pointer overflow-hidden active:scale-[0.98]`}
                             >
@@ -731,7 +731,7 @@ export const AdminAgenda: React.FC = () => {
                                     </span>
                                   ) : (
                                     <span
-                                      className="w-4 h-4 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0"
+                                      className="w-4 h-4 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] dark:bg-[#8B5CF6]/25 flex items-center justify-center shrink-0"
                                       title={paymentState.label}
                                     >
                                       <Clock className="w-2.5 h-2.5" />
@@ -757,7 +757,7 @@ export const AdminAgenda: React.FC = () => {
                                 {(isLive || isFinished) && (
                                   <span
                                     className={`text-[10px] font-bold truncate ${
-                                      isLive ? 'text-sky-700 dark:text-sky-300' : 'text-slate-400'
+                                      isLive ? 'text-[#8B5CF6]' : 'text-slate-400'
                                     }`}
                                   >
                                     {bookingState.label}
@@ -775,7 +775,7 @@ export const AdminAgenda: React.FC = () => {
                 {/* Línea Activa de Hora Actual */}
                 {showLiveLine && (
                   <div
-                    className="absolute left-[56px] sm:left-[68px] right-0 z-20 pointer-events-none border-t-2 border-sky-500"
+                    className="absolute left-[56px] sm:left-[68px] right-0 z-20 pointer-events-none border-t-2 border-[#8B5CF6]"
                     style={{ top: `${liveLineTop}px` }}
                   />
                 )}
@@ -793,13 +793,13 @@ export const AdminAgenda: React.FC = () => {
             <span>Pagado</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-4 h-4 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 inline-flex items-center justify-center">
+            <span className="w-4 h-4 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6] dark:bg-[#8B5CF6]/25 inline-flex items-center justify-center">
               <Clock className="w-2.5 h-2.5" />
             </span>
             <span>Pendiente</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-sky-500" />
+            <span className="w-2 h-2 rounded-full bg-[#8B5CF6]" />
             <span>En curso</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -884,7 +884,7 @@ export const AdminAgenda: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleNewBooking()}
-                className="min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-[13px] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+                className="min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-[13px] inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Crear reserva</span>
@@ -938,7 +938,7 @@ export const AdminAgenda: React.FC = () => {
                   setSelectedCourtInfo(null);
                   handleNewBooking(cId);
                 }}
-                className="min-h-[46px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm inline-flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
+                className="min-h-[46px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm inline-flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Nueva reserva</span>
@@ -994,7 +994,7 @@ export const AdminAgenda: React.FC = () => {
                   Iluminación
                 </span>
                 <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white inline-flex items-center gap-1 mt-0.5">
-                  <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <Zap className={`w-3.5 h-3.5 shrink-0 ${selectedCourtInfo.isLightOn ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-[#64748B] dark:text-slate-400'}`} />
                   <span>{selectedCourtInfo.isLightOn ? 'Activa' : 'Auto'}</span>
                 </span>
               </div>

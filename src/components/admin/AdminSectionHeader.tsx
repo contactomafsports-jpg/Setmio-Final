@@ -306,7 +306,7 @@ export const AdminSectionHeader: React.FC<AdminSectionHeaderProps> = ({
         className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full border transition cursor-pointer shrink-0 select-none whitespace-nowrap tabular-nums text-xs font-bold ${
           isClubOpen
             ? 'bg-[#B7F229]/22 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
-            : 'bg-rose-600/12 border-rose-500/35 text-rose-700 dark:text-rose-300'
+            : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
         }`}
         title="Conmutar estado de apertura de la sede"
       >

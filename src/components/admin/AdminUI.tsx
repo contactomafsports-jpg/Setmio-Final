@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, ArrowLeft, CheckCircle2, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, CheckCircle2, X, type LucideIcon } from 'lucide-react';
 import type { AdminTab } from '../../context/AppContext';
 
 export function getReactNodeSignature(node: React.ReactNode): string {
@@ -105,7 +105,7 @@ export const ADMIN_SEARCH_INPUT_CLASS =
   'w-full min-h-[44px] pl-10 pr-9 py-2 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[13.5px] font-medium text-[#0B1A2D] dark:text-white placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#B7F229] transition-colors';
 
 export const ADMIN_BTN_PRIMARY =
-  'min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-sm inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer';
+  'min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-sm inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer';
 
 export const ADMIN_BTN_SECONDARY =
   'min-h-[48px] px-5 py-2.5 rounded-full bg-white dark:bg-[#0E2239] hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] text-[#0B1A2D] dark:text-white border border-[#E5E7EB] dark:border-[#1A314D] font-bold text-sm inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer';
@@ -986,7 +986,7 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
       ? 'bg-[#8B5CF6] text-white'
       : 'bg-[#B7F229] text-[#0B1A2D]'
     : alert
-      ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D]'
+      ? 'bg-[#8B5CF6]/15 text-[#8B5CF6] dark:bg-[#8B5CF6]/25 dark:text-white'
       : darkFeatured
         ? 'bg-white/15 text-white'
         : 'bg-[#E5E7EB] text-[#0B1A2D] dark:bg-[#64748B]/25 dark:text-white';
@@ -1165,7 +1165,7 @@ export const AdminKPIStrip: React.FC<{
           item.onClick
             ? isAlert
               ? 'cursor-pointer hover:border-rose-400 active:scale-[0.99]'
-              : 'cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] active:scale-[0.99]'
+              : 'cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-[#64748B]/60 active:scale-[0.99]'
             : '',
           spanClass,
         ]
@@ -1607,7 +1607,7 @@ export const AdminConfirmModal: React.FC<AdminConfirmModalProps> = ({
               className={`flex-1 min-h-[46px] px-4 rounded-full font-bold text-xs cursor-pointer transition ${
                 isDanger
                   ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                  : 'bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D]'
+                  : 'bg-[#B7F229] hover:brightness-95 text-[#0B1A2D]'
               }`}
             >
               {confirmLabel}
@@ -1679,7 +1679,7 @@ export const AdminFormFooter: React.FC<AdminFormFooterProps> = ({
           form={formId}
           onClick={onSubmitClick}
           disabled={disabled}
-          className="w-full min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+          className="w-full min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
         >
           {submitLabel}
         </button>
@@ -1839,7 +1839,7 @@ export const AdminFormSheet: React.FC<AdminFormSheetProps> = ({
                 type="submit"
                 form={formId}
                 disabled={disabled}
-                className="w-full min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+                className="w-full min-h-[48px] px-4 rounded-full bg-[#B7F229] hover:brightness-95 disabled:opacity-50 text-[#0B1A2D] font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
               >
                 {submitLabel}
               </button>
@@ -1983,4 +1983,49 @@ export const AdminPlayerLevelSelector: React.FC<AdminPlayerLevelSelectorProps> =
     </div>
   );
 };
+
+export interface AdminCheckboxProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
+  size?: 'sm' | 'md';
+  boxClassName?: string;
+}
+
+export const AdminCheckbox: React.FC<AdminCheckboxProps> = ({
+  size = 'md',
+  className = '',
+  boxClassName = '',
+  checked,
+  disabled,
+  ...rest
+}) => {
+  const dim = size === 'sm' ? 'w-4 h-4 rounded-[5px]' : 'w-5 h-5 rounded-[6px]';
+  const iconDim = size === 'sm' ? 'w-2.5 h-2.5' : 'w-3.5 h-3.5';
+
+  return (
+    <span
+      className={`relative inline-flex items-center justify-center shrink-0 align-middle ${dim} ${
+        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+      } ${className}`}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        className="peer absolute inset-0 w-full h-full opacity-0 m-0 cursor-pointer disabled:cursor-not-allowed z-10"
+        {...rest}
+      />
+      <span
+        aria-hidden="true"
+        className={`w-full h-full flex items-center justify-center border transition-colors ${dim} ${
+          checked
+            ? 'bg-[#0B1A2D] border-[#0B1A2D] dark:border-[#B7F229]'
+            : 'bg-white dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] peer-hover:border-[#64748B]'
+        } peer-focus-visible:ring-2 peer-focus-visible:ring-[#B7F229] peer-focus-visible:ring-offset-1 ${boxClassName}`}
+      >
+        {checked && <Check className={`${iconDim} text-[#B7F229]`} strokeWidth={3} />}
+      </span>
+    </span>
+  );
+};
+
 

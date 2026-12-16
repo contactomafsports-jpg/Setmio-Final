@@ -53,6 +53,7 @@ import {
   ADMIN_SEARCH_INPUT_CLASS,
   AdminCollapsibleTitle,
   AdminConfirmModal,
+  AdminCheckbox,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -1716,7 +1717,7 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => openRollCallModal()}
-                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{t('school.attendance', 'Pasar Lista')}</span>
@@ -1790,7 +1791,7 @@ export const AdminSchool: React.FC = () => {
                   </div>
                   <div>
                     <div className="text-[10px] text-[#64748B] dark:text-slate-400 font-bold uppercase">Profesor Asignado</div>
-                    <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-sky-700 dark:group-hover:text-[#B7F229] transition flex items-center gap-1">
+                    <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition flex items-center gap-1">
                       <span>{selectedGroupDetail.coachName}</span>
                     </div>
                     <div className="text-[10px] text-[#64748B] dark:text-slate-400">Monitor Titulado FEP</div>
@@ -1800,7 +1801,7 @@ export const AdminSchool: React.FC = () => {
               </div>
 
               <div className="p-3.5 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] font-bold flex items-center justify-center shrink-0">
                   <Clock className="w-5 h-5" />
                 </div>
                 <div>
@@ -2048,7 +2049,7 @@ export const AdminSchool: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsAddSessionModalOpen(true)}
-                    className="min-h-[38px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Añadir Sesión Manual</span>
@@ -2124,7 +2125,7 @@ export const AdminSchool: React.FC = () => {
                               session.status === 'completed'
                                 ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
                                 : session.status === 'in_progress'
-                                ? 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
+                                ? 'bg-[#8B5CF6]/15 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                                 : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
                             }`}
                           >
@@ -2141,7 +2142,7 @@ export const AdminSchool: React.FC = () => {
                             {session.topic}
                           </div>
                           {session.notes && (
-                            <p className="text-[11px] text-sky-700 dark:text-sky-300 break-words">
+                            <p className="text-[11px] text-[#64748B] dark:text-slate-300 break-words">
                               Nota: {session.notes}
                             </p>
                           )}
@@ -2182,7 +2183,7 @@ export const AdminSchool: React.FC = () => {
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
                           <div className="text-[11px] font-bold">
                             {hasAbsences ? (
-                              <span className="text-amber-700 dark:text-amber-300 tabular-nums">
+                              <span className="text-[#8B5CF6] tabular-nums">
                                 {session.absences?.length} ausencia(s)
                               </span>
                             ) : (
@@ -2260,7 +2261,7 @@ export const AdminSchool: React.FC = () => {
                                       session.status === 'completed'
                                         ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
                                         : session.status === 'in_progress'
-                                        ? 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
+                                        ? 'bg-[#8B5CF6]/15 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                                         : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
                                     }`}
                                   >
@@ -2319,7 +2320,7 @@ export const AdminSchool: React.FC = () => {
                                 {session.topic}
                               </div>
                               {session.notes && (
-                                <p className="text-[10px] text-sky-700 dark:text-sky-300 mt-0.5 line-clamp-1">
+                                <p className="text-[10px] text-[#64748B] dark:text-slate-300 mt-0.5 line-clamp-1">
                                   Nota: {session.notes}
                                 </p>
                               )}
@@ -2328,8 +2329,8 @@ export const AdminSchool: React.FC = () => {
                             <td className="py-3 px-4">
                               {hasAbsences ? (
                                 <div className="space-y-1">
-                                  <div className="flex items-center gap-1 text-amber-700 dark:text-amber-300 font-bold text-[11px]">
-                                    <AlertTriangle className="w-3.5 h-3.5" />
+                                  <div className="flex items-center gap-1 text-[#0B1A2D] dark:text-white font-bold text-[11px]">
+                                    <AlertTriangle className="w-3.5 h-3.5 text-[#8B5CF6]" />
                                     <span className="tabular-nums">{session.absences?.length} ausencia(s) notificada(s)</span>
                                   </div>
                                   <div className="text-[10px] text-[#64748B] dark:text-slate-400">
@@ -2337,12 +2338,13 @@ export const AdminSchool: React.FC = () => {
                                   </div>
                                   <div className="pt-0.5">
                                     <span
-                                      className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                                      className={`px-2 py-0.5 rounded-full text-[9px] font-bold inline-flex items-center gap-1 ${
                                         session.holdClassAnyway
                                           ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]'
-                                          : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300'
+                                          : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                                       }`}
                                     >
+                                      {!session.holdClassAnyway && <Clock className="w-2.5 h-2.5 text-[#8B5CF6]" />}
                                       {session.holdClassAnyway ? 'Se imparte con los asistentes' : 'Pendiente de quorum'}
                                     </span>
                                   </div>
@@ -2412,15 +2414,15 @@ export const AdminSchool: React.FC = () => {
                       setAbsenceStudentName(selectedGroupDetail.students[0] || '');
                       setIsReportAbsenceModalOpen(true);
                     }}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-amber-500/12 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
                   >
-                    <UserMinus className="w-3.5 h-3.5" />
+                    <UserMinus className="w-3.5 h-3.5 text-[#8B5CF6]" />
                     <span>Registrar Ausencia</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => openRollCallModal()}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition cursor-pointer whitespace-nowrap"
                   >
                     {t('school.attendance', 'Pasar Lista')}
                   </button>
@@ -2457,7 +2459,7 @@ export const AdminSchool: React.FC = () => {
                             className="w-9 h-9 rounded-full object-cover ring-2 ring-[#E5E7EB] dark:ring-[#1A314D] shrink-0"
                           />
                           <div>
-                            <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-sky-700 dark:group-hover:text-[#B7F229] transition flex items-center gap-1.5">
+                            <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition flex items-center gap-1.5">
                               <span>{studentName}</span>
                               {individualNotes.length > 0 && (
                                 <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#0B1A2D]/8 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] tabular-nums">
@@ -2498,7 +2500,7 @@ export const AdminSchool: React.FC = () => {
                               setAbsenceStudentName(studentName);
                               setIsReportAbsenceModalOpen(true);
                             }}
-                            className="min-h-[36px] px-3 py-1.5 rounded-full bg-amber-500/12 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+                            className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#0B1A2D] dark:text-white text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
                           >
                             Avisar Ausencia
                           </button>
@@ -2549,7 +2551,7 @@ export const AdminSchool: React.FC = () => {
                               type="button"
                               disabled={!studentNoteDraft.trim()}
                               onClick={() => handleSaveStudentIndividualNote(studentName, studentNoteDraft)}
-                              className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-[11px] transition cursor-pointer whitespace-nowrap disabled:opacity-45 shrink-0"
+                              className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-[11px] transition cursor-pointer whitespace-nowrap disabled:opacity-45 shrink-0"
                             >
                               Guardar nota
                             </button>
@@ -2563,7 +2565,8 @@ export const AdminSchool: React.FC = () => {
 
               {selectedGroupDetail.waitingList.length > 0 && (
                 <div className="pt-4 border-t border-[#E5E7EB] dark:border-[#1A314D] space-y-2">
-                  <span className="text-xs font-bold text-amber-700 dark:text-amber-300 block tabular-nums">
+                  <span className="text-xs font-bold text-[#8B5CF6] flex items-center gap-1.5 tabular-nums">
+                    <Clock className="w-3.5 h-3.5" />
                     {t('school.waitingListCount', 'En Lista de Espera')} ({selectedGroupDetail.waitingList.length})
                   </span>
                   <div className="flex flex-wrap gap-2">
@@ -2609,7 +2612,7 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsClubNoticeModalOpen(true)}
-                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Nuevo Aviso</span>
@@ -2655,12 +2658,13 @@ export const AdminSchool: React.FC = () => {
             onBack={closeCoachDetail}
             badge={
               <span
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 inline-flex items-center gap-1 ${
                   selectedCoachDetail.paymentStatus === 'paid'
                     ? 'bg-[#B7F229] text-[#0B1A2D]'
-                    : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                    : 'bg-[#8B5CF6]/15 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30'
                 }`}
               >
+                {selectedCoachDetail.paymentStatus === 'paid' ? <Check className="w-3 h-3" /> : <Clock className="w-3 h-3 text-[#8B5CF6]" />}
                 {selectedCoachDetail.paymentStatus === 'paid' ? 'Honorarios al Día' : 'Pendiente de Liquidar'}
               </span>
             }
@@ -2668,7 +2672,7 @@ export const AdminSchool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleOpenCoachPayment(selectedCoachDetail)}
-                className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <DollarSign className="w-4 h-4" />
                 <span>Registrar Liquidación</span>
@@ -2754,10 +2758,10 @@ export const AdminSchool: React.FC = () => {
                       className="p-4 rounded-2xl bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[#B7F229]/50 transition cursor-pointer flex items-center justify-between group"
                     >
                       <div className="min-w-0">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-[#B7F229]">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#B7F229]">
                           {grp.type === 'single_class' ? 'Clase suelta' : 'Curso'}
                         </div>
-                        <div className="text-xs font-bold text-[#0B1A2D] dark:text-white group-hover:text-sky-700 dark:group-hover:text-[#B7F229] transition break-words">
+                        <div className="text-xs font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition break-words">
                           {grp.name}
                         </div>
                         <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
@@ -2853,7 +2857,7 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleOpenCoachPayment(selectedCoachDetail)}
-                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
                 >
                   <DollarSign className="w-3.5 h-3.5" />
                   <span>Abonar Liquidación</span>
@@ -2925,7 +2929,7 @@ export const AdminSchool: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsActionMenuOpen((prev) => !prev)}
-                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                   title="Añadir curso, clase suelta, alumno o profesor"
                   aria-label="Añadir curso, clase suelta, alumno o profesor"
                   aria-expanded={isActionMenuOpen}
@@ -3098,7 +3102,7 @@ export const AdminSchool: React.FC = () => {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#64748B] dark:text-slate-400 flex-wrap">
-                            <span className="text-sky-700 dark:text-[#B7F229] font-bold">
+                            <span className="text-[#0B1A2D] dark:text-[#B7F229] font-bold">
                               {courseTypeLabel}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -3112,7 +3116,7 @@ export const AdminSchool: React.FC = () => {
                           </div>
                           <h2
                             onClick={() => openGroupDetail(group)}
-                            className="text-base sm:text-[17px] font-bold text-[#0B1A2D] dark:text-white leading-snug hover:text-sky-700 dark:hover:text-[#B7F229] cursor-pointer transition"
+                            className="text-base sm:text-[17px] font-bold text-[#0B1A2D] dark:text-white leading-snug hover:text-[#8B5CF6] dark:hover:text-[#B7F229] cursor-pointer transition"
                           >
                             {group.name}
                           </h2>
@@ -3237,7 +3241,7 @@ export const AdminSchool: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteGroup(group)}
-                            className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 bg-[#F5F7F8] hover:bg-rose-50 dark:bg-[#071220] dark:hover:bg-rose-950/50 text-[#64748B] dark:text-slate-300 hover:text-rose-600 transition cursor-pointer"
+                            className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 bg-[#F5F7F8] hover:bg-[#E5E7EB]/60 dark:bg-[#071220] dark:hover:bg-[#132A45] text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
                             title="Eliminar"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -3247,7 +3251,7 @@ export const AdminSchool: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openGroupDetail(group)}
-                          className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] hover:bg-[#132A45] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                          className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] dark:bg-[#B7F229] hover:bg-[#132A45] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                           title={`Ver detalles de ${isSingleClass ? 'la clase suelta' : 'este curso'}`}
                         >
                           <span>{isSingleClass ? 'Ver Clase' : 'Ver Curso'}</span>
@@ -3344,11 +3348,13 @@ export const AdminSchool: React.FC = () => {
                             </div>
                           </button>
                           {st.paymentStatus === 'paid' ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] shrink-0">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] shrink-0 inline-flex items-center gap-1">
+                              <Check className="w-3 h-3" />
                               {t('school.studentPaid', 'Al Día')}
                             </span>
                           ) : st.paymentStatus === 'pending' ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 shrink-0">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/15 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30 shrink-0 inline-flex items-center gap-1">
+                              <Clock className="w-3 h-3 text-[#8B5CF6]" />
                               {t('school.studentPending', 'Cuota Pendiente')}
                             </span>
                           ) : (
@@ -3466,7 +3472,7 @@ export const AdminSchool: React.FC = () => {
                                   className="w-9 h-9 rounded-full object-cover ring-2 ring-[#E5E7EB] dark:ring-[#1A314D] shrink-0"
                                 />
                                 <div>
-                                  <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-sky-700 dark:group-hover:text-[#B7F229] transition">
+                                  <div className="font-bold text-[#0B1A2D] dark:text-white group-hover:text-[#8B5CF6] dark:group-hover:text-[#B7F229] transition">
                                     {st.name}
                                   </div>
                                   <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">{st.phone}</div>
@@ -3496,11 +3502,13 @@ export const AdminSchool: React.FC = () => {
                             </td>
                             <td className="py-3 px-4">
                               {st.paymentStatus === 'paid' ? (
-                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229]">
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B7F229]/25 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] inline-flex items-center gap-1">
+                                  <Check className="w-3 h-3" />
                                   {t('school.studentPaid', 'Al Día')}
                                 </span>
                               ) : st.paymentStatus === 'pending' ? (
-                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300">
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/15 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30 inline-flex items-center gap-1">
+                                  <Clock className="w-3 h-3 text-[#8B5CF6]" />
                                   {t('school.studentPending', 'Cuota Pendiente')}
                                 </span>
                               ) : (
@@ -3633,7 +3641,7 @@ export const AdminSchool: React.FC = () => {
                           />
                           <div className="min-w-0">
                             <h3 className="font-bold text-sm text-[#0B1A2D] dark:text-white leading-snug break-words">{coach.name}</h3>
-                            <p className="text-xs text-sky-700 dark:text-[#B7F229] font-semibold truncate">
+                            <p className="text-xs text-[#64748B] dark:text-[#B7F229] font-semibold truncate">
                               {coach.roleTitle}
                             </p>
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#64748B] dark:text-slate-400 font-semibold mt-0.5 tabular-nums">
@@ -3678,7 +3686,7 @@ export const AdminSchool: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openCoachDetail(coach)}
-                          className="flex-1 min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer text-center whitespace-nowrap"
+                          className="flex-1 min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer text-center whitespace-nowrap"
                         >
                           {t('school.coachProfile', 'Ver Perfil y Cursos')}
                         </button>
@@ -3726,7 +3734,7 @@ export const AdminSchool: React.FC = () => {
                                 <GraduationCap className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                                 <span>{sess.coachName}</span>
                               </div>
-                              <div className="font-bold text-sky-700 dark:text-sky-300 mt-0.5 break-words">
+                              <div className="font-bold text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 break-words">
                                 {sess.groupName}
                               </div>
                             </div>
@@ -3789,7 +3797,7 @@ export const AdminSchool: React.FC = () => {
                                 <div className="tabular-nums font-bold text-[#0B1A2D] dark:text-white">{sess.date}</div>
                                 <div className="text-[11px] tabular-nums text-[#64748B] dark:text-slate-400">{sess.time}</div>
                               </td>
-                              <td className="py-3 px-4 font-bold text-sky-700 dark:text-sky-300">
+                              <td className="py-3 px-4 font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                                 {sess.groupName}
                               </td>
                               <td className="py-3 px-4">{sess.courtName}</td>
@@ -4118,11 +4126,10 @@ export const AdminSchool: React.FC = () => {
 
           <div className="pt-1">
             <label className="flex items-center gap-2.5 cursor-pointer text-[#0B1A2D] dark:text-slate-300">
-              <input
-                type="checkbox"
+              <AdminCheckbox
                 checked={classFormData.publishedAsOpen}
                 onChange={(e) => setClassFormData({ ...classFormData, publishedAsOpen: e.target.checked })}
-                className="w-4 h-4 rounded text-[#0B1A2D] accent-[#B7F229] focus:ring-[#B7F229]"
+                size="sm"
               />
               <span className="font-semibold text-[13px]">Publicar plazas abiertas en la app para jugadores externos</span>
             </label>
@@ -4188,7 +4195,7 @@ export const AdminSchool: React.FC = () => {
                 onClick={() => setInviteChannel('push')}
                 className={`min-h-[42px] py-2 px-2 rounded-[16px] text-[12px] font-bold border transition text-center cursor-pointer ${
                   inviteChannel === 'push'
-                    ? 'bg-sky-600 text-white border-sky-600'
+                    ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                 }`}
               >
@@ -4348,29 +4355,26 @@ export const AdminSchool: React.FC = () => {
               </label>
               <div className="grid grid-cols-3 gap-2">
                 <label className="flex items-center gap-2 min-h-[42px] p-2 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer text-[11px] font-bold">
-                  <input
-                    type="checkbox"
+                  <AdminCheckbox
                     checked={classChannels.push}
                     onChange={(e) => setClassChannels({ ...classChannels, push: e.target.checked })}
-                    className="rounded accent-[#B7F229]"
+                    size="sm"
                   />
                   <span>Notificación Push</span>
                 </label>
                 <label className="flex items-center gap-2 min-h-[42px] p-2 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer text-[11px] font-bold">
-                  <input
-                    type="checkbox"
+                  <AdminCheckbox
                     checked={classChannels.whatsapp}
                     onChange={(e) => setClassChannels({ ...classChannels, whatsapp: e.target.checked })}
-                    className="rounded accent-[#B7F229]"
+                    size="sm"
                   />
                   <span>WhatsApp SMS</span>
                 </label>
                 <label className="flex items-center gap-2 min-h-[42px] p-2 rounded-[16px] bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer text-[11px] font-bold">
-                  <input
-                    type="checkbox"
+                  <AdminCheckbox
                     checked={classChannels.email}
                     onChange={(e) => setClassChannels({ ...classChannels, email: e.target.checked })}
-                    className="rounded accent-[#B7F229]"
+                    size="sm"
                   />
                   <span>Email Club</span>
                 </label>
@@ -4817,7 +4821,7 @@ export const AdminSchool: React.FC = () => {
                 onClick={() => setClubNoticeChannel('push')}
                 className={`min-h-[42px] py-2 px-2 rounded-[16px] text-[11px] font-bold border transition text-center cursor-pointer ${
                   clubNoticeChannel === 'push'
-                    ? 'bg-sky-600 text-white border-sky-600'
+                    ? 'bg-[#0B1A2D] text-white border-[#0B1A2D] dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:border-[#B7F229]'
                     : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-300'
                 }`}
               >
@@ -5105,8 +5109,8 @@ export const AdminSchool: React.FC = () => {
                                 ? opt.id === 'present'
                                   ? 'bg-[#B7F229] text-[#0B1A2D]'
                                   : opt.id === 'excused'
-                                  ? 'bg-sky-600 text-white'
-                                  : 'bg-rose-600 text-white'
+                                  ? 'bg-[#8B5CF6] text-white'
+                                  : 'bg-[#0B1A2D] text-white dark:bg-white/15 dark:text-white'
                                 : 'bg-white dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                             }`}
                           >

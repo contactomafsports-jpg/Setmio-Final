@@ -53,6 +53,7 @@ import {
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
   AdminConfirmModal,
+  AdminCheckbox,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -340,11 +341,10 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
 
         <section className={ADMIN_FORM_SECTION_CLASS}>
           <label className="flex items-center gap-2.5 cursor-pointer font-bold text-[14px] text-[#0B1A2D] dark:text-white">
-            <input
-              type="checkbox"
+            <AdminCheckbox
               checked={newPlayerForm.isMember}
               onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isMember: e.target.checked })}
-              className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229] accent-[#0B1A2D] dark:accent-[#B7F229]"
+              size="sm"
             />
             <span>Es socio del club con cuota de membresía</span>
           </label>
@@ -379,11 +379,10 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
               </div>
 
               <label className="flex items-center gap-2.5 cursor-pointer text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
-                <input
-                  type="checkbox"
+                <AdminCheckbox
                   checked={newPlayerForm.isZeroFee}
                   onChange={(e) => setNewPlayerForm({ ...newPlayerForm, isZeroFee: e.target.checked })}
-                  className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                  size="sm"
                 />
                 <span>{t('crm.zeroFeeOption', 'Registrar socio con cuota 0 € (Cortesía / Convenio / Cantera)')}</span>
               </label>
@@ -422,11 +421,10 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
 
                   <div className="space-y-2">
                     <label className="flex items-center gap-2.5 cursor-pointer text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
-                      <input
-                        type="checkbox"
+                      <AdminCheckbox
                         checked={newPlayerForm.chargeInitialFeeInPOS}
                         onChange={(e) => setNewPlayerForm({ ...newPlayerForm, chargeInitialFeeInPOS: e.target.checked })}
-                        className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                        size="sm"
                       />
                       <span>{t('crm.chargeInPOS', 'Cobrar cuota inicial directamente en el TPV')}</span>
                     </label>
@@ -457,11 +455,10 @@ export const NewCustomerSheet: React.FC<NewCustomerSheetProps> = ({ isOpen, onCl
 
                   <div className="space-y-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
                     <label className="flex items-center gap-2.5 cursor-pointer text-[13px] font-semibold text-[#0B1A2D] dark:text-slate-200">
-                      <input
-                        type="checkbox"
+                      <AdminCheckbox
                         checked={newPlayerForm.recurringBilling}
                         onChange={(e) => setNewPlayerForm({ ...newPlayerForm, recurringBilling: e.target.checked })}
-                        className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                        size="sm"
                       />
                       <span>{t('crm.recurringBilling', 'Activar cobro recurrente periódico')}</span>
                     </label>
@@ -1175,7 +1172,7 @@ export const AdminCustomers: React.FC<{
             <button
               type="button"
               onClick={() => setIsActionMenuOpen((prev) => !prev)}
-              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
               title="Nuevo cliente o nuevo grupo"
               aria-label="Nuevo cliente o nuevo grupo"
               aria-expanded={isActionMenuOpen}
@@ -1486,7 +1483,7 @@ export const AdminCustomers: React.FC<{
                       setForcePreviewGroups(true);
                       triggerDemoToast('Modo Demostración Activado', 'Probando módulo de Grupo y Convocatorias.', 'info');
                     }}
-                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-black text-xs shadow-md transition active:scale-95 cursor-pointer flex items-center gap-1.5"
+                    className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-black text-xs shadow-md transition active:scale-95 cursor-pointer flex items-center gap-1.5"
                   >
                     <Sparkles className="w-4 h-4" />
                     <span>Probar Módulo en Modo Demo</span>
@@ -1590,7 +1587,7 @@ export const AdminCustomers: React.FC<{
                   <button
                     type="button"
                     onClick={handleOpenNewGroupModal}
-                    className="min-h-[48px] inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs shadow-sm transition cursor-pointer"
+                    className="min-h-[48px] inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs shadow-sm transition cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Crear Primer Grupo</span>
@@ -1863,11 +1860,10 @@ export const AdminCustomers: React.FC<{
                     className="flex items-center justify-between py-2.5 px-1.5 hover:bg-[#F5F7F8] dark:hover:bg-[#071220] rounded-[12px] cursor-pointer transition text-xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <input
-                        type="checkbox"
+                      <AdminCheckbox
                         checked={isSelected}
-                        onChange={(e) => {
-                          if (e.target.checked) {
+                        onChange={(checked) => {
+                          if (checked) {
                             setSelectedPlayerNamesForGroup([...selectedPlayerNamesForGroup, player.name]);
                           } else {
                             setSelectedPlayerNamesForGroup(
@@ -1875,7 +1871,7 @@ export const AdminCustomers: React.FC<{
                             );
                           }
                         }}
-                        className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
+                        size="sm"
                       />
                       <img
                         src={player.avatarUrl || 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80'}
@@ -1987,44 +1983,41 @@ export const AdminCustomers: React.FC<{
                 Canales de Notificación Simultáneos
               </label>
               <div className="grid grid-cols-3 gap-2">
-                <div className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2">
-                  <input
-                    type="checkbox"
+                <label className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2 cursor-pointer">
+                  <AdminCheckbox
                     checked={convocatoriaChannels.includes('push')}
-                    onChange={(e) => {
-                      if (e.target.checked) setConvocatoriaChannels([...convocatoriaChannels, 'push']);
+                    onChange={(checked) => {
+                      if (checked) setConvocatoriaChannels([...convocatoriaChannels, 'push']);
                       else setConvocatoriaChannels(convocatoriaChannels.filter((c) => c !== 'push'));
                     }}
-                    className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
+                    size="sm"
                   />
                   <span className="text-[11px] font-bold">App Push</span>
-                </div>
+                </label>
 
-                <div className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2">
-                  <input
-                    type="checkbox"
+                <label className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2 cursor-pointer">
+                  <AdminCheckbox
                     checked={convocatoriaChannels.includes('email')}
-                    onChange={(e) => {
-                      if (e.target.checked) setConvocatoriaChannels([...convocatoriaChannels, 'email']);
+                    onChange={(checked) => {
+                      if (checked) setConvocatoriaChannels([...convocatoriaChannels, 'email']);
                       else setConvocatoriaChannels(convocatoriaChannels.filter((c) => c !== 'email'));
                     }}
-                    className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
+                    size="sm"
                   />
                   <span className="text-[11px] font-bold">Email Club</span>
-                </div>
+                </label>
 
-                <div className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2">
-                  <input
-                    type="checkbox"
+                <label className="p-2.5 rounded-[15px] bg-slate-50 dark:bg-[#071220] border border-slate-200 dark:border-[#1A314D] flex items-center gap-2 cursor-pointer">
+                  <AdminCheckbox
                     checked={convocatoriaChannels.includes('whatsapp')}
-                    onChange={(e) => {
-                      if (e.target.checked) setConvocatoriaChannels([...convocatoriaChannels, 'whatsapp']);
+                    onChange={(checked) => {
+                      if (checked) setConvocatoriaChannels([...convocatoriaChannels, 'whatsapp']);
                       else setConvocatoriaChannels(convocatoriaChannels.filter((c) => c !== 'whatsapp'));
                     }}
-                    className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
+                    size="sm"
                   />
                   <span className="text-[11px] font-bold">WhatsApp Web</span>
-                </div>
+                </label>
               </div>
             </div>
 
@@ -2039,7 +2032,7 @@ export const AdminCustomers: React.FC<{
               <button
                 type="button"
                 onClick={handleWhatsAppShare}
-                className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-[11px] transition shrink-0 cursor-pointer"
+                className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-[11px] transition shrink-0 cursor-pointer"
               >
                 Abrir WhatsApp
               </button>
@@ -2133,7 +2126,7 @@ export const AdminCustomers: React.FC<{
                           <button
                             type="button"
                             onClick={() => handleBulkRemoveMembersFromGroup([name])}
-                            className="w-9 h-9 rounded-full flex items-center justify-center text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                             title="Quitar del grupo"
                           >
                             <X className="w-4 h-4" />
@@ -2203,17 +2196,16 @@ export const AdminCustomers: React.FC<{
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <input
-                              type="checkbox"
+                            <AdminCheckbox
                               checked={isChecked}
-                              onChange={(e) => {
-                                if (e.target.checked) {
+                              onChange={(checked) => {
+                                if (checked) {
                                   setSelectedBulkMemberNames([...selectedBulkMemberNames, cust.name]);
                                 } else {
                                   setSelectedBulkMemberNames(selectedBulkMemberNames.filter((n) => n !== cust.name));
                                 }
                               }}
-                              className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229]"
+                              size="sm"
                             />
                             <div className="truncate">
                               <span className="font-bold text-[#0B1A2D] dark:text-white block truncate">{cust.name}</span>
@@ -2291,7 +2283,7 @@ export const AdminCustomers: React.FC<{
                     setIsGroupMembersModalOpen(false);
                     setGroupToDelete(target);
                   }}
-                  className="w-11 h-11 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer flex items-center justify-center shrink-0"
+                  className="w-11 h-11 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#071220] transition cursor-pointer flex items-center justify-center shrink-0"
                   title="Eliminar grupo"
                   aria-label="Eliminar grupo"
                 >

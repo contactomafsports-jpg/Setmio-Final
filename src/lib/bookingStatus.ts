@@ -55,8 +55,8 @@ export function resolveBookingStatus(
       code: 'canceled',
       label: 'Cancelada',
       badgeClass:
-        'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
-      dotClass: 'bg-rose-500',
+        'bg-[#F5F7F8] text-[#64748B] border-slate-200 dark:bg-[#0E2239] dark:text-slate-400 dark:border-[#1A314D]',
+      dotClass: 'bg-[#64748B]',
     };
   }
 
@@ -65,8 +65,8 @@ export function resolveBookingStatus(
       code: 'no_show',
       label: 'No presentada',
       badgeClass:
-        'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
-      dotClass: 'bg-rose-500',
+        'bg-[#0B1A2D]/8 text-[#0B1A2D] border-[#0B1A2D]/20 dark:bg-white/10 dark:text-slate-200 dark:border-white/20',
+      dotClass: 'bg-[#0B1A2D] dark:bg-slate-300',
     };
   }
 

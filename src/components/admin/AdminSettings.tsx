@@ -30,6 +30,7 @@ import {
   ADMIN_FORM_HELPER_CLASS,
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
+  AdminCheckbox,
   AdminConfirmModal,
   AdminHorizontalScroll,
   AdminTaskSheet,
@@ -853,7 +854,7 @@ export const AdminSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenNewVenue}
-                className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer shrink-0 self-start sm:self-auto"
+                className="min-h-[48px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer shrink-0 self-start sm:self-auto"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Añadir sede</span>
@@ -927,7 +928,7 @@ export const AdminSettings: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setVenueToArchive(v)}
-                          className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center gap-1.5 cursor-pointer"
+                          className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] text-xs font-bold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Archive className="w-3.5 h-3.5" />
                           <span>Archivar</span>
@@ -1127,8 +1128,8 @@ export const AdminSettings: React.FC = () => {
                     </div>
                     <div className="flex flex-col justify-end gap-2">
                       <label className="flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer">
-                        <input
-                          type="checkbox"
+                        <AdminCheckbox
+                          size="sm"
                           checked={venueOverrideDraft.splitPaymentAllowed ?? true}
                           onChange={(e) =>
                             setVenueOverrideDraft((prev) => ({
@@ -1136,13 +1137,12 @@ export const AdminSettings: React.FC = () => {
                               splitPaymentAllowed: e.target.checked,
                             }))
                           }
-                          className="w-4 h-4 accent-[#0B1A2D] dark:accent-[#B7F229]"
                         />
                         <span>Pago dividido en esta sede</span>
                       </label>
                       <label className="flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer">
-                        <input
-                          type="checkbox"
+                        <AdminCheckbox
+                          size="sm"
                           checked={venueOverrideDraft.playerMatchCreationAllowed ?? true}
                           onChange={(e) =>
                             setVenueOverrideDraft((prev) => ({
@@ -1150,7 +1150,6 @@ export const AdminSettings: React.FC = () => {
                               playerMatchCreationAllowed: e.target.checked,
                             }))
                           }
-                          className="w-4 h-4 accent-[#0B1A2D] dark:accent-[#B7F229]"
                         />
                         <span>Jugadores abren partidas</span>
                       </label>
@@ -1160,7 +1159,7 @@ export const AdminSettings: React.FC = () => {
                   <div className="flex justify-end">
                     <button
                       type="submit"
-                      className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs shadow-sm transition inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs shadow-sm transition inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Save className="w-4 h-4" />
                       <span>Guardar configuración de sede</span>
@@ -1591,7 +1590,7 @@ export const AdminSettings: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleRemoveCourtBlock(blk.id)}
-                      className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 transition self-start sm:self-auto cursor-pointer flex items-center gap-1.5 shrink-0"
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-slate-200/90 dark:border-[#1A314D] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition self-start sm:self-auto cursor-pointer flex items-center gap-1.5 shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Desbloquear</span>
@@ -1637,7 +1636,7 @@ export const AdminSettings: React.FC = () => {
           <div className="pt-6 pb-2 mb-8 flex justify-end">
             <button
               type="submit"
-              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               <Save className="w-4 h-4" />
               <span>Guardar Cambios</span>
@@ -1710,8 +1709,8 @@ export const AdminSettings: React.FC = () => {
                   Exige pago previo con tarjeta a usuarios externos para evitar no-shows.
                 </p>
               </div>
-              <input
-                type="checkbox"
+              <AdminCheckbox
+                size="sm"
                 checked={categoryPaymentRules.requireOnlineForNonMembers}
                 onChange={(e) =>
                   setCategoryPaymentRules({
@@ -1719,7 +1718,6 @@ export const AdminSettings: React.FC = () => {
                     requireOnlineForNonMembers: e.target.checked,
                   })
                 }
-                className="w-4 h-4 accent-[#0B1A2D] dark:accent-[#B7F229] cursor-pointer"
               />
             </div>
           </section>
@@ -1940,7 +1938,7 @@ export const AdminSettings: React.FC = () => {
           <div className="pt-6 pb-2 mb-8 flex justify-end">
             <button
               type="submit"
-              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               <Save className="w-4 h-4" />
               <span>Guardar Cambios</span>
@@ -1967,7 +1965,7 @@ export const AdminSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowAddCouponModal(true)}
-                className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto shadow-2xs transition cursor-pointer active:scale-95"
+                className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto shadow-2xs transition cursor-pointer active:scale-95"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Nuevo cupón</span>
@@ -2025,7 +2023,7 @@ export const AdminSettings: React.FC = () => {
                             className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
                               cp.active
                                 ? 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45]'
-                                : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:bg-[#a6df17]'
+                                : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:brightness-95'
                             }`}
                           >
                             {cp.active ? 'Pausar' : 'Activar'}
@@ -2037,7 +2035,7 @@ export const AdminSettings: React.FC = () => {
                             }
                             aria-label={`Eliminar cupón ${cp.code}`}
                             title="Eliminar cupón"
-                            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center justify-center transition cursor-pointer"
+                            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:border-[#64748B]/40 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -2099,7 +2097,7 @@ export const AdminSettings: React.FC = () => {
                                   className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
                                     cp.active
                                       ? 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45]'
-                                      : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:bg-[#a6df17]'
+                                      : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:brightness-95'
                                   }`}
                                 >
                                   {cp.active ? 'Pausar' : 'Activar'}
@@ -2111,7 +2109,7 @@ export const AdminSettings: React.FC = () => {
                                   }
                                   aria-label={`Eliminar cupón ${cp.code}`}
                                   title="Eliminar cupón"
-                                  className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center justify-center transition cursor-pointer"
+                                  className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:border-[#64748B]/40 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -2140,7 +2138,7 @@ export const AdminSettings: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowAddVoucherModal(true)}
-                className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto shadow-2xs transition cursor-pointer active:scale-95"
+                className="min-h-[42px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto shadow-2xs transition cursor-pointer active:scale-95"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Nuevo bono</span>
@@ -2194,7 +2192,7 @@ export const AdminSettings: React.FC = () => {
                             className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
                               isActive
                                 ? 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45]'
-                                : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:bg-[#a6df17]'
+                                : 'bg-[#B7F229] border-[#B7F229] text-[#0B1A2D] hover:brightness-95'
                             }`}
                           >
                             {isActive ? 'Pausar' : 'Activar'}
@@ -2206,7 +2204,7 @@ export const AdminSettings: React.FC = () => {
                             }
                             aria-label={`Eliminar bono ${v.title}`}
                             title="Eliminar bono"
-                            className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center justify-center transition cursor-pointer"
+                            className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full border border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white hover:border-[#64748B]/40 hover:bg-slate-100 dark:hover:bg-[#132A45] inline-flex items-center justify-center transition cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -2442,7 +2440,7 @@ export const AdminSettings: React.FC = () => {
           <div className="pt-6 pb-2 mb-8 flex justify-end">
             <button
               type="submit"
-              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               <Save className="w-4 h-4" />
               <span>Guardar Cambios</span>
@@ -2624,7 +2622,7 @@ export const AdminSettings: React.FC = () => {
           <div className="pt-6 pb-2 mb-8 flex justify-end">
             <button
               type="submit"
-              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:bg-[#c8fa48] font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:text-[#0B1A2D] dark:hover:brightness-95 font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               <Save className="w-4 h-4" />
               <span>Guardar Cambios</span>
@@ -2662,7 +2660,7 @@ export const AdminSettings: React.FC = () => {
             <button
               type="submit"
               form="settings-lockout-form"
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs cursor-pointer"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer"
             >
               Confirmar Bloqueo
             </button>
@@ -2767,7 +2765,7 @@ export const AdminSettings: React.FC = () => {
             <button
               type="submit"
               form="settings-coupon-form"
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs cursor-pointer"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer"
             >
               Crear Cupón
             </button>
@@ -2857,7 +2855,7 @@ export const AdminSettings: React.FC = () => {
             <button
               type="submit"
               form="settings-voucher-form"
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs cursor-pointer"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer"
             >
               Crear Bono
             </button>
@@ -2955,7 +2953,7 @@ export const AdminSettings: React.FC = () => {
             <button
               type="submit"
               form="settings-venue-form"
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs cursor-pointer"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer"
             >
               {editingVenueId ? 'Guardar cambios' : 'Crear sede'}
             </button>

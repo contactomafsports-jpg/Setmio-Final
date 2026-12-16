@@ -274,7 +274,7 @@ export const ProAthleteDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveSheet('exhibition')}
-            className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#a3dd1c] transition cursor-pointer whitespace-nowrap"
+            className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:brightness-95 active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#B7F229] transition cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4 stroke-2 shrink-0" />
             <span>Nueva exhibición</span>
@@ -413,7 +413,7 @@ export const ProAthleteDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('customers', '/gestion/socios')}
-            className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+            className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-white/25 transition cursor-pointer flex flex-col justify-between gap-3.5`}
           >
             <div className="flex items-start justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
@@ -436,7 +436,7 @@ export const ProAthleteDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateAdmin('academy', '/gestion/escuela')}
-            className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+            className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-white/25 transition cursor-pointer flex flex-col justify-between gap-3.5`}
           >
             <div className="flex items-start justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">

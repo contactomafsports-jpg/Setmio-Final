@@ -124,7 +124,7 @@ export const AdminSmartCourts: React.FC = () => {
               setNewCourtId(venueCourts[0]?.id || courts[0]?.id || 'court-1');
               setShowAddModal(true);
             }}
-            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Añadir adaptador IoT"
             aria-label="Añadir adaptador IoT"
           >
@@ -237,7 +237,7 @@ export const AdminSmartCourts: React.FC = () => {
                 <div className="space-y-1">
                   <h4 className="text-sm font-bold text-[#0B1A2D] dark:text-white flex items-center gap-2">
                     {dev.deviceType === 'light_relay' ? (
-                      <Zap className="w-4 h-4 text-amber-500 dark:text-[#B7F229]" />
+                      <Zap className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                     ) : (
                       <Lock className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229]" />
                     )}
@@ -291,7 +291,7 @@ export const AdminSmartCourts: React.FC = () => {
                     onClick={() => toggleSmartRelay(dev.id)}
                     className={`min-h-[40px] px-4 py-2 rounded-full font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer ${
                       dev.relayState
-                        ? 'bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] shadow-xs'
+                        ? 'bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] shadow-xs'
                         : 'bg-slate-100 dark:bg-[#071220] hover:bg-slate-200 dark:hover:bg-[#132A45] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-[#1A314D]'
                     }`}
                   >

@@ -63,7 +63,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
       <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-[#E5E7EB] dark:border-[#1A314D] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-300" />
+            <AlertTriangle className="w-4 h-4 text-[#8B5CF6]" />
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#0B1A2D] dark:text-white">
                 Para revisar ({pendingItems.length})
@@ -96,8 +96,8 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
 
                   <div className="flex items-center gap-2">
                     {typeof item.valoracion === 'number' && (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300 tabular-nums">
-                        <Star className="w-3.5 h-3.5" />
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0B1A2D] dark:text-slate-200 tabular-nums">
+                        <Star className="w-3.5 h-3.5 text-[#8B5CF6]" />
                         {item.valoracion}/5
                       </span>
                     )}
@@ -105,7 +105,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                       className={`text-[11px] font-bold ${
                         isFixed
                           ? 'text-[#0B1A2D] dark:text-[#B7F229]'
-                          : 'text-amber-700 dark:text-amber-300'
+                          : 'text-[#8B5CF6]'
                       }`}
                     >
                       {isFixed ? 'Corregida y guardada' : 'Pendiente de revisión'}
@@ -133,7 +133,7 @@ export const AiQualityTab: React.FC<AiQualityTabProps> = ({
                 </div>
 
                 {isFixed && item.correccion_aplicada && (
-                  <div className="p-3 rounded-[16px] bg-[#F0FCCF]/60 dark:bg-[#B7F229]/10 border border-[#B7F229]/50 text-xs flex items-start gap-2">
+                  <div className="p-3 rounded-[16px] bg-[#B7F229]/20 dark:bg-[#B7F229]/12 border border-[#B7F229]/50 text-xs flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#0B1A2D] dark:text-[#B7F229] shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold text-[#0B1A2D] dark:text-[#B7F229] block">
@@ -338,13 +338,13 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
             onClick={() => setNoticeEnabled(!noticeEnabled)}
             className={`w-9 h-5 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer disabled:opacity-50 ${
               noticeEnabled
-                ? 'bg-[#0B1A2D] dark:bg-[#B7F229]'
-                : 'bg-slate-200 dark:bg-slate-700'
+                ? 'bg-[#0B1A2D] dark:bg-[#0B1A2D] border border-[#0B1A2D] dark:border-[#B7F229]/60'
+                : 'bg-[#E5E7EB] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]'
             }`}
           >
             <span
-              className={`block w-4 h-4 rounded-full bg-white dark:bg-[#0B1A2D] transition-transform ${
-                noticeEnabled ? 'translate-x-4' : 'translate-x-0'
+              className={`block w-3.5 h-3.5 rounded-full transition-transform ${
+                noticeEnabled ? 'translate-x-4 bg-[#B7F229]' : 'translate-x-0 bg-white dark:bg-[#64748B]'
               }`}
             />
           </button>
@@ -430,7 +430,7 @@ export const AiPrivacyTab: React.FC<AiPrivacyTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onDeleteConversation(conv.id)}
-                      className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-rose-200 dark:border-rose-900/50 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center gap-1.5 transition cursor-pointer"
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-xs font-semibold text-[#64748B] dark:text-slate-300 hover:text-[#0B1A2D] dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Borrar</span>

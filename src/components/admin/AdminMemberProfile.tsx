@@ -31,6 +31,7 @@ import {
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
   AdminCollapsibleTitle,
+  AdminCheckbox,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -811,7 +812,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
           <button
             type="button"
             onClick={handleCreateBookingForMember}
-            className="min-h-[48px] w-full sm:w-auto sm:ml-auto px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-sm font-extrabold inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer shadow-xs"
+            className="min-h-[48px] w-full sm:w-auto sm:ml-auto px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-sm font-extrabold inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
             <span>Nueva reserva</span>
@@ -1351,7 +1352,7 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
               <button
                 type="button"
                 onClick={handleSaveNotes}
-                className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer active:scale-[0.98] transition"
+                className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer active:scale-[0.98] transition"
               >
                 <Check className="w-4 h-4 stroke-[2.5]" />
                 <span>Guardar notas</span>
@@ -1650,13 +1651,12 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 <Mail className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
                 <span>Acepta comunicaciones y convocatorias por email</span>
               </span>
-              <input
-                type="checkbox"
+              <AdminCheckbox
                 checked={formData.rgpdEmailConsent}
                 onChange={(e) =>
                   setFormData({ ...formData, rgpdEmailConsent: e.target.checked })
                 }
-                className="w-5 h-5 rounded accent-[#0B1A2D] dark:accent-[#B7F229] focus:ring-[#B7F229] cursor-pointer shrink-0"
+                size="md"
               />
             </label>
 
@@ -1665,13 +1665,12 @@ export const AdminMemberProfile: React.FC<AdminMemberProfileProps> = ({ member, 
                 <MessageCircle className="w-4 h-4 text-[#64748B] dark:text-slate-400 shrink-0" />
                 <span>Acepta avisos de reservas y partidas por WhatsApp</span>
               </span>
-              <input
-                type="checkbox"
+              <AdminCheckbox
                 checked={formData.rgpdWhatsappConsent}
                 onChange={(e) =>
                   setFormData({ ...formData, rgpdWhatsappConsent: e.target.checked })
                 }
-                className="w-5 h-5 rounded accent-[#0B1A2D] dark:accent-[#B7F229] focus:ring-[#B7F229] cursor-pointer shrink-0"
+                size="md"
               />
             </label>
           </section>

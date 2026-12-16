@@ -129,7 +129,7 @@ export const AdminSubscription: React.FC = () => {
             <button
               type="button"
               onClick={scrollToPlans}
-              className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs border border-[#B7F229] flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
+              className="min-h-[48px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs border border-[#B7F229] flex items-center gap-1.5 transition cursor-pointer active:scale-95 whitespace-nowrap"
               title="Cambiar Plan"
             >
               <span>Cambiar Plan</span>
@@ -274,7 +274,7 @@ export const AdminSubscription: React.FC = () => {
                 className={`text-[10px] tabular-nums ${
                   billingCycle === 'yearly'
                     ? 'text-[#B7F229] dark:text-[#0B1A2D]'
-                    : 'text-[#3F6212] dark:text-[#B7F229]'
+                    : 'text-[#0B1A2D] dark:text-[#B7F229]'
                 }`}
               >
                 -15%

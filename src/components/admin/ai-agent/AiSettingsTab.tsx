@@ -20,7 +20,7 @@ import {
   AiKnowledgeCategory,
 } from '../../../types/aiAgent';
 import { getChannelSetupGuide } from '../../../services/aiChannelsConnector';
-import { AdminHorizontalScroll } from '../AdminUI';
+import { AdminCheckbox, AdminHorizontalScroll } from '../AdminUI';
 import { CHANNEL_META } from './ChannelBadge';
 
 interface AiSettingsTabProps {
@@ -140,8 +140,8 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
   return (
     <div className="space-y-6">
       {!canManageSettings && (
-        <div className="bg-white dark:bg-[#0E2239] rounded-[16px] p-4 border border-amber-300 dark:border-amber-500/40 flex items-center gap-3 text-xs">
-          <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+        <div className="bg-white dark:bg-[#0E2239] rounded-[16px] p-4 border border-[#8B5CF6]/35 flex items-center gap-3 text-xs">
+          <Lock className="w-4 h-4 text-[#8B5CF6] shrink-0" />
           <span className="text-slate-600 dark:text-slate-300">
             Modo solo lectura: necesitas permiso de Propietario o Administrador para modificar canales, reglas o conocimiento del agente.
           </span>
@@ -162,7 +162,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
               </p>
             </div>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200">
             {ajustes.motor_ia === 'ia_propia' ? 'IA Propia activa' : 'Setmio IA Cloud'}
           </span>
         </div>
@@ -370,13 +370,13 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                       onClick={() => onToggleChannelActive(ch.canal)}
                       className={`w-9 h-5 rounded-full transition-colors p-0.5 cursor-pointer disabled:opacity-50 ${
                         ch.activo
-                          ? 'bg-[#0B1A2D] dark:bg-[#B7F229]'
-                          : 'bg-slate-200 dark:bg-slate-700'
+                          ? 'bg-[#0B1A2D] dark:bg-[#0B1A2D] border border-[#0B1A2D] dark:border-[#B7F229]/60'
+                          : 'bg-[#E5E7EB] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]'
                       }`}
                     >
                       <span
-                        className={`block w-4 h-4 rounded-full bg-white dark:bg-[#0B1A2D] transition-transform ${
-                          ch.activo ? 'translate-x-4' : 'translate-x-0'
+                        className={`block w-3.5 h-3.5 rounded-full transition-transform ${
+                          ch.activo ? 'translate-x-4 bg-[#B7F229]' : 'translate-x-0 bg-white dark:bg-[#64748B]'
                         }`}
                       />
                     </button>
@@ -588,13 +588,13 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                       }
                       className={`w-9 h-5 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer disabled:opacity-50 ${
                         enabled
-                          ? 'bg-[#0B1A2D] dark:bg-[#B7F229]'
-                          : 'bg-slate-200 dark:bg-slate-700'
+                          ? 'bg-[#0B1A2D] dark:bg-[#0B1A2D] border border-[#0B1A2D] dark:border-[#B7F229]/60'
+                          : 'bg-[#E5E7EB] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]'
                       }`}
                     >
                       <span
-                        className={`block w-4 h-4 rounded-full bg-white dark:bg-[#0B1A2D] transition-transform ${
-                          enabled ? 'translate-x-4' : 'translate-x-0'
+                        className={`block w-3.5 h-3.5 rounded-full transition-transform ${
+                          enabled ? 'translate-x-4 bg-[#B7F229]' : 'translate-x-0 bg-white dark:bg-[#64748B]'
                         }`}
                       />
                     </button>
@@ -674,14 +674,13 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
+                <AdminCheckbox
+                  size="sm"
                   disabled={!canManageSettings}
                   checked={limitsDraft.solo_socios_bonos}
                   onChange={(e) =>
                     setLimitsDraft((p) => ({ ...p, solo_socios_bonos: e.target.checked }))
                   }
-                  className="rounded border-slate-300"
                 />
                 <span>Restringir tarifas con bono a socios verificados</span>
               </label>
@@ -705,7 +704,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
         <div className="space-y-4">
           <section className="bg-white dark:bg-[#0E2239] rounded-[20px] border border-slate-200/80 dark:border-[#1A314D] overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/5 flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <ShieldAlert className="w-4 h-4 text-[#8B5CF6]" />
               <h2 className="text-sm font-bold text-[#0B1A2D] dark:text-white">
                 Cuándo pasar a una persona
               </h2>
@@ -766,13 +765,13 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                       }
                       className={`w-9 h-5 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer disabled:opacity-50 ${
                         enabled
-                          ? 'bg-[#0B1A2D] dark:bg-[#B7F229]'
-                          : 'bg-slate-200 dark:bg-slate-700'
+                          ? 'bg-[#0B1A2D] dark:bg-[#0B1A2D] border border-[#0B1A2D] dark:border-[#B7F229]/60'
+                          : 'bg-[#E5E7EB] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]'
                       }`}
                     >
                       <span
-                        className={`block w-4 h-4 rounded-full bg-white dark:bg-[#0B1A2D] transition-transform ${
-                          enabled ? 'translate-x-4' : 'translate-x-0'
+                        className={`block w-3.5 h-3.5 rounded-full transition-transform ${
+                          enabled ? 'translate-x-4 bg-[#B7F229]' : 'translate-x-0 bg-white dark:bg-[#64748B]'
                         }`}
                       />
                     </button>
@@ -1023,7 +1022,7 @@ export const AiSettingsTab: React.FC<AiSettingsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onDeleteKnowledge(item.id)}
-                      className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer"
+                      className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
                       aria-label="Eliminar conocimiento"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

@@ -34,6 +34,7 @@ import {
   ADMIN_FORM_LABEL_CLASS,
   ADMIN_INPUT_CLASS,
   AdminConfirmModal,
+  AdminCheckbox,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -452,7 +453,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             <div className="flex items-center justify-between gap-3 py-1">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#071220] border border-slate-200/70 dark:border-[#1A314D] flex items-center justify-center shrink-0">
-                  <Zap className={`w-4 h-4 ${court.isLightOn ? 'text-amber-500 dark:text-[#B7F229]' : 'text-slate-400'}`} />
+                  <Zap className={`w-4 h-4 ${court.isLightOn ? 'text-[#0B1A2D] dark:text-[#B7F229]' : 'text-slate-400'}`} />
                 </div>
                 <div className="min-w-0">
                   <span className="text-[13px] font-bold text-[#0B1A2D] dark:text-white block truncate">
@@ -541,7 +542,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             <button
               type="button"
               onClick={() => setDeletingCourtId(court.id)}
-              className="w-11 h-11 rounded-full text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-slate-200 dark:border-[#1A314D] hover:border-rose-200 transition cursor-pointer flex items-center justify-center shrink-0"
+              className="w-11 h-11 rounded-full text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200 dark:border-[#1A314D] transition cursor-pointer flex items-center justify-center shrink-0"
               title="Desactivar o Eliminar Pista"
               aria-label="Desactivar o Eliminar Pista"
             >
@@ -564,7 +565,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             <button
               type="button"
               onClick={() => setIsActionMenuOpen((prev) => !prev)}
-              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
               title="Añadir Pista o Adaptador IoT"
               aria-label="Añadir Pista o Adaptador IoT"
               aria-expanded={isActionMenuOpen}
@@ -790,7 +791,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                         isLight
-                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                          ? 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
                           : isAccess
                           ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
                           : 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-300'
@@ -1121,7 +1122,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, photoUrl: '' })}
-                    className="px-3 py-1.5 rounded-full bg-rose-600/90 text-white font-bold text-[11px] hover:bg-rose-500 transition cursor-pointer"
+                    className="px-3 py-1.5 rounded-full bg-[#0B1A2D]/85 text-white font-bold text-[11px] hover:bg-[#0B1A2D] transition cursor-pointer"
                   >
                     Cambiar / Quitar
                   </button>
@@ -1156,11 +1157,10 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
 
           <div className="pt-2 border-t border-slate-100 dark:border-[#1A314D] space-y-2.5">
             <label className="flex items-center gap-2.5 cursor-pointer select-none">
-              <input
-                type="checkbox"
+              <AdminCheckbox
                 checked={formData.isPanoramic}
                 onChange={(e) => setFormData({ ...formData, isPanoramic: e.target.checked })}
-                className="w-4 h-4 rounded text-[#0B1A2D] accent-[#0B1A2D] dark:accent-[#B7F229] focus:ring-[#B7F229]"
+                size="sm"
               />
               <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">
                 Estructura panorámica WPT Pro (Sin marcos intermedios)
@@ -1168,11 +1168,10 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
             </label>
 
             <label className="flex items-center gap-2.5 cursor-pointer select-none">
-              <input
-                type="checkbox"
+              <AdminCheckbox
                 checked={formData.hasLights}
                 onChange={(e) => setFormData({ ...formData, hasLights: e.target.checked })}
-                className="w-4 h-4 rounded text-[#0B1A2D] accent-[#0B1A2D] dark:accent-[#B7F229] focus:ring-[#B7F229]"
+                size="sm"
               />
               <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">
                 Focos LED y relé Shelly IoT conectado
@@ -1273,7 +1272,7 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
               })}
             </select>
             {venueCourts.length === 0 && (
-              <p className={`${ADMIN_FORM_HELPER_CLASS} text-amber-700 dark:text-amber-300 mt-1 font-semibold`}>
+              <p className={`${ADMIN_FORM_HELPER_CLASS} text-[#8B5CF6] mt-1 font-semibold`}>
                 No hay pistas dadas de alta en esta sede. Da de alta una pista primero.
               </p>
             )}

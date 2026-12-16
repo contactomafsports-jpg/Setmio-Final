@@ -287,7 +287,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
     documentData.statusTone === 'paid'
       ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229] border border-[#B7F229]/50'
       : documentData.statusTone === 'pending'
-      ? 'bg-[#E5E7EB]/80 dark:bg-[#64748B]/20 text-[#0B1A2D] dark:text-slate-200 border border-[#64748B]/30'
+      ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
       : documentData.statusTone === 'danger'
       ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
       : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D]';
@@ -464,7 +464,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
                 <button
                   type="button"
                   onClick={() => handleShareChannel('whatsapp')}
-                  className="min-h-[44px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                  className="min-h-[44px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
                   <span>Enviar WhatsApp</span>
@@ -930,7 +930,7 @@ export const AdminDocumentViewer: React.FC<AdminDocumentViewerProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] px-5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer ml-auto"
+              className="min-h-[44px] px-5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition cursor-pointer ml-auto"
             >
               Cerrar
             </button>

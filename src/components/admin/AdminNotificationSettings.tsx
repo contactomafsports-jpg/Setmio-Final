@@ -11,7 +11,7 @@ import {
   Send,
   Clock,
 } from 'lucide-react';
-import { ADMIN_BTN_PRIMARY, ADMIN_CARD_CLASS, ADMIN_INPUT_CLASS } from './AdminUI';
+import { ADMIN_BTN_PRIMARY, ADMIN_CARD_CLASS, ADMIN_INPUT_CLASS, AdminCheckbox } from './AdminUI';
 
 interface NotificationTemplate {
   id: string;
@@ -232,20 +232,31 @@ export const AdminNotificationSettings: React.FC = () => {
                   <span className="text-[10px] text-[#64748B]">{channelsConfig.push.provider}</span>
                 </div>
               </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={channelsConfig.push.enabled}
-                  onChange={(e) =>
-                    setChannelsConfig({
-                      ...channelsConfig,
-                      push: { ...channelsConfig.push, enabled: e.target.checked },
-                    })
-                  }
-                  className="sr-only peer"
+              <button
+                type="button"
+                role="switch"
+                aria-checked={channelsConfig.push.enabled}
+                aria-label="Activar Push In-App"
+                onClick={() =>
+                  setChannelsConfig({
+                    ...channelsConfig,
+                    push: { ...channelsConfig.push, enabled: !channelsConfig.push.enabled },
+                  })
+                }
+                className={`w-9 h-5 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer ${
+                  channelsConfig.push.enabled
+                    ? 'bg-[#0B1A2D] dark:bg-[#0B1A2D] border border-[#0B1A2D] dark:border-[#B7F229]/60'
+                    : 'bg-[#E5E7EB] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]'
+                }`}
+              >
+                <span
+                  className={`block w-3.5 h-3.5 rounded-full transition-transform ${
+                    channelsConfig.push.enabled
+                      ? 'translate-x-4 bg-[#B7F229]'
+                      : 'translate-x-0 bg-white dark:bg-[#64748B]'
+                  }`}
                 />
-                <div className="w-9 h-5 bg-[#E5E7EB] peer-focus:outline-none rounded-full peer dark:bg-[#071220] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[#E5E7EB] after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#B7F229]" />
-              </label>
+              </button>
             </div>
             <div className="text-[11px] text-[#64748B] dark:text-slate-400 space-y-1 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="flex justify-between gap-2">
@@ -273,20 +284,31 @@ export const AdminNotificationSettings: React.FC = () => {
                   <span className="text-[10px] text-[#64748B]">{channelsConfig.whatsapp.provider}</span>
                 </div>
               </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={channelsConfig.whatsapp.enabled}
-                  onChange={(e) =>
-                    setChannelsConfig({
-                      ...channelsConfig,
-                      whatsapp: { ...channelsConfig.whatsapp, enabled: e.target.checked },
-                    })
-                  }
-                  className="sr-only peer"
+              <button
+                type="button"
+                role="switch"
+                aria-checked={channelsConfig.whatsapp.enabled}
+                aria-label="Activar WhatsApp Business"
+                onClick={() =>
+                  setChannelsConfig({
+                    ...channelsConfig,
+                    whatsapp: { ...channelsConfig.whatsapp, enabled: !channelsConfig.whatsapp.enabled },
+                  })
+                }
+                className={`w-9 h-5 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer ${
+                  channelsConfig.whatsapp.enabled
+                    ? 'bg-[#0B1A2D] dark:bg-[#0B1A2D] border border-[#0B1A2D] dark:border-[#B7F229]/60'
+                    : 'bg-[#E5E7EB] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]'
+                }`}
+              >
+                <span
+                  className={`block w-3.5 h-3.5 rounded-full transition-transform ${
+                    channelsConfig.whatsapp.enabled
+                      ? 'translate-x-4 bg-[#B7F229]'
+                      : 'translate-x-0 bg-white dark:bg-[#64748B]'
+                  }`}
                 />
-                <div className="w-9 h-5 bg-[#E5E7EB] peer-focus:outline-none rounded-full peer dark:bg-[#071220] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[#E5E7EB] after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#B7F229]" />
-              </label>
+              </button>
             </div>
             <div className="text-[11px] text-[#64748B] dark:text-slate-400 space-y-1 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="flex justify-between gap-2">
@@ -314,20 +336,31 @@ export const AdminNotificationSettings: React.FC = () => {
                   <span className="text-[10px] text-[#64748B]">{channelsConfig.email.provider}</span>
                 </div>
               </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={channelsConfig.email.enabled}
-                  onChange={(e) =>
-                    setChannelsConfig({
-                      ...channelsConfig,
-                      email: { ...channelsConfig.email, enabled: e.target.checked },
-                    })
-                  }
-                  className="sr-only peer"
+              <button
+                type="button"
+                role="switch"
+                aria-checked={channelsConfig.email.enabled}
+                aria-label="Activar Email Transaccional"
+                onClick={() =>
+                  setChannelsConfig({
+                    ...channelsConfig,
+                    email: { ...channelsConfig.email, enabled: !channelsConfig.email.enabled },
+                  })
+                }
+                className={`w-9 h-5 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer ${
+                  channelsConfig.email.enabled
+                    ? 'bg-[#0B1A2D] dark:bg-[#0B1A2D] border border-[#0B1A2D] dark:border-[#B7F229]/60'
+                    : 'bg-[#E5E7EB] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]'
+                }`}
+              >
+                <span
+                  className={`block w-3.5 h-3.5 rounded-full transition-transform ${
+                    channelsConfig.email.enabled
+                      ? 'translate-x-4 bg-[#B7F229]'
+                      : 'translate-x-0 bg-white dark:bg-[#64748B]'
+                  }`}
                 />
-                <div className="w-9 h-5 bg-[#E5E7EB] peer-focus:outline-none rounded-full peer dark:bg-[#071220] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[#E5E7EB] after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#B7F229]" />
-              </label>
+              </button>
             </div>
             <div className="text-[11px] text-[#64748B] dark:text-slate-400 space-y-1 pt-2 border-t border-[#E5E7EB] dark:border-[#1A314D]">
               <div className="flex justify-between gap-2">
@@ -418,13 +451,12 @@ export const AdminNotificationSettings: React.FC = () => {
             </div>
 
             <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
+              <AdminCheckbox
+                size="sm"
                 checked={activeTemplate.enabled}
                 onChange={(e) =>
                   handleUpdateTemplateField(activeTemplate.id, 'enabled', e.target.checked)
                 }
-                className="w-4 h-4 rounded accent-[#B7F229]"
               />
               <span className="text-xs font-bold text-[#0B1A2D] dark:text-slate-300">
                 Plantilla Habilitada

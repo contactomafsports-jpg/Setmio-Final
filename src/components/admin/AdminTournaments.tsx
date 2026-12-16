@@ -1891,7 +1891,7 @@ export const AdminTournaments: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(true)}
-                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                 title="Nueva competición"
                 aria-label="Nueva competición"
               >
@@ -2045,7 +2045,7 @@ export const AdminTournaments: React.FC = () => {
                                 tournament.status === 'registration_open'
                                   ? 'bg-[#B7F229] text-[#0B1A2D]'
                                   : tournament.status === 'in_progress'
-                                  ? 'bg-sky-600 text-white'
+                                  ? 'bg-[#8B5CF6] text-white'
                                   : 'bg-[#0B1A2D]/90 text-slate-200'
                               }`}
                             >
@@ -2074,7 +2074,7 @@ export const AdminTournaments: React.FC = () => {
                             </div>
                             <h2
                               onClick={() => handleOpenDetail(tournament)}
-                              className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white tracking-tight leading-snug hover:text-sky-700 dark:hover:text-[#B7F229] transition cursor-pointer"
+                              className="text-lg sm:text-xl font-bold text-[#0B1A2D] dark:text-white tracking-tight leading-snug hover:text-[#64748B] dark:hover:text-[#B7F229] transition cursor-pointer"
                             >
                               {tournament.title}
                             </h2>
@@ -2116,7 +2116,7 @@ export const AdminTournaments: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenDetail(tournament)}
-                              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a6df17] text-white dark:text-[#0B1A2D] font-bold text-xs sm:text-sm transition shadow-2xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] whitespace-nowrap"
+                              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs sm:text-sm transition shadow-2xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] whitespace-nowrap"
                             >
                               <span>Ver competición</span>
                               <ArrowRight className="w-4 h-4 shrink-0" />
@@ -2148,7 +2148,7 @@ export const AdminTournaments: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsCreateRankingModalOpen(true)}
-                    className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 cursor-pointer transition shadow-2xs self-start sm:self-auto whitespace-nowrap"
+                    className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 cursor-pointer transition shadow-2xs self-start sm:self-auto whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{t('tournaments.btnCreateRanking', 'Crear Ranking')}</span>
@@ -2207,7 +2207,7 @@ export const AdminTournaments: React.FC = () => {
                   <div key={ranking.id} className={`${ADMIN_CARD_CLASS} p-5 sm:p-6 shadow-2xs space-y-4`}>
                     <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#E5E7EB] dark:border-[#1A314D]">
                       <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-sky-700 dark:text-sky-300">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229]">
                           <span>{ranking.category}</span>
                           <span>·</span>
                           <span className="text-[#64748B] dark:text-slate-400">{ranking.season}</span>
@@ -2260,7 +2260,7 @@ export const AdminTournaments: React.FC = () => {
                                 {trend === 'up' ? (
                                   <TrendingUp className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
                                 ) : (
-                                  <TrendingDown className="w-3 h-3 text-rose-500" />
+                                  <TrendingDown className="w-3 h-3 text-[#64748B] dark:text-slate-400" />
                                 )}
                                 <span>{row.isMember ? 'Socio' : 'Externo'}</span>
                               </div>
@@ -2294,7 +2294,7 @@ export const AdminTournaments: React.FC = () => {
                                     {isUp ? (
                                       <TrendingUp className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                                     ) : (
-                                      <TrendingDown className="w-3.5 h-3.5 text-rose-500" />
+                                      <TrendingDown className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400" />
                                     )}
                                   </div>
                                 </td>
@@ -2404,7 +2404,7 @@ export const AdminTournaments: React.FC = () => {
                       setPairCategory(selectedTournament.categories[0]?.name || '');
                       setIsInscriptionModalOpen(true);
                     }}
-                    className="min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-[11.5px] sm:text-[13px] inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
+                    className="min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-[11.5px] sm:text-[13px] inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
                   >
                     <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                     <span>Inscribir pareja</span>
@@ -2750,7 +2750,7 @@ export const AdminTournaments: React.FC = () => {
                     setPairCategory(selectedTournament.categories[0]?.name || '');
                     setIsInscriptionModalOpen(true);
                   }}
-                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs self-start sm:self-auto"
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs self-start sm:self-auto"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Añadir pareja</span>
@@ -2960,7 +2960,7 @@ export const AdminTournaments: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleBlockCourtsInAgenda}
-                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
+                    className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
                   >
                     <Calendar className="w-4 h-4" />
                     <span>Bloquear en Agenda</span>
@@ -2989,7 +2989,7 @@ export const AdminTournaments: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleGenerateProvisionalDraw}
-                      className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs cursor-pointer transition"
+                      className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs cursor-pointer transition"
                     >
                       Generar cuadro provisional
                     </button>
@@ -3683,7 +3683,7 @@ export const AdminTournaments: React.FC = () => {
                                             e.stopPropagation();
                                             handleOpenScoreEditor(m);
                                           }}
-                                          className="px-3 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] font-bold text-[11px] hover:bg-[#a6df17] transition cursor-pointer flex items-center gap-1 shrink-0"
+                                          className="px-3 py-1 rounded-full bg-[#B7F229] text-[#0B1A2D] font-bold text-[11px] hover:brightness-95 transition cursor-pointer flex items-center gap-1 shrink-0"
                                         >
                                           <Edit3 className="w-3 h-3" />
                                           <span>Marcador</span>
@@ -4079,7 +4079,7 @@ export const AdminTournaments: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleBlockCourtsInAgenda}
-                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer shrink-0 self-start sm:self-auto"
+                  className="min-h-[40px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition cursor-pointer shrink-0 self-start sm:self-auto"
                 >
                   Sincronizar con Agenda
                 </button>
@@ -4917,7 +4917,7 @@ export const AdminTournaments: React.FC = () => {
                   setSelectedBracketMatchForDetail(null);
                   handleOpenScoreEditor(matchToEdit);
                 }}
-                className="w-full min-h-[46px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full min-h-[46px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Modificar marcador</span>
@@ -5230,7 +5230,7 @@ export const AdminTournaments: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPosterShareOpen((v) => !v)}
-                  className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+                  className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
                 >
                   <Share2 className="w-4 h-4" />
                   <span>Compartir</span>

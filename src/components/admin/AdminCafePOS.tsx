@@ -840,7 +840,7 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
                   </span>
                 )}
                 {isLowStock && (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/12 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-white border border-[#8B5CF6]/30">
                     Stock bajo
                   </span>
                 )}
@@ -912,7 +912,7 @@ const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
           <button
             type="button"
             onClick={() => onEdit(product)}
-            className="flex-1 min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-sm transition cursor-pointer active:scale-[0.98] inline-flex items-center justify-center"
+            className="flex-1 min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-sm transition cursor-pointer active:scale-[0.98] inline-flex items-center justify-center"
           >
             Editar producto
           </button>
@@ -2118,7 +2118,7 @@ export const AdminCafePOS: React.FC<{
               <button
                 type="button"
                 onClick={() => setIsQuickActionSheetOpen(true)}
-                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                 title="Acciones rápidas TPV"
                 aria-label="Acciones rápidas TPV"
               >
@@ -2168,7 +2168,7 @@ export const AdminCafePOS: React.FC<{
             className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
             title="Asignar o vincular una reserva de pista"
           >
-            <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#152e4d] flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
+            <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] flex items-center justify-center shrink-0 text-[#64748B] dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <Calendar className="w-4 h-4 stroke-[2.2]" />
             </div>
             <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
@@ -2183,13 +2183,13 @@ export const AdminCafePOS: React.FC<{
             className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
             title="Ver pagos consolidados de todos los turnos y recepcionistas"
           >
-            <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#152e4d] flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
+            <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] flex items-center justify-center shrink-0 text-[#64748B] dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <Receipt className="w-4 h-4 stroke-[2.2]" />
             </div>
             <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
               Pagos
             </span>
-            <span className="ml-auto text-xs px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#152e4d] text-slate-600 dark:text-slate-300 font-bold tabular-nums shrink-0 whitespace-nowrap">
+            <span className="ml-auto text-xs px-2.5 py-0.5 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] text-[#64748B] dark:text-slate-300 font-bold tabular-nums shrink-0 whitespace-nowrap">
               {filteredGlobalPayments.length}
             </span>
           </button>
@@ -2201,7 +2201,7 @@ export const AdminCafePOS: React.FC<{
             className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
             title="Gestión de catálogo, existencias y productos destacados en mostrador"
           >
-            <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#152e4d] flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
+            <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] flex items-center justify-center shrink-0 text-[#64748B] dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <ShoppingBag className="w-4 h-4 stroke-[2.2]" />
             </div>
             <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
@@ -2216,7 +2216,7 @@ export const AdminCafePOS: React.FC<{
             className="w-full min-h-[56px] px-3.5 sm:px-4 py-2 rounded-[20px] bg-white dark:bg-[#0E2239] hover:bg-slate-50 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs flex items-center justify-start text-left gap-2 sm:gap-3 transition active:scale-95 cursor-pointer group min-w-0"
             title="Arqueo y cierre de turno"
           >
-            <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#152e4d] flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
+            <div className="w-9 h-9 rounded-full bg-[#F5F7F8] dark:bg-[#132A45] flex items-center justify-center shrink-0 text-[#64748B] dark:text-slate-300 group-hover:text-[#0B1A2D] dark:group-hover:text-[#B7F229] transition-colors">
               <Calculator className="w-4 h-4 stroke-[2.2]" />
             </div>
             <span className="text-[13px] sm:text-sm font-bold text-[#0B1A2D] dark:text-white leading-tight break-words">
@@ -2249,7 +2249,7 @@ export const AdminCafePOS: React.FC<{
                 <button
                   type="button"
                   onClick={openNewProductModal}
-                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                   title="Nuevo Producto"
                   aria-label="Nuevo Producto"
                 >
@@ -2493,7 +2493,7 @@ export const AdminCafePOS: React.FC<{
                               e.stopPropagation();
                               setProductToDelete(prod);
                             }}
-                            className="w-10 h-10 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer"
+                            className="w-10 h-10 rounded-full text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer"
                             title="Eliminar producto"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -2664,7 +2664,7 @@ export const AdminCafePOS: React.FC<{
                 <button
                   type="button"
                   onClick={() => setPosCart([])}
-                  className="text-xs sm:text-[13px] font-bold text-rose-500 hover:text-rose-600 transition cursor-pointer whitespace-nowrap shrink-0"
+                  className="text-xs sm:text-[13px] font-bold text-[#64748B] dark:text-slate-400 hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Vaciar Ticket
                 </button>
@@ -2811,7 +2811,7 @@ export const AdminCafePOS: React.FC<{
                 type="button"
                 onClick={handleChargeSale}
                 disabled={posCart.length === 0}
-                className="w-full min-h-[48px] py-3.5 px-5 rounded-full bg-[#B7F229] hover:bg-[#a6e61f] disabled:bg-slate-200 disabled:text-slate-600 dark:disabled:bg-[#132A45] dark:disabled:text-slate-300 disabled:border disabled:border-slate-300 dark:disabled:border-[#244369] disabled:opacity-100 disabled:cursor-not-allowed text-[#0B1A2D] font-black text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
+                className="w-full min-h-[48px] py-3.5 px-5 rounded-full bg-[#B7F229] hover:brightness-95 disabled:bg-slate-200 disabled:text-slate-600 dark:disabled:bg-[#132A45] dark:disabled:text-slate-300 disabled:border disabled:border-slate-300 dark:disabled:border-[#1A314D] disabled:opacity-100 disabled:cursor-not-allowed text-[#0B1A2D] font-black text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
               >
                 <CheckCircle2 className="w-4.5 h-4.5 stroke-[2.5] shrink-0" />
                 <span>
@@ -2859,7 +2859,7 @@ export const AdminCafePOS: React.FC<{
                       <div className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
                         <span className="break-words">{tx.customerName || 'Cliente Mostrador'}</span>
                         <span className="shrink-0">·</span>
-                        <span className="text-sky-700 dark:text-sky-300 font-medium shrink-0">{tx.paymentMethod}</span>
+                        <span className="text-[#0B1A2D] dark:text-[#B7F229] font-semibold shrink-0">{tx.paymentMethod}</span>
                         <span className="shrink-0 hidden sm:inline">·</span>
                         <span className="text-slate-700 dark:text-slate-200 font-medium hidden sm:inline-flex items-center gap-1">
                           <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -2927,7 +2927,7 @@ export const AdminCafePOS: React.FC<{
               <button
                 type="button"
                 onClick={handleChargeSale}
-                className="min-h-[40px] h-10 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-xs transition cursor-pointer active:scale-95"
+                className="min-h-[40px] h-10 px-4 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-extrabold text-xs transition cursor-pointer active:scale-95"
               >
                 Cobrar
               </button>
@@ -3084,7 +3084,7 @@ export const AdminCafePOS: React.FC<{
                           #{tx.id}
                         </span>
                         {tx.shift && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 shrink-0">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#8B5CF6] dark:text-white shrink-0">
                             {tx.shift}
                           </span>
                         )}
@@ -3098,7 +3098,7 @@ export const AdminCafePOS: React.FC<{
                           {tx.customerName || 'Cliente Mostrador'}
                         </span>
                         <span>·</span>
-                        <span className="text-sky-700 dark:text-sky-300 font-medium">{tx.paymentMethod}</span>
+                        <span className="text-[#0B1A2D] dark:text-slate-200 font-semibold">{tx.paymentMethod}</span>
                         <span>·</span>
                         <span className="text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
                           <User className="w-3 h-3 text-slate-400 shrink-0" />
@@ -3610,7 +3610,7 @@ export const AdminCafePOS: React.FC<{
                 <button
                   type="button"
                   onClick={() => setProductToDelete(p)}
-                  className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-200 dark:bg-[#132A45] text-rose-500 hover:bg-rose-600 hover:text-white transition cursor-pointer"
+                  className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F5F7F8] dark:bg-[#132A45] text-[#64748B] hover:text-[#0B1A2D] dark:hover:text-white transition cursor-pointer"
                   title="Eliminar producto"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -3758,7 +3758,7 @@ export const AdminCafePOS: React.FC<{
                           <button
                             type="button"
                             onClick={() => handleAssignFullBooking(b)}
-                            className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:bg-[#a6e61f] text-[#0B1A2D] font-black text-[11px] shadow-xs cursor-pointer active:scale-95"
+                            className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-black text-[11px] shadow-xs cursor-pointer active:scale-95"
                           >
                             Pagar Pista Completa ({formatEuro(b.totalPrice)})
                           </button>
@@ -3931,7 +3931,7 @@ export const AdminCafePOS: React.FC<{
               <button
                 type="submit"
                 disabled={!newCategoryName.trim()}
-                className="min-h-[46px] px-4 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] disabled:opacity-50 text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs shrink-0"
+                className="min-h-[46px] px-4 py-2 rounded-full bg-[#B7F229] hover:brightness-95 disabled:opacity-50 text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs shrink-0"
               >
                 <Plus className="w-4 h-4 shrink-0" />
                 <span>Añadir</span>
@@ -3976,7 +3976,7 @@ export const AdminCafePOS: React.FC<{
                           <button
                             type="button"
                             onClick={() => handleSaveEditCategory(cat)}
-                            className="w-9 h-9 rounded-full flex items-center justify-center bg-[#B7F229] text-[#0B1A2D] hover:bg-[#a5e01b] transition cursor-pointer shrink-0"
+                            className="w-9 h-9 rounded-full flex items-center justify-center bg-[#B7F229] text-[#0B1A2D] hover:brightness-95 transition cursor-pointer shrink-0"
                             title="Guardar nombre"
                           >
                             <Check className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -4035,7 +4035,7 @@ export const AdminCafePOS: React.FC<{
                             <button
                               type="button"
                               onClick={() => handleDeleteCategory(cat)}
-                              className="w-9 h-9 rounded-full flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-[#F5F7F8] dark:hover:bg-[#132A45] transition cursor-pointer"
                               title="Eliminar categoría"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -4126,7 +4126,7 @@ export const AdminCafePOS: React.FC<{
 
                           <button
                             type="submit"
-                            className="min-h-[42px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
+                            className="min-h-[42px] px-4 py-1.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>Crear Producto</span>
@@ -4165,14 +4165,14 @@ export const AdminCafePOS: React.FC<{
           <p style={{ margin: '2px 0' }}>
             {selectedPaymentDetail ? `RECIBO DE VENTA #${selectedPaymentDetail.id}` : 'CIERRE / ARQUEO DE CAJA'}
           </p>
-          <hr style={{ borderTop: '1px dashed #000', margin: '6px 0' }} />
+          <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />
         </div>
 
         <div style={{ fontSize: '11px', marginBottom: '6px' }}>
           <div>FECHA: {formatDateDdMmYyyy(new Date())} {formatTime24h(new Date(), true)}</div>
           <div>ATENDIDO POR: {currentUser?.name || 'Recepción Mostrador'}</div>
           <div>ESTADO: {selectedPaymentDetail ? 'COBRADO / PAGADO' : 'TURNO CERRADO'}</div>
-          <hr style={{ borderTop: '1px dashed #000', margin: '6px 0' }} />
+          <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />
         </div>
 
         {selectedPaymentDetail ? (
@@ -4184,7 +4184,7 @@ export const AdminCafePOS: React.FC<{
                 <span>{formatEuro(it.qty * it.unitPrice)}</span>
               </div>
             ))}
-            <hr style={{ borderTop: '1px dashed #000', margin: '6px 0' }} />
+            <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '13px', margin: '5px 0' }}>
               <span>TOTAL PAGADO:</span>
               <span>{formatEuro(selectedPaymentDetail.amount)}</span>
@@ -4205,12 +4205,12 @@ export const AdminCafePOS: React.FC<{
               <span>Cobros Monedero Club:</span>
               <span>{formatEuro(arqueoWalletTotal)}</span>
             </div>
-            <hr style={{ borderTop: '1px dashed #000', margin: '6px 0' }} />
+            <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '13px', margin: '5px 0' }}>
               <span>TOTAL TURNO:</span>
               <span>{formatEuro(arqueoSalesTotal)}</span>
             </div>
-            <hr style={{ borderTop: '1px dashed #000', margin: '6px 0' }} />
+            <hr style={{ borderTop: '1px dashed #0B1A2D', margin: '6px 0' }} />
           </div>
         )}
 

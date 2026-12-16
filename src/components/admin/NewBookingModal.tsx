@@ -28,6 +28,7 @@ import {
   ADMIN_FORM_SECTION_CLASS,
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
+  AdminCheckbox,
   AdminFormFooter,
   AdminFormHeader,
   AdminFormSheet,
@@ -1068,7 +1069,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
                 </p>
               )}
               {noSlotsLeftToday && (
-                <p className="text-[12px] font-medium text-amber-700 dark:text-amber-300 mt-1">
+                <p className="text-[12px] font-medium text-[#8B5CF6] mt-1">
                   No quedan franjas futuras disponibles hoy. Selecciona mañana u otra fecha.
                 </p>
               )}
@@ -1214,11 +1215,11 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
         clientType !== 'block' && clientType !== 'club' && (
           <section className={ADMIN_FORM_SECTION_CLASS}>
             <label className="flex items-start gap-3 cursor-pointer select-none min-h-[44px] py-1">
-              <input
-                type="checkbox"
+              <AdminCheckbox
                 checked={isSplitPayment}
                 onChange={(e) => setIsSplitPayment(e.target.checked)}
-                className="w-5 h-5 mt-0.5 rounded text-[#0B1A2D] accent-[#0B1A2D] dark:accent-[#B7F229] cursor-pointer shrink-0"
+                size="md"
+                className="mt-0.5 shrink-0"
               />
               <div>
                 <span className="font-bold text-[#0B1A2D] dark:text-white text-[13.5px] block">

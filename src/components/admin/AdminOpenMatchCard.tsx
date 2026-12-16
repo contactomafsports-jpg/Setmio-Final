@@ -65,7 +65,7 @@ export const AdminOpenMatchCard: React.FC<AdminOpenMatchCardProps> = ({
     <button
       type="button"
       onClick={onClick}
-      className="w-[82vw] min-w-[292px] max-w-[344px] sm:w-[348px] sm:max-w-[348px] lg:w-[364px] lg:max-w-[364px] snap-start shrink-0 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] shadow-xs hover:shadow-md transition-all duration-200 p-5 flex flex-col justify-between text-left cursor-pointer group space-y-4"
+      className="w-[82vw] min-w-[292px] max-w-[344px] sm:w-[348px] sm:max-w-[348px] lg:w-[364px] lg:max-w-[364px] snap-start shrink-0 rounded-[22px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] hover:border-[#0B1A2D]/30 dark:hover:border-[#64748B]/50 shadow-xs hover:shadow-md transition-all duration-200 p-5 flex flex-col justify-between text-left cursor-pointer group space-y-4"
     >
       {/* 1. Fecha/hora + Badge lima de plazas libres */}
       <div className="w-full space-y-2.5">

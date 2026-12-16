@@ -641,7 +641,7 @@ export const NewShopProductSheet: React.FC<NewShopProductSheetProps> = ({ isOpen
                       type="button"
                       onClick={() => removeGalleryItem(idx)}
                       disabled={galleryImages.length <= 1}
-                      className="w-7 h-7 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center disabled:opacity-30 cursor-pointer"
+                      className="w-7 h-7 rounded-full bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white border border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-center disabled:opacity-30 cursor-pointer transition"
                       title="Eliminar imagen"
                       aria-label="Eliminar imagen"
                     >
@@ -1259,7 +1259,7 @@ export const AdminShopOrders: React.FC<{
           const stockBadgeClass = isOutOfStock
             ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/30'
             : isLowStock
-              ? 'bg-amber-500/12 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border-amber-500/30'
+              ? 'bg-[#8B5CF6]/12 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border-[#8B5CF6]/30'
               : 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55';
           const unitCost = getProductCost(liveProductDetail.price);
           const marginPct = getProductMarginPercent(liveProductDetail.price);
@@ -1492,7 +1492,7 @@ export const AdminShopOrders: React.FC<{
                     className={`flex-1 min-h-[48px] px-4 rounded-full font-extrabold text-sm transition flex items-center justify-center gap-2 ${
                       isOutOfStock
                         ? 'bg-slate-200 dark:bg-[#0E2239] text-slate-400 cursor-not-allowed'
-                        : 'bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] cursor-pointer'
+                        : 'bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] cursor-pointer'
                     }`}
                   >
                     <ShoppingBag className="w-4 h-4 shrink-0" />
@@ -1551,7 +1551,7 @@ export const AdminShopOrders: React.FC<{
             <button
               type="button"
               onClick={() => setIsActionMenuOpen((prev) => !prev)}
-              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+              className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
               title="Nuevo Producto o Nuevo Pedido"
               aria-label="Nuevo Producto o Nuevo Pedido"
               aria-expanded={isActionMenuOpen}
@@ -1910,7 +1910,7 @@ export const AdminShopOrders: React.FC<{
                             {p.brand}
                           </span>
                           {isLowStock && (
-                            <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-amber-600 text-white font-bold text-[10px]">
+                            <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#8B5CF6] text-white font-bold text-[10px]">
                               Stock bajo
                             </span>
                           )}
@@ -1951,7 +1951,7 @@ export const AdminShopOrders: React.FC<{
                                 isOut
                                   ? 'text-rose-600 dark:text-rose-400'
                                   : isLowStock
-                                  ? 'text-amber-700 dark:text-amber-300'
+                                  ? 'text-[#8B5CF6]'
                                   : 'text-[#64748B] dark:text-slate-400'
                               }`}
                             >
@@ -1976,7 +1976,7 @@ export const AdminShopOrders: React.FC<{
                             className={`w-full min-h-[40px] py-2 px-3 rounded-full font-bold text-xs transition flex items-center justify-center gap-1 ${
                               isOut
                                 ? 'bg-slate-200 dark:bg-[#071220] text-slate-400 cursor-not-allowed'
-                                : 'bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] cursor-pointer'
+                                : 'bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] cursor-pointer'
                             }`}
                           >
                             <ShoppingBag className="w-3.5 h-3.5" />
@@ -2175,9 +2175,9 @@ export const AdminShopOrders: React.FC<{
                             o.status === 'entregado'
                               ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/50'
                               : o.status === 'preparado'
-                              ? 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border-sky-500/30'
+                              ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border-[#8B5CF6]/30'
                               : o.status === 'cancelado'
-                              ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60'
+                              ? 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
                               : 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
                           }`}
                         >
@@ -2278,9 +2278,9 @@ export const AdminShopOrders: React.FC<{
                               o.status === 'entregado'
                                 ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/20 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/50'
                                 : o.status === 'preparado'
-                                ? 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border-sky-500/30'
+                                ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border-[#8B5CF6]/30'
                                 : o.status === 'cancelado'
-                                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60'
+                                ? 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400 border-[#E5E7EB] dark:border-[#1A314D]'
                                 : 'bg-slate-100 dark:bg-[#071220] text-[#0B1A2D] dark:text-slate-200 border-[#E5E7EB] dark:border-[#1A314D]'
                             }`}
                           >
@@ -2456,7 +2456,7 @@ export const AdminShopOrders: React.FC<{
                       className={`w-10 h-10 rounded-full inline-flex items-center justify-center font-bold transition shrink-0 ${
                         isOutOfStock
                           ? 'bg-slate-200 dark:bg-[#071220] text-slate-400 cursor-not-allowed'
-                          : 'bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] cursor-pointer'
+                          : 'bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] cursor-pointer'
                       }`}
                       title="Añadir al pedido"
                     >
@@ -2641,7 +2641,7 @@ export const AdminShopOrders: React.FC<{
                   selectedOrderDetail.status === 'entregado'
                     ? 'paid'
                     : selectedOrderDetail.status === 'cancelado'
-                    ? 'danger'
+                    ? 'neutral'
                     : 'pending',
                 venueName: selectedOrderDetail.venueName || 'Sede Narón',
                 paymentMethodLabel:
@@ -2700,7 +2700,7 @@ export const AdminShopOrders: React.FC<{
             <button
               type="button"
               onClick={handleSaveStock}
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
             >
               Confirmar
             </button>

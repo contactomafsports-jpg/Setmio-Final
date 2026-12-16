@@ -200,7 +200,7 @@ export const AdminDomains: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsAddDomainModalOpen(true)}
-            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Añadir dominio personalizado"
             aria-label="Añadir dominio personalizado"
           >
@@ -252,10 +252,10 @@ export const AdminDomains: React.FC = () => {
                     )}
 
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                         isVerified
-                          ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                          : 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-[#1A314D]'
+                          ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 border-[#B7F229]/50 text-[#0B1A2D] dark:text-[#B7F229]'
+                          : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border-[#8B5CF6]/30'
                       }`}
                     >
                       {isVerified ? (
@@ -265,7 +265,7 @@ export const AdminDomains: React.FC = () => {
                         </>
                       ) : (
                         <>
-                          <Clock className="w-3 h-3" />
+                          <Clock className="w-3 h-3 text-[#8B5CF6]" />
                           <span>Pendiente DNS</span>
                         </>
                       )}
@@ -298,7 +298,7 @@ export const AdminDomains: React.FC = () => {
                       type="button"
                       onClick={() => handleVerifyDomain(dom.id)}
                       disabled={isChecking}
-                      className="min-h-[38px] px-3.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#c8fa48] dark:text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 disabled:opacity-60"
+                      className="min-h-[38px] px-3.5 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:brightness-95 dark:text-[#0B1A2D] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 disabled:opacity-60"
                       title="Verificar DNS y emitir SSL"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
@@ -322,7 +322,7 @@ export const AdminDomains: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleDeleteDomain(dom)}
-                      className="w-10 h-10 rounded-full shrink-0 border border-transparent hover:border-rose-200 dark:hover:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center justify-center transition cursor-pointer active:scale-95"
+                      className="w-10 h-10 rounded-full shrink-0 border border-transparent hover:border-[#E5E7EB] dark:hover:border-[#1A314D] hover:bg-slate-100 dark:hover:bg-[#132A45] text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white inline-flex items-center justify-center transition cursor-pointer active:scale-95"
                       title="Eliminar dominio"
                       aria-label={`Eliminar ${dom.hostname}`}
                     >
@@ -466,7 +466,7 @@ export const AdminDomains: React.FC = () => {
                   <button
                     type="button"
                     onClick={ep.onOpen}
-                    className="w-10 h-10 rounded-full shrink-0 bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:bg-[#c8fa48] dark:text-[#0B1A2D] inline-flex items-center justify-center transition cursor-pointer active:scale-95"
+                    className="w-10 h-10 rounded-full shrink-0 bg-[#0B1A2D] hover:bg-[#132A45] text-white dark:bg-[#B7F229] dark:hover:brightness-95 dark:text-[#0B1A2D] inline-flex items-center justify-center transition cursor-pointer active:scale-95"
                     title={ep.openTitle}
                     aria-label={ep.openTitle}
                   >

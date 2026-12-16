@@ -16,6 +16,7 @@ import {
   ADMIN_FORM_SECTION_CLASS,
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_INPUT_CLASS,
+  AdminCheckbox,
   AdminFormFooter,
   AdminFormHeader,
   AdminFormSheet,
@@ -293,11 +294,10 @@ export const NewMatchModal: React.FC<NewMatchModalProps> = ({
               <span>Organizador</span>
             </h2>
             <label className="flex items-center gap-2 cursor-pointer select-none min-h-[40px]">
-              <input
-                type="checkbox"
+              <AdminCheckbox
                 checked={isClubCreator}
                 onChange={(e) => setIsClubCreator(e.target.checked)}
-                className="w-4 h-4 rounded text-[#0B1A2D] focus:ring-[#B7F229] cursor-pointer accent-[#0B1A2D] dark:accent-[#B7F229]"
+                size="sm"
               />
               <span className="text-[13px] font-semibold text-[#0B1A2D] dark:text-[#B7F229]">
                 Creado por el club

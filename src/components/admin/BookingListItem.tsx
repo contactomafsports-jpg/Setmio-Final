@@ -286,7 +286,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
                 <span
                   className={`inline-flex items-center gap-1 text-[11.5px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap tabular-nums ${paymentStatus.badgeClass}`}
                 >
-                  <Clock className="w-3 h-3 text-amber-600 dark:text-amber-300 shrink-0" />
+                  <Clock className="w-3 h-3 text-[#8B5CF6] shrink-0" />
                   <span>
                     {paymentStatus.pendingAmount > 0
                       ? `Pendiente · ${formatEuro(paymentStatus.pendingAmount)}`
@@ -328,7 +328,7 @@ export const BookingListItem: React.FC<BookingListItemProps> = ({
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    p.paid ? 'bg-[#65A30D] dark:bg-[#B7F229]' : 'bg-amber-500'
+                    p.paid ? 'bg-[#B7F229]' : 'bg-[#8B5CF6]'
                   }`}
                 />
                 <span className="truncate max-w-[135px]">{p.name}</span>

@@ -34,6 +34,7 @@ import {
   ADMIN_INPUT_CLASS,
   AdminCollapsibleTitle,
   AdminConfirmModal,
+  AdminCheckbox,
   AdminFormSheet,
   AdminHorizontalScroll,
   AdminKPIStrip,
@@ -939,7 +940,7 @@ export const AdminStaff: React.FC<{
                       selectedStaffDetail.status === 'active'
                         ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
                         : selectedStaffDetail.status === 'break'
-                          ? 'bg-amber-500/12 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/30'
+                          ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border-[#8B5CF6]/30'
                           : 'bg-slate-100 dark:bg-[#0E2239] text-[#64748B] dark:text-slate-300 border-[#E5E7EB] dark:border-[#1A314D]'
                     }`}
                   >
@@ -973,7 +974,7 @@ export const AdminStaff: React.FC<{
                     <button
                       type="button"
                       onClick={() => handleOpenCreateShiftModal(selectedStaffDetail.id)}
-                      className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
+                      className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Nuevo Turno</span>
@@ -1041,7 +1042,7 @@ export const AdminStaff: React.FC<{
                             ? st.id === 'active'
                               ? 'bg-[#B7F229] text-[#0B1A2D] border-[#B7F229]'
                               : st.id === 'break'
-                              ? 'bg-amber-600 text-white border-amber-600'
+                              ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
                               : ADMIN_CHIP_ACTIVE
                             : ADMIN_CHIP_INACTIVE
                         }`}
@@ -1149,15 +1150,14 @@ export const AdminStaff: React.FC<{
                     <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0B1A2D] dark:text-slate-200 cursor-pointer px-3 py-1.5 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D]">
                       <Globe className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                       <span>Visible en web</span>
-                      <input
-                        type="checkbox"
+                      <AdminCheckbox
                         checked={selectedStaffDetail.showOnPublicWeb !== false}
                         onChange={(e) =>
                           handleUpdateStaffRoleAndPermissions(selectedStaffDetail.id, {
                             showOnPublicWeb: e.target.checked,
                           })
                         }
-                        className="rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                        size="sm"
                       />
                     </label>
                     <button
@@ -1340,7 +1340,7 @@ export const AdminStaff: React.FC<{
                                   ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                                   : shift.status === 'completed'
                                   ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                                  : 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
+                                  : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                               }`}
                             >
                               {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
@@ -1363,7 +1363,7 @@ export const AdminStaff: React.FC<{
                               <button
                                 type="button"
                                 onClick={() => setShiftToDelete(shift)}
-                                className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                                className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                                 title="Eliminar turno"
                                 aria-label="Eliminar turno"
                               >
@@ -1412,7 +1412,7 @@ export const AdminStaff: React.FC<{
                                       ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                                       : shift.status === 'completed'
                                       ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                                      : 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
+                                      : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                                   }`}
                                 >
                                   {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
@@ -1432,7 +1432,7 @@ export const AdminStaff: React.FC<{
                                   <button
                                     type="button"
                                     onClick={() => setShiftToDelete(shift)}
-                                    className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                                    className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                                     title="Eliminar turno"
                                     aria-label="Eliminar turno"
                                   >
@@ -1474,7 +1474,7 @@ export const AdminStaff: React.FC<{
                   <button
                     type="button"
                     onClick={() => setIsActionMenuOpen((prev) => !prev)}
-                    className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+                    className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
                     title="Añadir Personal o Nuevo Turno"
                     aria-label="Añadir Personal o Nuevo Turno"
                   >
@@ -1565,7 +1565,7 @@ export const AdminStaff: React.FC<{
                       className={
                         perm.res.allowed
                           ? 'font-semibold text-[#0B1A2D] dark:text-slate-200'
-                          : 'text-rose-600 dark:text-rose-400'
+                          : 'text-[#64748B] dark:text-slate-400'
                       }
                     >
                       {perm.res.allowed ? '✓' : '✕'} {perm.label}
@@ -1777,7 +1777,7 @@ export const AdminStaff: React.FC<{
                         staff.status === 'active'
                           ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                           : staff.status === 'break'
-                          ? 'bg-amber-500/12 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                          ? 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white'
                           : 'bg-slate-100 dark:bg-[#071220] text-[#64748B] dark:text-slate-400'
                       }`}
                     >
@@ -1824,7 +1824,7 @@ export const AdminStaff: React.FC<{
               <button
                 type="button"
                 onClick={() => handleOpenCreateShiftModal()}
-                className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D]" />
                 <span>Planificar Turno</span>
@@ -1863,7 +1863,7 @@ export const AdminStaff: React.FC<{
                             ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                             : shift.status === 'completed'
                             ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                            : 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
+                            : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                         }`}
                       >
                         {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
@@ -1897,7 +1897,7 @@ export const AdminStaff: React.FC<{
                       <button
                         type="button"
                         onClick={() => setShiftToDelete(shift)}
-                        className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                        className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                         title="Eliminar turno"
                         aria-label="Eliminar turno"
                       >
@@ -1964,7 +1964,7 @@ export const AdminStaff: React.FC<{
                                 ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                                 : shift.status === 'completed'
                                 ? 'bg-slate-100 dark:bg-[#071220] text-slate-600 dark:text-slate-400'
-                                : 'bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
+                                : 'bg-[#8B5CF6]/12 dark:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:text-white border border-[#8B5CF6]/30'
                             }`}
                           >
                             {shift.status === 'active' ? 'En Curso' : shift.status === 'completed' ? 'Completado' : 'Programado'}
@@ -1987,7 +1987,7 @@ export const AdminStaff: React.FC<{
                             <button
                               type="button"
                               onClick={() => setShiftToDelete(shift)}
-                              className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                              className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                               title="Eliminar turno"
                               aria-label="Eliminar turno"
                             >
@@ -2193,7 +2193,7 @@ export const AdminStaff: React.FC<{
             <button
               type="button"
               onClick={() => setAdminTab('academy')}
-              className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer whitespace-nowrap shadow-2xs"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs transition cursor-pointer whitespace-nowrap shadow-2xs"
             >
               Ir a Escuela
             </button>
@@ -2302,7 +2302,7 @@ export const AdminStaff: React.FC<{
             <button
               type="submit"
               form="staff-shift-form"
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
             >
               {editingShiftId ? 'Actualizar Turno' : 'Guardar Turno'}
             </button>
@@ -2476,7 +2476,7 @@ export const AdminStaff: React.FC<{
             <button
               type="button"
               onClick={handleSaveAssignments}
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs"
             >
               Guardar Asignaciones
             </button>
@@ -2496,17 +2496,16 @@ export const AdminStaff: React.FC<{
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <input
-                    type="checkbox"
+                  <AdminCheckbox
                     checked={isChecked}
-                    onChange={(e) => {
-                      if (e.target.checked) {
+                    onChange={(checked) => {
+                      if (checked) {
                         setAssignedGroupsTemp((prev) => [...prev, g.id]);
                       } else {
                         setAssignedGroupsTemp((prev) => prev.filter((id) => id !== g.id));
                       }
                     }}
-                    className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                    size="sm"
                   />
                   <div>
                     <div className="font-bold">{g.name}</div>
@@ -2544,7 +2543,7 @@ export const AdminStaff: React.FC<{
             <button
               type="button"
               onClick={handleSaveStaffVenues}
-              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs sm:text-sm"
+              className="min-h-[46px] px-5 py-2.5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold transition cursor-pointer shadow-2xs text-xs sm:text-sm"
             >
               Guardar sedes
             </button>
@@ -2553,17 +2552,16 @@ export const AdminStaff: React.FC<{
       >
         <div className="space-y-2 rounded-2xl border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] p-3">
           <label className="flex items-center gap-2.5 text-sm font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer py-1.5">
-            <input
-              type="checkbox"
+            <AdminCheckbox
               checked={editStaffVenueIds.includes('all')}
-              onChange={(e) => {
-                if (e.target.checked) {
+              onChange={(checked) => {
+                if (checked) {
                   setEditStaffVenueIds(['all']);
                 } else {
                   setEditStaffVenueIds([realVenues[0]?.id || 'venue-san-mateo']);
                 }
               }}
-              className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+              size="sm"
             />
             <span>Todas las sedes ({realVenues.length})</span>
           </label>
@@ -2576,19 +2574,18 @@ export const AdminStaff: React.FC<{
                   key={v.id}
                   className="flex items-center gap-2.5 text-sm font-medium text-[#0B1A2D] dark:text-slate-200 cursor-pointer py-1.5"
                 >
-                  <input
-                    type="checkbox"
+                  <AdminCheckbox
                     checked={checked}
-                    onChange={(e) => {
+                    onChange={(isChecked) => {
                       const allRealIds = realVenues.map((rv) => rv.id);
                       const current = editStaffVenueIds.includes('all') ? allRealIds : editStaffVenueIds;
-                      const next = e.target.checked
+                      const next = isChecked
                         ? Array.from(new Set([...current, v.id]))
                         : current.filter((id) => id !== v.id);
                       if (next.length === 0) return;
                       setEditStaffVenueIds(next.length >= allRealIds.length ? ['all'] : next);
                     }}
-                    className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                    size="sm"
                   />
                   <span>{v.shortName || v.name}</span>
                 </label>
@@ -2889,17 +2886,16 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
               </span>
               <div className="space-y-2 rounded-[16px] border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] p-3">
                 <label className="flex items-center gap-2.5 text-[13px] font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer py-1">
-                  <input
-                    type="checkbox"
+                  <AdminCheckbox
                     checked={newStaffVenueIds.includes('all')}
-                    onChange={(e) => {
-                      if (e.target.checked) {
+                    onChange={(checked) => {
+                      if (checked) {
                         setNewStaffVenueIds(['all']);
                       } else {
                         setNewStaffVenueIds([realVenues[0]?.id || 'venue-san-mateo']);
                       }
                     }}
-                    className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                    size="sm"
                   />
                   <span>Todas las sedes ({realVenues.length})</span>
                 </label>
@@ -2911,19 +2907,18 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                         key={v.id}
                         className="flex items-center gap-2.5 text-[13px] font-medium text-slate-700 dark:text-slate-300 cursor-pointer py-1"
                       >
-                        <input
-                          type="checkbox"
+                        <AdminCheckbox
                           checked={checked}
-                          onChange={(e) => {
+                          onChange={(isChecked) => {
                             const allRealIds = realVenues.map((rv) => rv.id);
                             const current = newStaffVenueIds.includes('all') ? allRealIds : newStaffVenueIds;
-                            const next = e.target.checked
+                            const next = isChecked
                               ? Array.from(new Set([...current, v.id]))
                               : current.filter((id) => id !== v.id);
                             if (next.length === 0) return;
                             setNewStaffVenueIds(next.length >= allRealIds.length ? ['all'] : next);
                           }}
-                          className="w-4 h-4 rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                          size="sm"
                         />
                         <span>{cleanVenueShortName(v.shortName || v.name, v.id)}</span>
                       </label>
@@ -2940,11 +2935,10 @@ export const NewStaffSheet: React.FC<NewStaffSheetProps> = ({ isOpen, onClose, o
                 Permisos de acceso en gestión
               </span>
               <label className="inline-flex items-center gap-2 text-[12px] font-bold text-[#0B1A2D] dark:text-[#B7F229] cursor-pointer">
-                <input
-                  type="checkbox"
+                <AdminCheckbox
                   checked={newStaffShowOnWeb}
                   onChange={(e) => setNewStaffShowOnWeb(e.target.checked)}
-                  className="rounded accent-[#0B1A2D] dark:accent-[#B7F229]"
+                  size="sm"
                 />
                 <span>Visible en web pública</span>
               </label>

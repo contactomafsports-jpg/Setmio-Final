@@ -373,7 +373,7 @@ export const AdminInvoices: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowNewInvoiceModal(true)}
-            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
+            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] inline-flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer active:scale-95"
             title="Nueva factura"
             aria-label="Nueva factura"
           >
@@ -387,7 +387,7 @@ export const AdminInvoices: React.FC = () => {
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:px-5 sm:py-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide bg-[#F0FCCF] text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229] border border-[#B7F229]/50 inline-flex items-center gap-1.5 shrink-0">
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide bg-[#B7F229]/22 text-[#0B1A2D] dark:bg-[#B7F229]/20 dark:text-[#B7F229] border border-[#B7F229]/50 inline-flex items-center gap-1.5 shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229]" />
                 <span>Veri*factu · AEAT</span>
               </span>
@@ -402,14 +402,14 @@ export const AdminInvoices: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSyncConfirmTarget('all')}
-                className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-xs shadow-2xs transition flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-4 py-2 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-xs shadow-2xs transition flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
                 title="Sincronizar facturas pendientes con la Agencia Tributaria"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-[#B7F229] dark:text-[#0B1A2D] shrink-0" />
                 <span>Sincronizar ({pendingVerifactuCount})</span>
               </button>
             ) : (
-              <div className="px-3.5 py-1.5 rounded-full bg-[#F0FCCF] dark:bg-[#B7F229]/15 border border-[#B7F229]/45 text-[#0B1A2D] dark:text-[#B7F229] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
+              <div className="px-3.5 py-1.5 rounded-full bg-[#B7F229]/22 dark:bg-[#B7F229]/15 border border-[#B7F229]/45 text-[#0B1A2D] dark:text-[#B7F229] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#0B1A2D] dark:text-[#B7F229] shrink-0" />
                 <span>AEAT al día</span>
               </div>
@@ -440,8 +440,7 @@ export const AdminInvoices: React.FC = () => {
             label: 'Pendiente',
             value: formatEuro(totalPending),
             hint: totalPending > 0 ? 'Por liquidar' : 'Sin pendientes',
-            icon: totalPending > 0 ? AlertTriangle : Clock,
-            alert: totalPending > 0,
+            icon: Clock,
           },
           isSpainClub
             ? {
@@ -479,7 +478,7 @@ export const AdminInvoices: React.FC = () => {
                 onClick={() => setAutoSyncEnabled(!autoSyncEnabled)}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer border ${
                   autoSyncEnabled
-                    ? 'bg-[#F0FCCF] text-[#0B1A2D] border-[#B7F229]/50 dark:bg-[#B7F229]/15 dark:text-[#B7F229] dark:border-[#B7F229]/40'
+                    ? 'bg-[#B7F229]/22 text-[#0B1A2D] border-[#B7F229]/50 dark:bg-[#B7F229]/15 dark:text-[#B7F229] dark:border-[#B7F229]/40'
                     : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-[#071220] dark:text-slate-400 dark:border-[#1A314D]'
                 }`}
               >
@@ -572,7 +571,7 @@ export const AdminInvoices: React.FC = () => {
             </div>
             <div className="w-full bg-slate-100 dark:bg-[#071220] h-1 rounded-full overflow-hidden">
               <div
-                className="bg-sky-600 dark:bg-sky-400 h-full rounded-full transition-all duration-300"
+                className="bg-[#8B5CF6] h-full rounded-full transition-all duration-300"
                 style={{ width: `${channelBreakdown.otherPercent}%` }}
               />
             </div>
@@ -750,8 +749,8 @@ export const AdminInvoices: React.FC = () => {
                           </span>
                         )}
                         {isPending && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/12 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-500/30">
-                            <Clock className="w-2.5 h-2.5" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/12 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30">
+                            <Clock className="w-2.5 h-2.5 text-[#8B5CF6]" />
                             <span>Pendiente</span>
                           </span>
                         )}
@@ -776,7 +775,7 @@ export const AdminInvoices: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowVerifactuModal(inv)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F0FCCF] text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] border border-[#B7F229]/45 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#B7F229]/22 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] border border-[#B7F229]/45 cursor-pointer"
                         >
                           <ShieldCheck className="w-3 h-3" />
                           <span>AEAT OK</span>
@@ -785,9 +784,9 @@ export const AdminInvoices: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSyncConfirmTarget(inv)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-[#0B1A2D] dark:bg-[#071220] dark:text-slate-200 border border-[#E5E7EB] dark:border-[#1A314D] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#8B5CF6]/12 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30 cursor-pointer"
                         >
-                          <AlertTriangle className="w-3 h-3" />
+                          <Clock className="w-3 h-3 text-[#8B5CF6]" />
                           <span>Enviar AEAT</span>
                         </button>
                       )
@@ -974,8 +973,8 @@ export const AdminInvoices: React.FC = () => {
                           </span>
                         )}
                         {isPending && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/12 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-500/30">
-                            <Clock className="w-3 h-3" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#8B5CF6]/12 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30">
+                            <Clock className="w-3 h-3 text-[#8B5CF6]" />
                             <span>Pendiente</span>
                           </span>
                         )}
@@ -994,7 +993,7 @@ export const AdminInvoices: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setShowVerifactuModal(inv)}
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0FCCF] text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] border border-[#B7F229]/45 hover:brightness-95 transition cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#B7F229]/22 text-[#0B1A2D] dark:bg-[#B7F229]/15 dark:text-[#B7F229] border border-[#B7F229]/45 hover:brightness-95 transition cursor-pointer"
                               title="Ver detalles de verificación tributaria Veri*factu"
                             >
                               <ShieldCheck className="w-3 h-3 text-[#0B1A2D] dark:text-[#B7F229]" />
@@ -1004,10 +1003,10 @@ export const AdminInvoices: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setSyncConfirmTarget(inv)}
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-[#F0FCCF] text-[#0B1A2D] dark:bg-[#071220] dark:hover:bg-[#B7F229]/15 dark:text-slate-200 border border-slate-200 dark:border-[#1A314D] transition cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/20 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:hover:bg-[#8B5CF6]/30 dark:text-white border border-[#8B5CF6]/30 transition cursor-pointer"
                               title="Sincronizar ahora con la AEAT"
                             >
-                              <AlertTriangle className="w-3 h-3 text-slate-500 dark:text-[#B7F229]" />
+                              <Clock className="w-3 h-3 text-[#8B5CF6]" />
                               <span>Pendiente</span>
                             </button>
                           )}
@@ -1063,7 +1062,7 @@ export const AdminInvoices: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => markInvoicePaid(inv.id)}
-                              className="ml-1 min-h-[34px] px-3 py-1 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:bg-[#a3db20] text-white dark:text-[#0B1A2D] font-bold text-[10px] transition cursor-pointer"
+                              className="ml-1 min-h-[34px] px-3 py-1 rounded-full bg-[#0B1A2D] hover:bg-[#132A45] dark:bg-[#B7F229] dark:hover:brightness-95 text-white dark:text-[#0B1A2D] font-bold text-[10px] transition cursor-pointer"
                               title="Marcar como pagada"
                             >
                               Cobrar
@@ -1077,7 +1076,7 @@ export const AdminInvoices: React.FC = () => {
                                 setSelectedInvoice(inv);
                                 setShowRectifyModal(inv);
                               }}
-                              className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                              className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 text-[#64748B] hover:text-[#0B1A2D] dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#132A45] transition cursor-pointer"
                               title="Emitir Factura Rectificativa (Abono)"
                               aria-label="Emitir Factura Rectificativa"
                             >
@@ -1135,7 +1134,7 @@ export const AdminInvoices: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowVerifactuModal(null)}
-            className="w-full min-h-[46px] py-2.5 px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
+            className="w-full min-h-[46px] py-2.5 px-5 rounded-full bg-[#B7F229] hover:brightness-95 text-[#0B1A2D] font-bold text-xs transition cursor-pointer"
           >
             Entendido
           </button>

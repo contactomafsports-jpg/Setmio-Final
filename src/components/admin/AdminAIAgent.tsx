@@ -790,14 +790,15 @@ export function AdminAIAgent() {
         title="Agente IA"
         showVenueChip={false}
         rightSlot={
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B7F229]/20 dark:bg-[#B7F229]/15 border border-[#B7F229]/50 text-[11px] font-bold text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] text-[11px] font-bold text-[#0B1A2D] dark:text-slate-200 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] shrink-0" />
             <span>
               {currentDataset.ajustes_del_agente.motor_ia === 'ia_propia'
                 ? 'IA Propia'
                 : 'Setmio IA'}
             </span>
-            <span>·</span>
-            <span className="tabular-nums">{liveContext.courtsCount} pistas en vivo</span>
+            <span className="text-[#64748B]">·</span>
+            <span className="tabular-nums text-[#64748B] dark:text-slate-300">{liveContext.courtsCount} pistas en vivo</span>
           </span>
         }
       />
@@ -820,7 +821,13 @@ export function AdminAIAgent() {
               >
                 <span>{tab.label}</span>
                 {typeof tab.count === 'number' && tab.count > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#B7F229] text-[#0B1A2D] text-[10px] font-bold tabular-nums">
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                      isActive
+                        ? 'bg-white/20 text-white dark:bg-[#0B1A2D]/15 dark:text-[#0B1A2D]'
+                        : 'bg-[#8B5CF6] text-white'
+                    }`}
+                  >
                     {tab.count}
                   </span>
                 )}

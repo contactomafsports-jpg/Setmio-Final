@@ -194,7 +194,7 @@ export const ContextualDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsCoachClassSheetOpen(true)}
-              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#a3dd1c] transition cursor-pointer whitespace-nowrap"
+              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:brightness-95 active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#B7F229] transition cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-2 shrink-0" />
               <span>Añadir clase</span>
@@ -321,7 +321,7 @@ export const ContextualDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateAdmin('invoicing', '/gestion/facturacion')}
-              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-white/25 transition cursor-pointer flex flex-col justify-between gap-3.5`}
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
@@ -344,7 +344,7 @@ export const ContextualDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateAdmin('customers', '/gestion/socios')}
-              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-white/25 transition cursor-pointer flex flex-col justify-between gap-3.5`}
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
@@ -477,7 +477,7 @@ export const ContextualDashboard: React.FC = () => {
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                         cls.status === 'Cobrado'
                           ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
-                          : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                          : 'bg-[#8B5CF6]/12 text-[#0B1A2D] border border-[#8B5CF6]/30 dark:bg-[#8B5CF6]/20 dark:text-white dark:border-[#8B5CF6]/40'
                       }`}
                     >
                       {cls.status}
@@ -687,7 +687,7 @@ export const ContextualDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsStoreProductSheetOpen(true)}
-              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#a3dd1c] transition cursor-pointer whitespace-nowrap"
+              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:brightness-95 active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#B7F229] transition cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-2 shrink-0" />
               <span>Nuevo producto</span>
@@ -811,7 +811,7 @@ export const ContextualDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateAdmin('shop', '/gestion/tienda/pedidos')}
-              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-white/25 transition cursor-pointer flex flex-col justify-between gap-3.5`}
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
@@ -834,18 +834,18 @@ export const ContextualDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateAdmin('shop', '/gestion/tienda')}
-              className="col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border border-rose-300 dark:border-rose-500/45 hover:border-rose-400 p-5 sm:p-6 text-left transition cursor-pointer flex flex-col justify-between gap-3.5"
+              className="col-span-1 lg:col-span-3 rounded-[20px] bg-white dark:bg-[#0E2239] border border-[#8B5CF6]/35 dark:border-[#8B5CF6]/45 hover:border-[#8B5CF6]/60 p-5 sm:p-6 text-left transition cursor-pointer flex flex-col justify-between gap-3.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Stock bajo
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-rose-500/12 text-rose-600 dark:text-rose-400 text-[10.5px] font-bold shrink-0">
+                <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/12 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30 text-[10.5px] font-bold shrink-0">
                   Aviso
                 </span>
               </div>
               <div>
-                <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
+                <div className="text-[22px] sm:text-[26px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white">
                   2 modelos
                 </div>
                 <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 mt-1 break-words">
@@ -897,7 +897,7 @@ export const ContextualDashboard: React.FC = () => {
                   <span
                     className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold tabular-nums shrink-0 whitespace-nowrap ${
                       item.lowStock
-                        ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
+                        ? 'bg-[#8B5CF6]/12 text-[#0B1A2D] dark:bg-[#8B5CF6]/20 dark:text-white border border-[#8B5CF6]/30'
                         : 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
                     }`}
                   >
@@ -972,7 +972,7 @@ export const ContextualDashboard: React.FC = () => {
                         order.status === 'Enviado'
                           ? 'bg-[#B7F229]/25 text-[#0B1A2D] dark:text-[#B7F229]'
                           : order.status === 'Pendiente envío'
-                            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                            ? 'bg-[#8B5CF6]/12 text-[#0B1A2D] border border-[#8B5CF6]/30 dark:bg-[#8B5CF6]/20 dark:text-white dark:border-[#8B5CF6]/40'
                             : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
                       }`}
                     >
@@ -1091,7 +1091,7 @@ export const ContextualDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateAdmin('tournaments', '/gestion/torneos')}
-              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:bg-[#a6df17] active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#a3dd1c] transition cursor-pointer whitespace-nowrap"
+              className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#B7F229] hover:brightness-95 active:scale-[0.98] text-[#0B1A2D] font-bold text-[14px] shadow-2xs border border-[#B7F229] transition cursor-pointer whitespace-nowrap"
             >
               <Trophy className="w-4 h-4 shrink-0" />
               <span>Competiciones</span>
@@ -1215,7 +1215,7 @@ export const ContextualDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateAdmin('invoicing', '/gestion/facturacion')}
-              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-white/25 transition cursor-pointer flex flex-col justify-between gap-3.5`}
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
@@ -1238,7 +1238,7 @@ export const ContextualDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateAdmin('courts_management', '/gestion/pistas')}
-              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-[#244369] transition cursor-pointer flex flex-col justify-between gap-3.5`}
+              className={`${ADMIN_CARD_CLASS} col-span-1 lg:col-span-3 p-5 sm:p-6 text-left hover:border-[#0B1A2D]/30 dark:hover:border-white/25 transition cursor-pointer flex flex-col justify-between gap-3.5`}
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
