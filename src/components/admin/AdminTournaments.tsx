@@ -907,6 +907,10 @@ export const AdminTournaments: React.FC = () => {
   // Bracket display mode & snap scroll ref
   const [bracketViewMode, setBracketViewMode] = useState<'horizontal' | 'list'>('horizontal');
   const bracketScrollRef = useRef<HTMLDivElement>(null);
+  const nonElimScrollRef = useRef<HTMLDivElement>(null);
+  const [activeRoundIndex, setActiveRoundIndex] = useState<number>(0);
+  const programmaticScrollUntilRef = useRef<number>(0);
+  const [mobileBracketColWidth, setMobileBracketColWidth] = useState<number | null>(null);
   const detailHeroHeadingRef = useRef<HTMLHeadingElement>(null);
   const detailOwnerRef = useRef<symbol | null>(null);
   if (!detailOwnerRef.current) detailOwnerRef.current = Symbol('AdminTournamentsDetail');
@@ -1867,14 +1871,107 @@ export const AdminTournaments: React.FC = () => {
 
   const realTotalPairs = tournamentPairs.length;
 
+  useLayoutEffect(() => {
+    setActiveRoundIndex(0);
+    programmaticScrollUntilRef.current = 0;
+    const resetInstant = (el: HTMLDivElement | null) => {
+      if (!el) return;
+      const prev = el.style.scrollBehavior;
+      el.style.scrollBehavior = 'auto';
+      el.scrollLeft = 0;
+      el.style.scrollBehavior = prev;
+    };
+    resetInstant(bracketScrollRef.current);
+    resetInstant(nonElimScrollRef.current);
+  }, [selectedTournament?.id, activeCategoryName, bracketViewMode, detailSubTab]);
+
+  useLayoutEffect(() => {
+    const updateWidth = () => {
+      const el = bracketScrollRef.current || nonElimScrollRef.current;
+      if (!el || typeof window === 'undefined' || window.innerWidth >= 640) {
+        setMobileBracketColWidth((prev) => (prev === null ? prev : null));
+        return;
+      }
+      const computed = Math.max(240, Math.floor(el.clientWidth - 32));
+      setMobileBracketColWidth((prev) => (prev === computed ? prev : computed));
+    };
+
+    updateWidth();
+    const el = bracketScrollRef.current || nonElimScrollRef.current;
+    let ro: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateWidth);
+      ro.observe(el);
+    }
+    window.addEventListener('resize', updateWidth);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', updateWidth);
+    };
+  }, [
+    isDetailView,
+    detailSubTab,
+    bracketViewMode,
+    activeCategoryName,
+    selectedTournament?.id,
+    filteredCategoryBrackets.length,
+  ]);
+
   const scrollBracketToRound = (roundIndex: number) => {
+    setActiveRoundIndex(roundIndex);
     const container = bracketScrollRef.current;
     if (!container) return;
-    const cols = container.querySelectorAll<HTMLElement>('[data-round-col]');
+    const cols = Array.from(container.querySelectorAll<HTMLElement>('[data-round-col]'));
     const target = cols[roundIndex];
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    if (!target) return;
+
+    programmaticScrollUntilRef.current = Date.now() + 550;
+    const containerRect = container.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    let targetLeft = targetRect.left - containerRect.left + container.scrollLeft;
+    if (isMobile) {
+      targetLeft -= Math.max(0, (container.clientWidth - targetRect.width) / 2);
     }
+    targetLeft = Math.min(maxScroll, Math.max(0, targetLeft));
+    container.scrollTo({ left: targetLeft, behavior: 'smooth' });
+  };
+
+  const handleBracketScroll = () => {
+    if (Date.now() < programmaticScrollUntilRef.current) return;
+    const container = bracketScrollRef.current;
+    if (!container) return;
+    const cols = Array.from(container.querySelectorAll<HTMLElement>('[data-round-col]'));
+    if (cols.length === 0) return;
+
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    if (maxScroll <= 4) return;
+
+    if (container.scrollLeft <= 12) {
+      setActiveRoundIndex((prev) => (prev === 0 ? prev : 0));
+      return;
+    }
+    if (maxScroll - container.scrollLeft <= 12) {
+      const lastIdx = cols.length - 1;
+      setActiveRoundIndex((prev) => (prev === lastIdx ? prev : lastIdx));
+      return;
+    }
+
+    const containerRect = container.getBoundingClientRect();
+    const containerCenter = containerRect.left + containerRect.width / 2;
+    let closestIdx = 0;
+    let minDist = Number.POSITIVE_INFINITY;
+    cols.forEach((col, idx) => {
+      const rect = col.getBoundingClientRect();
+      const colCenter = rect.left + rect.width / 2;
+      const dist = Math.abs(colCenter - containerCenter);
+      if (dist < minDist) {
+        minDist = dist;
+        closestIdx = idx;
+      }
+    });
+    setActiveRoundIndex((prev) => (prev === closestIdx ? prev : closestIdx));
   };
 
   return (
@@ -3080,12 +3177,31 @@ export const AdminTournaments: React.FC = () => {
                       )}
 
                       {groupedNonEliminationRounds.length > 0 && (
-                        <div className={bracketViewMode === 'horizontal' ? 'flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2' : 'grid grid-cols-1 md:grid-cols-2 gap-4'}>
-                          {groupedNonEliminationRounds.map(({ roundName, matches }) => (
-                            <div
-                              key={roundName}
-                              className={`${bracketViewMode === 'horizontal' ? 'w-[300px] sm:w-80 shrink-0 snap-center sm:snap-start' : ''} space-y-2.5`}
-                            >
+                        <div
+                          ref={nonElimScrollRef}
+                          className={
+                            bracketViewMode === 'horizontal'
+                              ? 'overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-0 pb-2 -mx-4 sm:mx-0'
+                              : ''
+                          }
+                        >
+                          <div
+                            className={
+                              bracketViewMode === 'horizontal'
+                                ? 'inline-flex items-stretch gap-4 min-w-full px-4 sm:px-0'
+                                : 'grid grid-cols-1 md:grid-cols-2 gap-4'
+                            }
+                          >
+                            {groupedNonEliminationRounds.map(({ roundName, matches }) => (
+                              <div
+                                key={roundName}
+                                style={
+                                  bracketViewMode === 'horizontal' && mobileBracketColWidth
+                                    ? { width: `${mobileBracketColWidth}px` }
+                                    : undefined
+                                }
+                                className={`${bracketViewMode === 'horizontal' ? 'w-[calc(100vw-2rem)] sm:w-80 shrink-0 snap-center sm:snap-start' : ''} space-y-2.5`}
+                              >
                               <div className="pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
                                 <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
                                   {roundName}
@@ -3211,6 +3327,7 @@ export const AdminTournaments: React.FC = () => {
                               </div>
                             </div>
                           ))}
+                          </div>
                         </div>
                       )}
                     </div>
@@ -3236,6 +3353,8 @@ export const AdminTournaments: React.FC = () => {
                           <AdminHorizontalScroll
                             fadeSurface="page"
                             bleedOnMobile
+                            activeKey={activeRoundIndex}
+                            className="sm:min-w-0"
                             trackClassName="flex items-center gap-2"
                           >
                             {[
@@ -3246,8 +3365,11 @@ export const AdminTournaments: React.FC = () => {
                               <button
                                 key={label}
                                 type="button"
+                                aria-pressed={activeRoundIndex === idx}
                                 onClick={() => scrollBracketToRound(idx)}
-                                className={`${ADMIN_CHIP_BASE} ${ADMIN_CHIP_INACTIVE}`}
+                                className={`${ADMIN_CHIP_BASE} ${
+                                  activeRoundIndex === idx ? ADMIN_CHIP_ACTIVE : ADMIN_CHIP_INACTIVE
+                                }`}
                               >
                                 {label}
                               </button>
@@ -3258,17 +3380,19 @@ export const AdminTournaments: React.FC = () => {
                         {/* Contenedor horizontal con scroll-snap por ronda directamente sobre el fondo de página */}
                         <div
                           ref={bracketScrollRef}
-                          className="overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 -mx-4 px-4 sm:mx-0 sm:px-0"
+                          onScroll={handleBracketScroll}
+                          className="overflow-x-auto snap-x snap-mandatory scroll-smooth scroll-px-4 sm:scroll-px-0 pb-3 -mx-4 sm:mx-0"
                         >
-                          <div className="inline-flex items-stretch gap-4 sm:gap-5 min-w-full py-1">
+                          <div className="inline-flex items-stretch gap-4 sm:gap-5 min-w-full px-4 sm:px-0 py-1">
                             {/* 1. CUARTOS DE FINAL */}
                             {cuartosMatches.length > 0 && (
                               <>
                                 <div
                                   data-round-col
-                                  className="w-[296px] sm:w-[310px] shrink-0 snap-center sm:snap-start flex flex-col space-y-3"
+                                  style={mobileBracketColWidth ? { width: `${mobileBracketColWidth}px` } : undefined}
+                                  className="w-[calc(100vw-2rem)] sm:w-[310px] shrink-0 snap-center sm:snap-start flex flex-col space-y-3"
                                 >
-                                  <div className="pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
+                                  <div className="min-h-[28px] pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
                                     <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
                                       Cuartos de final
                                     </span>
@@ -3417,9 +3541,10 @@ export const AdminTournaments: React.FC = () => {
                               <>
                                 <div
                                   data-round-col
-                                  className="w-[296px] sm:w-[310px] shrink-0 snap-center sm:snap-start flex flex-col space-y-3"
+                                  style={mobileBracketColWidth ? { width: `${mobileBracketColWidth}px` } : undefined}
+                                  className="w-[calc(100vw-2rem)] sm:w-[310px] shrink-0 snap-center sm:snap-start flex flex-col space-y-3"
                                 >
-                                  <div className="pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
+                                  <div className="min-h-[28px] pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
                                     <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
                                       Semifinales
                                     </span>
@@ -3561,13 +3686,13 @@ export const AdminTournaments: React.FC = () => {
                               </>
                             )}
 
-                            {/* 3. FINAL + CAMPEÓN CENTRADOS COMO BLOQUE DE CIERRE SIN HUECO VACÍO GRANDE */}
+                            {/* 3. FINAL + CAMPEÓN ALINEADOS ARRIBA COMO COLUMNA NORMAL SIN HUECO VACÍO */}
                             <div
                               data-round-col
-                              className="w-[300px] sm:w-[330px] shrink-0 snap-center sm:snap-start flex flex-col justify-center"
+                              style={mobileBracketColWidth ? { width: `${mobileBracketColWidth}px` } : undefined}
+                              className="w-[calc(100vw-2rem)] sm:w-[330px] shrink-0 snap-center sm:snap-start flex flex-col self-start space-y-3"
                             >
-                              <div className="my-auto space-y-3">
-                                <div className="pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
+                                <div className="min-h-[28px] pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
                                   <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5">
                                     <Trophy className="w-3.5 h-3.5" />
                                     <span>Final y Campeón</span>
@@ -3745,7 +3870,6 @@ export const AdminTournaments: React.FC = () => {
                                     </>
                                   )}
                                 </div>
-                              </div>
                             </div>
                           </div>
                         </div>
