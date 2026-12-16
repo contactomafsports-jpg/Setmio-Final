@@ -908,6 +908,30 @@ export const AdminTournaments: React.FC = () => {
   const [bracketViewMode, setBracketViewMode] = useState<'horizontal' | 'list'>('horizontal');
   const bracketScrollRef = useRef<HTMLDivElement>(null);
   const nonElimScrollRef = useRef<HTMLDivElement>(null);
+  const cuartosBodyRef = useRef<HTMLDivElement>(null);
+  const semiHeaderRef = useRef<HTMLDivElement>(null);
+  const semiBodyRef = useRef<HTMLDivElement>(null);
+  const finalHeaderRef = useRef<HTMLDivElement>(null);
+  const finalBodyRef = useRef<HTMLDivElement>(null);
+  const [bracketOffsets, setBracketOffsets] = useState<{
+    semiTops: number[];
+    finalTop: number;
+    qConn0Top: number;
+    qConn0Height: number;
+    qConn1Gap: number;
+    qConn1Height: number;
+    sConnTop: number;
+    sConnHeight: number;
+  }>({
+    semiTops: [],
+    finalTop: 12,
+    qConn0Top: 0,
+    qConn0Height: 0,
+    qConn1Gap: 0,
+    qConn1Height: 0,
+    sConnTop: 0,
+    sConnHeight: 0,
+  });
   const [activeRoundIndex, setActiveRoundIndex] = useState<number>(0);
   const programmaticScrollUntilRef = useRef<number>(0);
   const [mobileBracketColWidth, setMobileBracketColWidth] = useState<number | null>(null);
@@ -1915,6 +1939,155 @@ export const AdminTournaments: React.FC = () => {
     activeCategoryName,
     selectedTournament?.id,
     filteredCategoryBrackets.length,
+  ]);
+
+  useLayoutEffect(() => {
+    const computeOffsets = () => {
+      if (!isDetailView || detailSubTab !== 'cuadros' || bracketViewMode !== 'horizontal') return;
+      const fHeader = finalHeaderRef.current;
+      const fBody = finalBodyRef.current;
+      if (!fHeader || !fBody) return;
+
+      const sHeader = semiHeaderRef.current;
+      const cBody = cuartosBodyRef.current;
+      const sBody = semiBodyRef.current;
+
+      const cuartosCards = cBody
+        ? Array.from(cBody.querySelectorAll<HTMLElement>('[data-cuartos-card]'))
+        : [];
+      const semiCards = sBody
+        ? Array.from(sBody.querySelectorAll<HTMLElement>('[data-semi-card]'))
+        : [];
+      const finalCard =
+        fBody.querySelector<HTMLElement>('[data-final-card]') ||
+        (fBody.firstElementChild as HTMLElement | null);
+
+      const fHeaderRect = fHeader.getBoundingClientRect();
+      const sHeaderRect = sHeader?.getBoundingClientRect();
+      const colTopY = sHeaderRect ? sHeaderRect.top : fHeaderRect.top;
+
+      // 1. Posicionar cada semifinal en el punto medio de los dos partidos de cuartos que la alimentan
+      const semiTops: number[] = [];
+      const semiCentersY: number[] = [];
+      if (sHeaderRect && semiCards.length > 0) {
+        let sCurY = sHeaderRect.bottom;
+        semiCards.forEach((sCard, idx) => {
+          const sH = sCard.getBoundingClientRect().height;
+          const minGap = idx === 0 ? 12 : 16;
+          let marginTop = minGap;
+
+          if (cuartosCards.length >= 2) {
+            const qA = cuartosCards[idx * 2];
+            const qB = cuartosCards[idx * 2 + 1];
+            if (qA && qB) {
+              const rA = qA.getBoundingClientRect();
+              const rB = qB.getBoundingClientRect();
+              const targetCenterY = (rA.top + rA.height / 2 + (rB.top + rB.height / 2)) / 2;
+              marginTop = Math.max(minGap, Math.round(targetCenterY - sH / 2 - sCurY));
+            } else if (qA) {
+              const rA = qA.getBoundingClientRect();
+              const targetCenterY = rA.top + rA.height / 2;
+              marginTop = Math.max(minGap, Math.round(targetCenterY - sH / 2 - sCurY));
+            }
+          }
+
+          semiTops.push(marginTop);
+          const actualTopY = sCurY + marginTop;
+          semiCentersY.push(actualTopY + sH / 2);
+          sCurY = actualTopY + sH;
+        });
+      }
+
+      // 2. Centrar la tarjeta de la Final en el punto medio entre los centros de las Semifinales (nunca contra Cuartos)
+      const fH = finalCard ? finalCard.getBoundingClientRect().height : 0;
+      let finalTop = 12;
+      if (semiCentersY.length >= 2) {
+        const semiMidY = (semiCentersY[0] + semiCentersY[semiCentersY.length - 1]) / 2;
+        finalTop = Math.max(12, Math.round(semiMidY - fHeaderRect.bottom - fH / 2));
+      } else if (semiCentersY.length === 1) {
+        finalTop = Math.max(12, Math.round(semiCentersY[0] - fHeaderRect.bottom - fH / 2));
+      }
+
+      // 3. Alinear conectores de escritorio con los centros exactos
+      let qConn0Top = 0;
+      let qConn0Height = 0;
+      let qConn1Gap = 0;
+      let qConn1Height = 0;
+      if (cuartosCards.length >= 2) {
+        const r0 = cuartosCards[0].getBoundingClientRect();
+        const r1 = cuartosCards[1].getBoundingClientRect();
+        const y0 = r0.top + r0.height / 2;
+        const y1 = r1.top + r1.height / 2;
+        qConn0Top = Math.max(0, Math.round(y0 - colTopY));
+        qConn0Height = Math.max(24, Math.round(y1 - y0));
+
+        if (cuartosCards.length >= 4) {
+          const r2 = cuartosCards[2].getBoundingClientRect();
+          const r3 = cuartosCards[3].getBoundingClientRect();
+          const y2 = r2.top + r2.height / 2;
+          const y3 = r3.top + r3.height / 2;
+          qConn1Gap = Math.max(12, Math.round(y2 - y1));
+          qConn1Height = Math.max(24, Math.round(y3 - y2));
+        }
+      }
+
+      let sConnTop = 0;
+      let sConnHeight = 0;
+      if (semiCentersY.length >= 2) {
+        sConnTop = Math.max(0, Math.round(semiCentersY[0] - colTopY));
+        sConnHeight = Math.max(24, Math.round(semiCentersY[semiCentersY.length - 1] - semiCentersY[0]));
+      }
+
+      setBracketOffsets((prev) => {
+        const sameSemi =
+          prev.semiTops.length === semiTops.length &&
+          prev.semiTops.every((v, i) => v === semiTops[i]);
+        if (
+          sameSemi &&
+          prev.finalTop === finalTop &&
+          prev.qConn0Top === qConn0Top &&
+          prev.qConn0Height === qConn0Height &&
+          prev.qConn1Gap === qConn1Gap &&
+          prev.qConn1Height === qConn1Height &&
+          prev.sConnTop === sConnTop &&
+          prev.sConnHeight === sConnHeight
+        ) {
+          return prev;
+        }
+        return {
+          semiTops,
+          finalTop,
+          qConn0Top,
+          qConn0Height,
+          qConn1Gap,
+          qConn1Height,
+          sConnTop,
+          sConnHeight,
+        };
+      });
+    };
+
+    computeOffsets();
+    const scrollEl = bracketScrollRef.current;
+    let ro: ResizeObserver | null = null;
+    if (scrollEl && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(computeOffsets);
+      ro.observe(scrollEl);
+    }
+    window.addEventListener('resize', computeOffsets);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', computeOffsets);
+    };
+  }, [
+    isDetailView,
+    detailSubTab,
+    bracketViewMode,
+    activeCategoryName,
+    selectedTournament?.id,
+    filteredCategoryBrackets,
+    mobileBracketColWidth,
+    isSidebarCollapsed,
   ]);
 
   const scrollBracketToRound = (roundIndex: number) => {
@@ -3390,7 +3563,7 @@ export const AdminTournaments: React.FC = () => {
                                 <div
                                   data-round-col
                                   style={mobileBracketColWidth ? { width: `${mobileBracketColWidth}px` } : undefined}
-                                  className="w-[calc(100vw-2rem)] sm:w-[310px] shrink-0 snap-center sm:snap-start flex flex-col space-y-3"
+                                  className="w-[calc(100vw-2rem)] sm:w-[310px] shrink-0 snap-center sm:snap-start flex flex-col"
                                 >
                                   <div className="min-h-[28px] pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
                                     <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
@@ -3401,7 +3574,7 @@ export const AdminTournaments: React.FC = () => {
                                     </span>
                                   </div>
 
-                                  <div className="space-y-3 flex-1 flex flex-col justify-around">
+                                  <div ref={cuartosBodyRef} className="mt-3 space-y-3 flex flex-col">
                                     {cuartosMatches.map((m) => {
                                       const st = normalizeMatchStatus(m);
                                       const matchDateLabel = formatMatchDateTimeEs(
@@ -3413,6 +3586,7 @@ export const AdminTournaments: React.FC = () => {
                                       return (
                                         <div
                                           key={m.id}
+                                          data-cuartos-card
                                           onClick={() => setSelectedBracketMatchForDetail(m)}
                                           className={`p-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border transition-all cursor-pointer group shadow-2xs space-y-2.5 ${
                                             st === 'live'
@@ -3529,22 +3703,48 @@ export const AdminTournaments: React.FC = () => {
                                   </div>
                                 </div>
 
-                                <div className="w-5 shrink-0 hidden sm:flex flex-col justify-around py-14 opacity-60">
-                                  <div className="h-36 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/40 rounded-r-2xl" />
-                                  <div className="h-36 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/40 rounded-r-2xl" />
+                                <div className="w-5 shrink-0 hidden sm:flex flex-col opacity-60">
+                                  {bracketOffsets.qConn0Height > 0 ? (
+                                    <>
+                                      <div
+                                        style={{
+                                          marginTop: `${bracketOffsets.qConn0Top}px`,
+                                          height: `${bracketOffsets.qConn0Height}px`,
+                                        }}
+                                        className="border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/40 rounded-r-2xl"
+                                      />
+                                      {bracketOffsets.qConn1Height > 0 && (
+                                        <div
+                                          style={{
+                                            marginTop: `${bracketOffsets.qConn1Gap}px`,
+                                            height: `${bracketOffsets.qConn1Height}px`,
+                                          }}
+                                          className="border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/40 rounded-r-2xl"
+                                        />
+                                      )}
+                                    </>
+                                  ) : (
+                                    <div className="flex-1 flex flex-col justify-around py-14">
+                                      <div className="h-36 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/40 rounded-r-2xl" />
+                                      <div className="h-36 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/40 rounded-r-2xl" />
+                                    </div>
+                                  )}
                                 </div>
                               </>
                             )}
 
-                            {/* 2. SEMIFINALES */}
+                            {/* 2. SEMIFINALES (cada semifinal centrada entre sus 2 cuartos) */}
                             {semiMatches.length > 0 && (
                               <>
                                 <div
                                   data-round-col
                                   style={mobileBracketColWidth ? { width: `${mobileBracketColWidth}px` } : undefined}
-                                  className="w-[calc(100vw-2rem)] sm:w-[310px] shrink-0 snap-center sm:snap-start flex flex-col space-y-3"
+                                  className="w-[calc(100vw-2rem)] sm:w-[310px] shrink-0 snap-center sm:snap-start flex flex-col self-start"
                                 >
-                                  <div className="min-h-[28px] pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
+                                  <div
+                                    ref={semiHeaderRef}
+                                    className="min-h-[28px] pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1"
+                                  >
                                     <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229]">
                                       Semifinales
                                     </span>
@@ -3553,8 +3753,8 @@ export const AdminTournaments: React.FC = () => {
                                     </span>
                                   </div>
 
-                                  <div className="space-y-4 flex-1 flex flex-col justify-around py-3">
-                                    {semiMatches.map((m) => {
+                                  <div ref={semiBodyRef} className="flex flex-col">
+                                    {semiMatches.map((m, idx) => {
                                       const st = normalizeMatchStatus(m);
                                       const matchDateLabel = formatMatchDateTimeEs(
                                         m.scheduledTime,
@@ -3565,6 +3765,10 @@ export const AdminTournaments: React.FC = () => {
                                       return (
                                         <div
                                           key={m.id}
+                                          data-semi-card
+                                          style={{
+                                            marginTop: `${bracketOffsets.semiTops[idx] ?? (idx === 0 ? 12 : 16)}px`,
+                                          }}
                                           onClick={() => setSelectedBracketMatchForDetail(m)}
                                           className={`p-3.5 rounded-[20px] bg-white dark:bg-[#0E2239] border transition-all cursor-pointer group shadow-2xs space-y-2.5 ${
                                             st === 'live'
@@ -3680,34 +3884,54 @@ export const AdminTournaments: React.FC = () => {
                                   </div>
                                 </div>
 
-                                <div className="w-5 shrink-0 hidden sm:flex flex-col justify-center py-20 opacity-60">
-                                  <div className="h-52 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/45 rounded-r-2xl" />
+                                <div className="w-5 shrink-0 hidden sm:flex flex-col opacity-60">
+                                  {bracketOffsets.sConnHeight > 0 ? (
+                                    <div
+                                      style={{
+                                        marginTop: `${bracketOffsets.sConnTop}px`,
+                                        height: `${bracketOffsets.sConnHeight}px`,
+                                      }}
+                                      className="border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/45 rounded-r-2xl"
+                                    />
+                                  ) : (
+                                    <div className="flex-1 flex flex-col justify-center py-20">
+                                      <div className="h-52 border-r-2 border-t-2 border-b-2 border-[#0B1A2D]/25 dark:border-[#B7F229]/45 rounded-r-2xl" />
+                                    </div>
+                                  )}
                                 </div>
                               </>
                             )}
 
-                            {/* 3. FINAL + CAMPEÓN ALINEADOS ARRIBA COMO COLUMNA NORMAL SIN HUECO VACÍO */}
+                            {/* 3. FINAL + CAMPEÓN: cabecera arriba a la misma altura, tarjeta Final centrada entre las Semifinales y Campeón debajo */}
                             <div
                               data-round-col
                               style={mobileBracketColWidth ? { width: `${mobileBracketColWidth}px` } : undefined}
-                              className="w-[calc(100vw-2rem)] sm:w-[330px] shrink-0 snap-center sm:snap-start flex flex-col self-start space-y-3"
+                              className="w-[calc(100vw-2rem)] sm:w-[330px] shrink-0 snap-center sm:snap-start flex flex-col self-start"
                             >
-                                <div className="min-h-[28px] pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1">
-                                  <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5">
-                                    <Trophy className="w-3.5 h-3.5" />
-                                    <span>Final y Campeón</span>
-                                  </span>
-                                  <span
-                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                      finalCompletedWinner
-                                        ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
-                                        : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
-                                    }`}
-                                  >
-                                    {finalCompletedWinner ? 'Resuelta' : 'Oficial'}
-                                  </span>
-                                </div>
+                              <div
+                                ref={finalHeaderRef}
+                                className="min-h-[28px] pb-2 border-b border-[#E5E7EB] dark:border-[#1A314D] flex items-center justify-between text-xs px-1"
+                              >
+                                <span className="font-extrabold uppercase tracking-wider text-[#0B1A2D] dark:text-[#B7F229] flex items-center gap-1.5">
+                                  <Trophy className="w-3.5 h-3.5" />
+                                  <span>Final y Campeón</span>
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                    finalCompletedWinner
+                                      ? 'bg-[#B7F229]/25 dark:bg-[#B7F229]/15 text-[#0B1A2D] dark:text-[#B7F229]'
+                                      : 'bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-300 border border-[#E5E7EB] dark:border-[#1A314D]'
+                                  }`}
+                                >
+                                  {finalCompletedWinner ? 'Resuelta' : 'Oficial'}
+                                </span>
+                              </div>
 
+                              <div
+                                ref={finalBodyRef}
+                                style={{ marginTop: `${bracketOffsets.finalTop}px` }}
+                                className="space-y-3"
+                              >
                                 {finalMatches.map((m) => {
                                   const st = normalizeMatchStatus(m);
                                   const matchDateLabel = formatMatchDateTimeEs(
@@ -3719,6 +3943,7 @@ export const AdminTournaments: React.FC = () => {
                                   return (
                                     <div
                                       key={m.id}
+                                      data-final-card
                                       onClick={() => setSelectedBracketMatchForDetail(m)}
                                       className={`w-full p-4 rounded-[20px] bg-white dark:bg-[#0E2239] border shadow-xs space-y-3 cursor-pointer group transition-all ${
                                         st === 'live'
@@ -3870,6 +4095,7 @@ export const AdminTournaments: React.FC = () => {
                                     </>
                                   )}
                                 </div>
+                              </div>
                             </div>
                           </div>
                         </div>
