@@ -825,6 +825,17 @@ export type AdminTab =
   | 'edit_booking'
   | 'new_staff';
 
+export type AllBookingsDatePreset = 'today' | 'tomorrow' | 'week' | 'custom';
+
+export interface AllBookingsFilterState {
+  searchTerm: string;
+  courtFilter: string;
+  statusFilter: string;
+  paymentFilter: string;
+  datePreset: AllBookingsDatePreset;
+  customDate: string;
+}
+
 export interface BookingDraft {
   date?: string;
   time?: string;
@@ -1130,6 +1141,8 @@ interface AppContextType {
   setAgendaScrollY: (scrollY: number) => void;
   shouldRestoreAgendaScroll: boolean;
   setShouldRestoreAgendaScroll: (val: boolean) => void;
+  allBookingsFilters: AllBookingsFilterState;
+  setAllBookingsFilters: React.Dispatch<React.SetStateAction<AllBookingsFilterState>>;
 
   // Booking detail / edit / admin panel navigation & unified form sheets
   selectedBookingId: string | null;
@@ -1559,6 +1572,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [agendaDate, setAgendaDate] = useState<string>(() => getTodayIso());
   const [agendaScrollY, setAgendaScrollY] = useState<number>(0);
   const [shouldRestoreAgendaScroll, setShouldRestoreAgendaScroll] = useState<boolean>(false);
+  const [allBookingsFilters, setAllBookingsFilters] = useState<AllBookingsFilterState>(() => {
+    const todayIso = getTodayIso();
+    try {
+      const raw = typeof window !== 'undefined' ? window.sessionStorage.getItem('setmio_all_bookings_filters_v1') : null;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const rawPreset = parsed?.datePreset;
+        const validPreset: AllBookingsDatePreset =
+          rawPreset === 'tomorrow' || rawPreset === 'week' || rawPreset === 'custom' ? rawPreset : 'today';
+        return {
+          searchTerm: typeof parsed?.searchTerm === 'string' ? parsed.searchTerm : '',
+          courtFilter: typeof parsed?.courtFilter === 'string' ? parsed.courtFilter : 'all',
+          statusFilter: typeof parsed?.statusFilter === 'string' ? parsed.statusFilter : 'all',
+          paymentFilter: typeof parsed?.paymentFilter === 'string' ? parsed.paymentFilter : 'all',
+          datePreset: validPreset,
+          customDate: typeof parsed?.customDate === 'string' && parsed.customDate ? parsed.customDate : todayIso,
+        };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return {
+      searchTerm: '',
+      courtFilter: 'all',
+      statusFilter: 'all',
+      paymentFilter: 'all',
+      datePreset: 'today',
+      customDate: todayIso,
+    };
+  });
+  useEffect(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem('setmio_all_bookings_filters_v1', JSON.stringify(allBookingsFilters));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [allBookingsFilters]);
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(() => ('bookingId' in initialRoute && initialRoute.bookingId ? initialRoute.bookingId : null));
   const [bookingReturnTab, setBookingReturnTab] = useState<AdminTab>('agenda');
   const [isAdminPanelOpen, setIsAdminPanelOpen] = useState<boolean>(false);
@@ -4742,6 +4794,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setAgendaScrollY,
         shouldRestoreAgendaScroll,
         setShouldRestoreAgendaScroll,
+        allBookingsFilters,
+        setAllBookingsFilters,
 
         selectedBookingId,
         setSelectedBookingId,
