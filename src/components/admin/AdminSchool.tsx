@@ -2983,9 +2983,10 @@ export const AdminSchool: React.FC = () => {
           />
 
           <AdminKPIStrip
+            mobileColumns={3}
             items={[
               {
-                label: 'Cursos y clases',
+                label: 'Cursos',
                 value: venueScopedGroups.length,
                 hint: isAllVenues ? 'Todas las sedes' : realVenues.find((v) => v.id === effectiveVenueId)?.shortName || 'Sede activa',
                 icon: GraduationCap,

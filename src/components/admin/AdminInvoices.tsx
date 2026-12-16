@@ -424,33 +424,37 @@ export const AdminInvoices: React.FC = () => {
       <AdminKPIStrip
         items={[
           {
-            label: 'Total Facturado',
+            label: 'Total facturado',
             value: formatEuro(totalInvoiced),
-            hint: formatQuantity(venueScopedInvoices.length, 'factura emitida', 'facturas emitidas'),
+            hint: formatQuantity(venueScopedInvoices.length, 'factura', 'facturas'),
+            icon: Receipt,
           },
           {
-            label: 'Cobros Realizados',
+            label: 'Cobrado',
             value: formatEuro(totalPaid),
             hint: `Efectividad ${Math.round((totalPaid / (totalInvoiced || 1)) * 100)}%`,
-            tone: 'delta',
+            icon: CheckCircle2,
+            accent: true,
           },
           {
-            label: 'Pendiente de Cobro',
+            label: 'Pendiente',
             value: formatEuro(totalPending),
-            hint: 'Transferencias / mostrador',
-            tone: totalPending > 0 ? 'alert' : 'neutral',
+            hint: totalPending > 0 ? 'Por liquidar' : 'Sin pendientes',
+            icon: totalPending > 0 ? AlertTriangle : Clock,
+            alert: totalPending > 0,
           },
           isSpainClub
             ? {
-                label: 'Cumplimiento AEAT',
+                label: 'Veri*factu AEAT',
                 value: `${venueScopedInvoices.length - pendingVerifactuCount} / ${venueScopedInvoices.length}`,
                 hint: 'Huella SHA-256',
-                tone: pendingVerifactuCount > 0 ? 'alert' : 'delta',
+                icon: ShieldCheck,
               }
             : {
-                label: 'Ticket Medio',
+                label: 'Ticket medio',
                 value: formatEuro(totalInvoiced / (venueScopedInvoices.length || 1)),
-                hint: 'Media por factura',
+                hint: 'Media factura',
+                icon: Wallet,
               },
         ]}
       />

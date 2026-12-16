@@ -18,6 +18,7 @@ import {
   SlidersHorizontal,
   Eye,
   EyeOff,
+  Euro,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -605,25 +606,27 @@ export const AdminCourtsManagement: React.FC<AdminCourtsManagementProps> = ({
           {
             label: 'Pistas activas',
             value: venueCourts.length,
-            hint: isAllVenuesSelected ? 'Todas las sedes' : activeVenueObj?.shortName || '100% operativas',
-            tone: 'delta',
+            hint: isAllVenuesSelected ? 'Todas las sedes' : activeVenueObj?.shortName || 'Operativas',
+            icon: Building2,
           },
           {
             label: 'Tarifa media',
             value: `${formatEuro(avgRate)}/h`,
             hint: 'Por sesión',
+            icon: Euro,
           },
           {
             label: 'Iluminación IoT',
             value: `${activeLightsCount}/${venueCourts.length}`,
             hint: 'Focos Shelly',
-            tone: activeLightsCount > 0 ? 'accent' : 'neutral',
+            icon: Zap,
+            accent: true,
           },
           {
             label: 'Accesos',
             value: 'Salto KS',
             hint: 'PIN dinámico',
-            tone: 'delta',
+            icon: KeyRound,
           },
         ]}
       />

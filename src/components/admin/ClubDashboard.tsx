@@ -500,6 +500,7 @@ export const ClubDashboard: React.FC = () => {
             hint={`${occupiedCourtsCount}/${totalCourtsCount} pistas activas · En vivo`}
             icon={Activity}
             accent
+            darkFeatured
             progressPercent={occupancyPercentage}
             size="standard"
             onClick={() => navigateAdmin('agenda', '/gestion/reservas')}

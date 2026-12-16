@@ -939,6 +939,8 @@ export interface AdminKPICardProps {
   hint?: string;
   icon?: LucideIcon;
   accent?: boolean;
+  alert?: boolean;
+  darkFeatured?: boolean;
   progressPercent?: number;
   size?: 'compact' | 'standard';
   onClick?: () => void;
@@ -951,6 +953,8 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
   hint,
   icon: Icon,
   accent = false,
+  alert = false,
+  darkFeatured = false,
   progressPercent,
   size = 'compact',
   onClick,
@@ -962,25 +966,33 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
     isStandard
       ? 'rounded-[18px] sm:rounded-[20px] px-3.5 py-3 sm:p-4'
       : 'rounded-[18px] sm:rounded-[20px] px-2 py-2 sm:px-4 sm:py-3.5',
-    'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs',
+    darkFeatured
+      ? 'bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#B7F229]/30 shadow-2xs'
+      : 'bg-white dark:bg-[#0E2239] border border-[#E5E7EB] dark:border-[#1A314D] shadow-2xs',
     onClick
-      ? 'cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-[#64748B]/60 active:scale-[0.99]'
+      ? darkFeatured
+        ? 'cursor-pointer hover:border-[#B7F229]/50 active:scale-[0.99]'
+        : 'cursor-pointer hover:border-[#0B1A2D]/30 dark:hover:border-[#64748B]/60 active:scale-[0.99]'
       : '',
     className,
   ]
     .filter(Boolean)
     .join(' ');
 
+  const chipColorClass = accent
+    ? 'bg-[#B7F229] text-[#0B1A2D]'
+    : alert
+      ? 'bg-[#0B1A2D] text-white dark:bg-white dark:text-[#0B1A2D]'
+      : darkFeatured
+        ? 'bg-white/15 text-white'
+        : 'bg-[#E5E7EB] text-[#0B1A2D] dark:bg-[#64748B]/25 dark:text-white';
+
   const content = (
     <>
       {Icon && (
         <div
           aria-hidden="true"
-          className={`w-7 h-7 rounded-[9px] flex items-center justify-center shrink-0 ${
-            accent
-              ? 'bg-[#B7F229] text-[#0B1A2D]'
-              : 'bg-[#E5E7EB] text-[#0B1A2D] dark:bg-[#64748B]/25 dark:text-white'
-          }`}
+          className={`w-7 h-7 rounded-[9px] flex items-center justify-center shrink-0 ${chipColorClass}`}
         >
           <Icon className="w-[15px] h-[15px]" strokeWidth={2} />
         </div>
@@ -988,9 +1000,11 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
 
       <div className={`${Icon ? (isStandard ? 'mt-2' : 'mt-1.5 sm:mt-2') : ''} min-w-0`}>
         <span
-          className={`block leading-[1.15] font-extrabold tabular-nums whitespace-nowrap text-[#0B1A2D] dark:text-white ${
+          className={`block leading-[1.15] font-extrabold tabular-nums whitespace-nowrap ${
+            darkFeatured ? 'text-white' : 'text-[#0B1A2D] dark:text-white'
+          } ${
             isStandard
-              ? 'text-[clamp(18px,4.6vw,22px)] sm:text-[23px]'
+              ? 'text-[clamp(16px,4.5vw,22px)] sm:text-[23px]'
               : 'text-[clamp(14px,3.8vw,19px)] sm:text-[21px]'
           }`}
         >
@@ -1000,7 +1014,9 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
 
       <div className="mt-1 flex-1 flex flex-col justify-between gap-0.5 min-w-0">
         <span
-          className={`font-bold uppercase text-[#64748B] dark:text-white/70 leading-[1.2] break-normal ${
+          className={`font-bold uppercase leading-[1.2] break-normal ${
+            darkFeatured ? 'text-white/75' : 'text-[#64748B] dark:text-white/70'
+          } ${
             isStandard
               ? 'text-[10px] sm:text-[10.5px] tracking-[0.03em] sm:tracking-wider'
               : 'text-[9.5px] sm:text-[10.5px] tracking-[0.015em] sm:tracking-wider'
@@ -1010,9 +1026,9 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
         </span>
         {hint && (
           <p
-            className={`leading-[1.2] font-medium text-[#64748B] dark:text-white/60 break-normal ${
-              isStandard ? 'text-[11px] sm:text-[11.5px]' : 'text-[10.5px] sm:text-[11.5px]'
-            }`}
+            className={`leading-[1.2] font-medium break-normal ${
+              darkFeatured ? 'text-white/70' : 'text-[#64748B] dark:text-white/60'
+            } ${isStandard ? 'text-[11px] sm:text-[11.5px]' : 'text-[10.5px] sm:text-[11.5px]'}`}
           >
             {hint}
           </p>
@@ -1021,7 +1037,11 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
 
       {typeof progressPercent === 'number' && (
         <div className="mt-auto pt-2.5">
-          <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-[#64748B]/20 overflow-hidden">
+          <div
+            className={`h-1.5 w-full rounded-full overflow-hidden ${
+              darkFeatured ? 'bg-white/15 dark:bg-[#64748B]/25' : 'bg-[#E5E7EB] dark:bg-[#64748B]/20'
+            }`}
+          >
             <div
               className="h-full rounded-full bg-[#B7F229] transition-all duration-300 motion-reduce:transition-none"
               style={{ width: `${Math.max(0, Math.min(100, progressPercent))}%` }}
@@ -1052,6 +1072,7 @@ export interface AdminKPIStripItem {
   tone?: AdminKPITone;
   icon?: LucideIcon;
   accent?: boolean;
+  alert?: boolean;
   progressPercent?: number;
   onClick?: () => void;
 }
@@ -1105,6 +1126,7 @@ export const AdminKPIStrip: React.FC<{
               hint={item.hint}
               icon={item.icon}
               accent={Boolean(item.accent ?? (item.tone === 'accent' || item.tone === 'highlight'))}
+              alert={Boolean(item.alert)}
               progressPercent={item.progressPercent}
               size={isBalancedThreeRow ? 'compact' : 'standard'}
               onClick={item.onClick}

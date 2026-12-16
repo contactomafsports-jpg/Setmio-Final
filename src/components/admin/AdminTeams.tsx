@@ -2182,23 +2182,26 @@ ${declined.map((p) => `• ${p.playerName}`).join('\n')}
       />
 
       <AdminKPIStrip
+        mobileColumns={3}
         items={[
           {
             label: 'Equipos',
             value: venueScopedTeams.length,
             hint: isAllVenues ? 'Todas las sedes' : 'Sede actual',
+            icon: Shield,
           },
           {
             label: 'Jugadores',
             value: totalVenuePlayers,
-            hint: 'Fichas federadas',
-            tone: 'delta',
+            hint: 'Federados',
+            icon: Users,
           },
           {
-            label: 'Convocatorias',
+            label: 'Próximos',
             value: upcomingCalloutsCount,
-            hint: 'Próximos encuentros',
-            tone: upcomingCalloutsCount > 0 ? 'accent' : 'neutral',
+            hint: 'Convocatorias',
+            icon: Calendar,
+            accent: upcomingCalloutsCount > 0,
           },
         ]}
       />

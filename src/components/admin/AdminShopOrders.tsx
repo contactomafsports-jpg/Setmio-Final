@@ -34,6 +34,8 @@ import {
   Trash2,
   Upload,
   Star,
+  Clock,
+  Euro,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -1635,23 +1637,26 @@ export const AdminShopOrders: React.FC<{
                 label: 'Facturación mes',
                 value: formatEuro(12450),
                 hint: '+18,4% vs anterior',
-                tone: 'delta',
+                icon: TrendingUp,
               },
               {
                 label: 'Ventas hoy',
                 value: formatEuro(680),
                 hint: '8 pedidos',
-                tone: 'accent',
+                icon: ShoppingBag,
+                accent: true,
               },
               {
                 label: 'Ticket medio',
                 value: formatEuro(87.6),
                 hint: 'Margen 42%',
+                icon: Percent,
               },
               {
                 label: 'Valor del stock',
                 value: formatEuro(totalCatalogValue),
                 hint: `${totalCatalogUnits} uds`,
+                icon: Package,
               },
             ]}
           />
@@ -1999,23 +2004,26 @@ export const AdminShopOrders: React.FC<{
                 label: 'Total pedidos',
                 value: String(venueScopedOrders.length),
                 hint: 'Tickets emitidos',
+                icon: Receipt,
               },
               {
-                label: 'Pendientes / prep.',
+                label: 'Pendientes',
                 value: String(pendingOrdersCount),
                 hint: 'Por entregar',
-                tone: pendingOrdersCount > 0 ? 'accent' : 'neutral',
+                icon: Clock,
+                accent: true,
               },
               {
                 label: 'Facturación',
                 value: formatEuro(venueOrdersRevenue),
                 hint: '100% cobrado',
-                tone: 'delta',
+                icon: Euro,
               },
               {
                 label: 'Ticket medio',
                 value: formatEuro(venueOrdersRevenue / (venueScopedOrders.length || 1)),
                 hint: 'Promedio compra',
+                icon: CreditCard,
               },
             ]}
           />

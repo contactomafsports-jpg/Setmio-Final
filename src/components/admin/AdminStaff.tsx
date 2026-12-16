@@ -1521,26 +1521,29 @@ export const AdminStaff: React.FC<{
                 label: 'Plantilla',
                 value: venueScopedStaff.length,
                 hint: formatQuantity(activeStaffCount, 'activo hoy', 'activos hoy'),
-                tone: 'delta',
+                icon: Users,
               },
               {
                 id: 'staff-coaches',
                 label: 'Profesores',
                 value: coachesCount,
                 hint: 'Docencia y competición',
+                icon: GraduationCap,
               },
               {
                 id: 'staff-shifts',
                 label: 'Turnos hoy',
                 value: todayShiftsCount,
                 hint: 'Cuadrante activo',
-                tone: 'accent',
+                icon: Clock,
+                accent: true,
               },
               {
                 id: 'staff-audit',
                 label: 'Auditoría',
                 value: totalAuditActionsCount,
                 hint: 'Trazabilidad activa',
+                icon: Shield,
               },
             ]}
           />
