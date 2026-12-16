@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import { CafeProduct, Booking } from '../../types/database';
 import {
@@ -40,6 +41,7 @@ import {
   Share2,
   Euro,
   Layers,
+  Play,
 } from 'lucide-react';
 import { AdminSectionHeader } from './AdminSectionHeader';
 import {
@@ -469,6 +471,504 @@ export const NewCafeProductSheet: React.FC<NewCafeProductSheetProps> = ({ isOpen
       </form>
     </AdminFormSheet>
   );
+};
+
+interface CafeProductMediaItem {
+  url: string;
+  type: 'image' | 'video';
+}
+
+type CafeProductExtended = CafeProduct & {
+  unit?: string;
+  iva?: number;
+  vat?: number;
+  taxRate?: number;
+  sku?: string;
+  reference?: string;
+  code?: string;
+  images?: Array<string | { url: string; type?: 'image' | 'video' }>;
+  media?: Array<{ url: string; type?: 'image' | 'video' }>;
+  videoUrl?: string;
+};
+
+interface CafeProductDetailSheetProps {
+  product: CafeProduct | null;
+  venueLabel?: string;
+  onClose: () => void;
+  onEdit: (product: CafeProduct) => void;
+  onDelete: (product: CafeProduct) => void;
+}
+
+const CafeProductDetailSheet: React.FC<CafeProductDetailSheetProps> = ({
+  product,
+  venueLabel,
+  onClose,
+  onEdit,
+  onDelete,
+}) => {
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
+  const [failedMediaUrls, setFailedMediaUrls] = useState<Record<string, boolean>>({});
+  const [isFullscreenMediaOpen, setIsFullscreenMediaOpen] = useState(false);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const touchStartYRef = useRef<number | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
+  const canSwipeSheetRef = useRef(false);
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setActiveMediaIndex(0);
+    setFailedMediaUrls({});
+    setIsFullscreenMediaOpen(false);
+    setDragOffsetY(0);
+    setIsDragging(false);
+    touchStartYRef.current = null;
+    touchStartXRef.current = null;
+  }, [product?.id]);
+
+  useEffect(() => {
+    if (!product) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isFullscreenMediaOpen) {
+          setIsFullscreenMediaOpen(false);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [product, isFullscreenMediaOpen, onClose]);
+
+  const extendedProduct = product as CafeProductExtended | null;
+
+  const mediaItems = useMemo<CafeProductMediaItem[]>(() => {
+    if (!extendedProduct) return [];
+    const collected: CafeProductMediaItem[] = [];
+    const seen = new Set<string>();
+
+    const pushMedia = (rawUrl?: string, type: 'image' | 'video' = 'image') => {
+      const clean = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+      if (!clean || seen.has(clean)) return;
+      seen.add(clean);
+      const inferredType: 'image' | 'video' =
+        type === 'video' || /\.(mp4|webm|ogg)(\?|$)/i.test(clean) ? 'video' : 'image';
+      collected.push({ url: clean, type: inferredType });
+    };
+
+    pushMedia(extendedProduct.imageUrl, 'image');
+
+    if (Array.isArray(extendedProduct.images)) {
+      extendedProduct.images.forEach((entry) => {
+        if (typeof entry === 'string') {
+          pushMedia(entry, 'image');
+        } else if (entry && typeof entry.url === 'string') {
+          pushMedia(entry.url, entry.type || 'image');
+        }
+      });
+    }
+
+    if (Array.isArray(extendedProduct.media)) {
+      extendedProduct.media.forEach((entry) => {
+        if (entry && typeof entry.url === 'string') {
+          pushMedia(entry.url, entry.type || 'image');
+        }
+      });
+    }
+
+    if (typeof extendedProduct.videoUrl === 'string') {
+      pushMedia(extendedProduct.videoUrl, 'video');
+    }
+
+    return collected;
+  }, [extendedProduct]);
+
+  if (!product || !extendedProduct) return null;
+
+  const safeMediaIndex = activeMediaIndex < mediaItems.length ? activeMediaIndex : 0;
+  const activeMedia = mediaItems[safeMediaIndex] || null;
+  const hasUsableActiveMedia = Boolean(activeMedia && !failedMediaUrls[activeMedia.url]);
+  const hasMultipleMedia = mediaItems.length > 1;
+
+  const stockCount = Math.max(0, Number(product.stock) || 0);
+  const stockUnit =
+    typeof extendedProduct.unit === 'string' && extendedProduct.unit.trim()
+      ? extendedProduct.unit.trim()
+      : 'uds';
+  const isOutOfStock = stockCount === 0;
+  const isLowStock = stockCount > 0 && stockCount <= 5;
+
+  const isFeaturedOnPos = product.isFeatured !== false;
+  const statusText =
+    product.active === false
+      ? 'Inactivo'
+      : isFeaturedOnPos
+        ? 'Activo · Destacado'
+        : 'Activo';
+
+  const rawVat = extendedProduct.iva ?? extendedProduct.taxRate ?? extendedProduct.vat;
+  const vatValue =
+    typeof rawVat === 'number' && Number.isFinite(rawVat) ? `${rawVat}%` : null;
+
+  const rawRef = extendedProduct.reference || extendedProduct.sku || extendedProduct.code;
+  const referenceValue =
+    typeof rawRef === 'string' && rawRef.trim() ? rawRef.trim() : null;
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    touchStartYRef.current = touch.clientY;
+    touchStartXRef.current = touch.clientX;
+    const bodyEl = bodyScrollRef.current;
+    const touchedInBody = bodyEl ? bodyEl.contains(e.target as Node) : false;
+    canSwipeSheetRef.current = !touchedInBody || !bodyEl || bodyEl.scrollTop <= 0;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (touchStartYRef.current === null || touchStartXRef.current === null || !canSwipeSheetRef.current) {
+      return;
+    }
+    const touch = e.touches[0];
+    const deltaY = touch.clientY - touchStartYRef.current;
+    const deltaX = touch.clientX - touchStartXRef.current;
+
+    if (!isDragging) {
+      if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 6) {
+        canSwipeSheetRef.current = false;
+        return;
+      }
+      if (deltaY <= 8) return;
+    }
+
+    if (deltaY > 0) {
+      setIsDragging(true);
+      setDragOffsetY(Math.min(deltaY, 320));
+    } else {
+      setDragOffsetY(0);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    const shouldClose = isDragging && dragOffsetY > 90;
+    touchStartYRef.current = null;
+    touchStartXRef.current = null;
+    canSwipeSheetRef.current = false;
+    setIsDragging(false);
+    setDragOffsetY(0);
+    if (shouldClose) {
+      onClose();
+    }
+  };
+
+  const renderPlaceholderIcon = (iconSizeClass = 'w-8 h-8') => (
+    <div className="w-full h-full flex items-center justify-center bg-[#F5F7F8] dark:bg-[#071220] text-[#64748B] dark:text-slate-400">
+      <Package className={`${iconSizeClass} stroke-[1.75]`} />
+    </div>
+  );
+
+  const sheetNode = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={product.name}
+      className="fixed inset-0 z-[105] flex items-end sm:items-center justify-center bg-[#071220]/70 backdrop-blur-xs p-0 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
+        style={
+          dragOffsetY > 0
+            ? {
+                transform: `translateY(${dragOffsetY}px)`,
+                transition: 'none',
+              }
+            : undefined
+        }
+        className={`w-full sm:max-w-[460px] md:max-w-[500px] max-h-[90dvh] sm:max-h-[86dvh] bg-white dark:bg-[#0E2239] border-t sm:border border-[#E5E7EB] dark:border-[#1A314D] rounded-t-[28px] sm:rounded-[28px] border-b-0 sm:border-b shadow-2xl flex flex-col overflow-hidden text-[#0B1A2D] dark:text-white animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 motion-reduce:animate-none ${
+          isDragging ? '' : 'transition-transform duration-200'
+        }`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Asa móvil */}
+        <div className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0">
+          <div className="w-10 h-1.5 rounded-full bg-[#E5E7EB] dark:bg-[#1A314D]" />
+        </div>
+
+        {/* Cabecera única integrada */}
+        <div className="px-5 pt-3.5 sm:pt-5 pb-4 flex items-start gap-3.5 shrink-0">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-[18px] overflow-hidden border border-[#E5E7EB] dark:border-[#1A314D] bg-[#F5F7F8] dark:bg-[#071220] shrink-0">
+            {hasUsableActiveMedia && activeMedia ? (
+              <button
+                type="button"
+                onClick={() => setIsFullscreenMediaOpen(true)}
+                className="w-full h-full relative block group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B7F229]"
+                title="Ampliar imagen"
+                aria-label={`Ver ${product.name} a pantalla completa`}
+              >
+                {activeMedia.type === 'video' ? (
+                  <>
+                    <video
+                      src={activeMedia.url}
+                      muted
+                      playsInline
+                      className="w-full h-full object-cover"
+                      onError={() =>
+                        setFailedMediaUrls((prev) => ({ ...prev, [activeMedia.url]: true }))
+                      }
+                    />
+                    <span className="absolute inset-0 bg-[#0B1A2D]/35 flex items-center justify-center">
+                      <span className="w-8 h-8 rounded-full bg-white/90 text-[#0B1A2D] flex items-center justify-center shadow-xs">
+                        <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                      </span>
+                    </span>
+                  </>
+                ) : (
+                  <img
+                    src={activeMedia.url}
+                    alt={product.name}
+                    onError={() =>
+                      setFailedMediaUrls((prev) => ({ ...prev, [activeMedia.url]: true }))
+                    }
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                  />
+                )}
+              </button>
+            ) : (
+              renderPlaceholderIcon('w-8 h-8')
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1 pt-0.5">
+            <h2 className="text-[19px] sm:text-[21px] leading-snug font-extrabold tracking-tight text-[#0B1A2D] dark:text-white break-words">
+              {product.name}
+            </h2>
+            <p className="text-[13px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 truncate">
+              {product.category}
+            </p>
+            <div className="text-[22px] sm:text-[24px] leading-tight font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-1.5">
+              {formatEuro(product.price)}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-11 h-11 min-w-[44px] min-h-[44px] -mt-1 -mr-1 rounded-full bg-[#F5F7F8] dark:bg-[#071220] border border-[#E5E7EB] dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 hover:bg-[#E5E7EB]/60 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer shrink-0"
+            aria-label="Cerrar"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Cuerpo desplazable */}
+        <div
+          ref={bodyScrollRef}
+          className="flex-1 overflow-y-auto overscroll-contain px-5 pb-5 space-y-4"
+        >
+          {/* Tira horizontal de miniaturas solo si hay más de 1 recurso multimedia */}
+          {hasMultipleMedia && (
+            <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar py-0.5">
+              {mediaItems.map((item, idx) => {
+                const isSelected = idx === safeMediaIndex;
+                const isFailed = Boolean(failedMediaUrls[item.url]);
+                return (
+                  <button
+                    key={`${item.url}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveMediaIndex(idx)}
+                    aria-label={`Ver multimedia ${idx + 1}`}
+                    aria-pressed={isSelected}
+                    className={`w-14 h-14 rounded-[12px] overflow-hidden shrink-0 border-2 transition cursor-pointer bg-[#F5F7F8] dark:bg-[#071220] relative ${
+                      isSelected
+                        ? 'border-[#B7F229] ring-2 ring-[#B7F229]/40'
+                        : 'border-[#E5E7EB] dark:border-[#1A314D] opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    {isFailed ? (
+                      renderPlaceholderIcon('w-5 h-5')
+                    ) : item.type === 'video' ? (
+                      <>
+                        <video
+                          src={item.url}
+                          muted
+                          playsInline
+                          className="w-full h-full object-cover"
+                          onError={() =>
+                            setFailedMediaUrls((prev) => ({ ...prev, [item.url]: true }))
+                          }
+                        />
+                        <span className="absolute inset-0 bg-[#0B1A2D]/35 flex items-center justify-center">
+                          <Play className="w-4 h-4 text-white fill-current" />
+                        </span>
+                      </>
+                    ) : (
+                      <img
+                        src={item.url}
+                        alt={`${product.name} ${idx + 1}`}
+                        onError={() =>
+                          setFailedMediaUrls((prev) => ({ ...prev, [item.url]: true }))
+                        }
+                        className="w-full h-full object-cover"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Filas de datos del sistema global */}
+          <div className="border-t border-[#E5E7EB] dark:border-[#1A314D] divide-y divide-[#E5E7EB] dark:divide-[#1A314D]">
+            <div className="py-3.5 flex items-center justify-between gap-4">
+              <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
+                Stock
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                {isOutOfStock && (
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/12 text-rose-600 dark:text-rose-400">
+                    Sin stock
+                  </span>
+                )}
+                {isLowStock && (
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/12 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300">
+                    Stock bajo
+                  </span>
+                )}
+                <span className="text-[13.5px] font-bold tabular-nums text-[#0B1A2D] dark:text-white">
+                  {stockCount} {stockUnit}
+                </span>
+              </div>
+            </div>
+
+            <div className="py-3.5 flex items-center justify-between gap-4">
+              <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
+                Estado
+              </span>
+              <span
+                className={`text-[13.5px] font-bold ${
+                  product.active === false
+                    ? 'text-[#64748B] dark:text-slate-400'
+                    : 'text-[#0B1A2D] dark:text-white'
+                }`}
+              >
+                {statusText}
+              </span>
+            </div>
+
+            {venueLabel && (product.venueId || product.venueName) && (
+              <div className="py-3.5 flex items-center justify-between gap-4">
+                <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
+                  Sede
+                </span>
+                <span className="text-[13.5px] font-bold text-[#0B1A2D] dark:text-white text-right truncate">
+                  {venueLabel}
+                </span>
+              </div>
+            )}
+
+            {vatValue && (
+              <div className="py-3.5 flex items-center justify-between gap-4">
+                <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
+                  IVA
+                </span>
+                <span className="text-[13.5px] font-bold tabular-nums text-[#0B1A2D] dark:text-white">
+                  {vatValue}
+                </span>
+              </div>
+            )}
+
+            {referenceValue && (
+              <div className="py-3.5 flex items-center justify-between gap-4">
+                <span className="text-[13px] font-medium text-[#64748B] dark:text-slate-400">
+                  Referencia
+                </span>
+                <span className="text-[13.5px] font-bold tabular-nums text-[#0B1A2D] dark:text-white">
+                  {referenceValue}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Pie fijo */}
+        <div className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E7EB] dark:border-[#1A314D] bg-white dark:bg-[#0E2239] flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => onDelete(product)}
+            className="min-h-[48px] px-4 rounded-full text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 dark:hover:bg-rose-500/15 transition cursor-pointer shrink-0 inline-flex items-center justify-center"
+          >
+            Eliminar
+          </button>
+          <button
+            type="button"
+            onClick={() => onEdit(product)}
+            className="flex-1 min-h-[48px] px-5 rounded-full bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] font-extrabold text-sm transition cursor-pointer active:scale-[0.98] inline-flex items-center justify-center"
+          >
+            Editar producto
+          </button>
+        </div>
+      </div>
+
+      {/* Visor a pantalla completa de imagen/vídeo */}
+      {isFullscreenMediaOpen && hasUsableActiveMedia && activeMedia && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Vista completa de ${product.name}`}
+          className="fixed inset-0 z-[120] bg-[#071220]/95 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsFullscreenMediaOpen(false);
+          }}
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsFullscreenMediaOpen(false);
+            }}
+            className="fixed top-4 right-4 z-[125] w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white/12 hover:bg-white/22 border border-white/20 text-white flex items-center justify-center transition cursor-pointer"
+            aria-label="Cerrar vista completa"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          <div
+            className="max-w-full max-h-[85dvh] flex items-center justify-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {activeMedia.type === 'video' ? (
+              <video
+                src={activeMedia.url}
+                controls
+                autoPlay
+                playsInline
+                className="max-w-full max-h-[85dvh] rounded-[20px] shadow-2xl bg-black"
+              />
+            ) : (
+              <img
+                src={activeMedia.url}
+                alt={product.name}
+                className="max-w-full max-h-[85dvh] object-contain rounded-[18px] shadow-2xl"
+              />
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  return typeof document !== 'undefined' ? createPortal(sheetNode, document.body) : sheetNode;
 };
 
 export const NewCafeProductPage: React.FC = () => {
@@ -1042,7 +1542,7 @@ export const AdminCafePOS: React.FC<{
   const [selectedProductDetail, setSelectedProductDetail] = useState<CafeProduct | null>(null);
   const [productToDelete, setProductToDelete] = useState<CafeProduct | null>(null);
 
-  useScrollResetOnOpen(isCatalogManagementOpen || transactionsModalOpen || Boolean(selectedProductDetail));
+  useScrollResetOnOpen(isCatalogManagementOpen || transactionsModalOpen);
 
   const liveProductDetail = useMemo(
     () =>
@@ -1053,25 +1553,11 @@ export const AdminCafePOS: React.FC<{
   );
 
   const openProductDetail = (prod: CafeProduct) => {
-    saveScrollSnapshot('origin:pos_product');
     setSelectedProductDetail(prod);
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }
   };
 
   const closeProductDetail = () => {
     setSelectedProductDetail(null);
-    const saved = consumeScrollSnapshot('origin:pos_product');
-    if (saved !== null) {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          window.scrollTo({ top: saved, left: 0, behavior: 'instant' });
-        });
-      });
-    } else if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }
   };
 
   const getFallbackProductImage = (cat?: string) => getSetmioProductPlaceholder(cat);
@@ -1745,7 +2231,7 @@ export const AdminCafePOS: React.FC<{
           NIVEL 2: PÁGINA DE DETALLE - PRODUCTOS E INVENTARIO
           (Integrado en el shell de detalle con Volver en cabecera fija y título colapsable)
           ====================================================================== */}
-      {!liveProductDetail && isCatalogManagementOpen && (
+      {isCatalogManagementOpen && (
         <div className="space-y-4 animate-in fade-in duration-150" data-level="2">
           <div className="space-y-5">
             <AdminSectionHeader
@@ -1868,7 +2354,16 @@ export const AdminCafePOS: React.FC<{
                   return (
                     <div
                       key={prod.id}
-                      className="p-3 sm:p-3.5 bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openProductDetail(prod)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openProductDetail(prod);
+                        }
+                      }}
+                      className="p-3 sm:p-3.5 bg-white dark:bg-[#0E2239] rounded-[22px] border border-slate-200/80 dark:border-[#1A314D] shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs cursor-pointer"
                     >
                       {/* Imagen + Datos del Producto (Nombre, Categoría, Sede, Precio sin solapamiento) */}
                       <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -1913,12 +2408,18 @@ export const AdminCafePOS: React.FC<{
                       </div>
 
                       {/* Control de Stock, Botón Destacado y Acciones */}
-                      <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
+                      <div
+                        className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         {/* Control de Stock (+ / -) */}
                         <div className="flex items-center gap-1 bg-slate-50 dark:bg-[#071220] p-1 rounded-full border border-slate-200/80 dark:border-[#1A314D]">
                           <button
                             type="button"
-                            onClick={() => adjustStock(prod, -1)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              adjustStock(prod, -1);
+                            }}
                             className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center font-black cursor-pointer text-xs transition shadow-2xs"
                             title="Reducir stock (-1)"
                           >
@@ -1929,7 +2430,10 @@ export const AdminCafePOS: React.FC<{
                           </span>
                           <button
                             type="button"
-                            onClick={() => adjustStock(prod, 1)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              adjustStock(prod, 1);
+                            }}
                             className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center font-black cursor-pointer text-xs transition shadow-2xs"
                             title="Añadir stock (+1)"
                           >
@@ -1940,7 +2444,10 @@ export const AdminCafePOS: React.FC<{
                         {/* Toggle Destacado en Mostrador (Simplificado a 'Destacado') */}
                         <button
                           type="button"
-                          onClick={() => toggleProductFeatured(prod)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleProductFeatured(prod);
+                          }}
                           className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full border text-xs font-bold transition cursor-pointer select-none ${
                             isFeatured
                               ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
@@ -1960,7 +2467,10 @@ export const AdminCafePOS: React.FC<{
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={() => openProductDetail(prod)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openProductDetail(prod);
+                            }}
                             className="w-10 h-10 rounded-full text-slate-400 hover:text-[#0B1A2D] dark:hover:text-[#B7F229] hover:bg-slate-100 dark:hover:bg-[#132A45] flex items-center justify-center transition cursor-pointer"
                             title="Ver detalles / Ficha técnica"
                           >
@@ -1968,7 +2478,10 @@ export const AdminCafePOS: React.FC<{
                           </button>
                           <button
                             type="button"
-                            onClick={() => openEditProductModal(prod)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditProductModal(prod);
+                            }}
                             className="w-10 h-10 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer"
                             title="Editar producto"
                           >
@@ -1976,7 +2489,10 @@ export const AdminCafePOS: React.FC<{
                           </button>
                           <button
                             type="button"
-                            onClick={() => setProductToDelete(prod)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setProductToDelete(prod);
+                            }}
                             className="w-10 h-10 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer"
                             title="Eliminar producto"
                           >
@@ -1994,7 +2510,7 @@ export const AdminCafePOS: React.FC<{
       )}
 
       {/* 2. POS Interface: Product Catalog + Fast Ticket Register */}
-      {!liveProductDetail && !isCatalogManagementOpen && !transactionsModalOpen && (
+      {!isCatalogManagementOpen && !transactionsModalOpen && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Products Grid */}
         <div className="lg:col-span-7 space-y-4">
@@ -3108,218 +3624,30 @@ export const AdminCafePOS: React.FC<{
 
 
       {/* ======================================================================
-          NIVEL 2/3: PÁGINA SECUNDARIA - DETALLE COMPLETO DE PRODUCTO TPV
+          SHEET / MODAL: FICHA BREVE DE PRODUCTO TPV
           ====================================================================== */}
-      {liveProductDetail && (
-        (() => {
-          const isOutOfStock = (liveProductDetail.stock || 0) === 0;
-          const isLowStock = (liveProductDetail.stock || 0) > 0 && (liveProductDetail.stock || 0) <= 5;
-          const stockStatusLabel = isOutOfStock
-            ? 'Sin stock'
-            : isLowStock
-              ? 'Stock bajo'
-              : liveProductDetail.active !== false
-                ? 'Activo en TPV'
-                : 'Inactivo';
-          const stockBadgeClass = isOutOfStock
-            ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/30'
-            : isLowStock
-              ? 'bg-amber-500/12 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/35'
-              : 'bg-[#B7F229]/22 text-[#0B1A2D] dark:text-[#B7F229] border-[#B7F229]/55';
-          const detailVenueName =
-            liveProductDetail.venueName ||
-            venues.find((v) => v.id === liveProductDetail.venueId)?.shortName ||
-            venues.find((v) => v.id === liveProductDetail.venueId)?.name ||
-            localPosVenue?.shortName ||
-            localPosVenue?.name ||
-            'Sede Narón';
-
-          return (
-            <div className="max-w-3xl mx-auto w-full text-[#0B1A2D] dark:text-slate-100 pb-28 sm:pb-24 space-y-5 animate-in fade-in duration-150">
-              <AdminSectionHeader
-                variant="secondary"
-                eyebrow={`${liveProductDetail.category} · ${detailVenueName}`}
-                title={liveProductDetail.name}
-                compactTitle={liveProductDetail.name}
-                showVenueChip={false}
-                onBack={closeProductDetail}
-                titleBadge={
-                  <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-bold shrink-0 ${stockBadgeClass}`}
-                  >
-                    {stockStatusLabel}
-                  </span>
-                }
-                rightDatum={
-                  <span className="text-xs font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] whitespace-nowrap">
-                    {formatEuro(liveProductDetail.price)} · {liveProductDetail.stock} uds
-                  </span>
-                }
-              />
-
-              {/* Tarjeta resumen principal */}
-              <section className="rounded-[24px] bg-[#0B1A2D] dark:bg-[#0E2239] border border-[#0B1A2D] dark:border-[#1A314D] p-5 text-white shadow-[0_12px_30px_rgba(11,26,45,0.18)]">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                    <div className="w-20 h-20 rounded-2xl overflow-hidden bg-white/10 border border-white/10 shrink-0">
-                      <img
-                        src={liveProductDetail.imageUrl || getFallbackProductImage(liveProductDetail.category)}
-                        alt={liveProductDetail.name}
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = getFallbackProductImage(liveProductDetail.category);
-                        }}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0 space-y-1.5">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#B7F229]">
-                        <Tag className="w-3.5 h-3.5 shrink-0" />
-                        <span>{liveProductDetail.category}</span>
-                      </span>
-                      <div className="text-sm font-bold text-white leading-snug break-words">
-                        {liveProductDetail.name}
-                      </div>
-                      <div className="text-xs text-slate-300 flex items-center gap-1.5">
-                        <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{detailVenueName}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <div className="text-[26px] leading-tight font-extrabold tabular-nums text-white">
-                      {formatEuro(liveProductDetail.price)}
-                    </div>
-                    <div className="text-[11.5px] font-medium tabular-nums text-slate-300 mt-0.5">
-                      {liveProductDetail.stock} uds disponibles
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* Existencias y mostrador */}
-              <section className="rounded-[20px] bg-white dark:bg-[#0E2239] border border-slate-200/80 dark:border-[#1A314D] p-4 space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Control de stock y TPV
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => toggleProductFeatured(liveProductDetail)}
-                    className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1 rounded-full border text-xs font-bold transition cursor-pointer ${
-                      liveProductDetail.isFeatured !== false
-                        ? 'bg-[#B7F229]/22 dark:bg-[#B7F229]/20 border-[#B7F229]/55 text-[#0B1A2D] dark:text-[#B7F229]'
-                        : 'bg-[#F5F7F8] dark:bg-[#071220] border-[#E5E7EB] dark:border-[#1A314D] text-[#64748B]'
-                    }`}
-                  >
-                    <Check className="w-3 h-3 stroke-[2.5]" />
-                    <span>{liveProductDetail.isFeatured !== false ? 'Destacado en mostrador' : 'Destacar'}</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-[#1A314D] text-xs">
-                  <div>
-                    <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">PVP c/IVA</span>
-                    <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-[#B7F229] mt-0.5 block">
-                      {formatEuro(liveProductDetail.price)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">Stock</span>
-                    <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5 block">
-                      {liveProductDetail.stock} uds
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10.5px] font-bold uppercase text-[#64748B] block">Valor</span>
-                    <span className="text-base font-extrabold tabular-nums text-[#0B1A2D] dark:text-white mt-0.5 block">
-                      {formatEuro(liveProductDetail.price * (liveProductDetail.stock || 0))}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-[#1A314D]">
-                  <span className="text-xs font-semibold text-[#64748B] dark:text-slate-300">Ajuste rápido</span>
-                  <div className="flex items-center gap-1.5 bg-[#F5F7F8] dark:bg-[#071220] p-1 rounded-full border border-[#E5E7EB] dark:border-[#1A314D]">
-                    <button
-                      type="button"
-                      onClick={() => adjustStock(liveProductDetail, -1)}
-                      className="w-9 h-9 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-100 text-[#0B1A2D] dark:text-white flex items-center justify-center font-extrabold text-sm cursor-pointer transition shadow-2xs"
-                      aria-label="Reducir stock"
-                    >
-                      -
-                    </button>
-                    <span className="w-10 text-center font-bold text-xs tabular-nums text-[#0B1A2D] dark:text-white">
-                      {liveProductDetail.stock}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => adjustStock(liveProductDetail, 1)}
-                      className="w-9 h-9 rounded-full bg-white dark:bg-[#0E2239] hover:bg-slate-100 text-[#0B1A2D] dark:text-white flex items-center justify-center font-extrabold text-sm cursor-pointer transition shadow-2xs"
-                      aria-label="Añadir stock"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              </section>
-
-              {/* Barra inferior fija de acciones */}
-              <footer
-                className={`fixed bottom-0 left-0 right-0 ${
-                  isSidebarCollapsed ? 'md:left-[76px]' : 'md:left-64'
-                } z-30 bg-white/95 dark:bg-[#071220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#1A314D] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,26,45,0.08)] transition-[left] duration-200`}
-              >
-                <div className="max-w-3xl mx-auto flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={isOutOfStock}
-                    onClick={() => {
-                      addItemToPOS(liveProductDetail);
-                      setIsCatalogManagementOpen(false);
-                      setTransactionsModalOpen(false);
-                      setSelectedProductDetail(null);
-                      triggerDemoToast('Añadido al ticket', `${liveProductDetail.name} listo para cobrar en TPV.`, 'success');
-                    }}
-                    className={`flex-1 min-h-[48px] px-4 rounded-full font-extrabold text-sm transition flex items-center justify-center gap-2 ${
-                      isOutOfStock
-                        ? 'bg-slate-200 dark:bg-[#0E2239] text-slate-400 cursor-not-allowed'
-                        : 'bg-[#B7F229] hover:bg-[#a6df17] text-[#0B1A2D] cursor-pointer active:scale-[0.98]'
-                    }`}
-                  >
-                    <ShoppingCart className="w-4 h-4 shrink-0" />
-                    <span className="truncate">Añadir al ticket</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => openEditProductModal(liveProductDetail)}
-                    className="min-h-[48px] px-4 rounded-full bg-[#F5F7F8] dark:bg-[#0E2239] hover:bg-slate-100 dark:hover:bg-[#132A45] border border-slate-200/80 dark:border-[#1A314D] text-[#0B1A2D] dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
-                  >
-                    <Edit2 className="w-4 h-4 text-slate-500" />
-                    <span>Editar</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = liveProductDetail;
-                      setSelectedProductDetail(null);
-                      setProductToDelete(target);
-                    }}
-                    className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-full border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 flex items-center justify-center transition cursor-pointer shrink-0"
-                    title="Eliminar producto"
-                    aria-label="Eliminar producto"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </footer>
-            </div>
-          );
-        })()
-      )}
+      <CafeProductDetailSheet
+        product={liveProductDetail}
+        venueLabel={
+          liveProductDetail && (liveProductDetail.venueId || liveProductDetail.venueName)
+            ? formatVenueDisplayName(
+                liveProductDetail.venueName ||
+                  venues.find((v) => v.id === liveProductDetail.venueId)?.shortName ||
+                  venues.find((v) => v.id === liveProductDetail.venueId)?.name,
+                liveProductDetail.venueId
+              )
+            : undefined
+        }
+        onClose={closeProductDetail}
+        onEdit={(prod) => {
+          setSelectedProductDetail(null);
+          openEditProductModal(prod);
+        }}
+        onDelete={(prod) => {
+          setSelectedProductDetail(null);
+          setProductToDelete(prod);
+        }}
+      />
 
       {/* ======================================================================
           MODAL: CONFIRMACIÓN PARA ELIMINAR PRODUCTO
