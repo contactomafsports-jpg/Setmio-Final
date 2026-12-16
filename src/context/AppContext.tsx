@@ -2966,8 +2966,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [coaches] = useState<Coach[]>(INITIAL_COACHES);
   const [academyGroups] = useState<AcademyGroup[]>(INITIAL_ACADEMY_GROUPS);
-  const [tournaments, setTournaments] = useState<Tournament[]>(() => readDemoState('setmio_demo_tournaments_v3', INITIAL_TOURNAMENTS));
-  const [rankings, setRankings] = useState<ClubRanking[]>(() => readDemoState('setmio_demo_rankings_v2', INITIAL_RANKINGS));
+  const [tournaments, setTournaments] = useState<Tournament[]>(() => readDemoState('setmio_demo_tournaments_v4', INITIAL_TOURNAMENTS));
+  const [rankings, setRankings] = useState<ClubRanking[]>(() => readDemoState('setmio_demo_rankings_v3', INITIAL_RANKINGS));
   const [playerGroups, setPlayerGroups] = useState<PlayerGroup[]>(() => readDemoState('setmio_demo_player_groups_v2', INITIAL_PLAYER_GROUPS));
   const [groupConvocatorias, setGroupConvocatorias] = useState<PlayerGroupConvocatoria[]>(() => readDemoState('setmio_demo_group_convocatorias_v2', INITIAL_GROUP_CONVOCATORIAS));
   const [products, setProducts] = useState<Product[]>(() => readDemoState('setmio_demo_shop_products_v2', INITIAL_PRODUCTS));
@@ -3079,8 +3079,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveDemoState('setmio_demo_courts_v3', courts);
     saveDemoState('setmio_demo_bookings_v2', bookings);
     saveDemoState('setmio_demo_matches_v3', openMatches);
-    saveDemoState('setmio_demo_tournaments_v3', tournaments);
-    saveDemoState('setmio_demo_rankings_v2', rankings);
+    saveDemoState('setmio_demo_tournaments_v4', tournaments);
+    saveDemoState('setmio_demo_rankings_v3', rankings);
     saveDemoState('setmio_demo_page_blocks_v2', pageBlocks);
     saveDemoState('setmio_demo_cart_v1', cart);
     saveDemoState('setmio_demo_favorites_v1', favorites);

@@ -454,6 +454,10 @@ export interface TournamentSponsor {
 export interface RegisteredPair {
   id: string;
   tournamentId?: string;
+  participantType?: 'pair' | 'player' | 'team';
+  teamName?: string;
+  captainName?: string;
+  rosterNames?: string[];
   player1: {
     id: string;
     name: string;
@@ -480,6 +484,7 @@ export interface RegisteredPair {
 export interface TournamentBracketMatch {
   id: string;
   category?: string;
+  bracketGroup?: 'main' | 'consolation';
   round: 'Cuartos' | 'Semifinal' | 'Final' | string;
   matchIndex: number;
   seed1?: string;
@@ -502,6 +507,17 @@ export interface TournamentBracketMatch {
   isCompleted: boolean;
 }
 
+export type TournamentFormat =
+  | 'elimination'
+  | 'league'
+  | 'pozo'
+  | 'league_and_elimination'
+  | 'americano'
+  | 'mexicano'
+  | 'club_ranking'
+  | 'teams'
+  | 'consolation';
+
 export interface Tournament {
   id: string;
   tenantId: string;
@@ -512,7 +528,7 @@ export interface Tournament {
   dates: string;
   registrationDeadline: string;
   entryFee: number;
-  entryFeeScope?: 'player' | 'pair';
+  entryFeeScope?: 'player' | 'pair' | 'team';
   bannerUrl: string;
   posterUrl?: string;
   categories: {
@@ -524,7 +540,7 @@ export interface Tournament {
     maxTeams: number;
   }[];
   status: 'upcoming' | 'registration_open' | 'in_progress' | 'completed';
-  format?: 'elimination' | 'league' | 'pozo' | 'league_and_elimination';
+  format?: TournamentFormat;
   rankingCategory?: string; // e.g. 'Circuito Setmio Oro'
   rankingPoints?: {
     champion: number;
